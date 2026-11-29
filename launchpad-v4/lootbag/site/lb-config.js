@@ -35,6 +35,11 @@ window.LB_CFG = {
   // official. The contracts were deployed again on 2026-11-29 for a fresh start (the same code; the earlier
   // deployment is in deployments/lootbag-base.second.json), and this $LOOTBAG is the one launched on them.
   loot: '0xFfcD583679aD418d4b66F063394DedAE34162F17',
+  // The X account the site links to (header, footer, and the official coin's page).
+  x: 'https://x.com/eldryn_111',
+  // X links the site does not show: the official coin's launch named the earlier account on-chain (a coin's links
+  // are set once), so a coin link to one of these accounts is left out.
+  noX: ['lootbag_fun'],
   // coins left off the board, the coin lists and search; their own page still opens from a direct link.
   // hiddenBefore, a block number, would leave off every coin launched up to it.
   hidden: ['0x12211bc2674f1395ce682322f1d1719D036897d5'], // the test coin ($LTEST) launched to check the new contracts

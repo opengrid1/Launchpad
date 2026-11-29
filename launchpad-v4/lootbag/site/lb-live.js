@@ -192,7 +192,7 @@
           S.trades.push({ ts, coin: lc(a.coin), wallet: a.creator, buy: true, eth: 0, quote: a.devBuyQuote, tokens: Number(E.formatEther(a.devBuyCoins)), tx: l.tx, dev: true });
         } else if (p.name === 'MetaSet') {
           const c = S.coins.get(lc(p.args.coin)); if (!c) continue;
-          c.img = okImg(p.args.image); c.desc = String(p.args.description || '').slice(0, 280); c.x = okUrl(p.args.x); c.tg = okUrl(p.args.telegram); c.web = okUrl(p.args.website);
+          c.img = okImg(p.args.image); c.desc = String(p.args.description || '').slice(0, 280); c.x = okUrl(p.args.x); if (c.x && (C.noX || []).some((h) => new RegExp('(x|twitter)\\.com/' + h + '(/|\\?|$)', 'i').test(c.x))) c.x = ''; c.tg = okUrl(p.args.telegram); c.web = okUrl(p.args.website);
         }
       } else if (l.address === lc(K.payout)) {
         const p = parse('payout', l); if (!p) continue;
@@ -271,6 +271,7 @@
     }
     for (const c of coins) {
       c.official = !!LB.loot && eq(c.addr, LB.loot);
+      if (c.official && C.x && !c.x) c.x = C.x; // the site's own X account, where the coin's launch named one the site no longer shows
       c.pair = sym(c.pairAddr); c.rewards = c.rewardAddrs.map(sym);
       c.rewardIx = Math.floor(Math.max(0, t - c.createdAt) / 300) % c.rewards.length;
       c.nextPayout = 300 - (Math.max(0, t - c.createdAt) % 300);
