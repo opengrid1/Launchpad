@@ -1,0 +1,18 @@
+{
+ "chainId": 8453,
+ "name": "Lootbag Test",
+ "symbol": "LTEST",
+ "coin": "0x12211bc2674f1395ce682322f1d1719D036897d5",
+ "factory": "0xa15eA83E21EF798BEf73C0F52e600222b703A7B8",
+ "pair": "ETH",
+ "rewards": [
+  "ETH"
+ ],
+ "creator": "0x6A333c01e559C0dd0e4C0F5E823152D98B501115",
+ "tx": "0xeee41be5dd8c932d677b64f54c62c55792085a4eb6d745b2b8cddfd3def3419c",
+ "block": 63680721,
+ "feeEth": "0.001",
+ "devBuyEth": "0.005",
+ "devCoins": "1621522.616989452907653233",
+ "gasUsed": "1223722"
+}

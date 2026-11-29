@@ -13,15 +13,15 @@ window.LB_CFG = {
   // Reown (WalletConnect) project id: public, it only identifies the site to Reown. The site's domain must be on
   // the project's allowlist in the Reown dashboard, or mobile wallets will refuse the connection.
   walletConnect: { projectId: 'e1bda672d5deb56579fe084dddfb9174' },
-  startBlock: 62532742,
+  startBlock: 63678243,
   contracts: {
-    factory: '0x7dfcc0a34E1bfBb8228b582Dc355fe8f7B1f64a6',
-    hook: '0x3F7917B7B8bf79a7e84641491d9de80dea6ceAcC',
-    payout: '0x80eB12D43791E64cAeD65268A9e9aE590A761029',
-    swapper: '0x8c4D29F5d7A0DfC8B6D2d68649E0e3b1F116B34B',
-    bags: '0xed0aC0Cf3bB84fC431F214A6b96db6611B36FaA7',
-    airdrop: '0x3b12bEDe3839da8E9668eaF865B119d3C39227D7',
-    router: '0xFf6575873d47829a68c9d3D4e28bcFD937393DDe',
+    factory: '0xa15eA83E21EF798BEf73C0F52e600222b703A7B8',
+    hook: '0xaFB8D0d68bdb211773F29cE4A00046290F136acC',
+    payout: '0x8e97066CA819174c39962fd805C789Ef1Af6B761',
+    swapper: '0xeE9bbF6FBcA730deEf9f18963716A9671ABC8512',
+    bags: '0x0e197dA68993753ac0A7A7149Db15c4063d29108',
+    airdrop: '0xC240C29BfA1Cf2B79f95f27f3642f74d660052aD',
+    router: '0x63DB76c5E45D82c28F504BEB1804d086Fc37C61f',
     poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b',
   },
   multicall: '0xcA11bde05977b3631167028862bE2a173976CA11',
@@ -31,17 +31,13 @@ window.LB_CFG = {
   liquidityLocked: false,
   // pre-launch addresses where the draft wording (written for the next contracts) shows by default, under its strip
   draftHosts: [], // none: every address shows the wording that is true of the contracts in use
-  // Lootbag's own coin, shown as official. None is named now: a fresh start (2026-11-29) took every coin off the
-  // site, $LOOTBAG among them ("lootbag.fun", 0xab95ea56af63277D81679B1c63bAf04218fA8840, paired with ETH). The first
-  // one ($LOOT, 0x9eC35D5720603CcBBc2fbBDEf69181F046011f15, paired with VVV) was retired before it; the Bags contract
-  // still burns that first one, so minting stays closed on the site.
+  // Lootbag's own coin, shown as official once it has launched on these contracts and its address is put here.
+  // The contracts were deployed again on 2026-11-29 for a fresh start (the same code; the earlier deployment is in
+  // deployments/lootbag-base.second.json), so no coin of the earlier ones is on this factory.
   loot: '',
-  // coins left off the board, the coin lists and search. They still exist and trade on-chain, and their own page
-  // still opens from a direct link: the test launch, the first $LOOT, and LCAT.
-  hidden: ['0x8cc1840e2757fec8712bC4A05a755512b0640101', '0x9eC35D5720603CcBBc2fbBDEf69181F046011f15', '0x80483881BDFA1F795fc92EF33187F4F8fa3E5a7F'],
-  // The fresh start: every coin launched up to this Base block is left off the same way, and the site's totals count
-  // from the coins launched after it. Coins launched from now on are listed as usual.
-  hiddenBefore: 63676859,
+  // coins left off the board, the coin lists and search; their own page still opens from a direct link.
+  // hiddenBefore, a block number, would leave off every coin launched up to it.
+  hidden: ['0x12211bc2674f1395ce682322f1d1719D036897d5'], // the test coin ($LTEST) launched to check the new contracts
   tokens: {
     VVV: ['0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf', 18],
     WETH: ['0x4200000000000000000000000000000000000006', 18],
