@@ -31,13 +31,17 @@ window.LB_CFG = {
   liquidityLocked: false,
   // pre-launch addresses where the draft wording (written for the next contracts) shows by default, under its strip
   draftHosts: [], // none: every address shows the wording that is true of the contracts in use
-  // Lootbag's own coin, $LOOTBAG ("lootbag.fun", paired with ETH, pays ETH): the site shows this address as
-  // official. The first one ($LOOT, 0x9eC35D5720603CcBBc2fbBDEf69181F046011f15, paired with VVV) is retired and
-  // hidden below; the Bags contract still burns that first one, so minting stays closed on the site.
-  loot: '0xab95ea56af63277D81679B1c63bAf04218fA8840',
+  // Lootbag's own coin, shown as official. None is named now: a fresh start (2026-11-29) took every coin off the
+  // site, $LOOTBAG among them ("lootbag.fun", 0xab95ea56af63277D81679B1c63bAf04218fA8840, paired with ETH). The first
+  // one ($LOOT, 0x9eC35D5720603CcBBc2fbBDEf69181F046011f15, paired with VVV) was retired before it; the Bags contract
+  // still burns that first one, so minting stays closed on the site.
+  loot: '',
   // coins left off the board, the coin lists and search. They still exist and trade on-chain, and their own page
   // still opens from a direct link: the test launch, the first $LOOT, and LCAT.
   hidden: ['0x8cc1840e2757fec8712bC4A05a755512b0640101', '0x9eC35D5720603CcBBc2fbBDEf69181F046011f15', '0x80483881BDFA1F795fc92EF33187F4F8fa3E5a7F'],
+  // The fresh start: every coin launched up to this Base block is left off the same way, and the site's totals count
+  // from the coins launched after it. Coins launched from now on are listed as usual.
+  hiddenBefore: 63676859,
   tokens: {
     VVV: ['0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf', 18],
     WETH: ['0x4200000000000000000000000000000000000006', 18],

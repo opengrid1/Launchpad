@@ -278,11 +278,14 @@
       if (c.detail) buildDetail(c);
     }
     // every coin, and the ones the site lists (LB_CFG.hidden are left off the lists but keep their own page)
-    const hid = new Set((C.hidden || []).map(lc));
+    // and LB_CFG.hiddenBefore, a block number, leaves off every coin launched up to it: a fresh start for the lists
+    const hid = new Set((C.hidden || []).map(lc)), before = Number(C.hiddenBefore || 0);
     LB.allCoins = coins.slice().sort((a, b) => b.createdAt - a.createdAt);
-    LB.coins = LB.allCoins.filter((c) => !hid.has(lc(c.addr)));
+    LB.coins = LB.allCoins.filter((c) => !hid.has(lc(c.addr)) && !(before && Number(c.block) <= before));
+    const listed = new Set(LB.coins.map((c) => lc(c.addr)));
     LB.memes = LB.loot ? [{ sym: 'LOOT', name: 'Lootbag', usd: (S.coins.get(lc(LB.loot)) || {}).priceUsd || 0, addr: LB.loot }] : [];
-    LB.platform = { volumeAll: volAll, paidHolders: paidAll, payments: S.paid.reduce((n, x) => n + x.wallets, 0), coins: LB.coins.length, traders: new Set(S.trades.map((x) => lc(x.wallet))).size };
+    // the platform's totals count the coins the site lists, so a fresh start starts them again too
+    LB.platform = { volumeAll: LB.coins.reduce((n, c) => n + c.volAll, 0), paidHolders: LB.coins.reduce((n, c) => n + c.paidAll, 0), payments: S.paid.reduce((n, x) => n + (listed.has(x.coin) ? x.wallets : 0), 0), coins: LB.coins.length, traders: new Set(S.trades.filter((x) => listed.has(x.coin)).map((x) => lc(x.wallet))).size };
 
     // the trader airdrop: the pot, and this round's volume through the Lootbag router by wallet
     const A = LB.airdrop;
