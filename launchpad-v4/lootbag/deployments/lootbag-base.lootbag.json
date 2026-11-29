@@ -1,0 +1,18 @@
+{
+ "chainId": 8453,
+ "name": "lootbag.fun",
+ "symbol": "LOOTBAG",
+ "coin": "0xFfcD583679aD418d4b66F063394DedAE34162F17",
+ "factory": "0xa15eA83E21EF798BEf73C0F52e600222b703A7B8",
+ "pair": "ETH",
+ "rewards": [
+  "ETH"
+ ],
+ "creator": "0x6A333c01e559C0dd0e4C0F5E823152D98B501115",
+ "tx": "0x0ecf85366099f84d85ba6c11f6d1959684745b1d9bac5cb06d4e25009d834e02",
+ "block": 63683269,
+ "feeEth": "0.001",
+ "devBuyEth": "0.005",
+ "devCoins": "1621522.616989452907653245",
+ "gasUsed": "1259546"
+}

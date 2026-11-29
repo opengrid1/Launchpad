@@ -31,10 +31,10 @@ window.LB_CFG = {
   liquidityLocked: false,
   // pre-launch addresses where the draft wording (written for the next contracts) shows by default, under its strip
   draftHosts: [], // none: every address shows the wording that is true of the contracts in use
-  // Lootbag's own coin, shown as official once it has launched on these contracts and its address is put here.
-  // The contracts were deployed again on 2026-11-29 for a fresh start (the same code; the earlier deployment is in
-  // deployments/lootbag-base.second.json), so no coin of the earlier ones is on this factory.
-  loot: '',
+  // Lootbag's own coin, $LOOTBAG ("lootbag.fun", paired with ETH, pays ETH): the site shows this address as
+  // official. The contracts were deployed again on 2026-11-29 for a fresh start (the same code; the earlier
+  // deployment is in deployments/lootbag-base.second.json), and this $LOOTBAG is the one launched on them.
+  loot: '0xFfcD583679aD418d4b66F063394DedAE34162F17',
   // coins left off the board, the coin lists and search; their own page still opens from a direct link.
   // hiddenBefore, a block number, would leave off every coin launched up to it.
   hidden: ['0x12211bc2674f1395ce682322f1d1719D036897d5'], // the test coin ($LTEST) launched to check the new contracts
