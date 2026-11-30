@@ -13,9 +13,11 @@ execSync(`node ${path.join(__dirname, "brand-site.cjs")} ${BRAND} ${OUT}`, { std
 // the shared pages the new front-end replaces (admin.html and its scripts stay)
 for (const f of ["index.html", "launch.html", "token.html", "creator.html", "docs.html", "swap.html", "stake.html", "trends.html", "pg-home.js", "pg-launch.js", "pg-token.js", "pg-creator.js", "pg-swap.js", "pg-stake.js", "pg-trends.js", "chart.js", "README.md", "amm.js"]) { const p = path.join(OUT, f); if (fs.existsSync(p)) fs.rmSync(p); }
 fs.cpSync(path.join(ROOT, "tide"), OUT, { recursive: true }); // the front-end, including the wallet modal chunks in wc/
+// a brand with its own layout lays its own views and page shell over the front-end (brands/<brand>/<front>/)
+if (spec.front) fs.cpSync(path.join(ROOT, "brands", BRAND, spec.front), OUT, { recursive: true });
 if (spec.tide || spec.tideCss || spec.tideCssFile) {
   const missed = [];
-  for (const f of fs.readdirSync(path.join(ROOT, "tide"))) {
+  for (const f of new Set([...fs.readdirSync(path.join(ROOT, "tide")), ...(spec.front ? fs.readdirSync(path.join(ROOT, "brands", BRAND, spec.front)) : [])])) {
     if (!/\.(html|js|css)$/.test(f)) continue;
     let t = fs.readFileSync(path.join(OUT, f), "utf8");
     for (const [a, b] of spec.tide || []) t = typeof a === "string" ? t.split(a).join(b) : t.replace(new RegExp(a.re, a.flags || "g"), b);
@@ -23,7 +25,7 @@ if (spec.tide || spec.tideCss || spec.tideCssFile) {
     if (f === "tide.css" && spec.tideCssFile) t += "\n/* brand: " + spec.name + " (" + spec.tideCssFile + ") */\n" + fs.readFileSync(path.join(ROOT, "brands", BRAND, spec.tideCssFile), "utf8");
     fs.writeFileSync(path.join(OUT, f), t);
   }
-  const all = fs.readdirSync(path.join(ROOT, "tide")).filter((f) => /\.(html|js|css)$/.test(f)).map((f) => fs.readFileSync(path.join(ROOT, "tide", f), "utf8")).join("\n");
+  const all = fs.readdirSync(OUT).filter((f) => /\.(html|js|css)$/.test(f)).map((f) => fs.readFileSync(path.join(OUT, f), "utf8")).join("\n") + fs.readdirSync(path.join(ROOT, "tide")).filter((f) => /\.(html|js|css)$/.test(f)).map((f) => fs.readFileSync(path.join(ROOT, "tide", f), "utf8")).join("\n");
   for (const [a] of spec.tide || []) if (typeof a === "string" ? !all.includes(a) : !new RegExp(a.re, a.flags || "g").test(all)) missed.push(typeof a === "string" ? a.slice(0, 60) : a.re);
   if (missed.length) console.warn("tide rules that matched nothing (the front-end text changed?):\n  " + missed.join("\n  "));
 }

@@ -1,0 +1,166 @@
+"""Builds the Base launchpad's own front-end from the Tidepool one: brands/basepad/front/tide.js and index.html.
+
+The views keep every piece of Tidepool's logic (data, chart, trading, launching, the wallet) and the element ids and
+data attributes that logic binds to; what changes is the markup of the shell (header, footer), the front page, the coin
+page and the launch page, which follow this brand's own layout: a full-width hero, cards of top and new coins, a coin
+page with its figures in a row above the chart and the trade box beside it, and a two-column launch form. Styles for
+that markup are in front.css. Run after any change to tide/tide.js or tide/index.html:
+  python3 brands/basepad/front.py
+"""
+import os, re
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, '..', '..')
+src = open(os.path.join(ROOT, 'tide', 'tide.js')).read()
+
+
+def cut(s, start, end):
+    """the slice of s from the line that starts with `start` to just before the line that starts with `end`"""
+    a = s.index(start); b = s.index(end, a)
+    return a, b
+
+
+# ---------------------------------------------------------------- the front page
+a, b = cut(src, '  function home(live) {', '  // ---- token')
+HOME = r'''  function home(live) {
+    const ts = LISTED(), sort = state.sort || 'trending', q = state.q || '';
+    const vol = ts.reduce((a, t) => a + t.vol24, 0), volAll = ts.reduce((a, t) => a + t.volAll, 0), traders = new Set(allTrades().map((x) => low(x.wallet))).size, trades24 = ts.reduce((a, t) => a + t.buys24 + t.sells24, 0);
+    const list = ts.filter((t) => !q || (t.name + t.symbol + t.addr).toLowerCase().includes(q)).sort((a, b) => sort === 'new' ? b.createdAt - a.createdAt : sort === 'top' ? b.mcapUsd - a.mcapUsd : b.vol24 - a.vol24);
+    const ranked = [...ts].sort((a, b) => b.vol24 - a.vol24 || b.mcapUsd - a.mcapUsd), top = ranked.slice(0, ranked.length >= 6 ? 6 : 3) /* whole rows of three */, fresh = [...ts].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4), fly = FLY();
+    const card = (t) => `<a class="ccard" href="${link(t)}"><div class="ct"><span class="av">${APP.img(t)}</span><div class="cn"><b>${esc(t.name)} ${APP.ofc(t)}</b><small>$${esc(t.symbol)} · ${esc(t.age)}</small></div>${chip(t.c24)}</div><canvas class="sp" data-spark="${t.addr}"></canvas><div class="cf"><div><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b></div><div><span>24h volume</span><b>${fmtUsd(t.vol24 * APP.hypeUsd)}</b></div><div><span>Holders</span><b>${t.holders}</b></div></div></a>`;
+    const html = `<div class="page dh">
+      <section class="hero2"><div class="h2art"><canvas class="ridges" data-seed="11" aria-hidden="true"></canvas></div>
+        <div class="h2copy"><span class="eyebrow">Live on Base · Uniswap v4</span>
+          <h1 class="disp">Every launch<br>finds its <em>peak.</em></h1>
+          <p>Launch a coin on Base in one transaction. Its pool opens on Uniswap v4 with the whole supply in it, every trade pays a fixed ${(C.econ.feeBps / 100).toFixed(0)}%, and ${SPL.burn}% of every trade buys $${esc(sym())} back and burns it.</p>
+          <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#markets" data-jump="markets">Explore coins</a></div></div></section>
+      <section class="kpis"><div class="kpi"><span>Volume</span><b>${fmtUsd(volAll * APP.hypeUsd)}</b><small>${fmtUsd(vol * APP.hypeUsd)} in 24h</small></div><div class="kpi"><span>Coins</span><b>${ts.length}</b><small>${trades24} trades in 24h</small></div><div class="kpi"><span>Traders</span><b>${traders}</b><small>all time</small></div><div class="kpi"><span>Bought back</span><b>${fly ? fmtUsd(fly.burnedQuote * APP.hypeUsd) : '$0'}</b><small>${fly ? fmtNum(fly.burnedTokens) : 0} $${esc(sym())} burned</small></div></section>
+      ${top.length ? `<div class="shead"><div><h2>Top coins</h2><p>The most traded coins on ${esc(C.brand)} in the last 24 hours.</p></div></div><div class="cgrid topgrid">${top.map(card).join('')}</div>` : ''}
+      ${fresh.length ? `<div class="shead"><div><h2>Just launched</h2><p>The newest coins, straight from their launch transaction.</p></div><a class="btn sm" href="#/launch">Launch yours</a></div><div class="cgrid newgrid">${fresh.map(card).join('')}</div>` : ''}
+      <div class="shead" id="markets"><div><h2>All coins</h2><p>Every coin launched on ${esc(C.brand)}.</p></div><div class="mtools"><div class="segp">${[['trending', 'Trending'], ['new', 'New'], ['top', 'Top']].map(([k, l]) => `<button data-sort="${k}" class="${sort === k ? 'on' : ''}">${l}</button>`).join('')}</div><input class="inp" id="h-q" placeholder="Search name, ticker or address" value="${esc(q)}"></div></div>
+      <div class="board"><div class="tw"><table class="tb mkt"><thead><tr><th>#</th><th>Coin</th><th>Last 24h</th><th class="r">24h</th><th class="r">Market cap</th><th class="r">Volume</th><th class="r">Holders</th><th class="r">Fee</th></tr></thead><tbody>${list.length ? list.slice(0, 50).map(coinRow).join('') : `<tr><td colspan="8"><div class="empty">${ts.length ? 'Nothing matches.' : 'No coins yet. Be the first to launch one.'}</div></td></tr>`}</tbody></table></div></div>
+      <div class="shead"><div><h2>How it works</h2><p>One fee, fixed for the life of every pool.</p></div><a class="btn sm" href="#/docs">Read the docs</a></div>
+      <div class="steps3">
+        <div class="step"><i>1</i><h3>Launch</h3><p>Name, ticker and picture. One transaction creates the coin and its Uniswap v4 pool with all ${fmtNum(C.econ.supply)} coins in it, opening near ${fmtUsd(C.econ.openMcapHype * APP.hypeUsd)} of market cap.</p></div>
+        <div class="step"><i>2</i><h3>Trade</h3><p>Every buy and sell pays a fixed ${(C.econ.feeBps / 100).toFixed(0)}% in ${esc(Q)}. ${pct(C.econ.creatorShareBps)}% of every trade goes to the coin's creator, to claim whenever they like.</p></div>
+        <div class="step"><i>3</i><h3>Buy back</h3><p>The protocol's ${pct(C.econ.protocolShareBps)}% ${SPL.plat > 0 ? `splits: ${SPL.burn}% buys $${esc(sym())} back and burns it, ${SPL.plat}% is platform revenue.` : `buys $${esc(sym())} back on its own pool and burns it.`}</p><a class="arrow" href="#/flywheel">See the buybacks</a></div>
+      </div>
+    </div>`;
+    if (live && $('.page > .hero2')) { // live update: swap the figures and lists in place; the search box, filters and scroll stay
+      const tmp = document.createElement('div'); tmp.innerHTML = html;
+      for (const sel of ['.kpis', '.topgrid', '.newgrid', '.board']) { const x = $(sel), y = tmp.querySelector(sel); if (x && y && x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; }
+      drawSparks(ts); bindGo(); return;
+    }
+    view.innerHTML = html;
+    drawSparks(ts); bindGo();
+    $$('[data-sort]').forEach((b) => b.onclick = () => { state.sort = b.dataset.sort; home(); });
+    $$('[data-jump]').forEach((a) => a.onclick = (e) => { e.preventDefault(); const el = document.getElementById(a.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    const qi = $('#h-q'); qi.oninput = () => { state.q = qi.value.trim().toLowerCase(); home(true); };
+  }
+
+'''
+src = src[:a] + HOME + src[b:]
+
+# ---------------------------------------------------------------- the coin page: header, figures, chart and trade box
+a = src.index("    const html = `<div class=\"page\"><div class=\"tk\">")
+b = src.index("    if (live && state.tokOn === t.addr && $('.tk')) return patchToken(html, t);")
+TOKEN = r'''    const chips = `${t.links.x ? `<a class="chip" href="${esc(t.links.x)}" target="_blank" rel="noopener">${ICON.x} X</a>` : ''}${t.links.tg ? `<a class="chip" href="${esc(t.links.tg)}" target="_blank" rel="noopener">Telegram ↗</a>` : ''}${t.links.web ? `<a class="chip" href="${esc(t.links.web)}" target="_blank" rel="noopener">Website ↗</a>` : ''}`;
+    const html = `<div class="page tk tk2">
+      <div class="th"><span class="av thav">${APP.img(t)}</span><div class="thw"><h1>${esc(t.name)} ${APP.ofc(t)}</h1>
+        <div class="thchips"><b class="pairname">${esc(t.symbol)} / ${esc(PQ)}</b><button class="chip num" data-copy="${t.addr}">${esc(shortAddr(t.addr))} ${ICON.copy}</button><a class="chip" href="${APP.explorer('address', t.addr)}" target="_blank" rel="noopener">Explorer ↗</a><span class="chip plain">Launched ${esc(t.age)} ago</span>${chips}</div>
+        ${t.desc ? `<p class="thdesc">${esc(t.desc)}</p>` : ''}</div></div>
+      <div class="tstats2"><div><span>Price</span><b>$${fmtPrice(t.pxUsd)}</b></div><div><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b></div><div><span>24h volume</span><b>${fmtUsd(t.vol24 * APP.hypeUsd)}</b></div><div><span>24h trades</span><b>${buys + sells}</b></div><div><span>Holders</span><b>${t.holders}</b></div><div><span>Liquidity</span><b>${fmtUsd(t.liqHype * APP.hypeUsd)}</b></div><div><span>24h</span><b class="${t.c24 > 0 ? 'up' : t.c24 < 0 ? 'dn' : ''}">${Number.isFinite(t.c24) ? (t.c24 > 0 ? '+' : '') + t.c24.toFixed(1) + '%' : '—'}</b></div></div>
+      <div class="tgrid"><div class="tmain">
+        <div class="chartcard">
+          <div class="cbar"><div class="seg sm"><button data-cm="mcap" class="${state.cmode === 'mcap' ? 'on' : ''}">Market cap</button><button data-cm="price" class="${state.cmode === 'price' ? 'on' : ''}">Price</button></div><div class="cright"><div class="seg sm"><button data-ck="line" class="${state.ckind === 'line' ? 'on' : ''}">Line</button><button data-ck="candles" class="${state.ckind === 'candles' ? 'on' : ''}">Candles</button></div><div class="seg sm">${[[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h'], [14400, '4h'], [86400, '1d']].map(([s_, l]) => `<button data-tf="${s_}" class="${state.tf === s_ ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+          <div class="ohlc" id="ohlc"></div>
+          <div class="chart" id="chart"></div>
+        </div>
+        <div class="card tabcard"><div class="ttabs">${[['trades', 'Trades'], ['holders', `Top holders · ${t.holders}`], ['pool', 'Pool']].map(([k, l]) => `<button data-tt="${k}" class="${state.ttab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+          <div id="tbody">${tokenTab(t, trades, holders, pos)}</div></div>
+      </div>
+      <aside class="tside">
+        <div class="trade card pad">
+          <div class="seg side"><button data-side="b" class="${state.side === 'b' ? 'on buy' : ''}">Buy</button><button data-side="s" class="${state.side === 's' ? 'on sell' : ''}">Sell</button></div>
+          <div class="in"><label><span>You pay</span><span id="t-bal"></span></label><div class="row"><input id="t-amt" inputmode="decimal" placeholder="0.0" autocomplete="off"><span class="tok"><span class="av">${state.side === 'b' ? `<img src="${esc(PLOGO)}" alt="">` : APP.img(t)}</span>${state.side === 'b' ? esc(PQ) : esc(t.symbol)}</span></div></div>
+          <div class="chips">${state.side === 'b' ? ['0.005', '0.01', '0.05', '0.1'].map((v) => `<button data-v="${v}">${v}</button>`).join('') : ['25', '50', '75', '100'].map((v) => `<button data-p="${v}">${v}%</button>`).join('')}</div>
+          <div class="trows">
+            <div class="trow"><span>You receive about</span><b><span id="t-recv">—</span> <small id="t-recv2">${state.side === 'b' ? esc(t.symbol) : esc(PQ)}</small></b></div>
+            <div class="trow"><span>Minimum</span><b id="t-min">—</b></div>
+            ${snipeRow}
+            <div class="trow"><span>Slippage</span><b class="slipchips">${[100, 300, 500].map((v) => `<button data-s="${v}" class="${state.slip === v ? 'on' : ''}">${v / 100}%</button>`).join('')}<button id="t-slip" class="${[100, 300, 500].includes(state.slip) ? '' : 'on'}">${[100, 300, 500].includes(state.slip) ? 'Custom' : slipPct + '%'}</button></b></div>
+          </div>
+          <button class="btn lg full ${state.side === 'b' ? 'pri' : 'sell'}" id="t-go">${!APP.W.connected ? 'Connect a wallet to trade' : state.side === 'b' ? 'Buy $' + esc(t.symbol) : 'Sell $' + esc(t.symbol)}</button>
+          <p class="tnote">${(fs.total / 100).toFixed(1).replace(/\.0$/, '')}% pool fee, ${pct(t.creatorShareBps)}% of every trade to the creator. Up to ${slipPct}% price movement allowed.</p>
+          ${isCreator ? `<div class="mine"><h3>Your creator fees</h3><div class="kv"><span>Waiting to be claimed</span><b id="t-claimable">…</b></div><button class="btn sm full" id="t-claim" style="margin-top:8px">Claim</button></div>` : ''}
+        </div>
+        <div class="card pad rules"><h3>Fees</h3>
+          <div class="kv"><span>Pool fee, every buy and sell</span><b>${feeOf(t)}</b></div>
+          <div class="kv"><span>To the creator</span><b>${pct(t.creatorShareBps)}% · ${fmtUsd(t.feesAll * (t.creatorShareBps / 10000) * APP.hypeUsd)} so far</b></div>
+          <div class="kv"><span>Buys back $${esc(sym())}</span><b>${+((100 - t.creatorShareBps / 100) * BURN_OF_PROTO * (C.econ.feeBps / 10000)).toFixed(2)}%</b></div>
+          ${BURN_OF_PROTO < 1 ? `<div class="kv"><span>Platform</span><b>${+((100 - t.creatorShareBps / 100) * (1 - BURN_OF_PROTO) * (C.econ.feeBps / 10000)).toFixed(2)}%</b></div>` : ''}
+          <div class="kv"><span>All-time high</span><b>${fmtUsd(ath)}</b></div></div>
+        <div class="card pad checks"><h3>Checks</h3>
+          <div class="ck ok"><i>✓</i><div><b>Fixed supply</b><small>${fmtNum(C.econ.supply)} coins, minted once at launch and all put in the pool.</small></div></div>
+          <div class="ck ok"><i>✓</i><div><b>Fee fixed at ${feeOf(t)}</b><small>Set in the hook when it was deployed. Nobody can raise it.</small></div></div>
+          <div class="ck warn"><i>!</i><div><b>Liquidity is not locked</b><small>The pool's position is held by the launchpad's locker, and the protocol owner can withdraw a launch's liquidity from it.</small></div></div>
+          <div class="ck"><i>·</i><div><b>Creator</b><small><a class="num" href="#/profile/${t.creator}">${esc(shortAddr(t.creator))}</a>${isCreator ? ' (you)' : ''}</small></div></div></div>
+      </aside></div></div>`;
+'''
+src = src[:a] + TOKEN + src[b:]
+src = src.replace("if (live && state.tokOn === t.addr && $('.tk')) return patchToken(html, t);", "if (live && state.tokOn === t.addr && $('.tk2')) return patchToken(html, t);")
+old = "for (const sel of ['.tband .hd', '.tstats', '.rules', '.ttabs', '#tbody'])"
+assert src.count(old) == 1
+src = src.replace(old, "for (const sel of ['.th', '.tstats2', '.rules', '.ttabs', '#tbody'])")
+
+# ---------------------------------------------------------------- the launch page: the form, and the review beside it
+old = '''<button class="btn lg full pri" id="c-go" ${live ? '' : 'disabled'}>${!live ? 'Opens with the Elysium launch' : !APP.W.connected ? 'Connect' : 'Launch'}</button>`; };'''
+assert src.count(old) == 1
+src = src.replace(old, '''<button class="btn lg full pri" id="c-go" ${live ? '' : 'disabled'}>${!live ? 'Opens when the contracts are live' : !APP.W.connected ? 'Connect a wallet' : 'Launch'}</button>`; };''')
+a = src.index('''    view.innerHTML = `<div class="page"><section class="phero lhero">''')
+b = src.index('''        <div class="row2"><div class="fld"><label>Your fee</label>''')
+head = src[a:b]
+head = re.sub(r'<section class="phero lhero">.*?</section>\n      <div class="lform" style="margin-top:8px"><div class="card pad form">',
+              '<div class="lhead"><h1 class="disp">Launch a coin</h1><p>Your coin, its Uniswap v4 pool and its fee routing, in one transaction on Base. Everything is fixed once it is live.</p></div>\n      <div class="lgrid"><div class="card pad form"><h3>Your coin</h3>', head, count=1, flags=re.S)
+assert 'lgrid' in head
+src = src[:a] + head + src[b:]
+old = '''        <div id="c-pv">${pv()}</div>
+      </div></div></div>`;'''
+assert src.count(old) == 1
+src = src.replace(old, '''      </div>
+      <aside class="card pad lside"><h3>Review</h3>
+        <div class="kv"><span>Pair</span><b>${esc(curPair().sym)}</b></div>
+        <div class="kv"><span>Supply</span><b>${fmtNum(E.supply)}, all in the pool</b></div>
+        <div class="kv"><span>Opens at</span><b>${fmtUsd(E.openMcapHype * APP.hypeUsd)} market cap</b></div>
+        <div class="kv"><span>Pool fee</span><b>${(E.feeBps / 100).toFixed(0)}%, fixed for life</b></div>
+        <div class="kv"><span>Yours of every trade</span><b>${pct(E.creatorShareBps)}%</b></div>
+        <div class="kv"><span>Launch fee</span><b>${E.launchFeeHype} ${esc(Q)}</b></div>
+        <div id="c-pv">${pv()}</div>
+        <p class="tnote">The pool's liquidity is held by the launchpad's locker. It is not locked: the protocol owner can withdraw it.</p>
+      </aside></div></div>`;''')
+
+# ---------------------------------------------------------------- the footer art
+old = "f.innerHTML = `<img class=\"pano\" src=\"/img/etch-forum.webp\" srcset=\"/img/etch-forum-sm.webp 900w, /img/etch-forum.webp 1800w\" sizes=\"100vw\" alt=\"\" decoding=\"async\">`;"
+assert src.count(old) == 1
+src = src.replace(old, "f.innerHTML = '';")
+src = src.replace("/* Kinex views.", "/* The Base launchpad's views, made from Tidepool's by brands/basepad/front.py (do not edit by hand).")
+
+os.makedirs(os.path.join(HERE, 'front'), exist_ok=True)
+open(os.path.join(HERE, 'front', 'tide.js'), 'w').write(src)
+
+# ---------------------------------------------------------------- the shell
+idx = open(os.path.join(ROOT, 'tide', 'index.html')).read()
+a = idx.index('<footer class="foot">'); b = idx.index('</footer>', a) + len('</footer>')
+idx = idx[:a] + '''<footer class="foot foot2"><div class="fin">
+  <div class="fbrand"><a class="brand" href="#/"><img src="/img/logo.svg?v=1" alt=""><span>Kinex</span></a><p>The launchpad on Base. Every coin trades in its own Uniswap v4 pool, every trade pays one fixed fee, and part of it buys $KINEX back and burns it.</p></div>
+  <div class="col"><h4>Product</h4><a href="#/">Explore</a><a href="#/launch">Launch a coin</a><a href="#/flywheel">Buybacks</a><a href="#/fees">Creator fees</a></div>
+  <div class="col"><h4>Learn</h4><a href="#/docs">Docs</a><a href="#/docs#fees">Fees</a><a href="#/docs#contracts">Contracts</a></div>
+  <div class="col"><h4>Follow</h4><a id="f-x" href="#" target="_blank" rel="noopener">X ↗</a></div>
+</div><div class="legal"><span>Coins on Kinex are launched by their creators, not by Kinex. Trading them carries risk.</span><span>© <span id="f-year"></span> Kinex</span></div><div class="fart" id="foot-art"></div></footer>''' + idx[b:]
+old = '<button class="wallet" id="n-wallet">Connect</button>'
+assert idx.count(old) == 1
+idx = idx.replace(old, '<a class="btn nlaunch" href="#/launch">Launch a coin</a>\n    ' + old)
+idx = idx.replace('<span>Flywheel</span>', '<span>Buybacks</span>')
+idx = idx.replace('<link rel="stylesheet" href="/tide.css?v=37">', '<link rel="stylesheet" href="/tide.css?v=37">\n<link rel="stylesheet" href="/front.css?v=1">')
+idx = re.sub(r'<script src="/tide\.js\?v=\d+"></script>', '<script src="/tide.js?v=1b"></script>', idx)
+open(os.path.join(HERE, 'front', 'index.html'), 'w').write(idx)
+print('front/tide.js', len(src), 'front/index.html', len(idx))
