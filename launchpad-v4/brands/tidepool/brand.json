@@ -157,11 +157,11 @@
     ],
     [
       "/tide.css?v=37",
-      "/tide.css?v=37k5"
+      "/tide.css?v=37k7"
     ],
     [
       "/config.js?v=15",
-      "/config.js?v=15k6"
+      "/config.js?v=15k7"
     ],
     [
       "/tide.js?v=43",
@@ -173,7 +173,7 @@
     ],
     [
       "<div class=\"ticker\" id=\"ticker\"></div>",
-      "<div class=\"xsus\"><b>Our X account is suspended.</b> kinex.fun is the only official Kinex source for now. Any other account using the Kinex name is not us.</div><div class=\"ticker\" id=\"ticker\"></div>"
+      "<div class=\"xsus\"><span class=\"vb\">✓ Kinex is the only launchpad verified by BasedBot.</span> <b>Our X account is suspended.</b> kinex.fun is the only official Kinex source for now. Any other account using the Kinex name is not us.</div><div class=\"ticker\" id=\"ticker\"></div>"
     ]
   ]
 }
