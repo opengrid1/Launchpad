@@ -37,7 +37,7 @@
   async function trade(coin, buy, amount, me) {
     const E = await load(), k = await key(coin), quoteIs0 = k.currency0.toLowerCase() === (coin.pair.native ? E.ZeroAddress : coin.pair.contract).toLowerCase();
     const zeroForOne = buy ? quoteIs0 : !quoteIs0;
-    return { key: k, params: { zeroForOne, amountSpecified: -amount, sqrtPriceLimitX96: zeroForOne ? MIN_SQRT : MAX_SQRT }, payer: me, recipient: me, maxInput: amount, minOutput: 0n, deadline: Math.floor(Date.now() / 1000) + 600, hookData: '0x' };
+    return { key: k, params: { zeroForOne, amountSpecified: -amount, sqrtPriceLimitX96: zeroForOne ? MIN_SQRT : MAX_SQRT }, payer: me, recipient: me, maxInput: amount, minOutput: 1n, deadline: Math.floor(Date.now() / 1000) + 600, hookData: '0x' };
   }
 
   window.CHAIN = {
