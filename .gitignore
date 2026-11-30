@@ -35,3 +35,6 @@ launchpad-v4/lootbag-elysium/deployments/*.progress.json
 launchpad-v4/duos-base/contracts/lib/
 launchpad-v4/duos-base/contracts/out/
 launchpad-v4/duos-base/contracts/cache/
+
+# the per-launch salt files launch-pad-token.cjs writes next to its output (local working files)
+launchpad-v4/deployments/*.salt
