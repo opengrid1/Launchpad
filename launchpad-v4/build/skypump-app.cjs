@@ -14,7 +14,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const copyDir = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const f of fs.readdirSync(a)) { const s = path.join(a, f), d = path.join(b, f); if (fs.statSync(s).isDirectory()) copyDir(s, d); else fs.copyFileSync(s, d); } };
 
-for (const f of ['index.html', 'app.css', 'config.js', 'data.js', 'core.js', 'views.js', 'docs.js']) {
+for (const f of ['index.html', 'app.css', 'config.js', 'data.js', 'core.js', 'views.js', 'docs.js', 'admin.js']) {
   let s = fs.readFileSync(path.join(APP, f), 'utf8'); s = s.replace(/__V__/g, V); fs.writeFileSync(path.join(out, f), s);
 }
 for (const f of ['peaks.js', 'motion.js']) fs.copyFileSync(path.join(BRAND, 'public', f), path.join(out, f));

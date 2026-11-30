@@ -37,7 +37,7 @@
     ['DEGEN', 'Degen', '0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed', 0.00066, 1.1e6],
     ['BRETT', 'Brett', '0x532f27101965dd16442E59d40670FaF5eBB142E4', 0.00302, 9.4e5],
     ['TOSHI', 'Toshi', '0xAC1Bd2486aAf3B5C0fc3Fd868558b082a531B2B4', 0.0000777, 6.1e5],
-  ].map(([sym, name, contract, priceUsd, liqUsd, native]) => ({ sym, name, contract, priceUsd, liqUsd, native: !!native, chain: 'base', kind: native ? 'native' : 'base', logo: native ? tok('ETH') : tok(sym) }));
+  ].map(([sym, name, contract, priceUsd, liqUsd, native]) => ({ sym, name, contract, priceUsd, liqUsd, native: !!native, decimals: { USDC: 6, cbBTC: 8 }[sym] || 18, chain: 'base', kind: native ? 'native' : 'base', logo: native ? tok('ETH') : tok(sym) }));
   // Pair tokens: one per coin on another chain, priced by the feed (sample prices)
   const CT = {
     solana: [['SOL', 'Solana', 71.76], ['JUP', 'Jupiter', 0.2468], ['BONK', 'Bonk', 0.00000208], ['WIF', 'dogwifhat', 0.1369], ['JTO', 'Jito', 0.2243], ['PYTH', 'Pyth Network', 0.0449], ['RAY', 'Raydium', 1.3], ['PENGU', 'Pudgy Penguins', 0.004336]],
@@ -62,7 +62,7 @@
 
   // the sample coins: a name, a ticker, the pair its creator picked, and how the market went since
   const SAMPLES = [
-    ['Launchport', 'PORT', 'ETH', '/img/mark.svg?v=3', 'The Launchport platform token. Half of the protocol fee buys it back and burns it.', 3.2, 0, 41, 2.9],
+    ['Launchport', 'PORT', 'ETH', '/img/token.png?v=1', 'The Launchport platform token. Half of the protocol fee buys it back and burns it.', 3.2, 0, 41, 2.9],
     ['Kelp', 'KELP', 'ETH', '/img/demo/kelp.svg', 'Grows in cold water, fast.', 2.6, 100, 9, 1.7],
     ['Coral', 'CORAL', 'USDC', '/img/demo/coral.svg', 'Reef coin, paired with USDC.', 2.1, 200, 5, 1.2],
     ['Jensen', 'JNSN', 'cSOL', '/img/demo/jensen.svg', 'Priced in SOL through its Pair token.', 1.9, 100, 4, 1.4],
