@@ -29,7 +29,7 @@
           <p>Pair with ETH, any Base token, or BTC, SOL, BNB and ${D.CTOK.length - 3} other coins from 12 chains, including Solana, Ethereum, Elysium, BNB and Robinhood. Every coin trades in its own Uniswap v4 pool and buyers pay with ETH.</p>
           <div class="acts"><a class="btn pri lg" href="/launch">Launch a coin</a><a class="btn lg" href="/pairs">Browse pairs</a></div></div></section>
       <section class="lsec"><div class="lsh"><h2>Top coins on ${esc(B)}</h2><p>The most traded coins launched on ${esc(B)} in the last 24 hours, each with the pair its creator picked.</p></div>
-        <div class="tgrid2">${top.map(card).join('')}</div><a class="btn more" href="/explore">See every coin <span class="arw">→</span></a></section>
+        <div class="tgrid2">${top.map(card).join('')}</div>${top.length ? '' : `<div class="card pad cc"><p>No coins yet. Be the first to launch on ${esc(B)}.</p><a class="btn pri lg" href="/launch">Launch a coin</a></div>`}<a class="btn more" href="/explore">See every coin <span class="arw">→</span></a></section>
       <section class="lsec"><div class="lsh lshr"><div><h2>Pick a pair from any of ${D.CHAINS.length} chains</h2><p>ETH and every Base token with a real pool pair directly. Coins from every other chain pair through a Pair token that follows their price.</p></div><div class="carr"><button type="button" class="cbtn" data-car="-1" aria-label="Previous">←</button><button type="button" class="cbtn" data-car="1" aria-label="Next">→</button></div></div>
         <div class="car" id="chains">${D.CHAINS.map(chainCard).join('')}</div></section>
       <section class="lsec"><div class="lsh"><h2>How a launch works</h2><p>One transaction creates your coin, its pool and its liquidity, and the liquidity position goes to the launchpad's locker in that same transaction.</p></div>
@@ -167,7 +167,7 @@
     const html = `${head(`$${esc(T)} burns`, `Half of the fees ${esc(B)} earns buys $${esc(T)} from its pool, and every token bought goes to the dead address. Each round is two transactions you can open on Base.`)}
       <section class="kpis k4 big">${kpi('Burnt', fmtNum(tr.burnt), '$' + esc(T))}${kpi('Share of supply', share.toFixed(1) + '%', 'of ' + fmtNum(C.supply))}${kpi('Spent on buybacks', +tr.spentEth.toFixed(2), 'ETH')}${kpi('Rounds', S.rounds.length, 'buyback and burn')}</section>
       <div class="bar"><i style="width:${Math.min(100, share * 4).toFixed(1)}%"></i></div>
-      <div class="card pad"><h3 class="ch">Every round${PV() ? ' <span class="tag">sample</span>' : ''}</h3>${S.rounds.map((r) => `<div class="lrow stk"><div><b>${fmtNum(r.sky)} $${esc(T)}</b><small>${when(r.at)} · bought with ${+r.eth.toFixed(2)} ETH</small></div><div class="chips">${Array(r.legs).fill(txChip('Buyback')).join('')}${txChip('Burn')}</div></div>`).join('')}</div>
+      <div class="card pad"><h3 class="ch">Every round${PV() ? ' <span class="tag">sample</span>' : ''}</h3>${S.rounds.length ? '' : '<p class="note">No buyback rounds yet. They start once $' + esc(T) + ' is live and the treasury has fees to spend.</p>'}${S.rounds.map((r) => `<div class="lrow stk"><div><b>${fmtNum(r.sky)} $${esc(T)}</b><small>${when(r.at)} · bought with ${+r.eth.toFixed(2)} ETH</small></div><div class="chips">${Array(r.legs).fill(txChip('Buyback')).join('')}${txChip('Burn')}</div></div>`).join('')}</div>
       <p class="foot">Burnt tokens sit at 0x…dEaD, an address nobody holds a key for. <a href="${S.coins[0] ? coinUrl(S.coins[0]) : '/explore'}">Trade $${esc(T)}</a></p>`;
     return { html, title: `$${T} burns` };
   }
@@ -179,8 +179,8 @@
     const html = `${head('Treasury', `${esc(B)} takes 0.5% of every coin trade. It lands here, and half of it buys $${esc(T)} from its pool and burns it. Every claim, buyback and burn is a transaction on Base.`)}
       <section class="kpis k4">${kpi('Treasury balance', tr.balanceEth.toFixed(4) + ' ETH', usdFull(tr.balanceEth * S.ethUsd))}${kpi('Revenue claimed', tr.claimedEth.toFixed(4) + ' ETH', tr.otherTokens ? `plus ${tr.otherTokens} token${tr.otherTokens > 1 ? 's' : ''} from coins with other pairs` : '')}${kpi('Spent on buybacks', +tr.spentEth.toFixed(2) + ' ETH', S.rounds.length + ' rounds')}${kpi(`$${esc(T)} burnt`, share.toFixed(2) + '%', `${(tr.burnt / 1e6).toFixed(2)}M of 1B · <a href="/burn">details</a>`)}</section>
       <div class="tgrid">
-        <div class="card pad"><h3 class="ch">Revenue in</h3>${S.claims.map((c) => `<div class="lrow"><div><b>${amt(c.amount)} ${esc(c.sym)}</b><small>${ago(c.at)}</small></div><span class="chip num">Claim${PV() ? '' : ''}</span></div>`).join('')}</div>
-        <div class="tcol"><div class="card pad"><h3 class="ch">Buybacks and burns</h3>${S.rounds.map((r) => `<div class="lrow stk"><div><b>${(r.sky / 1e6).toFixed(2)}M $${esc(T)}</b><small>${ago(r.at)} · ${+r.eth.toFixed(2)} ETH</small></div><div class="chips"><span class="chip">Buy</span><span class="chip">Burn</span></div></div>`).join('')}</div>
+        <div class="card pad"><h3 class="ch">Revenue in</h3>${S.claims.length ? '' : '<p class="note">No fees claimed yet.</p>'}${S.claims.map((c) => `<div class="lrow"><div><b>${amt(c.amount)} ${esc(c.sym)}</b><small>${ago(c.at)}</small></div><span class="chip num">Claim${PV() ? '' : ''}</span></div>`).join('')}</div>
+        <div class="tcol"><div class="card pad"><h3 class="ch">Buybacks and burns</h3>${S.rounds.length ? '' : '<p class="note">No buybacks yet.</p>'}${S.rounds.map((r) => `<div class="lrow stk"><div><b>${(r.sky / 1e6).toFixed(2)}M $${esc(T)}</b><small>${ago(r.at)} · ${+r.eth.toFixed(2)} ETH</small></div><div class="chips"><span class="chip">Buy</span><span class="chip">Burn</span></div></div>`).join('')}</div>
           <div class="card pad"><h3 class="ch">Tokens held</h3>${tr.held.length ? tr.held.map((h) => `<div class="lrow"><div><b>${amt(h.amount)} ${esc(h.sym)}</b><small>fees from coins paired with ${esc(h.sym)}</small></div><span class="chip">Token</span></div>`).join('') : '<p class="mute small">Only ETH so far.</p>'}</div></div>
       </div>
       <p class="foot">${C.contracts.treasury ? `Treasury address <a href="${explorer('address', C.contracts.treasury)}" target="_blank" rel="noopener">${short(C.contracts.treasury)}</a>.` : 'The treasury address is set at deployment.'} Fees arrive from the Uniswap v4 pool manager when they are claimed from the fee vault.${PV() ? ' The figures above are sample data.' : ''}</p>`;
@@ -244,7 +244,14 @@
         if (!LF.name.trim() || !LF.symbol.trim()) return toast('Name and ticker first', 'err');
         if (!LF.image) return toast('Add an image', 'err');
         if (PV()) return toast('Launching opens when the contracts are live on Base.', 'err');
-        if (!W.address) return W.connect();
+        const pr = D.pairOf(LF.pair);
+        if (!pr || !pr.native) return toast(pr && pr.kind === 'ctoken' ? 'Pair tokens open with the price service. Launch with ETH for now.' : 'Base token pairs open next. Launch with ETH for now.', 'err');
+        if (LF.first && !(parseFloat(LF.first) >= 0)) return toast('First buy must be a number of ETH', 'err');
+        const go = $('#l-go'); go.disabled = true; go.textContent = 'Launching…';
+        window.CHAIN.launch(LF).then(async (token) => {
+          toast('Launched', 'ok'); Object.assign(LF, { name: '', symbol: '', desc: '', x: '', tg: '', web: '', first: '', image: '' });
+          await D.reload(); U.go(token ? '/coin/' + token : '/explore');
+        }).catch((e) => { toast(window.CHAIN.errText(e), 'err'); go.disabled = false; go.textContent = 'Review launch'; });
       };
     } };
   }
@@ -253,12 +260,26 @@
   function creator() {
     const mine = W.address ? S.coins.filter((c) => c.creator.toLowerCase() === W.address.toLowerCase()) : [];
     const body = !W.address ? connectCard('Connect the wallet you launched with.')
-      : mine.length ? `<div class="card table">${mine.map(coinRow).join('')}</div>` : `<div class="card pad cc"><p>No coins launched from ${short(W.address)} yet.</p><a class="btn pri lg full" href="/launch">Launch a coin</a></div>`;
-    return { html: head('Creator dashboard', `Every coin you launched on ${esc(B)}, what it is doing and the fees waiting for you, claimable in one go.`) + body, title: 'Creator dashboard', after: bindConnect };
+      : mine.length ? `<div class="card pad"><h3 class="ch">Your coins</h3>${mine.map((c) => `<div class="lrow"><a class="tcoin" href="${coinUrl(c)}">${duo(c)}<span><b>${pairLabel(c)}</b><small>${usd(c.mcapUsd)} market cap · ${usd(c.vol24)} 24h volume</small></span></a><div class="chips"><span class="chip num" data-cf="${c.poolId}">…</span><button class="btn sm pri" data-claim="${c.poolId}" disabled>Claim</button></div></div>`).join('')}</div>`
+      : `<div class="card pad cc"><p>No coins launched from ${short(W.address)} yet.</p><a class="btn pri lg full" href="/launch">Launch a coin</a></div>`;
+    const after = () => {
+      bindConnect(); if (PV() || !W.address) return;
+      for (const c of mine) window.CHAIN.claimable(c.poolId, W.address).then((v) => { const n = +window.ethers.formatUnits(v, c.pair.decimals || 18); $(`[data-cf="${c.poolId}"]`).textContent = `${n > 0 ? n.toPrecision(4) : '0'} ${c.pair.sym}`; const b = $(`[data-claim="${c.poolId}"]`); b.disabled = !(v > 0n); }).catch(() => {});
+      $$('[data-claim]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await window.CHAIN.claim(b.dataset.claim); toast('Claimed', 'ok'); U.route(); } catch (e) { toast(window.CHAIN.errText(e), 'err'); b.disabled = false; } });
+    };
+    return { html: head('Creator dashboard', `Every coin you launched on ${esc(B)}, what it is doing and the fees waiting for you, claimable in one go.`) + body, title: 'Creator dashboard', after };
   }
   function portfolio() {
-    const body = !W.address ? connectCard(`Connect a wallet to see its ${esc(B)} coins.`) : `<div class="card pad cc"><p>No ${esc(B)} coins in ${short(W.address)} yet.</p><a class="btn pri lg full" href="/explore">Explore coins</a></div>`;
-    return { html: head('Portfolio', `Every ${esc(B)} coin in your wallet, what it's worth right now and how it moved today.`) + body, title: 'Portfolio', after: bindConnect };
+    const body = !W.address ? connectCard(`Connect a wallet to see its ${esc(B)} coins.`) : `<div id="pf"><div class="card pad cc"><p>Reading ${short(W.address)}…</p></div></div>`;
+    const after = async () => {
+      bindConnect(); if (!W.address) return;
+      if (PV()) { $('#pf').innerHTML = `<div class="card pad cc"><p>No ${esc(B)} coins in ${short(W.address)} yet.</p><a class="btn pri lg full" href="/explore">Explore coins</a></div>`; return; }
+      const held = (await Promise.all(S.coins.map(async (c) => { try { return { c, n: +window.ethers.formatUnits(await window.CHAIN.balance(c.addr, W.address), 18) }; } catch (e) { return { c, n: 0 }; } }))).filter((x) => x.n > 0);
+      const total = held.reduce((a, x) => a + x.n * x.c.mcapUsd / C.supply, 0);
+      $('#pf').innerHTML = held.length ? `<section class="kpis k4">${kpi('Worth now', usd(total))}${kpi('Coins', held.length)}</section><div class="card pad">${held.map(({ c, n }) => `<div class="lrow"><a class="tcoin" href="${coinUrl(c)}">${duo(c)}<span><b>${pairLabel(c)}</b><small>${fmtNum(n)} ${esc(c.symbol)}</small></span></a><div style="text-align:right"><b>${usd(n * c.mcapUsd / C.supply)}</b><small>${chg(c.c24)}</small></div></div>`).join('')}</div>`
+        : `<div class="card pad cc"><p>No ${esc(B)} coins in ${short(W.address)} yet.</p><a class="btn pri lg full" href="/explore">Explore coins</a></div>`;
+    };
+    return { html: head('Portfolio', `Every ${esc(B)} coin in your wallet, what it's worth right now and how it moved today.`) + body, title: 'Portfolio', after };
   }
 
   // ================================================================ the coin page
@@ -283,12 +304,12 @@
           <label class="fl">You pay</label><div class="tin"><input id="c-amt" inputmode="decimal" placeholder="0.0"><span id="c-paysym">${CP.side === 'b' ? 'ETH' : esc(c.symbol)}</span></div>
           <div class="qchips" id="c-q"></div>
           <div class="kv"><span>You receive about</span><b id="c-recv">–</b></div>
-          <button class="btn pri lg full" id="c-go">${PV() ? 'Trading opens when the contracts are live' : W.address ? (CP.side === 'b' ? 'Buy ' : 'Sell ') + esc(c.symbol) : 'Connect a wallet to trade'}</button>
+          <button class="btn pri lg full" id="c-go">${PV() ? 'Trading opens when the contracts are live' : W.address ? (CP.side === 'b' ? 'Buy $' : 'Sell $') + esc(c.symbol) : 'Connect a wallet to trade'}</button>
           <p class="note">${totalFee(c)}% pool fee, ${creatorCut(c)}% of it to the creator. Up to 5% price movement allowed.</p></div>
         <div class="card pad"><h3 class="ch">Pair flow</h3><b class="bignum">${fmtNum(c.pairFlow.inUsd / pUsd, pUsd > 100 ? 3 : 0)} ${esc(p.sym)}</b><small class="mute">$${fmtNum(c.pairFlow.inUsd)} brought in by ${c.pairFlow.buys} buys</small>
           <div class="kv"><span>Taken out by sells</span><b>${fmtNum(c.pairFlow.outUsd / pUsd, pUsd > 100 ? 3 : 0)} ${esc(p.sym)}</b></div><div class="kv"><span>Held in the pool</span><b>${fmtNum(c.pairFlow.heldUsd / pUsd, pUsd > 100 ? 4 : 0)} ${esc(p.sym)} (${usdFull(c.pairFlow.heldUsd)})</b></div>
           <p class="note">Every buy of ${esc(c.symbol)} pays ${esc(p.sym)} into its pool, counted here since launch.</p></div>
-        <div class="card pad"><h3 class="ch">Your position</h3>${W.address ? `<p class="note">${short(W.address)} holds no ${esc(c.symbol)} yet.</p>` : `<p class="note">Connect a wallet to see how much of this coin you hold.</p><button class="btn pri full" data-connect>Connect wallet</button>`}</div>
+        <div class="card pad"><h3 class="ch">Your position</h3><div id="c-pos">${W.address ? `<p class="note">${short(W.address)} holds no ${esc(c.symbol)} yet.</p>` : `<p class="note">Connect a wallet to see how much of this coin you hold.</p><button class="btn pri full" data-connect>Connect wallet</button>`}</div></div>
         <div class="card pad checks"><h3 class="ch">Checks</h3>
           <div class="ck ok"><i>${I.check}</i><div><b>Source published</b><small>The coin's contract source is in the repository, and is verified on ${esc(C.chain.explorerName)} at deployment.</small></div><a class="chip sm" href="/code">Code ↗</a></div>
           <div class="ck warn"><i>!</i><div><b>Liquidity in the locker</b><small>The launch position is held by the launchpad's locker. It is not burnt: the protocol owner can withdraw it.</small></div><a class="chip sm" href="/docs/risks">Risks ↗</a></div>
@@ -334,7 +355,11 @@
       $('#c-paysym').textContent = buy ? 'ETH' : c.symbol;
       $('#c-q').innerHTML = (buy ? ['0.01', '0.05', '0.1', '0.5'].map((v) => `<button data-v="${v}">${v} ETH</button>`) : ['25', '50', '75', '100'].map((v) => `<button data-p="${v}">${v}%</button>`)).join('');
       $$('#c-q [data-v]').forEach((b) => b.onclick = () => { $('#c-amt').value = b.dataset.v; quote(); });
-      const quote = () => { const v = parseFloat($('#c-amt').value); if (!(v > 0)) { $('#c-recv').textContent = '–'; return; } const fee = 1 - totalFee(c) / 100 - (p.kind === 'ctoken' ? C.fees.pairTokenBps / 1e4 : 0); $('#c-recv').textContent = buy ? fmtNum(v * S.ethUsd * fee / px) + ' ' + c.symbol : (v * px * fee / S.ethUsd).toPrecision(4) + ' ETH'; };
+      let qn = 0;
+      const quote = () => { const v = parseFloat($('#c-amt').value); if (!(v > 0)) { $('#c-recv').textContent = '–'; return; }
+        if (!PV() && c.live) { const n = ++qn; $('#c-recv').textContent = '…'; window.CHAIN.quote(c, buy, $('#c-amt').value).then((q) => { if (n === qn && q) $('#c-recv').textContent = (buy ? fmtNum(+q.text) + ' ' + c.symbol : (+q.text).toPrecision(4) + ' ETH'); }).catch(() => { if (n === qn) $('#c-recv').textContent = '–'; }); return; }
+        const fee = 1 - totalFee(c) / 100 - (p.kind === 'ctoken' ? C.fees.pairTokenBps / 1e4 : 0); $('#c-recv').textContent = buy ? fmtNum(v * S.ethUsd * fee / px) + ' ' + c.symbol : (v * px * fee / S.ethUsd).toPrecision(4) + ' ETH'; };
+      $$('#c-q [data-p]').forEach((b) => b.onclick = async () => { if (!W.address) return W.connect(); const bal = await window.CHAIN.balance(c.addr, W.address); const E = window.ethers; $('#c-amt').value = E.formatUnits(bal * BigInt(b.dataset.p) / 100n, 18); quote(); });
       $('#c-amt').oninput = quote; quote();
     }
     return { html, title: c.name, after() {
@@ -342,7 +367,15 @@
       $$('#c-unit [data-u]').forEach((b) => b.onclick = () => { CP.unit = b.dataset.u; $$('#c-unit [data-u]').forEach((x) => x.classList.toggle('on', x === b)); chart(); });
       $$('#c-tf [data-tf]').forEach((b) => b.onclick = () => { CP.tf = Number(b.dataset.tf); $$('#c-tf [data-tf]').forEach((x) => x.classList.toggle('on', x === b)); chart(); });
       $$('#c-side [data-side]').forEach((b) => b.onclick = () => { CP.side = b.dataset.side; $$('#c-side [data-side]').forEach((x) => x.classList.toggle('on', x === b)); tradeBox(); });
-      $('#c-go').onclick = () => PV() ? toast('Trading opens when the contracts are live on Base.', 'err') : !W.address ? W.connect() : null;
+      $('#c-go').onclick = async () => {
+        if (PV()) return toast('Trading opens when the contracts are live on Base.', 'err');
+        if (!W.address) return W.connect();
+        const v = $('#c-amt').value; if (!(parseFloat(v) > 0)) return toast('Enter an amount', 'err');
+        const go = $('#c-go'), label = go.textContent; go.disabled = true;
+        try { await window.CHAIN.swap(c, CP.side === 'b', v, 500); toast(CP.side === 'b' ? 'Bought' : 'Sold', 'ok'); await D.reload(); U.route(); }
+        catch (e) { toast(window.CHAIN.errText(e), 'err'); go.disabled = false; go.textContent = label; }
+      };
+      if (!PV() && c.live && W.address) window.CHAIN.balance(c.addr, W.address).then((b) => { const n = +window.ethers.formatUnits(b, 18); const el = $('#c-pos'); if (el) el.innerHTML = n > 0 ? `<div class="kv"><span>You hold</span><b>${fmtNum(n)} ${esc(c.symbol)}</b></div><div class="kv"><span>Worth about</span><b>${usd(n * c.mcapUsd / C.supply)}</b></div><div class="kv"><span>Share of supply</span><b>${(n / C.supply * 100).toFixed(3)}%</b></div>` : `<p class="note">${short(W.address)} holds no ${esc(c.symbol)} yet.</p>`; }).catch(() => {});
       $('#c-watch').onclick = (e) => { try { const w = JSON.parse(localStorage.getItem('watch') || '[]'); const i = w.indexOf(c.addr); if (i >= 0) w.splice(i, 1); else w.push(c.addr); localStorage.setItem('watch', JSON.stringify(w)); e.target.textContent = i >= 0 ? '☆ Watch' : '★ Watching'; } catch (err) { /* storage off */ } };
     } };
   }

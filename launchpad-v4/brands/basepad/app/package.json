@@ -1,0 +1,7 @@
+{
+  "name": "launchport-site",
+  "private": true,
+  "description": "Launchport: the static site and its API functions (the index of the Base contracts, the launch metadata upload)",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@vercel/blob": "2.8.2", "ethers": "6.13.4" }
+}

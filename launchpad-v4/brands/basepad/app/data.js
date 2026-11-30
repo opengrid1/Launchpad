@@ -126,15 +126,54 @@
     state.treasury = { balanceEth: 0.84 + rnd(), claimedEth: claims.filter((c) => c.sym === 'ETH').reduce((a, c) => a + c.amount, 0) + 1.6, otherTokens: new Set(claims.filter((c) => c.sym !== 'ETH').map((c) => c.sym)).size, spentEth: spent, burnt, held: [...new Set(claims.filter((c) => c.sym !== 'ETH').map((c) => c.sym))].map((s) => ({ sym: s, amount: claims.filter((c) => c.sym === s).reduce((a, c) => a + c.amount, 0) })) };
   }
 
-  async function load() {
+  // ---- live: a coin from the index (a launch with its trades and holders), in the sample coins' shape
+  const SUPPLY = 1e9, POOL_MANAGER = '0x498581ff718922c3f8e6a244956af099b2652b2b';
+  function liveCoin(L, J) {
+    const pair = L.quoteAsset === '0x0000000000000000000000000000000000000000' ? BASE[0] : (BASE.find((p) => p.contract && p.contract.toLowerCase() === L.quoteAsset.toLowerCase()) || { sym: '?', name: 'Unknown', logo: '/img/tok/ETH.png', kind: 'base', contract: L.quoteAsset, decimals: L.quoteDecimals, chain: 'base' });
+    const pUsd = priceUsd(pair), qd = 10 ** L.quoteDecimals, m = L.meta || {};
+    const sw = J.swaps.filter((x) => x.pool.toLowerCase() === L.poolId.toLowerCase()).sort((a, b) => a.block - b.block);
+    const startPx = Number(L.phantomQuote) / qd / SUPPLY; // price per coin in the pair, at the opening market cap
+    let px = startPx, inQ = 0, outQ = 0, buys = 0;
+    const path = [[L.ts * 1000, startPx * SUPPLY * pUsd, 0]], trades = [];
+    for (const x of sw) {
+      const tok = Number(x.token) / 1e18, q = Number(x.quote) / qd; if (tok > 0) px = q / tok;
+      if (x.buy) { inQ += q; buys++; } else outQ += q;
+      path.push([x.ts * 1000, px * SUPPLY * pUsd, q * pUsd]);
+      trades.unshift({ buy: x.buy, usd: q * pUsd, coin: tok, pair: q, at: x.ts * 1000, wallet: x.trader, tx: x.tx });
+    }
+    const now = Date.now(), H = 3600e3, D = 24 * H, mcapUsd = px * SUPPLY * pUsd;
+    const pxAt = (t) => { let v = startPx; for (const x of sw) { if (x.ts * 1000 > t) break; const tok = Number(x.token) / 1e18; if (tok > 0) v = (Number(x.quote) / qd) / tok; } return v; };
+    const since = (t) => trades.filter((x) => x.at > t);
+    const h = (J.holders[L.token.toLowerCase()] || { count: 0, top: [] });
+    const top = h.top.map(([a, bal]) => [a.toLowerCase() === POOL_MANAGER ? 'pool' : a, a.toLowerCase() === POOL_MANAGER ? 'Uniswap v4 pool' : '', Number(BigInt(bal) / 10n ** 12n) / 1e6 / SUPPLY * 100]);
+    const held = Math.max(0, inQ - outQ), grad = Number(L.graduationThreshold) / qd;
+    return {
+      addr: L.token, name: m.name || 'Coin', symbol: m.symbol || '?', logo: m.image || '/img/token.png', desc: m.description || '', pair, creator: L.creator, createdAt: L.ts * 1000,
+      creatorFeeBps: L.creatorTaxBps, path, mcapUsd, c24: (px / pxAt(now - D) - 1) * 100, c1: (px / pxAt(now - H) - 1) * 100, trades, trades1h: since(now - H).length, trades24: since(now - D).length,
+      vol24: since(now - D).reduce((a, x) => a + x.usd, 0), holders: h.count, top, liqUsd: held * pUsd, pairFlow: { inUsd: inQ * pUsd, outUsd: outQ * pUsd, buys, heldUsd: held * pUsd },
+      graduation: grad > 0 ? Math.min(1, held / grad) : 0, graduated: !!J.graduated[L.poolId], creatorFeesUsd: 0, poolId: L.poolId, official: (CFG.official || []).map((x) => x.toLowerCase()).includes(L.token.toLowerCase()),
+      x: m.x || '', telegram: m.telegram || '', website: m.website || '', live: true,
+    };
+  }
+  async function loadLive() {
+    const r = await fetch('/api/state', { cache: 'no-store' }); if (!r.ok) throw new Error('index unavailable');
+    const J = await r.json();
+    state.coins = J.launches.map((L) => liveCoin(L, J)).filter((c) => !(CFG.hidden || []).map((x) => x.toLowerCase()).includes(c.addr.toLowerCase()));
+    state.indexBlock = J.block; state.rounds = []; state.claims = [];
+    state.treasury = { balanceEth: 0, claimedEth: 0, otherTokens: 0, spentEth: 0, burnt: 0, held: [] };
+    for (const c of CTOK) c.chg = { '1h': NaN, '6h': NaN, '24h': NaN }; // the price feed is not live yet
+  }
+
+  async function load(force) {
     try { const r = await fetch('https://api.coinbase.com/v2/prices/ETH-USD/spot'); const j = await r.json(); const p = Number(j && j.data && j.data.amount); if (p > 100) state.ethUsd = p; } catch (e) { /* keep the fallback */ }
-    if (!state.coins.length) { state.coins = SAMPLES.map(makeCoin); makeTreasury(); }
+    if (CFG.live) { try { await loadLive(); } catch (e) { state.coins = state.coins || []; state.error = String(e.message || e); } }
+    else if (!state.coins.length) { state.coins = SAMPLES.map(makeCoin); makeTreasury(); }
     state.loaded = true;
     return state;
   }
 
   window.DATA = {
-    CHAINS, BASE, CTOK, state, load, pairOf, priceUsd,
+    CHAINS, BASE, CTOK, state, load, pairOf, priceUsd, reload: () => load(true),
     preview: () => !CFG.live,
     coin: (a) => state.coins.find((c) => c.addr.toLowerCase() === String(a).toLowerCase()),
     pairsOf: (chain) => chain === 'base' ? BASE : CTOK.filter((c) => c.chain === chain),

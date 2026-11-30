@@ -14,12 +14,14 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const copyDir = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const f of fs.readdirSync(a)) { const s = path.join(a, f), d = path.join(b, f); if (fs.statSync(s).isDirectory()) copyDir(s, d); else fs.copyFileSync(s, d); } };
 
-for (const f of ['index.html', 'app.css', 'config.js', 'data.js', 'core.js', 'views.js', 'docs.js', 'admin.js']) {
+for (const f of ['index.html', 'app.css', 'config.js', 'data.js', 'core.js', 'views.js', 'docs.js', 'admin.js', 'chain.js']) {
   let s = fs.readFileSync(path.join(APP, f), 'utf8'); s = s.replace(/__V__/g, V); fs.writeFileSync(path.join(out, f), s);
 }
 for (const f of ['peaks.js', 'motion.js']) fs.copyFileSync(path.join(BRAND, 'public', f), path.join(out, f));
 copyDir(path.join(BRAND, 'img'), path.join(out, 'img'));
 copyDir(path.join(APP, 'docs'), path.join(out, 'docs-md'));
+copyDir(path.join(APP, 'api'), path.join(out, 'api')); // the API functions: /api/state (the index) and /api/launch-meta
+fs.copyFileSync(path.join(APP, 'package.json'), path.join(out, 'package.json'));
 
 // the source browser's files
 const SRC = path.join(ROOT, 'duos-base'), files = [];
@@ -33,7 +35,7 @@ fs.writeFileSync(path.join(out, 'src', 'files.json'), JSON.stringify(files));
 
 fs.writeFileSync(path.join(out, 'vercel.json'), JSON.stringify({
   cleanUrls: false,
-  rewrites: [{ source: '/((?!.*\\.[a-zA-Z0-9]+$).*)', destination: '/index.html' }],
+  rewrites: [{ source: '/((?!api/)(?!.*\\.[a-zA-Z0-9]+$).*)', destination: '/index.html' }],
   headers: [{ source: '/src/(.*)\\.(sol|toml|txt)', headers: [{ key: 'content-type', value: 'text/plain; charset=utf-8' }] }],
 }, null, 2));
 console.log('Launchport site built in', path.relative(process.cwd(), out), '·', files.length, 'source files · stamp', V);
