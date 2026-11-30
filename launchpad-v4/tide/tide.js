@@ -17,6 +17,10 @@
   };
   const state = { route: '', tf: 900, cmode: 'mcap', ckind: 'line', side: 'b', ttab: 'trades', busy: false, slip: Number((() => { try { return localStorage.getItem('slip'); } catch { return 0; } })() || 100) };
   const link = (t) => `#/token/${t.addr}`;
+  // burns the platform made itself (CFG.burns: token, amount, tx), with links to the transactions
+  const BURNS = (C.burns || []).filter((b) => b && b.token && b.amount > 0);
+  const burnLine = (list) => { if (!list.length) return ''; const tok = DATA.token(low(list[0].token)), sy = tok ? tok.symbol : (list[0].symbol || ''), amt = list.reduce((a, b) => a + b.amount, 0);
+    return `<div class="burnnote"><span class="fire">🔥</span><span><b>${fmtNum(amt, 0)} $${esc(sy)} burned</b>, ${+(amt / C.econ.supply * 100).toFixed(2)}% of the supply, sent to the dead address ${esc(shortAddr('0x000000000000000000000000000000000000dEaD'))}.</span>${list.map((b) => `<a class="arrow" href="${C.chain.explorer}/tx/${esc(b.tx)}" target="_blank" rel="noopener">View burn</a>`).join('')}</div>`; };
   const etch = (name) => `<picture><source media="(max-width:900px)" srcset="/img/etch-${name}-sm.webp"><img class="etch" src="/img/etch-${name}.webp" alt="" decoding="async"></picture>`;
   const pct = (shareBps) => String(+((C.econ.feeBps / 100) * shareBps / 10000).toFixed(2));
   const BURN_OF_PROTO = (ST.burnBps || 0) / 10000, SPL = { burn: pct(C.econ.protocolShareBps * BURN_OF_PROTO), plat: pct(C.econ.protocolShareBps * (1 - BURN_OF_PROTO)) }; // % of volume
@@ -38,6 +42,7 @@
   async function drawChart(el, t) {
     if (!el) return; if (state.lw) { try { state.lw.remove(); } catch {} state.lw = null; } state.lwUpd = null;
     let all = DATA.candles(t.addr, state.tf); const oh = $('#ohlc'); if (!all.length) { if (oh) oh.innerHTML = '<span class="mute">No trades yet.</span>'; return; }
+    state.lwUsd = APP.hypeUsd; // the HYPE price the chart is drawn at: a new price redraws it (see chartUpdate)
     const mul = (state.cmode === 'mcap' ? C.econ.supply : 1) * APP.hypeUsd, lab = (v) => (state.cmode === 'mcap' ? (v >= 1000 ? fmtUsd(v).replace(/\.\d\d$/, '') : fmtUsd(v)) : '$' + fmtPrice(v).replace(/<[^>]+>/g, ''));
     const scale = (a) => a.slice(-500).map((b) => ({ ...b, o: b.o * mul, h: b.h * mul, l: b.l * mul, c: b.c * mul })), line = state.ckind === 'line';
     let K = scale(all), athV = Math.max(...all.map((b) => b.h)) * mul;
@@ -66,7 +71,7 @@
     // new trades: replace the data, keep the user's zoom and scroll
     state.lwUpd = (t2) => { if (t2.addr !== t.addr) return false; all = DATA.candles(t.addr, state.tf); if (!all.length) return true; K = scale(all); athV = Math.max(...all.map((b) => b.h)) * mul; series.setData(sData()); vol.setData(vData()); athLine.applyOptions({ price: athV }); strip(K[K.length - 1], K.length - 1); return true; };
   }
-  function chartUpdate(t) { if (!(state.lwUpd && state.lw && state.lwUpd(t))) drawChart($('#chart'), t); }
+  function chartUpdate(t) { if (state.lwUsd !== APP.hypeUsd || !(state.lwUpd && state.lw && state.lwUpd(t))) drawChart($('#chart'), t); }
   function area(cv, s, color, { bars = false } = {}) {
     const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1, W = r.width || 300, H = r.height || 160; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr); if (!s.length) return;
     const mx = Math.max(...s) || 1, mn = bars ? 0 : Math.min(...s), rg = mx - mn || mx || 1;
@@ -89,6 +94,7 @@
     return { ...f, toStaking: since('toStaking'), toBuyback: since('toBuyback'), toTreasury: since('toTreasury'), burnedQuote: since('burnedQuote'), burnedTokens: since('burnedTokens'), rewards: since('rewards'), events: (f.events || []).filter((e) => e.ts > b.ts) };
   };
   function ticker() {
+    state.tkUsd = APP.hypeUsd;
     const el = $('#ticker'); if (!el) return; const preview = C.demo && !C.liveChains().length; const ts = [...LISTED()].sort((a, b) => b.vol24 - a.vol24).slice(0, 14); if (!ts.length) { el.innerHTML = ''; el.style.display = 'none'; return; } el.style.display = '';
     const items = ts.map((t) => `<a class="it" href="${link(t)}"><span class="av">${APP.img(t)}</span><b>${esc(t.symbol)}</b><span class="num">${fmtUsd(t.mcapUsd)}</span>${chip(t.c24)}</a>`).join('');
     el.innerHTML = `${preview ? '<span class="pv">Preview · sample coins</span>' : ''}<div class="run">${items}${items}</div>`;
@@ -109,6 +115,7 @@
           <h1 class="disp">Every launch<br>fills the <em>pool.</em></h1>
           <p>One transaction opens a token and its ${[esc(Q), ...(C.chain.pairs || []).filter((p) => p.spot && p.kind !== 'stock').map((p) => esc(p.sym))].join(', ')}${hasStocks ? ' or stock' : ''} pool. Every trade pays a fixed ${(C.econ.feeBps / 100).toFixed(1)}%: ${pct(C.econ.creatorShareBps)}% to the creator${QT ? `, ${pct(C.econ.protocolShareBps)}% to the protocol.` : `, ${SPL.plat}% to the platform, ${SPL.burn}% buys $${esc(sym())} and burns it.`}</p>
           <div class="acts"><a class="btn pri arrow" href="#/launch">Launch a token</a><a class="btn" href="#/docs">How it works</a></div>
+          ${burnLine(BURNS)}
           ${tide ? `<a class="note" href="${link(tide)}"><span class="av">${APP.img(tide)}</span><span><b>$${esc(sym())}</b> Protocol fees buy it back and burn it.</span><span class="arrow">Trade $${esc(sym())}</span></a>` : ''}
           <div class="hstats"><div class="stat"><span>Volume</span><b>${fmtUsd(volAll * APP.hypeUsd)}</b><small>${fmtUsd(vol * APP.hypeUsd)} in 24h</small></div><div class="stat"><span>Tokens</span><b>${ts.length}</b><small>${trades24} trades, 24h</small></div><div class="stat"><span>Traders</span><b>${traders}</b><small>all time</small></div></div></div>
         <div class="heroart etched"><picture><source media="(max-width:900px)" srcset="/img/hero-arch-sm.webp"><img class="etch" src="/img/hero-arch.webp" alt="" decoding="async" fetchpriority="high"></picture>${flies}</div></section>
@@ -156,7 +163,7 @@
     const html = `<div class="page"><div class="tk">
       <div class="tk-top">
         <div class="tband">${ribbon(t.symbol)}
-          <div class="hd"><span class="av badge">${APP.img(t)}</span><div class="tkwho"><span class="eyebrow">$${esc(t.symbol)} / ${esc(PQ)} · ${esc(t.age)} ${APP.ofc(t)}</span><h1>${esc(t.name)}</h1>${t.desc ? `<p>${esc(t.desc)}</p>` : ''}${links}</div><div class="mcap"><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b><small class="${t.c24 >= 0 ? 'up' : 'dn'}">${fmtPct(t.c24)} <i>24h</i></small></div></div>
+          <div class="hd"><span class="av badge">${APP.img(t)}</span><div class="tkwho"><span class="eyebrow">$${esc(t.symbol)} / ${esc(PQ)} · ${esc(t.age)} ${APP.ofc(t)}</span><h1>${esc(t.name)}</h1>${t.desc ? `<p>${esc(t.desc)}</p>` : ''}${links}${burnLine(BURNS.filter((b) => low(b.token) === low(t.addr)))}</div><div class="mcap"><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b><small class="${t.c24 >= 0 ? 'up' : 'dn'}">${fmtPct(t.c24)} <i>24h</i></small></div></div>
           <div class="tstats"><div class="stat"><span>Price</span><b>$${fmtPrice(t.pxUsd)}</b><small>${fmtPrice(t.px)} ${esc(Q)}</small></div><div class="stat"><span>Liquidity</span><b>${fmtUsd(t.liqHype * APP.hypeUsd)}</b><small>${hype(t.liqHype, 2)}</small></div><div class="stat"><span>Volume 24h</span><b>${fmtUsd(t.vol24 * APP.hypeUsd)}</b><small>${fmtUsd(t.volAll * APP.hypeUsd)} all time</small></div><div class="stat"><span>Holders</span><b>${t.holders}</b><small>${fmtNum(C.econ.supply)} supply</small></div><div class="stat"><span>Buys, 24h</span><div class="ratio"><i style="width:${bshare.toFixed(1)}%"></i></div><small><em class="up">${buys} buys</em><em class="dn">${sells} sells</em></small></div><div class="stat"><span>Creator</span><b class="num" style="font-size:14px;margin-top:6px"><a href="#/profile/${t.creator}">${esc(shortAddr(t.creator))}</a></b><small>${isCreator ? 'you' : 'earns ' + pct(t.creatorShareBps) + '% of volume'}</small></div></div></div>
         <div class="chartcard">
           <div class="cbar"><div class="seg sm"><button data-cm="mcap" class="${state.cmode === 'mcap' ? 'on' : ''}">Market cap</button><button data-cm="price" class="${state.cmode === 'price' ? 'on' : ''}">Price</button></div><div class="cright"><div class="seg sm"><button data-ck="line" class="${state.ckind === 'line' ? 'on' : ''}">Line</button><button data-ck="candles" class="${state.ckind === 'candles' ? 'on' : ''}">Candles</button></div><div class="seg sm">${[[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h'], [14400, '4h'], [86400, '1d']].map(([s_, l]) => `<button data-tf="${s_}" class="${state.tf === s_ ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
@@ -567,6 +574,7 @@
     document.addEventListener('keydown', (e) => { if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); searchDialog(); } });
     try { await DATA.ready(); } catch (e) { APP.toast('Could not load the chain state: ' + APP.errMsg(e), 'err', 6000); }
     route(); addEventListener('hashchange', route);
+    (APP.priceHooks = APP.priceHooks || []).push(() => { if (state.tkUsd && Math.abs(APP.hypeUsd / state.tkUsd - 1) > 0.02) ticker(); }); // the ticker follows the live HYPE price
     APP.onWallet(() => { if (['home', 'token', 'launch', 'create', 'bridge', 'profile', 'airdrop', 'fees', 'flywheel'].includes(state.route) && !state.busy) route(); });
     let priced = false; (APP.priceHooks || (APP.priceHooks = [])).push(() => { if (priced) return; priced = true; if (state.route === 'token') { const a = (location.hash.split('/')[2] || ''); if (a) token(a, true); return; } if (state.route === 'home') home(true); }); // stock coins need prices: redraw once when they first arrive
     let last = 0; if (APP.onUpdate) APP.onUpdate(() => { if (state.route === 'token' && !state.busy) { const a = (location.hash.split('/')[2] || ''); if (a) token(a, true); return; } if (state.route === 'home' && !state.busy) home(true); void last; });
