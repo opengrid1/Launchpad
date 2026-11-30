@@ -200,7 +200,7 @@ a.trow:hover,.trow:hover{background:var(--card2)}
 .frow .chg{text-align:right}
 
 /* ---- rotations */
-.rgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .rc{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;row-gap:8px;padding:18px 18px 20px}
 .rc span{font-weight:600;font-size:14px}
 .rc b{grid-column:1/-1;font:600 22px var(--mono)}
@@ -232,7 +232,7 @@ a.trow:hover,.trow:hover{background:var(--card2)}
 .mvc b{display:block;font-weight:600;font-size:14.5px}
 .mvc small{display:block;color:var(--mute);font-size:12px}
 .mvc .chg{margin-left:28px}
-.cgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;border-radius:18px;background:var(--chip);margin-bottom:14px}
+.cgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border-radius:18px;background:var(--chip);margin-bottom:14px}
 .cgrid button{display:grid;justify-items:center;gap:6px;padding:12px 4px;border-radius:12px;color:var(--mute);font-weight:500;font-size:12.5px}
 .cgrid button:hover{color:var(--ink)}
 .cgrid button.on{background:var(--s3);color:var(--ink);font-weight:600}
@@ -419,7 +419,9 @@ body.docs .dh{position:sticky;top:0;z-index:40;display:flex;align-items:center;j
 .dg a:hover{color:var(--ink)}
 .dg a.on{background:var(--card2);color:var(--ink);font-weight:600}
 .dside .back{display:block;margin:8px 10px;color:var(--mute);font-size:13.5px}
-.dsel{display:none}
+.dhl{display:flex;align-items:center;gap:12px}
+.dmenu{display:none;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--card2);color:var(--ink)}
+.dscrim{display:none}
 .doc{min-width:0;padding-top:24px;color:var(--ink2);font-size:16px;line-height:1.75}
 .doc h1{font-size:42px;letter-spacing:-.04em;line-height:1.1;color:var(--ink);font-weight:600;margin-bottom:18px}
 .doc h1+p{font-size:18.5px;color:var(--mute);line-height:1.6}
@@ -556,8 +558,13 @@ body.code{overflow:hidden}
   .ftin{grid-template-columns:1fr 1fr;padding-top:40px}.fb{grid-column:1/-1}
   body.docs .dh{padding:0 16px}.dh nav a:not(.btn){display:none}
   .dwrap{grid-template-columns:minmax(0,1fr);gap:0;padding:12px 16px 60px}
-  .dside{position:static;padding:0;max-height:none}.dside .dg,.dside .back{display:none}
-  .dsel{display:block;width:100%;height:44px;padding:0 12px;border-radius:12px;background:var(--card);color:var(--ink)}
+  .dmenu{display:grid}
+  .dside{position:fixed;top:0;bottom:0;left:0;z-index:60;width:min(300px,84vw);max-height:none;padding:84px 16px 30px;background:#080e10;box-shadow:20px 0 60px rgba(0,0,0,.5);transform:translateX(-102%);transition:transform .22s ease}
+  body.dopen .dside{transform:none}
+  .dscrim{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+  body.dopen .dscrim{display:block;opacity:1;pointer-events:auto}
+  body.docs .dh{z-index:70}
+  .dart{height:150px}
   .doc h1{font-size:32px}.doc{font-size:15.5px}
   .kwrap{grid-template-columns:minmax(0,1fr)}.ktree{display:none}
   .goto{display:none}
@@ -602,3 +609,5 @@ html.mo .btn.pri::after{animation:sheen 4.5s ease-in-out 1.2s infinite}
 .btn.full{white-space:normal;text-align:center;line-height:1.2}
 .cps>*,.cpm>*{min-width:0}
 @media (max-width:900px){.pvx{display:none}}
+.prow .pn b{display:block;font-weight:600;font-size:15px}
+.prow .pn small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

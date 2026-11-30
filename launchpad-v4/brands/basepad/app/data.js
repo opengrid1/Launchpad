@@ -15,34 +15,48 @@
     { key: 'base', name: 'Base', logo: '/img/tok/BASE.svg', home: true },
     { key: 'solana', name: 'Solana', logo: '/img/tok/SOL.png' },
     { key: 'eth', name: 'Ethereum', logo: '/img/tok/ETH.png' },
+    { key: 'elysium', name: 'Elysium', logo: '/img/tok/CHAIN-elysium.png' },
     { key: 'bsc', name: 'BNB', logo: '/img/tok/BNB.png' },
+    { key: 'robinhood', name: 'Robinhood', logo: '/img/tok/CHAIN-robinhood.png' },
     { key: 'arbitrum', name: 'Arbitrum', logo: '/img/tok/ARB.png' },
     { key: 'avalanche', name: 'Avalanche', logo: '/img/tok/AVAX.png' },
+    { key: 'polygon', name: 'Polygon', logo: '/img/tok/CHAIN-polygon.png' },
+    { key: 'sui', name: 'Sui', logo: '/img/tok/CHAIN-sui.png' },
+    { key: 'tron', name: 'Tron', logo: '/img/tok/CHAIN-tron.png' },
+    { key: 'ton', name: 'TON', logo: '/img/tok/CHAIN-ton.png' },
+    { key: 'aptos', name: 'Aptos', logo: '/img/tok/CHAIN-aptos.png' },
   ];
   const tok = (s) => `/img/tok/${s}.png`;
   // Base tokens: ETH first, then tokens with a real pool, deepest first (sample prices and liquidity)
   const BASE = [
     ['ETH', 'Ether', null, null, 9.1e6, true],
     ['USDC', 'USD Coin', '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', 1, 6.4e6],
-    ['cbBTC', 'Coinbase Wrapped BTC', '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf', 91000, 5.2e6],
-    ['AERO', 'Aerodrome', '0x940181a94A35A4569E4529A3CDfB74e38FD98631', 0.62, 3.1e6],
-    ['VIRTUAL', 'Virtual Protocol', '0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b', 0.84, 2.2e6],
-    ['DEGEN', 'Degen', '0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed', 0.0021, 1.1e6],
-    ['BRETT', 'Brett', '0x532f27101965dd16442E59d40670FaF5eBB142E4', 0.021, 9.4e5],
-    ['TOSHI', 'Toshi', '0xAC1Bd2486aAf3B5C0fc3Fd868558b082a531B2B4', 0.00042, 6.1e5],
+    ['cbBTC', 'Coinbase Wrapped BTC', '0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf', 60057, 5.2e6],
+    ['AERO', 'Aerodrome', '0x940181a94A35A4569E4529A3CDfB74e38FD98631', 0.3835, 3.1e6],
+    ['VIRTUAL', 'Virtual Protocol', '0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b', 0.3498, 2.2e6],
+    ['DEGEN', 'Degen', '0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed', 0.00066, 1.1e6],
+    ['BRETT', 'Brett', '0x532f27101965dd16442E59d40670FaF5eBB142E4', 0.00302, 9.4e5],
+    ['TOSHI', 'Toshi', '0xAC1Bd2486aAf3B5C0fc3Fd868558b082a531B2B4', 0.0000777, 6.1e5],
   ].map(([sym, name, contract, priceUsd, liqUsd, native]) => ({ sym, name, contract, priceUsd, liqUsd, native: !!native, chain: 'base', kind: native ? 'native' : 'base', logo: native ? tok('ETH') : tok(sym) }));
   // Pair tokens: one per coin on another chain, priced by the feed (sample prices)
   const CT = {
-    solana: [['SOL', 'Solana', 138], ['JUP', 'Jupiter', 0.41], ['BONK', 'Bonk', 0.000012], ['WIF', 'dogwifhat', 0.48], ['JTO', 'Jito', 1.1], ['PYTH', 'Pyth Network', 0.09], ['RAY', 'Raydium', 1.6], ['PENGU', 'Pudgy Penguins', 0.011]],
-    eth: [['ETH', 'Ether', 0], ['BTC', 'Bitcoin', 91000], ['LINK', 'Chainlink', 12.4], ['UNI', 'Uniswap', 6.1], ['AAVE', 'Aave', 172], ['PEPE', 'Pepe', 0.0000061], ['ENA', 'Ethena', 0.27], ['SHIB', 'Shiba Inu', 0.0000085], ['LDO', 'Lido DAO', 0.66]],
-    bsc: [['BNB', 'BNB', 860], ['CAKE', 'PancakeSwap', 2.2], ['TWT', 'Trust Wallet', 0.92], ['XVS', 'Venus', 4.9], ['FLOKI', 'Floki', 0.000052], ['SFP', 'SafePal', 0.38], ['ID', 'SPACE ID', 0.11], ['BAKE', 'BakeryToken', 0.09]],
-    arbitrum: [['ARB', 'Arbitrum', 0.21], ['GMX', 'GMX', 9.8], ['RDNT', 'Radiant', 0.012], ['MAGIC', 'Magic', 0.11], ['PENDLE', 'Pendle', 2.4], ['GRAIL', 'Camelot', 210], ['GAINS', 'Gains Network', 1.4], ['STG', 'Stargate', 0.15]],
-    avalanche: [['AVAX', 'Avalanche', 13.5], ['JOE', 'LFJ', 0.12], ['QI', 'Benqi', 0.006], ['BTC.b', 'Bitcoin (bridged)', 91000], ['COQ', 'Coq Inu', 0.00000031], ['GMX', 'GMX', 9.8], ['PNG', 'Pangolin', 0.018], ['STG', 'Stargate', 0.15]],
+    solana: [['SOL', 'Solana', 71.76], ['JUP', 'Jupiter', 0.2468], ['BONK', 'Bonk', 0.00000208], ['WIF', 'dogwifhat', 0.1369], ['JTO', 'Jito', 0.2243], ['PYTH', 'Pyth Network', 0.0449], ['RAY', 'Raydium', 1.3], ['PENGU', 'Pudgy Penguins', 0.004336]],
+    eth: [['ETH', 'Ether', 0], ['BTC', 'Bitcoin', 60068], ['LINK', 'Chainlink', 9.13], ['UNI', 'Uniswap', 4.67], ['AAVE', 'Aave', 92.68], ['PEPE', 'Pepe', 0.00000352], ['ENA', 'Ethena', 0.09999], ['SHIB', 'Shiba Inu', 0.00000361], ['LDO', 'Lido DAO', 0.2334]],
+    elysium: [['HYPE', 'Hyperliquid', 66.61], ['KNTQ', 'Kinetiq', 0.2446]],
+    bsc: [['BNB', 'BNB', 555.41], ['CAKE', 'PancakeSwap', 1.55], ['TWT', 'Trust Wallet', 0.2921], ['XVS', 'Venus', 2.25], ['FLOKI', 'Floki', 0.00001619], ['SFP', 'SafePal', 0.1667], ['ID', 'SPACE ID', 0.01953], ['BAKE', 'BakeryToken', 0.0002417]],
+    robinhood: [['NVDA', 'NVIDIA', 151.08], ['TSLA', 'Tesla', 408.51], ['AAPL', 'Apple', 359.14], ['SPCX', 'SpaceX', 133.67], ['GOOGL', 'Alphabet', 279.66], ['META', 'Meta Platforms', 638.64], ['COIN', 'Coinbase', 107.55], ['CRCL', 'Circle', 50.06], ['SPY', 'S&P 500 ETF', 734.48], ['QQQ', 'Nasdaq-100 ETF', 658.33]],
+    arbitrum: [['ARB', 'Arbitrum', 0.1097], ['GMX', 'GMX', 8.35], ['RDNT', 'Radiant', 0.000389], ['MAGIC', 'Magic', 0.06482], ['PENDLE', 'Pendle', 1.18], ['GRAIL', 'Camelot', 17.88], ['GAINS', 'Gains Network', 0.3233], ['STG', 'Stargate', 0.09824]],
+    avalanche: [['AVAX', 'Avalanche', 6.42], ['JOE', 'LFJ', 0.01962], ['QI', 'Benqi', 0.001498], ['BTC.b', 'Bitcoin (bridged)', 60068], ['COQ', 'Coq Inu', 0.0000000749], ['GMX', 'GMX', 8.35], ['PNG', 'Pangolin', 0.0193], ['STG', 'Stargate', 0.09824]],
+    polygon: [['POL', 'Polygon', 0.07553], ['QUICK', 'QuickSwap', 0.002791], ['GHST', 'Aavegotchi', 0.04637], ['AAVE', 'Aave', 92.68], ['LINK', 'Chainlink', 9.13]],
+    sui: [['SUI', 'Sui', 0.6555], ['CETUS', 'Cetus', 0.01483], ['DEEP', 'DeepBook', 0.01151], ['WAL', 'Walrus', 0.02162], ['NAVX', 'NAVI', 0.007465], ['SEND', 'Suilend', 0.05173]],
+    tron: [['TRX', 'TRON', 0.298], ['JST', 'JUST', 0.1545], ['SUN', 'Sun', 0.0143], ['BTT', 'BitTorrent', 0.000000305], ['WIN', 'WINkLink', 0.00005265]],
+    ton: [['TON', 'Toncoin', 0.9733], ['NOT', 'Notcoin', 0.0002807], ['DOGS', 'Dogs', 0.00002465], ['HMSTR', 'Hamster Kombat', 0.0001139], ['CATI', 'Catizen', 0.03629], ['MAJOR', 'Major', 0.01941]],
+    aptos: [['APT', 'Aptos', 0.3755], ['THL', 'Thala', 0.005205]],
   };
   const CTOK = [];
   for (const [chain, list] of Object.entries(CT)) for (const [s, name, p] of list) CTOK.push({ sym: 'c' + s, follows: s, name, chain, kind: 'ctoken', priceUsd: p, logo: tok(s), contract: null, chg: { '1h': (rnd() - 0.5) * 3, '6h': (rnd() - 0.5) * 8, '24h': (rnd() - 0.45) * 16 } });
 
-  const state = { ethUsd: 3050, coins: [], rounds: [], claims: [], loaded: false };
+  const state = { ethUsd: 1673, coins: [], rounds: [], claims: [], loaded: false };
   const pairOf = (sym) => BASE.find((p) => p.sym === sym) || CTOK.find((p) => p.sym === sym);
   const priceUsd = (p) => p.native ? state.ethUsd : p.sym === 'cETH' ? state.ethUsd : p.priceUsd;
 

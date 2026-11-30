@@ -17,20 +17,27 @@ The list includes tokens such as USDC, cbBTC, AERO, VIRTUAL, DEGEN, BRETT and TO
 
 A Pair token exists for a coin from another chain once SkyPump deploys its pool through the Pair token launcher. Only the launcher's owner can launch a pool, and the launcher records every pool it launched, so its list is the source of truth: [Pairs](#/pairs) shows every pool it has launched, by chain.
 
-Every coin is priced by the SkyPump price feed (see [How a Pair token works](#/docs/pair-tokens)). The coins it will track come from the 5 home chains:
+Every coin is priced by the SkyPump price feed (see [How a Pair token works](#/docs/pair-tokens)). The coins it will track come from the 12 home chains:
 
 | Home chain | Examples |
 |---|---|
 | Solana | SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PENGU |
-| Ethereum | PEPE, SHIB, UNI, AAVE, LINK, ENA |
-| BNB | BNB, CAKE, TWT, XVS, FLOKI |
-| Arbitrum | ARB, GMX, RDNT, MAGIC, PENDLE |
-| Avalanche | AVAX, JOE, QI, COQ |
+| Ethereum | BTC, PEPE, SHIB, UNI, AAVE, LINK, ENA, LDO |
+| Elysium | HYPE, KNTQ |
+| BNB | BNB, CAKE, TWT, XVS, FLOKI, SFP, ID |
+| Robinhood | NVDA, TSLA, AAPL, SPCX, GOOGL, META, COIN, CRCL, SPY, QQQ (tokenized stocks and funds) |
+| Arbitrum | ARB, GMX, RDNT, MAGIC, PENDLE, GRAIL, GAINS |
+| Avalanche | AVAX, JOE, QI, BTC.b, COQ, PNG |
+| Polygon | POL, QUICK, GHST |
+| Sui | SUI, CETUS, DEEP, WAL, NAVX, SEND |
+| Tron | TRX, JST, SUN, BTT, WIN |
+| TON | TON, NOT, DOGS, HMSTR, CATI, MAJOR |
+| Aptos | APT, THL |
 
 How a coin gets on the feed:
 
 - A coin needs prices from at least 3 major exchanges that agree; the feed's price is their median, with outliers dropped.
-- Each coin is listed once, on its home chain, and only coins from the 5 home chains are listed.
+- Each coin is listed once, on its home chain, and only coins from the 12 home chains are listed.
 
 Every coin on the feed can have its own Pair token pool. The pool limits are on [How a Pair token works](#/docs/pair-tokens) and [Reserves](#/docs/reserves).
 

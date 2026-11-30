@@ -26,7 +26,7 @@
     const sol = D.CTOK.find((p) => p.sym === 'cSOL'), eth = D.BASE[0];
     const html = `<section class="hero2"><div class="h2art"><canvas class="peaks" data-seed="7" aria-hidden="true"></canvas></div>
         <div class="h2copy"><h1>The Base launchpad where your coin can <em>pair with a coin from any chain.</em></h1>
-          <p>Pair with ETH, any Base token, or BTC, SOL, BNB and other coins from 5 chains, including Solana, Ethereum, BNB, Arbitrum and Avalanche. Every coin trades in its own Uniswap v4 pool and buyers pay with ETH.</p>
+          <p>Pair with ETH, any Base token, or BTC, SOL, BNB and ${D.CTOK.length - 3} other coins from 12 chains, including Solana, Ethereum, Elysium, BNB and Robinhood. Every coin trades in its own Uniswap v4 pool and buyers pay with ETH.</p>
           <div class="acts"><a class="btn pri lg" href="/launch">Launch a coin</a><a class="btn lg" href="/pairs">Browse pairs</a></div></div></section>
       <section class="lsec"><div class="lsh"><h2>Top coins on ${esc(B)}</h2><p>The most traded coins launched on ${esc(B)} in the last 24 hours, each with the pair its creator picked.</p></div>
         <div class="tgrid2">${top.map(card).join('')}</div><a class="btn more" href="/explore">See every coin <span class="arw">→</span></a></section>
@@ -107,7 +107,7 @@
     const coinsOn = (p) => S.coins.filter((c) => c.pair.sym === p.sym).length;
     const row = (p) => { const ch = chainOf(p.chain); return `<a class="frow card" href="/pairs?chain=${p.chain}">${pairIco(p, 'lg')}<span><b>${esc(p.follows)}</b><small>${esc(p.name)} on ${esc(ch.name)}</small></span><em>${coinsOn(p)} coin${coinsOn(p) === 1 ? '' : 's'}</em>${chg(p.chg['24h'])}</a>`; };
     const moving = [...D.CTOK].sort((a, b) => Math.abs(b.chg['24h']) - Math.abs(a.chg['24h'])).slice(0, 5);
-    const html = `${head('Find your coin', 'Search a coin you follow on any of the 5 chains by its name, ticker or address on its home chain.')}
+    const html = `${head('Find your coin', 'Search a coin you follow on any of the 12 chains by its name, ticker or address on its home chain.')}
       <label class="bigsearch">${I.search}<input id="f-q" placeholder="Name, ticker or contract address" autocomplete="off"></label>
       <div class="chips3">${D.CHAINS.filter((c) => !c.home).map((c) => `<button data-fc="${c.key}">${ico(c.logo, 'xs')}${esc(c.name)}</button>`).join('')}</div>
       <div id="f-out"><h3 class="sub">Moving most in 24h</h3><div class="flist">${moving.map(row).join('')}</div></div>`;

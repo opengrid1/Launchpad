@@ -17,10 +17,10 @@ Open [Launch](#/launch). The page has two cards: your coin on the left and what 
 
 ## Pick the pair
 
-The tabs above the search are Base and the 5 chains with Pair tokens: Solana, Ethereum, BNB, Arbitrum and Avalanche.
+The tabs above the search are Base and the 12 chains with Pair tokens: Solana, Ethereum, Elysium, BNB, Robinhood, Arbitrum, Avalanche, Polygon, Sui, Tron, TON and Aptos.
 
 - Base lists ETH first, then the Base tokens that trade in a DEX pool with at least $1k of liquidity, deepest first, such as USDC, cbBTC, AERO, VIRTUAL, DEGEN, BRETT and TOSHI. Search by name, symbol or address.
-- Solana, Ethereum, BNB, Arbitrum and Avalanche list the Pair tokens that follow a coin from that chain, with the oracle that prices each one and the ETH its pool holds.
+- The other 12 tabs list the Pair tokens that follow a coin from that chain, with the oracle that prices each one and the ETH its pool holds.
 
 The summary under the list shows the pair name, for example OWL / cSOL, the pair type, the pair's price now, the trading fee and what traders pay with.
 

@@ -38,7 +38,7 @@
   // ---- the header: the same four menus as the Duos header, and the same buttons on the right
   const T = C.token, B = C.brand;
   const MENUS = [
-    ['Trade', 'trade', [['/explore', 'Explore', `Every coin launched on ${B}`], ['/find', 'Find your coin', 'Search a coin from any of the 5 chains'], ['/pairs', 'Pairs', 'Every token your coin can pair with'], ['/rotations', 'Rotations', 'Pairs ranked by how they move against ETH']]],
+    ['Trade', 'trade', [['/explore', 'Explore', `Every coin launched on ${B}`], ['/find', 'Find your coin', 'Search a coin from any of the 12 chains'], ['/pairs', 'Pairs', 'Every token your coin can pair with'], ['/rotations', 'Rotations', 'Pairs ranked by how they move against ETH']]],
     ['$' + T, 'token', [['/burn', 'Burns', `Every $${T} buyback and burn, with its transactions`], ['/treasury', 'Treasury', `Where the 0.5% ${B} fee goes`]]],
     ['Create', 'create', [['/launch', 'Launch a coin', 'Coin, pool and liquidity in one transaction'], ['/creator', 'Creator dashboard', 'Your coins and the fees waiting for you'], ['/portfolio', 'Portfolio', `Your ${B} coins and what they're worth`]]],
     ['Learn', 'learn', [['/docs', 'Docs', `How ${B} works, start to finish`], ['/docs/fees', 'Fees', 'Every fee and who receives it'], ['/docs/pair-tokens', 'Pair tokens', 'How coins from other chains are priced and backed'], ['/docs/api', 'API', `Read ${B} data from your own app`], ['/code', 'Source code', 'Every contract, in the browser']]],
@@ -61,7 +61,7 @@
   }
   function footer() {
     return `<footer class="ft"><div class="wrap ftin">
-      <div class="fb"><a class="brand" href="/"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span></a><p>The Base launchpad where your coin can pair with ETH, any Base token, or a coin from 5 other chains, including Solana, Ethereum, BNB, Arbitrum and Avalanche.</p></div>
+      <div class="fb"><a class="brand" href="/"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span></a><p>The Base launchpad where your coin can pair with ETH, any Base token, or a coin from 12 other chains, including Solana, Ethereum, Elysium, BNB and Robinhood.</p></div>
       <div class="fc"><h4>Product</h4><a href="/explore">Explore</a><a href="/find">Find your coin</a><a href="/pairs">Pairs</a><a href="/burn">$${esc(T)} burns</a><a href="/rotations">Rotations</a><a href="/treasury">Treasury</a><a href="/creator">Creator dashboard</a><a href="/portfolio">Portfolio</a><a href="/launch">Launch</a></div>
       <div class="fc"><h4>Learn</h4><a href="/docs">Docs</a><a href="/docs/pair-tokens">Pair tokens</a><a href="/docs/fees">Fees</a><a href="/docs/api">API</a><a href="/code">Source code</a></div>
       <div class="fc"><h4>Follow</h4><a href="${esc(C.x || '#')}" ${C.x ? 'target="_blank" rel="noopener"' : ''}>${I.x} X</a></div>

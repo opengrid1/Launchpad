@@ -1,6 +1,6 @@
 # SkyPump
 
-SkyPump is the launchpad on Base where your coin can pair with ETH, any Base token, or a coin from 5 other chains through its Pair token (cSOL, cPEPE, cBNB...).
+SkyPump is the launchpad on Base where your coin can pair with ETH, any Base token, or a coin from 12 other chains through its Pair token (cSOL, cPEPE, cNVDA...).
 
 This repository holds the contracts that run SkyPump:
 

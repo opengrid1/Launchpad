@@ -12,15 +12,16 @@
     slug: 'index',
     page(slug) {
       DOCS.slug = slug;
-      return `<header class="dh"><a class="brand" href="/docs"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span><em>Docs</em></a>
+      return `<header class="dh"><div class="dhl"><button class="dmenu" id="d-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="brand" href="/docs"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span><em>Docs</em></a></div>
         <nav><a href="/pairs">Pairs</a><a href="/explore">Explore</a><a href="${esc(C.x || '#')}" ${C.x ? 'target="_blank" rel="noopener"' : ''}>X</a><a class="btn pri" href="/launch">Launch a coin</a></nav></header>
-        <div class="dwrap"><aside class="dside" id="d-side"></aside><article class="doc" id="d-doc"><p class="mute">Loading…</p></article></div>`;
+        <div class="dwrap"><div class="dscrim" id="d-scrim"></div><aside class="dside" id="d-side"></aside><article class="doc" id="d-doc"><p class="mute">Loading…</p></article></div>`;
     },
     async after() {
       try { if (!NAV) NAV = await (await fetch('/docs-md/nav.json')).json(); } catch (e) { NAV = []; }
       const slug = DOCS.slug;
-      $('#d-side').innerHTML = `<select class="dsel" id="d-sel">${navFlat().map(([s, t]) => `<option value="${s}" ${s === slug ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` + NAV.map((g) => `<div class="dg"><h5>${esc(g.group)}</h5>${g.items.map(([s, t]) => `<a href="/docs${s === 'index' ? '' : '/' + s}" class="${s === slug ? 'on' : ''}">${esc(t)}</a>`).join('')}</div>`).join('') + `<a class="back" href="/">Back to the site</a>`;
-      $('#d-sel').onchange = (e) => U.go('/docs' + (e.target.value === 'index' ? '' : '/' + e.target.value));
+      $('#d-side').innerHTML = NAV.map((g) => `<div class="dg"><h5>${esc(g.group)}</h5>${g.items.map(([s, t]) => `<a href="/docs${s === 'index' ? '' : '/' + s}" class="${s === slug ? 'on' : ''}">${esc(t)}</a>`).join('')}</div>`).join('') + `<a class="back" href="/">Back to the site</a>`;
+      const close = () => document.body.classList.remove('dopen');
+      $('#d-menu').onclick = () => document.body.classList.toggle('dopen'); $('#d-scrim').onclick = close; $$('#d-side a').forEach((a) => a.addEventListener('click', close)); close();
       let text = '';
       try { const r = await fetch('/docs-md/' + slug + '.md'); if (!r.ok) throw new Error(); text = await r.text(); } catch (e) { text = '# Not found\n\nThis page does not exist. [Back to the introduction](#/docs)'; }
       let html = fixLinks(md(text));
