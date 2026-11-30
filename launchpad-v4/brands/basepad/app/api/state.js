@@ -8,7 +8,7 @@ const C = {
   factory: '0x565Df44f2Db093d8F6B0f39502DEAA4C1EFB1188', hook: '0x3B2037d25A6Fb565670806b06706DFE4fE03E8CC',
   router: '0x616De5ed24C3e1562c53c9a507b4D1B0391EF702', startBlock: 64297964,
 };
-const CHUNK = 5000, MAX_CHUNKS = 24, BLOCK_SEC = 2, SNAPSHOT = 'state/snapshot.json';
+const CHUNK = 5000, MAX_CHUNKS = 24, SNAPSHOT = 'state/snapshot.json';
 const iface = new ethers.Interface([
   'event CurveLaunched(address indexed token, address indexed curve, address indexed creator, bytes32 poolId, address quoteAsset, uint8 quoteDecimals, uint256 quotePerETH, uint256 phantomQuote, uint256 graduationThreshold, uint16 creatorTaxBps, address creatorRecipient, string metadataURI, bytes32 metadataHash)',
   'event PoolGraduated(address indexed token, bytes32 indexed poolId, uint256 quoteLiquidity, uint256 poolTokens, uint256 excessTokensLocked, uint160 sqrtPriceX96, uint128 liquidity)',
@@ -42,7 +42,11 @@ async function readMeta(uri) {
 
 async function advance(s) {
   const p = await rpc(), latest = await p.getBlockNumber();
-  const tip = await p.getBlock(latest), at = (b) => tip.timestamp - (latest - b) * BLOCK_SEC;
+  const tip = await p.getBlock(latest);
+  // each event's time is its own block's timestamp (an estimate from the tip goes wrong when RPC backends disagree)
+  const times = {}; const at = async (b) => { if (times[b] == null) times[b] = (await within(8000, p.getBlock(b))).timestamp; return times[b]; };
+  // records indexed before that change get their block's time once
+  for (const x of [...Object.values(s.launches), ...s.swaps, ...Object.values(s.graduated)]) if (!x.tsb) { x.ts = await at(x.block); x.tsb = 1; }
   let from = s.block + 1, chunks = 0;
   while (from <= latest && chunks < MAX_CHUNKS) {
     const to = Math.min(latest, from + CHUNK - 1);
@@ -51,8 +55,8 @@ async function advance(s) {
       const e = iface.parseLog(l);
       if (e.name === 'CurveLaunched') {
         const a = e.args, token = a.token.toLowerCase();
-        if (!s.launches[token]) s.launches[token] = { token: a.token, creator: a.creator, poolId: a.poolId, quoteAsset: a.quoteAsset, quoteDecimals: Number(a.quoteDecimals), quotePerETH: a.quotePerETH.toString(), phantomQuote: a.phantomQuote.toString(), graduationThreshold: a.graduationThreshold.toString(), creatorTaxBps: Number(a.creatorTaxBps), creatorRecipient: a.creatorRecipient, metadataURI: a.metadataURI, block: l.blockNumber, ts: at(l.blockNumber), tx: l.transactionHash, meta: await readMeta(a.metadataURI) };
-      } else s.graduated[e.args.poolId] = { block: l.blockNumber, ts: at(l.blockNumber) };
+        if (!s.launches[token]) s.launches[token] = { token: a.token, creator: a.creator, poolId: a.poolId, quoteAsset: a.quoteAsset, quoteDecimals: Number(a.quoteDecimals), quotePerETH: a.quotePerETH.toString(), phantomQuote: a.phantomQuote.toString(), graduationThreshold: a.graduationThreshold.toString(), creatorTaxBps: Number(a.creatorTaxBps), creatorRecipient: a.creatorRecipient, metadataURI: a.metadataURI, block: l.blockNumber, ts: await at(l.blockNumber), tsb: 1, tx: l.transactionHash, meta: await readMeta(a.metadataURI) };
+      } else s.graduated[e.args.poolId] = { block: l.blockNumber, ts: await at(l.blockNumber), tsb: 1 };
     }
     // trades: the hook's swap record, with the payer from the router when it routed the trade
     const swaps = await logs(p, { address: [C.hook, C.router], fromBlock: from, toBlock: to, topics: [[T('PairSwap'), T('TradeExecuted')]] });
@@ -63,7 +67,7 @@ async function advance(s) {
       const key = l.transactionHash + ':' + l.index; if (s.trades[key]) continue;
       const e = iface.parseLog(l), a = e.args;
       s.trades[key] = 1;
-      s.swaps.push({ pool: a.poolId, buy: a.buy, token: a.tokenAmount.toString(), quote: a.poolQuoteAmount.toString(), fee: a.fee.toString(), feeBps: Number(a.totalFeeBps), block: l.blockNumber, ts: at(l.blockNumber), tx: l.transactionHash, trader: payers[l.transactionHash + a.poolId] || a.router });
+      s.swaps.push({ pool: a.poolId, buy: a.buy, token: a.tokenAmount.toString(), quote: a.poolQuoteAmount.toString(), fee: a.fee.toString(), feeBps: Number(a.totalFeeBps), block: l.blockNumber, ts: await at(l.blockNumber), tsb: 1, tx: l.transactionHash, trader: payers[l.transactionHash + a.poolId] || a.router });
     }
     // holders: transfers of every launched token
     const tokens = Object.values(s.launches).map((x) => x.token);
@@ -77,6 +81,7 @@ async function advance(s) {
     }
     s.block = to; from = to + 1; chunks++;
   }
+  s.swaps.sort((a, b) => a.block - b.block);
   s.tipBlock = latest; s.tipTs = tip.timestamp;
   return s;
 }
@@ -84,8 +89,9 @@ async function advance(s) {
 module.exports = async (req, res) => {
   try {
     const before = await loadSnapshot(), start = before.block;
+    const unfixed = before.swaps.some((x) => !x.tsb) || Object.values(before.launches).some((x) => !x.tsb);
     const s = await advance(before);
-    if (s.block !== start) await saveSnapshot(s).catch(() => {});
+    if (s.block !== start || unfixed) await saveSnapshot(s).catch(() => {});
     const holders = {};
     for (const [t, m] of Object.entries(s.holders)) { const list = Object.entries(m).sort((a, b) => (BigInt(b[1]) > BigInt(a[1]) ? 1 : -1)); holders[t] = { count: list.length, top: list.slice(0, 20) }; }
     res.setHeader('content-type', 'application/json');

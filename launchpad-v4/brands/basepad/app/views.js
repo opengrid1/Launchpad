@@ -168,7 +168,7 @@
       <section class="kpis k4 big">${kpi('Burnt', fmtNum(tr.burnt), '$' + esc(T))}${kpi('Share of supply', share.toFixed(1) + '%', 'of ' + fmtNum(C.supply))}${kpi('Spent on buybacks', +tr.spentEth.toFixed(2), 'ETH')}${kpi('Rounds', S.rounds.length, 'buyback and burn')}</section>
       <div class="bar"><i style="width:${Math.min(100, share * 4).toFixed(1)}%"></i></div>
       <div class="card pad"><h3 class="ch">Every round${PV() ? ' <span class="tag">sample</span>' : ''}</h3>${S.rounds.length ? '' : '<p class="note">No buyback rounds yet. They start once $' + esc(T) + ' is live and the treasury has fees to spend.</p>'}${S.rounds.map((r) => `<div class="lrow stk"><div><b>${fmtNum(r.sky)} $${esc(T)}</b><small>${when(r.at)} · bought with ${+r.eth.toFixed(2)} ETH</small></div><div class="chips">${Array(r.legs).fill(txChip('Buyback')).join('')}${txChip('Burn')}</div></div>`).join('')}</div>
-      <p class="foot">Burnt tokens sit at 0x…dEaD, an address nobody holds a key for. <a href="${S.coins[0] ? coinUrl(S.coins[0]) : '/explore'}">Trade $${esc(T)}</a></p>`;
+      <p class="foot">Burnt tokens sit at 0x…dEaD, an address nobody holds a key for. <a href="${S.coins.find((c) => c.official) ? coinUrl(S.coins.find((c) => c.official)) : '/explore'}">Trade $${esc(T)}</a></p>`;
     return { html, title: `$${T} burns` };
   }
 

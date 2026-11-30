@@ -3,7 +3,7 @@
 window.CFG = {
   brand: 'Launchport', token: 'PORT', live: true,
   // test launches kept off the site, and the coins marked official (the $PORT launch goes here)
-  hidden: ['0xA3Cc0369905c48d6D7Ab60C1227D06A43E5882CA', '0x3d4D11E036f6BEB2E187a39c866F45BC875Cf632'], official: [],
+  hidden: ['0xA3Cc0369905c48d6D7Ab60C1227D06A43E5882CA', '0x3d4D11E036f6BEB2E187a39c866F45BC875Cf632'], official: ['0x885E656867CD31E8fAA2E192a2b42847D6673A77'], // $PORT (launchport.fun)
   x: 'https://x.com/launchport_fun', // the project's X profile
   chain: { id: 8453, hex: '0x2105', name: 'Base', rpc: 'https://base-rpc.publicnode.com', explorer: 'https://basescan.org', explorerName: 'Basescan' },
   uniswap: { poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b', positionManager: '0x7C5f5A4bBd8fD63184577525326123B519429bDc', universalRouter: '0x6fF5693b99212Da76ad316178A184AB56D299b43' },

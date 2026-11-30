@@ -138,7 +138,7 @@
     for (const x of sw) {
       const tok = Number(x.token) / 1e18, q = Number(x.quote) / qd; if (tok > 0) px = q / tok;
       if (x.buy) { inQ += q; buys++; } else outQ += q;
-      path.push([x.ts * 1000, px * SUPPLY * pUsd, q * pUsd]);
+      path.push([Math.max(x.ts * 1000, path[path.length - 1][0]), px * SUPPLY * pUsd, q * pUsd]); // times never go back, or the chart stops
       trades.unshift({ buy: x.buy, usd: q * pUsd, coin: tok, pair: q, at: x.ts * 1000, wallet: x.trader, tx: x.tx });
     }
     const now = Date.now(), H = 3600e3, D = 24 * H, mcapUsd = px * SUPPLY * pUsd;
