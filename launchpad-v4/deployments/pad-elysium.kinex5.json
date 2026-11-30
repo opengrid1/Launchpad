@@ -1,0 +1,14 @@
+{
+ "record": "elysium",
+ "name": "kinex.fun",
+ "symbol": "KINEX",
+ "token": "0x17631b3C2f1ce659ad344654F0CD6e0444c155D1",
+ "poolId": "0x7123dab09979a650baafd622acd836b90241ecce18d878337ce3617907e20d2f",
+ "tx": "0xc56df2a930f9b7c91814d3f700c4e55ffadbe3b8932abb8ace12fe35412c7f36",
+ "block": 13804627,
+ "creator": "0xc302b0E1e2a46540C96074106a098ff29b7CcafF",
+ "feeRecipient": "0xc69A9cc1d7FdC59997C7831a9D0b70A93d09A8BC",
+ "official": true,
+ "openingBuyHype": "0.0",
+ "gasUsed": "1055082"
+}

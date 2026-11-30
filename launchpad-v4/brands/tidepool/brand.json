@@ -157,15 +157,23 @@
     ],
     [
       "/tide.css?v=37",
-      "/tide.css?v=37k4"
+      "/tide.css?v=37k5"
     ],
     [
       "/config.js?v=15",
-      "/config.js?v=15k4"
+      "/config.js?v=15k5"
     ],
     [
       "/tide.js?v=43",
       "/tide.js?v=44"
+    ],
+    [
+      "<a id=\"f-x\" href=\"#\" target=\"_blank\" rel=\"noopener\">X ↗</a>",
+      "<span class=\"mute\">X account suspended</span>"
+    ],
+    [
+      "<div class=\"ticker\" id=\"ticker\"></div>",
+      "<div class=\"xsus\"><b>Our X account is suspended.</b> kinex.fun is the only official Kinex source for now. Any other account using the Kinex name is not us.</div><div class=\"ticker\" id=\"ticker\"></div>"
     ]
   ]
 }

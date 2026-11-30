@@ -46,3 +46,6 @@ h1,h2,.disp,.brand,.fb{letter-spacing:-.035em}
 .fart::before{background:linear-gradient(180deg,var(--bg) 0%,rgba(247,248,250,.55) 18%,transparent 45%)}
 .foot .fb{color:var(--ink)}
 .road::before{background:linear-gradient(180deg,transparent 45%,rgba(51,85,255,.05))}
+
+/* notice while the X account is suspended */
+.xsus{background:var(--mint);color:var(--ink);font-size:13px;line-height:1.4;text-align:center;padding:8px 16px}.xsus b{font-weight:600}
