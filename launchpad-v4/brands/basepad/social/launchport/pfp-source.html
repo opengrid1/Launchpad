@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@600;700&display=swap">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1000px;height:1000px;overflow:hidden;background:#050809}
+  .p{position:relative;width:1000px;height:1000px;overflow:hidden;font-family:Geist,system-ui,sans-serif}
+  /* the same range of peaks as the site, filling the lower part, with a glow in the sky above */
+  .art{position:absolute;left:-12%;right:-12%;top:30%;bottom:0;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 26%);mask-image:linear-gradient(180deg,transparent 0%,#000 26%)}
+  .art canvas{display:block;width:100%;height:100%}
+  .sky{position:absolute;inset:0;background:radial-gradient(55% 45% at 50% 34%,rgba(90,215,255,.22),rgba(90,215,255,0) 70%)}
+  .fade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,8,9,.7) 0%,rgba(5,8,9,0) 26%)}
+  .mark{position:absolute;left:50%;top:37%;transform:translate(-50%,-50%);display:grid;place-items:center}
+  .mark img{display:block}
+  .lp{font-size:300px;font-weight:700;letter-spacing:-.06em;line-height:1;background:linear-gradient(160deg,#ffffff 10%,#9ee9ff 50%,#3cc4f2 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 16px 40px rgba(0,0,0,.55))}
+</style></head>
+<body><div class="p">
+  <div class="sky"></div>
+  <div class="art"><canvas class="peaks" data-seed="7"></canvas></div>
+  <div class="fade"></div>
+  <div class="mark">MARK</div>
+</div>
+<script src="peaks.js"></script>
+</body></html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600;700&display=swap">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1500px;height:500px;overflow:hidden;background:#050809}
+  .b{position:relative;width:1500px;height:500px;overflow:hidden;font-family:Geist,system-ui,sans-serif;color:#eef6f8}
+  /* the site's hero: the range of peaks on the right, fading into the page on the left and at the bottom */
+  .art{position:absolute;inset:0}
+  .art canvas{display:block;width:100%;height:100%}
+  .art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#050809 0%,rgba(5,8,9,.82) 30%,rgba(5,8,9,0) 60%),linear-gradient(0deg,#050809 0%,rgba(5,8,9,0) 28%)}
+  .copy{position:absolute;left:96px;top:62px;z-index:2;width:780px}
+  .brand{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .brand img{width:44px;height:44px}
+  h1{margin-top:26px;font-size:62px;line-height:1.04;font-weight:600;letter-spacing:-.045em}
+  h1 em{font-style:normal;background:linear-gradient(90deg,#c9f3ff,#5ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  p{margin-top:20px;font-size:22px;color:#8a9ba1;font-weight:500}
+</style></head>
+<body><div class="b">
+  <div class="art"><canvas class="peaks" data-seed="7"></canvas></div>
+  <div class="copy">
+    <div class="brand"><img src="MARK" alt="">Launchport</div>
+    <h1>The Base launchpad where your coin can <em>pair with a coin from any chain.</em></h1>
+    <p>Every coin trades in its own Uniswap v4 pool. Buyers pay with ETH.</p>
+  </div>
+</div>
+<script src="peaks.js"></script>
+</body></html>
