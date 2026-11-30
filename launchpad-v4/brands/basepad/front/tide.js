@@ -107,12 +107,10 @@
         <div class="h2copy"><span class="eyebrow">Live on Base · Uniswap v4</span>
           <h1 class="disp">Every launch<br>finds its <em>peak.</em></h1>
           <p>Launch a coin on Base in one transaction. Its pool opens on Uniswap v4 with the whole supply in it, every trade pays a fixed ${(C.econ.feeBps / 100).toFixed(0)}%, and ${SPL.burn}% of every trade buys $${esc(sym())} back and burns it.</p>
-          <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#markets" data-jump="markets">Explore coins</a></div></div></section>
+          <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#/explore">Explore coins</a></div></div></section>
       <section class="kpis"><div class="kpi"><span>Volume</span><b>${fmtUsd(volAll * APP.hypeUsd)}</b><small>${fmtUsd(vol * APP.hypeUsd)} in 24h</small></div><div class="kpi"><span>Coins</span><b>${ts.length}</b><small>${trades24} trades in 24h</small></div><div class="kpi"><span>Traders</span><b>${traders}</b><small>all time</small></div><div class="kpi"><span>Bought back</span><b>${fly ? fmtUsd(fly.burnedQuote * APP.hypeUsd) : '$0'}</b><small>${fly ? fmtNum(fly.burnedTokens) : 0} $${esc(sym())} burned</small></div></section>
-      ${top.length ? `<div class="shead"><div><h2>Top coins</h2><p>The most traded coins on ${esc(C.brand)} in the last 24 hours.</p></div></div><div class="cgrid topgrid">${top.map(card).join('')}</div>` : ''}
+      ${top.length ? `<div class="shead"><div><h2>Top coins on ${esc(C.brand)}</h2><p>The most traded coins in the last 24 hours.</p></div><a class="btn sm" href="#/explore">Explore all</a></div><div class="cgrid topgrid">${top.map(card).join('')}</div>` : ''}
       ${fresh.length ? `<div class="shead"><div><h2>Just launched</h2><p>The newest coins, straight from their launch transaction.</p></div><a class="btn sm" href="#/launch">Launch yours</a></div><div class="cgrid newgrid">${fresh.map(card).join('')}</div>` : ''}
-      <div class="shead" id="markets"><div><h2>All coins</h2><p>Every coin launched on ${esc(C.brand)}.</p></div><div class="mtools"><div class="segp">${[['trending', 'Trending'], ['new', 'New'], ['top', 'Top']].map(([k, l]) => `<button data-sort="${k}" class="${sort === k ? 'on' : ''}">${l}</button>`).join('')}</div><input class="inp" id="h-q" placeholder="Search name, ticker or address" value="${esc(q)}"></div></div>
-      <div class="board"><div class="tw"><table class="tb mkt"><thead><tr><th>#</th><th>Coin</th><th>Last 24h</th><th class="r">24h</th><th class="r">Market cap</th><th class="r">Volume</th><th class="r">Holders</th><th class="r">Fee</th></tr></thead><tbody>${list.length ? list.slice(0, 50).map(coinRow).join('') : `<tr><td colspan="8"><div class="empty">${ts.length ? 'Nothing matches.' : 'No coins yet. Be the first to launch one.'}</div></td></tr>`}</tbody></table></div></div>
       <div class="shead"><div><h2>How it works</h2><p>One fee, fixed for the life of every pool.</p></div><a class="btn sm" href="#/docs">Read the docs</a></div>
       <div class="steps3">
         <div class="step"><i>1</i><h3>Launch</h3><p>Name, ticker and picture. One transaction creates the coin and its Uniswap v4 pool with all ${fmtNum(C.econ.supply)} coins in it, opening near ${fmtUsd(C.econ.openMcapHype * APP.hypeUsd)} of market cap.</p></div>
@@ -122,14 +120,30 @@
     </div>`;
     if (live && $('.page > .hero2')) { // live update: swap the figures and lists in place; the search box, filters and scroll stay
       const tmp = document.createElement('div'); tmp.innerHTML = html;
-      for (const sel of ['.kpis', '.topgrid', '.newgrid', '.board']) { const x = $(sel), y = tmp.querySelector(sel); if (x && y && x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; }
+      for (const sel of ['.kpis', '.topgrid', '.newgrid']) { const x = $(sel), y = tmp.querySelector(sel); if (x && y && x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; }
       drawSparks(ts); bindGo(); return;
     }
     view.innerHTML = html;
     drawSparks(ts); bindGo();
-    $$('[data-sort]').forEach((b) => b.onclick = () => { state.sort = b.dataset.sort; home(); });
-    $$('[data-jump]').forEach((a) => a.onclick = (e) => { e.preventDefault(); const el = document.getElementById(a.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    const qi = $('#h-q'); qi.oninput = () => { state.q = qi.value.trim().toLowerCase(); home(true); };
+  }
+
+  // ---- explore: every coin, its figures, what is trending, and the table with sorting and search
+  function explore(live) {
+    const ts = LISTED(), sort = state.sort || 'trending', q = state.q || '';
+    const vol = ts.reduce((a, t) => a + t.vol24, 0), trades24 = ts.reduce((a, t) => a + t.buys24 + t.sells24, 0), liq = ts.reduce((a, t) => a + (t.liqHype || 0), 0);
+    const list = ts.filter((t) => !q || (t.name + t.symbol + t.addr).toLowerCase().includes(q)).sort((a, b) => sort === 'new' ? b.createdAt - a.createdAt : sort === 'top' ? b.mcapUsd - a.mcapUsd : sort === 'vol' ? b.vol24 - a.vol24 : (b.buys24 + b.sells24) - (a.buys24 + a.sells24) || b.vol24 - a.vol24);
+    const hot = [...ts].sort((a, b) => (b.buys24 + b.sells24) - (a.buys24 + a.sells24) || b.mcapUsd - a.mcapUsd).slice(0, 2);
+    const html = `<div class="page ex">
+      <div class="lhead"><h1 class="disp">Explore</h1><p>Every coin launched on ${esc(C.brand)}. Sort by market cap or volume, or search for one.</p></div>
+      <section class="kpis k4"><div class="kpi"><span>24h volume</span><b>${fmtUsd(vol * APP.hypeUsd)}</b></div><div class="kpi"><span>24h trades</span><b>${fmtNum(trades24)}</b></div><div class="kpi"><span>Liquidity</span><b>${fmtUsd(liq * APP.hypeUsd)}</b></div><div class="kpi"><span>Coins</span><b>${ts.length}</b></div></section>
+      ${hot.length ? `<div class="shead"><div><h2>Trending now <small>most trades in the last 24 hours</small></h2></div></div><div class="hot">${hot.map((t, i) => `<a class="hcard" href="${link(t)}"><i>${i + 1}</i><span class="av">${APP.img(t)}</span><b>${esc(t.name)} ${APP.ofc(t)}</b><small>${esc(t.symbol)} / ${esc(t.pairSym || Q)}</small><div class="hf"><div><span>24h trades</span><b>${t.buys24 + t.sells24}</b></div><div><span>24h</span>${chip(t.c24)}</div><div><span>Cap</span><b>${fmtUsd(t.mcapUsd)}</b></div></div></a>`).join('')}</div>` : ''}
+      <div class="mtools exbar"><div class="segp">${[['trending', 'Trending'], ['vol', '24h volume'], ['top', 'Market cap'], ['new', 'New']].map(([k, l]) => `<button data-sort="${k}" class="${sort === k ? 'on' : ''}">${l}</button>`).join('')}</div><input class="inp" id="h-q" placeholder="Name, ticker or address" value="${esc(q)}"></div>
+      <div class="board"><div class="tw"><table class="tb mkt"><thead><tr><th>#</th><th>Coin</th><th>Last 24h</th><th class="r">24h</th><th class="r">Market cap</th><th class="r">Volume</th><th class="r">Holders</th><th class="r">Fee</th></tr></thead><tbody>${list.length ? list.slice(0, 100).map(coinRow).join('') : `<tr><td colspan="8"><div class="empty">${ts.length ? 'Nothing matches.' : 'No coins yet. Be the first to launch one.'}</div></td></tr>`}</tbody></table></div></div>
+    </div>`;
+    if (live && $('.page.ex')) { const tmp = document.createElement('div'); tmp.innerHTML = html; for (const sel of ['.kpis', '.hot', '.board']) { const x = $(sel), y = tmp.querySelector(sel); if (x && y && x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; } drawSparks(ts); bindGo(); return; }
+    view.innerHTML = html; drawSparks(ts); bindGo();
+    $$('[data-sort]').forEach((b) => b.onclick = () => { state.sort = b.dataset.sort; explore(); });
+    const qi = $('#h-q'); qi.oninput = () => { state.q = qi.value.trim().toLowerCase(); explore(true); };
   }
 
   // ---- token
@@ -542,9 +556,9 @@
   // ---- router
   function route() {
     const h = location.hash.replace(/^#/, '') || '/', parts = h.split('#')[0].split('/').filter(Boolean), r = parts[0] || 'home';
-    $$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'home' : r === 'create' ? 'launch' : r)));
+    $$('#tabs a, .dnav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'explore' : r === 'create' || r === 'fees' ? 'launch' : r)));
     state.route = r; window.scrollTo(0, 0); ticker();
-    if (r === 'home') home(); else if (r === 'token') token(parts[1] || ''); else if (r === 'launch' || r === 'create') create(); else if (r === 'bridge') { location.hash = '#/'; /* the Bridge page is off for now; bridge() is kept for later */ } else if (r === 'airdrop') { if (AD) airdrop(); else location.hash = '#/'; } else if (r === 'flywheel') flywheel(); else if (r === 'fees') fees(); else if (r === 'profile') profile(parts[1]); else if (r === 'docs') docs(); else if (['swap', 'pools', 'pool', 'stake'].includes(r)) { location.hash = '#/'; } else home();
+    if (r === 'home') home(); else if (r === 'explore') explore(); else if (r === 'token') token(parts[1] || ''); else if (r === 'launch' || r === 'create') create(); else if (r === 'bridge') { location.hash = '#/'; /* the Bridge page is off for now; bridge() is kept for later */ } else if (r === 'airdrop') { if (AD) airdrop(); else location.hash = '#/'; } else if (r === 'flywheel') flywheel(); else if (r === 'fees') fees(); else if (r === 'profile') profile(parts[1]); else if (r === 'docs') docs(); else if (['swap', 'pools', 'pool', 'stake'].includes(r)) { location.hash = '#/'; } else home();
   }
   function menuSheet() {
     const W = APP.W;
@@ -570,6 +584,6 @@
     route(); addEventListener('hashchange', route);
     APP.onWallet(() => { if (['home', 'token', 'launch', 'create', 'bridge', 'profile', 'airdrop', 'fees', 'flywheel'].includes(state.route) && !state.busy) route(); });
     let priced = false; (APP.priceHooks || (APP.priceHooks = [])).push(() => { if (priced) return; priced = true; if (state.route === 'token') { const a = (location.hash.split('/')[2] || ''); if (a) token(a, true); return; } if (state.route === 'home') home(true); }); // stock coins need prices: redraw once when they first arrive
-    let last = 0; if (APP.onUpdate) APP.onUpdate(() => { if (state.route === 'token' && !state.busy) { const a = (location.hash.split('/')[2] || ''); if (a) token(a, true); return; } if (state.route === 'home' && !state.busy) home(true); void last; });
+    let last = 0; if (APP.onUpdate) APP.onUpdate(() => { if (state.route === 'token' && !state.busy) { const a = (location.hash.split('/')[2] || ''); if (a) token(a, true); return; } if (state.route === 'home' && !state.busy) home(true); if (state.route === 'explore' && !state.busy) explore(true); void last; });
   });
 })();

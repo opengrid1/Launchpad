@@ -32,12 +32,10 @@ HOME = r'''  function home(live) {
         <div class="h2copy"><span class="eyebrow">Live on Base · Uniswap v4</span>
           <h1 class="disp">Every launch<br>finds its <em>peak.</em></h1>
           <p>Launch a coin on Base in one transaction. Its pool opens on Uniswap v4 with the whole supply in it, every trade pays a fixed ${(C.econ.feeBps / 100).toFixed(0)}%, and ${SPL.burn}% of every trade buys $${esc(sym())} back and burns it.</p>
-          <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#markets" data-jump="markets">Explore coins</a></div></div></section>
+          <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#/explore">Explore coins</a></div></div></section>
       <section class="kpis"><div class="kpi"><span>Volume</span><b>${fmtUsd(volAll * APP.hypeUsd)}</b><small>${fmtUsd(vol * APP.hypeUsd)} in 24h</small></div><div class="kpi"><span>Coins</span><b>${ts.length}</b><small>${trades24} trades in 24h</small></div><div class="kpi"><span>Traders</span><b>${traders}</b><small>all time</small></div><div class="kpi"><span>Bought back</span><b>${fly ? fmtUsd(fly.burnedQuote * APP.hypeUsd) : '$0'}</b><small>${fly ? fmtNum(fly.burnedTokens) : 0} $${esc(sym())} burned</small></div></section>
-      ${top.length ? `<div class="shead"><div><h2>Top coins</h2><p>The most traded coins on ${esc(C.brand)} in the last 24 hours.</p></div></div><div class="cgrid topgrid">${top.map(card).join('')}</div>` : ''}
+      ${top.length ? `<div class="shead"><div><h2>Top coins on ${esc(C.brand)}</h2><p>The most traded coins in the last 24 hours.</p></div><a class="btn sm" href="#/explore">Explore all</a></div><div class="cgrid topgrid">${top.map(card).join('')}</div>` : ''}
       ${fresh.length ? `<div class="shead"><div><h2>Just launched</h2><p>The newest coins, straight from their launch transaction.</p></div><a class="btn sm" href="#/launch">Launch yours</a></div><div class="cgrid newgrid">${fresh.map(card).join('')}</div>` : ''}
-      <div class="shead" id="markets"><div><h2>All coins</h2><p>Every coin launched on ${esc(C.brand)}.</p></div><div class="mtools"><div class="segp">${[['trending', 'Trending'], ['new', 'New'], ['top', 'Top']].map(([k, l]) => `<button data-sort="${k}" class="${sort === k ? 'on' : ''}">${l}</button>`).join('')}</div><input class="inp" id="h-q" placeholder="Search name, ticker or address" value="${esc(q)}"></div></div>
-      <div class="board"><div class="tw"><table class="tb mkt"><thead><tr><th>#</th><th>Coin</th><th>Last 24h</th><th class="r">24h</th><th class="r">Market cap</th><th class="r">Volume</th><th class="r">Holders</th><th class="r">Fee</th></tr></thead><tbody>${list.length ? list.slice(0, 50).map(coinRow).join('') : `<tr><td colspan="8"><div class="empty">${ts.length ? 'Nothing matches.' : 'No coins yet. Be the first to launch one.'}</div></td></tr>`}</tbody></table></div></div>
       <div class="shead"><div><h2>How it works</h2><p>One fee, fixed for the life of every pool.</p></div><a class="btn sm" href="#/docs">Read the docs</a></div>
       <div class="steps3">
         <div class="step"><i>1</i><h3>Launch</h3><p>Name, ticker and picture. One transaction creates the coin and its Uniswap v4 pool with all ${fmtNum(C.econ.supply)} coins in it, opening near ${fmtUsd(C.econ.openMcapHype * APP.hypeUsd)} of market cap.</p></div>
@@ -47,14 +45,30 @@ HOME = r'''  function home(live) {
     </div>`;
     if (live && $('.page > .hero2')) { // live update: swap the figures and lists in place; the search box, filters and scroll stay
       const tmp = document.createElement('div'); tmp.innerHTML = html;
-      for (const sel of ['.kpis', '.topgrid', '.newgrid', '.board']) { const x = $(sel), y = tmp.querySelector(sel); if (x && y && x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; }
+      for (const sel of ['.kpis', '.topgrid', '.newgrid']) { const x = $(sel), y = tmp.querySelector(sel); if (x && y && x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; }
       drawSparks(ts); bindGo(); return;
     }
     view.innerHTML = html;
     drawSparks(ts); bindGo();
-    $$('[data-sort]').forEach((b) => b.onclick = () => { state.sort = b.dataset.sort; home(); });
-    $$('[data-jump]').forEach((a) => a.onclick = (e) => { e.preventDefault(); const el = document.getElementById(a.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    const qi = $('#h-q'); qi.oninput = () => { state.q = qi.value.trim().toLowerCase(); home(true); };
+  }
+
+  // ---- explore: every coin, its figures, what is trending, and the table with sorting and search
+  function explore(live) {
+    const ts = LISTED(), sort = state.sort || 'trending', q = state.q || '';
+    const vol = ts.reduce((a, t) => a + t.vol24, 0), trades24 = ts.reduce((a, t) => a + t.buys24 + t.sells24, 0), liq = ts.reduce((a, t) => a + (t.liqHype || 0), 0);
+    const list = ts.filter((t) => !q || (t.name + t.symbol + t.addr).toLowerCase().includes(q)).sort((a, b) => sort === 'new' ? b.createdAt - a.createdAt : sort === 'top' ? b.mcapUsd - a.mcapUsd : sort === 'vol' ? b.vol24 - a.vol24 : (b.buys24 + b.sells24) - (a.buys24 + a.sells24) || b.vol24 - a.vol24);
+    const hot = [...ts].sort((a, b) => (b.buys24 + b.sells24) - (a.buys24 + a.sells24) || b.mcapUsd - a.mcapUsd).slice(0, 2);
+    const html = `<div class="page ex">
+      <div class="lhead"><h1 class="disp">Explore</h1><p>Every coin launched on ${esc(C.brand)}. Sort by market cap or volume, or search for one.</p></div>
+      <section class="kpis k4"><div class="kpi"><span>24h volume</span><b>${fmtUsd(vol * APP.hypeUsd)}</b></div><div class="kpi"><span>24h trades</span><b>${fmtNum(trades24)}</b></div><div class="kpi"><span>Liquidity</span><b>${fmtUsd(liq * APP.hypeUsd)}</b></div><div class="kpi"><span>Coins</span><b>${ts.length}</b></div></section>
+      ${hot.length ? `<div class="shead"><div><h2>Trending now <small>most trades in the last 24 hours</small></h2></div></div><div class="hot">${hot.map((t, i) => `<a class="hcard" href="${link(t)}"><i>${i + 1}</i><span class="av">${APP.img(t)}</span><b>${esc(t.name)} ${APP.ofc(t)}</b><small>${esc(t.symbol)} / ${esc(t.pairSym || Q)}</small><div class="hf"><div><span>24h trades</span><b>${t.buys24 + t.sells24}</b></div><div><span>24h</span>${chip(t.c24)}</div><div><span>Cap</span><b>${fmtUsd(t.mcapUsd)}</b></div></div></a>`).join('')}</div>` : ''}
+      <div class="mtools exbar"><div class="segp">${[['trending', 'Trending'], ['vol', '24h volume'], ['top', 'Market cap'], ['new', 'New']].map(([k, l]) => `<button data-sort="${k}" class="${sort === k ? 'on' : ''}">${l}</button>`).join('')}</div><input class="inp" id="h-q" placeholder="Name, ticker or address" value="${esc(q)}"></div>
+      <div class="board"><div class="tw"><table class="tb mkt"><thead><tr><th>#</th><th>Coin</th><th>Last 24h</th><th class="r">24h</th><th class="r">Market cap</th><th class="r">Volume</th><th class="r">Holders</th><th class="r">Fee</th></tr></thead><tbody>${list.length ? list.slice(0, 100).map(coinRow).join('') : `<tr><td colspan="8"><div class="empty">${ts.length ? 'Nothing matches.' : 'No coins yet. Be the first to launch one.'}</div></td></tr>`}</tbody></table></div></div>
+    </div>`;
+    if (live && $('.page.ex')) { const tmp = document.createElement('div'); tmp.innerHTML = html; for (const sel of ['.kpis', '.hot', '.board']) { const x = $(sel), y = tmp.querySelector(sel); if (x && y && x.innerHTML !== y.innerHTML) x.innerHTML = y.innerHTML; } drawSparks(ts); bindGo(); return; }
+    view.innerHTML = html; drawSparks(ts); bindGo();
+    $$('[data-sort]').forEach((b) => b.onclick = () => { state.sort = b.dataset.sort; explore(); });
+    const qi = $('#h-q'); qi.oninput = () => { state.q = qi.value.trim().toLowerCase(); explore(true); };
   }
 
 '''
@@ -138,6 +152,17 @@ src = src.replace(old, '''      </div>
         <p class="tnote">The pool's liquidity is held by the launchpad's locker. It is not locked: the protocol owner can withdraw it.</p>
       </aside></div></div>`;''')
 
+# ---------------------------------------------------------------- the router: Explore
+old = "if (r === 'home') home(); else if (r === 'token')"
+assert src.count(old) == 1
+src = src.replace(old, "if (r === 'home') home(); else if (r === 'explore') explore(); else if (r === 'token')")
+old = "$$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'home' : r === 'create' ? 'launch' : r)));"
+assert src.count(old) == 1
+src = src.replace(old, "$$('#tabs a, .dnav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'explore' : r === 'create' || r === 'fees' ? 'launch' : r)));")
+old = "if (state.route === 'home' && !state.busy) home(true); void last;"
+assert src.count(old) == 1
+src = src.replace(old, "if (state.route === 'home' && !state.busy) home(true); if (state.route === 'explore' && !state.busy) explore(true); void last;")
+
 # ---------------------------------------------------------------- the footer art
 old = "f.innerHTML = `<img class=\"pano\" src=\"/img/etch-forum.webp\" srcset=\"/img/etch-forum-sm.webp 900w, /img/etch-forum.webp 1800w\" sizes=\"100vw\" alt=\"\" decoding=\"async\">`;"
 assert src.count(old) == 1
@@ -156,6 +181,24 @@ idx = idx[:a] + '''<footer class="foot foot2"><div class="fin">
   <div class="col"><h4>Learn</h4><a href="#/docs">Docs</a><a href="#/docs#fees">Fees</a><a href="#/docs#contracts">Contracts</a></div>
   <div class="col"><h4>Follow</h4><a id="f-x" href="#" target="_blank" rel="noopener">X ↗</a></div>
 </div><div class="legal"><span>Coins on Kinex are launched by their creators, not by Kinex. Trading them carries risk.</span><span>© <span id="f-year"></span> Kinex</span></div><div class="fart" id="foot-art"></div></footer>''' + idx[b:]
+DNAV = '''<nav class="dnav">
+    <div class="dd" data-r="explore"><button type="button">Trade <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm">
+      <a href="#/explore"><b>Explore</b><small>Every coin, by volume or market cap</small></a>
+      <a href="#/"><b>Top coins</b><small>The most traded in the last 24 hours</small></a></div></div>
+    <div class="dd" data-r="flywheel"><button type="button">$KINEX <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm">
+      <a href="#/flywheel"><b>Buybacks</b><small>Fees that buy $KINEX back and burn it</small></a>
+      <a href="#/docs#fees"><b>Where fees go</b><small>The split of every trade</small></a></div></div>
+    <div class="dd" data-r="launch"><button type="button">Create <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm">
+      <a href="#/launch"><b>Launch a coin</b><small>One transaction, its own Uniswap v4 pool</small></a>
+      <a href="#/fees"><b>Creator fees</b><small>What your coins have earned</small></a></div></div>
+    <div class="dd" data-r="docs"><button type="button">Learn <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="ddm">
+      <a href="#/docs"><b>Docs</b><small>How a launch works</small></a>
+      <a href="#/docs#fees"><b>Fees</b><small>One fee, fixed for life</small></a>
+      <a href="#/docs#contracts"><b>Contracts</b><small>Every address</small></a></div></div>
+  </nav>'''
+old = '<nav class="tabs" id="tabs">'
+assert idx.count(old) == 1
+idx = idx.replace(old, DNAV + '\n  ' + old)
 old = '<button class="wallet" id="n-wallet">Connect</button>'
 assert idx.count(old) == 1
 idx = idx.replace(old, '<a class="btn nlaunch" href="#/launch">Launch a coin</a>\n    ' + old)

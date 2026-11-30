@@ -184,3 +184,72 @@ a.chip:hover,button.chip:hover{border-color:var(--line2);color:var(--ink)}
   .foot2 .fin{grid-template-columns:1fr 1fr}
   .fbrand{grid-column:1/-1}
 }
+
+/* ---- the flatter look: panels without hairlines, larger radii, Geist, figures in light */
+:root{
+  --bg:#040709;--s1:#0b1215;--s2:#111b1f;--s3:#172429;--line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.1);
+  --r:14px;--r2:18px;--r3:24px;
+  --serif:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;--sans:Geist,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace;
+}
+body{font-family:var(--sans)}
+h1,h2,.disp{font-weight:600;letter-spacing:-.045em}
+.h2copy h1{font-weight:600}
+.card,.ccard,.kpi,.step,.tabcard,.chartcard,.tw,.trade,.rules,.checks,.lside,.form,.hcard,.tband,.bcard{border:0!important;background:var(--s1)}
+.ccard:hover,.hcard:hover{background:var(--s2)}
+.kpi{padding:24px 26px}
+.kpi span{font-size:14px}
+.kpi b{margin-top:10px;font:600 32px/1.1 var(--sans);letter-spacing:-.03em;background:linear-gradient(90deg,#e3f8ff,#5ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border:0;background:var(--s2)}
+.btn:hover:not(:disabled){background:var(--s3)}
+.nav{background:rgba(4,7,9,.82);border-bottom:0}
+.nav .ib,.nlaunch{background:var(--s2);border:0}
+.chip{background:var(--s2);border:0;border-radius:8px}
+.inp{background:var(--s1);border:0;border-radius:14px}
+.lgrid .form .inp,.tk2 .trade .in .row{background:var(--s2);border:0}
+.segp{background:var(--s1);border:0}
+.segp button.on{background:var(--s3)}
+.tk2 .trade .seg.side{background:var(--s2);border:0}
+.tk2 .trade .chips button{background:var(--s2);border:0}
+.ccard .cf{border-top:0;padding-top:4px}
+.step i{border-radius:12px}
+.eyebrow{background:var(--s2);border:0}
+
+/* the menus: Trade, the coin, Create, Learn */
+.dnav{display:flex;align-items:center;gap:2px;margin-left:18px}
+.dd{position:relative}
+.dd>button{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:12px;color:var(--mute);font:500 15px var(--sans)}
+.dd>button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
+.dd:hover>button,.dd:focus-within>button,.dd.on>button{color:var(--ink);background:var(--s2)}
+.dd:hover>button svg,.dd:focus-within>button svg{transform:rotate(180deg)}
+.ddm{position:absolute;top:calc(100% + 6px);left:0;min-width:280px;padding:8px;border-radius:18px;background:var(--s1);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px var(--line);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s;z-index:60}
+.dd:hover .ddm,.dd:focus-within .ddm{opacity:1;visibility:visible;transform:none}
+.ddm a{display:block;padding:11px 14px;border-radius:12px}
+.ddm a:hover{background:var(--s2)}
+.ddm b{display:block;font-weight:600;font-size:14.5px;color:var(--ink)}
+.ddm small{display:block;margin-top:2px;font-size:13px;color:var(--mute)}
+@media (min-width:901px){.navpill .tabs{display:none}}
+
+/* Explore */
+.k4{grid-template-columns:repeat(4,1fr);margin:0 0 8px}
+.shead h2 small{font:400 14px var(--sans);color:var(--mute);letter-spacing:0;margin-left:8px}
+.hot{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hcard{position:relative;display:block;padding:22px;border-radius:var(--r3);transition:background .15s}
+.hcard>i{position:absolute;right:22px;top:20px;font:500 13px var(--mono);font-style:normal;color:var(--dim)}
+.hcard .av{display:block;width:44px;height:44px;border-radius:50%;overflow:hidden}
+.hcard .av img{width:100%;height:100%;object-fit:cover}
+.hcard>b{display:block;margin-top:16px;font-weight:600;font-size:17px}
+.hcard>small{display:block;margin-top:4px;color:var(--mute);font-size:13px}
+.hcard .hf{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.hcard .hf span{display:block;font-size:12px;color:var(--mute)}
+.hcard .hf b{display:block;margin-top:4px;font:500 15px var(--mono)}
+.exbar{margin:34px 0 14px;justify-content:space-between}
+.exbar .inp{flex:1;max-width:420px}
+
+@media (max-width:900px){
+  .dnav{display:none}
+  .k4{grid-template-columns:repeat(2,1fr)}
+  .hot{grid-template-columns:minmax(0,1fr)}
+  .exbar .inp{max-width:none}
+}
+.hcard .hf .chg,.ccard .chg{background:none;border:0;padding:0;height:auto;display:block;margin-top:4px;font:500 15px var(--mono)}
+.ccard .ct .chg{margin-top:0;font-size:13px}
