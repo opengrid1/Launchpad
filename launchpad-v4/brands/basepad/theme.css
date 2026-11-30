@@ -1,0 +1,95 @@
+/* The Base launchpad's look ("Ridges"), laid over the Tidepool front-end's stylesheet: near-black ground, cyan light,
+   a grotesque for display and Inter for text, rounded cards, ridgeline art drawn in code (ridges.js) where Kinex shows
+   etchings. Every colour below is a token the front-end already reads; the rest restyles its components. */
+:root{
+  --bg:#05090b;--s1:#0a1215;--s2:#0e181c;--s3:#142228;--line:rgba(140,215,240,.10);--line2:rgba(140,215,240,.18);
+  --ink:#eef7f9;--ink2:#c3d6db;--mute:#80959b;--dim:#5b6e74;
+  --deep:#10232a;--deep2:#163038;--deep-line:rgba(160,230,255,.14);--deep-ink:rgba(230,247,252,.75);
+  --acc:#5ad7ff;--acc2:#7fe1ff;--mint:#5ad7ff;--mint-ink:#03222e;--acc-dim:rgba(90,215,255,.12);
+  --up:#4fe0a0;--dn:#ff7d86;--warn:#f2b15c;--coral:#ff7d86;--teal:var(--acc);--teal2:var(--mint);--teal-ink:var(--mint-ink);--teal-dim:var(--acc-dim);
+  --serif:"Space Grotesk",Inter,system-ui,sans-serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--disp:var(--serif);
+  --r:12px;--r2:16px;--r3:20px;
+  --grad:linear-gradient(135deg,#c6f2ff 0%,#5ad7ff 48%,#1ea0d8 100%);
+  --glow:0 10px 34px rgba(90,215,255,.28);
+  color-scheme:dark;
+}
+html,body{background:var(--bg)}
+body{color:var(--ink)}
+::selection{background:rgba(90,215,255,.3)}
+
+/* type: the display face is bold and tight where Kinex's serif is light */
+h1,h2,.disp,.brand{font-family:var(--serif)}
+h1{font-weight:700;letter-spacing:-.035em}
+h2{font-weight:700;letter-spacing:-.025em}
+.disp{font-weight:700;letter-spacing:-.04em}
+.hero h1 em,.disp em,.h-dot,.phero h1 .h-dot{font-style:normal;background:linear-gradient(90deg,#d6f6ff,#5ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lcard .meta small i{font:500 12px var(--mono);font-style:normal}
+.eyebrow{font:500 12px/1 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--ink2);height:30px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.eyebrow::before{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+
+/* the header: glass on near-black, the wallet button in light */
+.navpill,.ib,.px,.brand{background:rgba(10,18,21,.72);border-color:var(--line);box-shadow:none}
+.navpill .brand{background:transparent;border-top:0;border-bottom:0;border-left:0}
+.ib:hover{background:var(--s3)}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.02em;border-right-color:var(--line)}
+.tabs a{color:var(--mute)}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:var(--ink);background:rgba(90,215,255,.12)}
+.tabs a.create{color:var(--acc)}
+.nav .wallet,.wallet{background:var(--grad);color:var(--mint-ink);font-weight:600;border:0;box-shadow:var(--glow)}
+
+/* buttons */
+.btn{border-radius:var(--r);border-color:var(--line2);font-weight:600}
+.btn:hover:not(:disabled){background:var(--s3)}
+.btn.pri,.btn.cta{background:var(--grad);color:var(--mint-ink);border:0;box-shadow:var(--glow);font-weight:600}
+.btn.pri:hover:not(:disabled),.btn.cta:hover:not(:disabled){background:var(--grad);filter:brightness(1.06)}
+.btn.sell{color:#2b0508}
+.seg button.on,.slip button.on,.slipchips button.on{background:rgba(90,215,255,.16);color:var(--ink);border-color:rgba(90,215,255,.3)}
+.seg.side button.on.buy{background:var(--up);color:#032016}
+.seg.side button.on.sell{background:var(--dn);color:#2b0508}
+.pill.ofc{background:var(--grad);color:var(--mint-ink);border-color:transparent}
+
+/* surfaces: rounded cards with a hairline and no double frame */
+.frame,.card,.tband,.chartcard,.tw,.bcard,.lcard,.trade,.rules{box-shadow:none}
+.card,.lcard,.tband,.chartcard,.tw,.trade,.rules,.bcard{background:var(--s1);border:1px solid var(--line);border-radius:var(--r3)}
+.lcard:hover{border-color:rgba(90,215,255,.35);transform:translateY(-2px)}
+.inp{background:var(--s2);border-color:var(--line2);color:var(--ink)}
+.inp:focus{border-color:rgba(90,215,255,.55);box-shadow:0 0 0 3px rgba(90,215,255,.12)}
+.ticker{background:rgba(10,18,21,.8);border-bottom-color:var(--line)}
+.dark{background:linear-gradient(160deg,#0d1d23,#081114);border:1px solid var(--line);color:var(--ink)}
+.toast{background:var(--s3);color:var(--ink);border:1px solid var(--line2)}
+.hero .note{background:var(--s1);border-color:var(--line)}
+.hero .note b{color:var(--acc)}
+
+/* the ribbons of ticker names and the etchings are Kinex's: ridges take the etchings' place, ribbons go */
+.etch,.pano,.ribbon{display:none!important}
+.heroart::after,.phero .pa.etched::after{display:none}
+canvas.ridges{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* the front page's hero: the ridges fill it, behind the words */
+.hero{position:relative;display:block;min-height:560px;margin:-8px -24px 40px;padding:86px 24px 40px;border-radius:0}
+.hero>div:first-child{position:relative;z-index:2;max-width:640px}
+.hero h1{font-size:76px;line-height:1;margin-top:22px}
+.hero p{font-size:18px;line-height:1.6;color:var(--mute);max-width:560px;margin-top:22px}
+.hero .acts{margin-top:30px}
+.hero .acts .btn{height:52px;padding:0 24px;font-size:16px}
+.hero .hstats{border-top:0;margin-top:34px;gap:10px;grid-template-columns:repeat(3,minmax(140px,auto))}
+.hero .hstats .stat,.hero .hstats .stat+.stat{padding:14px 18px;border:1px solid var(--line);border-radius:var(--r2);background:rgba(10,18,21,.6);backdrop-filter:blur(10px)}
+html,body{overflow-x:clip}
+.hero .heroart{position:absolute;z-index:0;top:0;bottom:0;right:calc((100% - 100vw) / 2);left:24%;height:auto;border-radius:0;overflow:hidden}
+.hero .heroart::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,var(--bg) 0%,rgba(5,9,11,.55) 30%,rgba(5,9,11,0) 60%),linear-gradient(0deg,var(--bg) 0%,rgba(5,9,11,0) 30%),linear-gradient(180deg,var(--bg) 0%,rgba(5,9,11,0) 18%)}
+.phero .pa{border-radius:var(--r3)}
+.phero .pa::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,var(--bg) 0%,rgba(5,9,11,0) 35%),linear-gradient(270deg,var(--bg) 0%,rgba(5,9,11,0) 14%),linear-gradient(0deg,var(--bg) 0%,rgba(5,9,11,0) 30%),linear-gradient(180deg,var(--bg) 0%,rgba(5,9,11,0) 20%)}
+#foot-art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,var(--bg) 0%,rgba(5,9,11,0) 40%)}
+#foot-art{height:160px;position:relative;overflow:hidden}
+.foot{background:var(--bg);border-top:1px solid var(--line)}
+
+@media (max-width:900px){
+  .hero{min-height:0;padding:28px 16px 24px;margin:0 -16px 28px}
+  .hero h1{font-size:46px}
+  .hero p{font-size:16px}
+  .hero .heroart{left:0;right:0;top:0;bottom:auto;height:300px;opacity:.55}
+  .hero .heroart::before{background:linear-gradient(0deg,var(--bg) 0%,rgba(5,9,11,0) 60%)}
+  .hero .hstats{grid-template-columns:repeat(3,1fr);width:100%}
+  .hero .hstats .stat,.hero .hstats .stat+.stat{padding:10px 12px}
+}

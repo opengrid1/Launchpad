@@ -1,0 +1,170 @@
+{
+  "name": "SkyPump",
+  "theme": ":root{--acid:#5ad7ff;--acid-hover:#7fe1ff;--acid-ink:#03222e;--acid-quiet:rgba(90,215,255,.2)}",
+  "themeColor": "#05090b",
+  "replace": [
+    [
+      "Taken on every trade. Up to 10%.",
+      "Taken on every trade. Fixed in the hook when it was deployed: it cannot be changed."
+    ],
+    [
+      "Pool fee 1.0%.",
+      "Pool fee 3%."
+    ],
+    [
+      "<dt>Pool fee</dt><dd>1% (hook)",
+      "<dt>Pool fee</dt><dd>3% (hook)"
+    ],
+    [
+      "the 1% pool fee",
+      "the 3% pool fee"
+    ],
+    [
+      "a 1% fee on the HYPE side",
+      "a 3% fee on the HYPE side"
+    ],
+    [
+      "1% fee with 70% to",
+      "3% fee with 70% to"
+    ],
+    [
+      "1% fee, 70% to the creator",
+      "3% fee, 70% to the creator"
+    ],
+    [
+      "70% of every 1% fee",
+      "70% of every 3% fee"
+    ],
+    [
+      "['/trends', 'Trending', 'flame', 'trends'], ",
+      ""
+    ],
+    [
+      "<dl class=\"defs\"><div><dt>Network</dt><dd>HyperEVM</dd></div><div><dt>Chain ID</dt><dd>999</dd></div><div><dt>Public RPC</dt><dd>https://rpc.hyperliquid.xyz/evm</dd></div><div><dt>Explorer</dt><dd>hyperevmscan.io</dd></div></dl>",
+      ""
+    ],
+    [
+      "Two steps on HyperEVM or Elysium.",
+      "Two steps on Base."
+    ],
+    [
+      "on HyperEVM and Elysium",
+      "on Base"
+    ],
+    [
+      "on HyperEVM or Elysium",
+      "on Base"
+    ],
+    [
+      "HyperEVM and Elysium",
+      "Base"
+    ],
+    [
+      "Launch on HyperEVM and Elysium.",
+      "Launch on Base."
+    ],
+    [
+      "LiquidFi Coin",
+      "SkyPump Coin"
+    ],
+    [
+      "placeholder=\"LIQ\"",
+      "placeholder=\"SKY\""
+    ],
+    [
+      "liquidfi.fun",
+      "skypump.fun"
+    ],
+    [
+      "liquidfi_fun",
+      ""
+    ],
+    [
+      "LiquidFi",
+      "SkyPump"
+    ],
+    [
+      "Kinex",
+      "SkyPump"
+    ]
+  ],
+  "files": "html,js",
+  "skipFiles": [
+    "config.js",
+    "abi.js",
+    "glyphs.js"
+  ],
+  "drop": [
+    "trends.html",
+    "pg-trends.js",
+    "api/trends.js",
+    "api/idea.js",
+    "api/_trends.js"
+  ],
+  "crons": [],
+  "hookArtifact": "PadHookFixed",
+  "tideCssFile": "theme.css",
+  "tide": [
+    [
+      {
+        "re": "Kinex(?!AppKit)",
+        "flags": "g"
+      },
+      "SkyPump"
+    ],
+    [
+      "KINEX",
+      "SKY"
+    ],
+    [
+      "the 2.5% fee is paid in it too",
+      "the 3% fee is paid in it too"
+    ],
+    [
+      "nothing is held back for the team.</p>",
+      "nothing is held back for the team.</p><p>The pool's liquidity is held by the launchpad's locker contract. It is not locked: the protocol owner can withdraw a launch's liquidity from it.</p>"
+    ],
+    [
+      "The launchpad on Elysium, on Uniswap v4",
+      "The launchpad on Base, on Uniswap v4"
+    ],
+    [
+      {
+        "re": "Elysium",
+        "flags": "g"
+      },
+      "Base"
+    ],
+    [
+      "<div class=\"heroart etched\"><picture><source media=\"(max-width:900px)\" srcset=\"/img/hero-arch-sm.webp\"><img class=\"etch\" src=\"/img/hero-arch.webp\" alt=\"\" decoding=\"async\" fetchpriority=\"high\"></picture>",
+      "<div class=\"heroart\"><canvas class=\"ridges\" data-seed=\"11\" aria-hidden=\"true\"></canvas>"
+    ],
+    [
+      "const etch = (name) => `<picture><source media=\"(max-width:900px)\" srcset=\"/img/etch-${name}-sm.webp\"><img class=\"etch\" src=\"/img/etch-${name}.webp\" alt=\"\" decoding=\"async\"></picture>`;",
+      "const etch = (name) => `<canvas class=\"ridges\" data-seed=\"${String(name).length * 7}\" aria-hidden=\"true\"></canvas>`;"
+    ],
+    [
+      "f.innerHTML = `<img class=\"pano\" src=\"/img/etch-forum.webp\" srcset=\"/img/etch-forum-sm.webp 900w, /img/etch-forum.webp 1800w\" sizes=\"100vw\" alt=\"\" decoding=\"async\">`;",
+      "f.innerHTML = `<canvas class=\"ridges\" data-seed=\"29\" aria-hidden=\"true\"></canvas>`;"
+    ],
+    [
+      {
+        "re": "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2\\?family=Instrument\\+Serif[^\"]*\">",
+        "flags": ""
+      },
+      "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap\">"
+    ],
+    [
+      "<meta name=\"theme-color\" content=\"#f3f5f2\">",
+      "<meta name=\"theme-color\" content=\"#05090b\">"
+    ],
+    [
+      "<script src=\"/art.js?v=1\"></script>",
+      "<script src=\"/art.js?v=1\"></script>\n<script src=\"/ridges.js?v=1\"></script>"
+    ],
+    [
+      "<span class=\"px\" id=\"n-px\"><i></i><b>HYPE</b>",
+      "<span class=\"px\" id=\"n-px\"><i></i><b>ETH</b>"
+    ]
+  ]
+}

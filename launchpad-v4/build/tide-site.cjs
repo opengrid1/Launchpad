@@ -3,7 +3,8 @@
 // admin page stays at /admin. node build/tide-site.cjs [outDir] [brand]
 // Another brand on the same front-end (KinetiqPump) names itself as the second argument: its brand.json's `tide` rules
 // then rewrite the front-end's own text (the brand name, the ticker, what differs in its terms), each rule either
-// [text, replacement] or [{ re, flags }, replacement], and its `tideCss` is appended to tide.css.
+// [text, replacement] or [{ re, flags }, replacement], and its `tideCss` (or the file `tideCssFile` names) is
+// appended to tide.css.
 const fs = require("fs"), path = require("path"), { execSync } = require("child_process");
 const BRAND = process.argv[3] || "tidepool";
 const ROOT = path.join(__dirname, ".."), OUT = path.resolve(process.argv[2] || path.join(ROOT, "dist", BRAND));
@@ -12,13 +13,14 @@ execSync(`node ${path.join(__dirname, "brand-site.cjs")} ${BRAND} ${OUT}`, { std
 // the shared pages the new front-end replaces (admin.html and its scripts stay)
 for (const f of ["index.html", "launch.html", "token.html", "creator.html", "docs.html", "swap.html", "stake.html", "trends.html", "pg-home.js", "pg-launch.js", "pg-token.js", "pg-creator.js", "pg-swap.js", "pg-stake.js", "pg-trends.js", "chart.js", "README.md", "amm.js"]) { const p = path.join(OUT, f); if (fs.existsSync(p)) fs.rmSync(p); }
 fs.cpSync(path.join(ROOT, "tide"), OUT, { recursive: true }); // the front-end, including the wallet modal chunks in wc/
-if (spec.tide || spec.tideCss) {
+if (spec.tide || spec.tideCss || spec.tideCssFile) {
   const missed = [];
   for (const f of fs.readdirSync(path.join(ROOT, "tide"))) {
     if (!/\.(html|js|css)$/.test(f)) continue;
     let t = fs.readFileSync(path.join(OUT, f), "utf8");
     for (const [a, b] of spec.tide || []) t = typeof a === "string" ? t.split(a).join(b) : t.replace(new RegExp(a.re, a.flags || "g"), b);
     if (f === "tide.css" && spec.tideCss) t += "\n/* brand: " + spec.name + " */\n" + spec.tideCss + "\n";
+    if (f === "tide.css" && spec.tideCssFile) t += "\n/* brand: " + spec.name + " (" + spec.tideCssFile + ") */\n" + fs.readFileSync(path.join(ROOT, "brands", BRAND, spec.tideCssFile), "utf8");
     fs.writeFileSync(path.join(OUT, f), t);
   }
   const all = fs.readdirSync(path.join(ROOT, "tide")).filter((f) => /\.(html|js|css)$/.test(f)).map((f) => fs.readFileSync(path.join(ROOT, "tide", f), "utf8")).join("\n");
