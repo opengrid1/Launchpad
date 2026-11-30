@@ -35,5 +35,19 @@
     "START_QUOTE": "2.5",
     "GRADUATION_QUOTE": "4.3",
     "economicsSigner": "0x235ADe9794defb9d3804D8e8f909a4f7ec969F45"
-  }
+  },
+  "officialToken": {
+    "name": "launchport.fun",
+    "symbol": "PORT",
+    "token": "0x885E656867CD31E8fAA2E192a2b42847D6673A77",
+    "poolId": "0xc033131ffdb58d37a584bcc45523af60ae84356842b1eb207a4e022bffe3f632",
+    "creatorTaxBps": 200,
+    "creatorRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "tx": "0x2e224d04f86c03cb27003e6606602dcbfc3483e8774ba01fde3277a25a778688",
+    "block": 64306578
+  },
+  "testTokens": [
+    "0xA3Cc0369905c48d6D7Ab60C1227D06A43E5882CA",
+    "0x3d4D11E036f6BEB2E187a39c866F45BC875Cf632"
+  ]
 }
