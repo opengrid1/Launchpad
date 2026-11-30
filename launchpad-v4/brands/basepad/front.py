@@ -21,19 +21,20 @@ def cut(s, start, end):
 
 # ---------------------------------------------------------------- the front page
 a, b = cut(src, '  function home(live) {', '  // ---- token')
-HOME = r'''  function home(live) {
+HOME = r'''  function PREVIEW() { return !!(C.demo && !C.liveChains().length); }
+  function home(live) {
     const ts = LISTED(), sort = state.sort || 'trending', q = state.q || '';
     const vol = ts.reduce((a, t) => a + t.vol24, 0), volAll = ts.reduce((a, t) => a + t.volAll, 0), traders = new Set(allTrades().map((x) => low(x.wallet))).size, trades24 = ts.reduce((a, t) => a + t.buys24 + t.sells24, 0);
     const list = ts.filter((t) => !q || (t.name + t.symbol + t.addr).toLowerCase().includes(q)).sort((a, b) => sort === 'new' ? b.createdAt - a.createdAt : sort === 'top' ? b.mcapUsd - a.mcapUsd : b.vol24 - a.vol24);
     const ranked = [...ts].sort((a, b) => b.vol24 - a.vol24 || b.mcapUsd - a.mcapUsd), top = ranked.slice(0, ranked.length >= 6 ? 6 : 3) /* whole rows of three */, fresh = [...ts].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4), fly = FLY();
     const card = (t) => `<a class="ccard" href="${link(t)}"><div class="ct"><span class="av">${APP.img(t)}</span><div class="cn"><b>${esc(t.name)} ${APP.ofc(t)}</b><small>$${esc(t.symbol)} · ${esc(t.age)}</small></div>${chip(t.c24)}</div><canvas class="sp" data-spark="${t.addr}"></canvas><div class="cf"><div><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b></div><div><span>24h volume</span><b>${fmtUsd(t.vol24 * APP.hypeUsd)}</b></div><div><span>Holders</span><b>${t.holders}</b></div></div></a>`;
     const html = `<div class="page dh">
-      <section class="hero2"><div class="h2art"><canvas class="ridges" data-seed="11" aria-hidden="true"></canvas></div>
-        <div class="h2copy"><span class="eyebrow">Live on Base · Uniswap v4</span>
-          <h1 class="disp">Every launch<br>finds its <em>peak.</em></h1>
-          <p>Launch a coin on Base in one transaction. Its pool opens on Uniswap v4 with the whole supply in it, every trade pays a fixed ${(C.econ.feeBps / 100).toFixed(0)}%, and ${SPL.burn}% of every trade buys $${esc(sym())} back and burns it.</p>
+      <section class="hero2"><div class="h2art"><canvas class="peaks" data-seed="7" aria-hidden="true"></canvas></div>
+        <div class="h2copy">${PREVIEW() ? '<span class="pvnote">Preview · sample coins</span>' : ''}
+          <h1 class="disp">The Base launchpad where every coin opens <em>its own Uniswap v4 pool.</em></h1>
+          <p>Launch in one transaction. The whole supply goes into the pool, every buy and sell pays a fixed ${(C.econ.feeBps / 100).toFixed(0)}%, and ${SPL.burn}% of every trade buys $${esc(sym())} back and burns it.</p>
           <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#/explore">Explore coins</a></div></div></section>
-      <section class="kpis"><div class="kpi"><span>Volume</span><b>${fmtUsd(volAll * APP.hypeUsd)}</b><small>${fmtUsd(vol * APP.hypeUsd)} in 24h</small></div><div class="kpi"><span>Coins</span><b>${ts.length}</b><small>${trades24} trades in 24h</small></div><div class="kpi"><span>Traders</span><b>${traders}</b><small>all time</small></div><div class="kpi"><span>Bought back</span><b>${fly ? fmtUsd(fly.burnedQuote * APP.hypeUsd) : '$0'}</b><small>${fly ? fmtNum(fly.burnedTokens) : 0} $${esc(sym())} burned</small></div></section>
+      <section class="kpis" hidden><div class="kpi"><span>Volume</span><b>${fmtUsd(volAll * APP.hypeUsd)}</b><small>${fmtUsd(vol * APP.hypeUsd)} in 24h</small></div><div class="kpi"><span>Coins</span><b>${ts.length}</b><small>${trades24} trades in 24h</small></div><div class="kpi"><span>Traders</span><b>${traders}</b><small>all time</small></div><div class="kpi"><span>Bought back</span><b>${fly ? fmtUsd(fly.burnedQuote * APP.hypeUsd) : '$0'}</b><small>${fly ? fmtNum(fly.burnedTokens) : 0} $${esc(sym())} burned</small></div></section>
       ${top.length ? `<div class="shead"><div><h2>Top coins on ${esc(C.brand)}</h2><p>The most traded coins in the last 24 hours.</p></div><a class="btn sm" href="#/explore">Explore all</a></div><div class="cgrid topgrid">${top.map(card).join('')}</div>` : ''}
       ${fresh.length ? `<div class="shead"><div><h2>Just launched</h2><p>The newest coins, straight from their launch transaction.</p></div><a class="btn sm" href="#/launch">Launch yours</a></div><div class="cgrid newgrid">${fresh.map(card).join('')}</div>` : ''}
       <div class="shead"><div><h2>How it works</h2><p>One fee, fixed for the life of every pool.</p></div><a class="btn sm" href="#/docs">Read the docs</a></div>
@@ -59,7 +60,7 @@ HOME = r'''  function home(live) {
     const list = ts.filter((t) => !q || (t.name + t.symbol + t.addr).toLowerCase().includes(q)).sort((a, b) => sort === 'new' ? b.createdAt - a.createdAt : sort === 'top' ? b.mcapUsd - a.mcapUsd : sort === 'vol' ? b.vol24 - a.vol24 : (b.buys24 + b.sells24) - (a.buys24 + a.sells24) || b.vol24 - a.vol24);
     const hot = [...ts].sort((a, b) => (b.buys24 + b.sells24) - (a.buys24 + a.sells24) || b.mcapUsd - a.mcapUsd).slice(0, 2);
     const html = `<div class="page ex">
-      <div class="lhead"><h1 class="disp">Explore</h1><p>Every coin launched on ${esc(C.brand)}. Sort by market cap or volume, or search for one.</p></div>
+      <div class="lhead">${PREVIEW() ? '<span class="pvnote">Preview · sample coins</span>' : ''}<h1 class="disp">Explore</h1><p>Every coin launched on ${esc(C.brand)}. Sort by market cap or volume, or search for one.</p></div>
       <section class="kpis k4"><div class="kpi"><span>24h volume</span><b>${fmtUsd(vol * APP.hypeUsd)}</b></div><div class="kpi"><span>24h trades</span><b>${fmtNum(trades24)}</b></div><div class="kpi"><span>Liquidity</span><b>${fmtUsd(liq * APP.hypeUsd)}</b></div><div class="kpi"><span>Coins</span><b>${ts.length}</b></div></section>
       ${hot.length ? `<div class="shead"><div><h2>Trending now <small>most trades in the last 24 hours</small></h2></div></div><div class="hot">${hot.map((t, i) => `<a class="hcard" href="${link(t)}"><i>${i + 1}</i><span class="av">${APP.img(t)}</span><b>${esc(t.name)} ${APP.ofc(t)}</b><small>${esc(t.symbol)} / ${esc(t.pairSym || Q)}</small><div class="hf"><div><span>24h trades</span><b>${t.buys24 + t.sells24}</b></div><div><span>24h</span>${chip(t.c24)}</div><div><span>Cap</span><b>${fmtUsd(t.mcapUsd)}</b></div></div></a>`).join('')}</div>` : ''}
       <div class="mtools exbar"><div class="segp">${[['trending', 'Trending'], ['vol', '24h volume'], ['top', 'Market cap'], ['new', 'New']].map(([k, l]) => `<button data-sort="${k}" class="${sort === k ? 'on' : ''}">${l}</button>`).join('')}</div><input class="inp" id="h-q" placeholder="Name, ticker or address" value="${esc(q)}"></div>
@@ -158,7 +159,7 @@ assert src.count(old) == 1
 src = src.replace(old, "if (r === 'home') home(); else if (r === 'explore') explore(); else if (r === 'token')")
 old = "$$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'home' : r === 'create' ? 'launch' : r)));"
 assert src.count(old) == 1
-src = src.replace(old, "$$('#tabs a, .dnav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'explore' : r === 'create' || r === 'fees' ? 'launch' : r)));")
+src = src.replace(old, "$$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'explore' : r === 'create' ? 'launch' : r))); $$('.dnav [data-r]').forEach((a) => a.classList.toggle('on', a.dataset.r === (r === 'token' ? 'explore' : r === 'create' || r === 'fees' ? 'launch' : r)));")
 old = "if (state.route === 'home' && !state.busy) home(true); void last;"
 assert src.count(old) == 1
 src = src.replace(old, "if (state.route === 'home' && !state.busy) home(true); if (state.route === 'explore' && !state.busy) explore(true); void last;")
@@ -196,14 +197,13 @@ DNAV = '''<nav class="dnav">
       <a href="#/docs#fees"><b>Fees</b><small>One fee, fixed for life</small></a>
       <a href="#/docs#contracts"><b>Contracts</b><small>Every address</small></a></div></div>
   </nav>'''
-old = '<nav class="tabs" id="tabs">'
-assert idx.count(old) == 1
-idx = idx.replace(old, DNAV + '\n  ' + old)
+a = idx.index('<nav class="tabs" id="tabs">'); b = idx.index('</nav>', a) + len('</nav>')
+idx = idx[:a] + DNAV + '\n  ' + '<nav class="tabs" id="tabs"><a href="#/explore" data-r="explore">Explore</a><a href="#/launch" data-r="launch">Launch a coin</a><a href="#/fees" data-r="fees">Creator fees</a><a href="#/flywheel" data-r="flywheel">Buybacks</a><a href="#/docs" data-r="docs">Docs</a></nav>' + idx[b:]
 old = '<button class="wallet" id="n-wallet">Connect</button>'
 assert idx.count(old) == 1
 idx = idx.replace(old, '<a class="btn nlaunch" href="#/launch">Launch a coin</a>\n    ' + old)
 idx = idx.replace('<span>Flywheel</span>', '<span>Buybacks</span>')
-idx = idx.replace('<link rel="stylesheet" href="/tide.css?v=37">', '<link rel="stylesheet" href="/tide.css?v=37">\n<link rel="stylesheet" href="/front.css?v=1">')
-idx = re.sub(r'<script src="/tide\.js\?v=\d+"></script>', '<script src="/tide.js?v=1b"></script>', idx)
+idx = idx.replace('<link rel="stylesheet" href="/tide.css?v=37">', '<link rel="stylesheet" href="/tide.css?v=37">\n<link rel="stylesheet" href="/front.css?v=3">')
+idx = re.sub(r'<script src="/tide\.js\?v=\d+"></script>', '<script src="/peaks.js?v=1"></script>\n<script src="/tide.js?v=3"></script>', idx)
 open(os.path.join(HERE, 'front', 'index.html'), 'w').write(idx)
 print('front/tide.js', len(src), 'front/index.html', len(idx))
