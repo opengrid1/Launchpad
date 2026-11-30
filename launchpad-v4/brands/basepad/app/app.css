@@ -290,7 +290,7 @@ a.trow:hover,.trow:hover{background:var(--card2)}
 .qchips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 .qchips button{height:28px;padding:0 10px;border-radius:8px;background:var(--chip);font:500 12px var(--mono);color:var(--ink2)}
 .trade .btn{margin-top:12px}
-.big{display:block;font:600 26px var(--sans);letter-spacing:-.02em;background:linear-gradient(90deg,#e3f8ff,#5ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bignum{display:block;font:600 26px var(--sans);letter-spacing:-.02em;background:linear-gradient(90deg,#e3f8ff,#5ad7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .cps .card>small{display:block;margin:4px 0 8px;font-size:12.5px}
 .ck{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0}
 .ck i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 12px var(--sans);font-style:normal}
@@ -611,3 +611,27 @@ html.mo .btn.pri::after{animation:sheen 4.5s ease-in-out 1.2s infinite}
 @media (max-width:900px){.pvx{display:none}}
 .prow .pn b{display:block;font-weight:600;font-size:15px}
 .prow .pn small{display:block;color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .tag{margin-left:8px;vertical-align:3px}
+@media (max-width:900px){
+  .kpis{gap:10px}
+  .kpis.big .kpi b{font-size:24px}
+  .lrow.stk{flex-direction:column;align-items:flex-start;gap:10px}
+  .lrow.stk .chips{max-width:none;justify-content:flex-start}
+  .lrow .chips{flex-wrap:wrap}
+}
+/* the chart's figures row, as on Duos */
+.ohlc{gap:12px;align-items:center}
+.ohlc span{color:var(--mute)}
+.ohlc .pin{margin-left:auto}
+.chartc .seg{background:var(--chip)}
+@media (max-width:900px){
+  .thead,.trow{grid-template-columns:minmax(0,1fr) 66px 72px;gap:8px}
+  .trow .duo .ico{width:32px;height:32px}
+  .tcoin{gap:10px}
+  .tcoin b{font-size:13.5px}
+  .sel{white-space:nowrap;font-size:12.5px;padding:0 10px}
+  .sel select{min-width:0;flex:1}
+  .ohlc{gap:8px;font-size:11px}
+  .ohlc .pin{display:none}
+}
+@media (max-width:900px){.thead .th{font-size:11.5px;white-space:nowrap}}

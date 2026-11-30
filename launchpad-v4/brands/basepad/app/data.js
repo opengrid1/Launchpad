@@ -73,9 +73,23 @@
     const pair = pairOf(pairSym), createdAt = now - ageDays * D - rnd() * 5 * H, creator = addr();
     const startUsd = 2.5 * state.ethUsd * (0.95 + rnd() * 0.1); // the opening market cap (START_QUOTE, about 2.5 ETH)
     // a market cap path at 5 minute steps from launch to now
-    const steps = Math.max(12, Math.floor((now - createdAt) / 300e3)), path = []; let m = startUsd;
-    const drift = Math.log(growth * (0.9 + rnd() * 0.2)) / steps;
-    for (let k = 0; k <= steps; k++) { m *= Math.exp(drift + (rnd() - 0.5) * 0.045 * (1 + heat / 20)); m = Math.max(startUsd * 0.35, m); path.push([createdAt + k * 300e3, m]); }
+    // one point a minute: [time, market cap, volume in USD]. Most minutes nobody trades and the price holds; now and
+    // then a burst of trading moves it, pulled toward the coin's overall trend
+    const steps = Math.max(60, Math.floor((now - createdAt) / 60e3)), path = []; let m = startUsd, burst = 0;
+    const total = Math.log(growth * (0.9 + rnd() * 0.2));
+    for (let k = 0; k <= steps; k++) {
+      if (burst > 0) burst--; else if (rnd() < 0.003 * (1 + heat / 8)) burst = 15 + Math.floor(rnd() * 80);
+      const active = k === 0 || (burst > 0 ? rnd() < 0.65 : rnd() < 0.05);
+      let vol = 0;
+      if (active) {
+        const trend = startUsd * Math.exp(total * k / steps);
+        m *= Math.exp((rnd() - 0.48) * (burst > 0 ? 0.07 : 0.025));
+        m += (trend - m) * (burst > 0 ? 0.08 : 0.2);
+        m = Math.max(startUsd * 0.35, m);
+        vol = Math.exp(rnd() * 4.2) * (burst > 0 ? 2.5 : 0.6) * (1 + heat / 10);
+      }
+      path.push([createdAt + k * 60e3, m, vol]);
+    }
     const mcapUsd = path[path.length - 1][1], at = (t) => { let v = path[0][1]; for (const [ts, x] of path) { if (ts > t) break; v = x; } return v; };
     const c24 = (mcapUsd / at(now - D) - 1) * 100, c1 = (mcapUsd / at(now - H) - 1) * 100;
     const trades = []; let t = now - rnd() * 6e5;

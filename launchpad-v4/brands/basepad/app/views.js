@@ -167,7 +167,7 @@
     const html = `${head(`$${esc(T)} burns`, `Half of the fees ${esc(B)} earns buys $${esc(T)} from its pool, and every token bought goes to the dead address. Each round is two transactions you can open on Base.`)}
       <section class="kpis k4 big">${kpi('Burnt', fmtNum(tr.burnt), '$' + esc(T))}${kpi('Share of supply', share.toFixed(1) + '%', 'of ' + fmtNum(C.supply))}${kpi('Spent on buybacks', +tr.spentEth.toFixed(2), 'ETH')}${kpi('Rounds', S.rounds.length, 'buyback and burn')}</section>
       <div class="bar"><i style="width:${Math.min(100, share * 4).toFixed(1)}%"></i></div>
-      <div class="card pad"><h3 class="ch">Every round</h3>${S.rounds.map((r) => `<div class="lrow"><div><b>${fmtNum(r.sky)} $${esc(T)}</b><small>${when(r.at)} · bought with ${+r.eth.toFixed(2)} ETH</small></div><div class="chips">${Array(r.legs).fill(txChip('Buyback')).join('')}${txChip('Burn')}${PV() ? '<span class="tag">sample</span>' : ''}</div></div>`).join('')}</div>
+      <div class="card pad"><h3 class="ch">Every round${PV() ? ' <span class="tag">sample</span>' : ''}</h3>${S.rounds.map((r) => `<div class="lrow stk"><div><b>${fmtNum(r.sky)} $${esc(T)}</b><small>${when(r.at)} · bought with ${+r.eth.toFixed(2)} ETH</small></div><div class="chips">${Array(r.legs).fill(txChip('Buyback')).join('')}${txChip('Burn')}</div></div>`).join('')}</div>
       <p class="foot">Burnt tokens sit at 0x…dEaD, an address nobody holds a key for. <a href="${S.coins[0] ? coinUrl(S.coins[0]) : '/explore'}">Trade $${esc(T)}</a></p>`;
     return { html, title: `$${T} burns` };
   }
@@ -180,7 +180,7 @@
       <section class="kpis k4">${kpi('Treasury balance', tr.balanceEth.toFixed(4) + ' ETH', usdFull(tr.balanceEth * S.ethUsd))}${kpi('Revenue claimed', tr.claimedEth.toFixed(4) + ' ETH', tr.otherTokens ? `plus ${tr.otherTokens} token${tr.otherTokens > 1 ? 's' : ''} from coins with other pairs` : '')}${kpi('Spent on buybacks', +tr.spentEth.toFixed(2) + ' ETH', S.rounds.length + ' rounds')}${kpi(`$${esc(T)} burnt`, share.toFixed(2) + '%', `${(tr.burnt / 1e6).toFixed(2)}M of 1B · <a href="/burn">details</a>`)}</section>
       <div class="tgrid">
         <div class="card pad"><h3 class="ch">Revenue in</h3>${S.claims.map((c) => `<div class="lrow"><div><b>${amt(c.amount)} ${esc(c.sym)}</b><small>${ago(c.at)}</small></div><span class="chip num">Claim${PV() ? '' : ''}</span></div>`).join('')}</div>
-        <div class="tcol"><div class="card pad"><h3 class="ch">Buybacks and burns</h3>${S.rounds.map((r) => `<div class="lrow"><div><b>${(r.sky / 1e6).toFixed(2)}M $${esc(T)}</b><small>${ago(r.at)} · ${+r.eth.toFixed(2)} ETH</small></div><div class="chips"><span class="chip">Buy</span><span class="chip">Burn</span></div></div>`).join('')}</div>
+        <div class="tcol"><div class="card pad"><h3 class="ch">Buybacks and burns</h3>${S.rounds.map((r) => `<div class="lrow stk"><div><b>${(r.sky / 1e6).toFixed(2)}M $${esc(T)}</b><small>${ago(r.at)} · ${+r.eth.toFixed(2)} ETH</small></div><div class="chips"><span class="chip">Buy</span><span class="chip">Burn</span></div></div>`).join('')}</div>
           <div class="card pad"><h3 class="ch">Tokens held</h3>${tr.held.length ? tr.held.map((h) => `<div class="lrow"><div><b>${amt(h.amount)} ${esc(h.sym)}</b><small>fees from coins paired with ${esc(h.sym)}</small></div><span class="chip">Token</span></div>`).join('') : '<p class="mute small">Only ETH so far.</p>'}</div></div>
       </div>
       <p class="foot">${C.contracts.treasury ? `Treasury address <a href="${explorer('address', C.contracts.treasury)}" target="_blank" rel="noopener">${short(C.contracts.treasury)}</a>.` : 'The treasury address is set at deployment.'} Fees arrive from the Uniswap v4 pool manager when they are claimed from the fee vault.${PV() ? ' The figures above are sample data.' : ''}</p>`;
@@ -271,7 +271,7 @@
     const tradesRows = c.trades.slice(0, 25).map((t) => `<div class="xrow"><b class="${t.buy ? 'up' : 'dn'}">${t.buy ? 'Buy' : 'Sell'}</b><span class="num">${U.compact(t.coin)}</span><span class="num">${+t.pair.toPrecision(4)}</span><span class="num">$${t.usd >= 100 ? fmtNum(t.usd) : t.usd.toFixed(2)}</span><span class="r mute">${ago(t.at)}</span></div>`).join('');
     const html = `<div class="cp">
       <div class="cph">${ico(c.logo, 'xxl')}<div><h1>${esc(c.name)}</h1><div class="cpchips"><b>${pairLabel(c)}</b><button class="chip num" data-copy="${c.addr}">${short(c.addr)}</button><a class="chip" href="${explorer('token', c.addr)}" target="_blank" rel="noopener">${esc(C.chain.explorerName)} ↗</a><span class="mute">Launched ${ago(c.createdAt)}</span><button class="chip" id="c-watch">${watched ? '★ Watching' : '☆ Watch'}</button></div></div></div>
-      <div class="cpst"><div><span>Price</span><b>$${price(px)}</b></div><div><span>Market cap</span><b>${usd(c.mcapUsd)}</b></div><div><span>24h trades</span><b>${c.trades24}</b></div><div><span>Holders</span><b>${c.holders}</b></div><div><span>24h volume</span><b>${usd(c.vol24)}</b></div><div><span>24h</span>${chg(c.c24)}</div></div>
+      <div class="cpst"><div><span>Price</span><b>$${px >= 1 ? price(px) : px.toFixed(Math.min(14, Math.ceil(-Math.log10(px)) + 2))}</b></div><div><span>Market cap</span><b>${usd(c.mcapUsd)}</b></div><div><span>24h trades</span><b>${c.trades24}</b></div><div><span>Holders</span><b>${c.holders}</b></div><div><span>24h volume</span><b>${usd(c.vol24)}</b></div><div><span>24h</span>${chg(c.c24)}</div></div>
       ${p.native ? '' : `<div class="card pad vs"><span>24h, against ${esc(p.sym)}</span>${chg(vsPair)}</div>`}
       <div class="cpg"><div class="cpm">
         <div class="card chartc"><div class="cbar"><div class="seg sm" id="c-unit">${['USD', p.sym].map((u) => `<button data-u="${esc(u)}" class="${CP.unit === u ? 'on' : ''}">${esc(u)}</button>`).join('')}</div><div class="seg sm" id="c-tf">${[[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h'], [14400, '4h'], [86400, '1D']].map(([s, l]) => `<button data-tf="${s}" class="${CP.tf === s ? 'on' : ''}">${l}</button>`).join('')}</div></div><div class="ohlc" id="c-ohlc"></div><div class="chart" id="c-chart"></div></div>
@@ -285,7 +285,7 @@
           <div class="kv"><span>You receive about</span><b id="c-recv">–</b></div>
           <button class="btn pri lg full" id="c-go">${PV() ? 'Trading opens when the contracts are live' : W.address ? (CP.side === 'b' ? 'Buy ' : 'Sell ') + esc(c.symbol) : 'Connect a wallet to trade'}</button>
           <p class="note">${totalFee(c)}% pool fee, ${creatorCut(c)}% of it to the creator. Up to 5% price movement allowed.</p></div>
-        <div class="card pad"><h3 class="ch">Pair flow</h3><b class="big">${fmtNum(c.pairFlow.inUsd / pUsd, pUsd > 100 ? 3 : 0)} ${esc(p.sym)}</b><small class="mute">$${fmtNum(c.pairFlow.inUsd)} brought in by ${c.pairFlow.buys} buys</small>
+        <div class="card pad"><h3 class="ch">Pair flow</h3><b class="bignum">${fmtNum(c.pairFlow.inUsd / pUsd, pUsd > 100 ? 3 : 0)} ${esc(p.sym)}</b><small class="mute">$${fmtNum(c.pairFlow.inUsd)} brought in by ${c.pairFlow.buys} buys</small>
           <div class="kv"><span>Taken out by sells</span><b>${fmtNum(c.pairFlow.outUsd / pUsd, pUsd > 100 ? 3 : 0)} ${esc(p.sym)}</b></div><div class="kv"><span>Held in the pool</span><b>${fmtNum(c.pairFlow.heldUsd / pUsd, pUsd > 100 ? 4 : 0)} ${esc(p.sym)} (${usdFull(c.pairFlow.heldUsd)})</b></div>
           <p class="note">Every buy of ${esc(c.symbol)} pays ${esc(p.sym)} into its pool, counted here since launch.</p></div>
         <div class="card pad"><h3 class="ch">Your position</h3>${W.address ? `<p class="note">${short(W.address)} holds no ${esc(c.symbol)} yet.</p>` : `<p class="note">Connect a wallet to see how much of this coin you hold.</p><button class="btn pri full" data-connect>Connect wallet</button>`}</div>
@@ -300,15 +300,34 @@
         <div class="card pad"><h3 class="ch">Pool</h3><div class="kv"><span>Pair</span><b>${esc(p.sym)}</b></div><div class="kv"><span>Venue</span><b>Uniswap v4 on Base</b></div><div class="kv"><span>Pool id</span><b class="num">${short(c.poolId)}</b></div><div class="kv"><span>Creator</span><b class="chip num">${short(c.creator)}</b></div></div>
       </aside></div></div>`;
     function chart() {
+      const plain = (v) => { if (!(v > 0)) return '0'; const d = Math.min(14, Math.max(2, Math.ceil(-Math.log10(v)) + 2)); return v.toFixed(d); };
       const el = $('#c-chart'); if (!el || !window.LightweightCharts) return;
       el.innerHTML = '';
-      const ch = LightweightCharts.createChart(el, { autoSize: true, layout: { background: { color: 'transparent' }, textColor: '#7f9298', fontFamily: 'Geist Mono, monospace', fontSize: 11 }, grid: { vertLines: { color: 'rgba(255,255,255,.03)' }, horzLines: { color: 'rgba(255,255,255,.03)' } }, rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true }, crosshair: { mode: 0 } });
-      const s = ch.addCandlestickSeries({ upColor: '#3fdc8c', downColor: '#ff5c6c', borderVisible: false, wickUpColor: '#3fdc8c', wickDownColor: '#ff5c6c', priceFormat: { type: 'custom', formatter: (v) => price(v), minMove: 1e-12 } });
-      const div = CP.unit === 'USD' ? 1 : pUsd, step = CP.tf * 1000, bars = new Map();
-      for (const [t, m] of c.path) { const k = Math.floor(t / step) * step, v = m / C.supply / div, b = bars.get(k); if (!b) bars.set(k, { time: k / 1000, open: v, high: v, low: v, close: v }); else { b.high = Math.max(b.high, v); b.low = Math.min(b.low, v); b.close = v; } }
-      const data = [...bars.values()]; s.setData(data); const nb = Math.max(40, Math.floor(el.clientWidth / 6)); if (data.length > nb) ch.timeScale().setVisibleLogicalRange({ from: data.length - nb, to: data.length + 3 }); else ch.timeScale().fitContent();
-      const last = data[data.length - 1]; const o = (b) => b ? `O <b>${price(b.open)}</b> H <b>${price(b.high)}</b> L <b>${price(b.low)}</b> C <b class="${b.close >= b.open ? 'up' : 'dn'}">${price(b.close)}</b> <span class="mute">price in ${esc(CP.unit)}</span>` : '';
-      $('#c-ohlc').innerHTML = o(last); ch.subscribeCrosshairMove((pp) => { const b = pp && pp.seriesData && pp.seriesData.get(s); $('#c-ohlc').innerHTML = o(b || last); });
+      const L = LightweightCharts;
+      const ch = L.createChart(el, { autoSize: true,
+        layout: { background: { color: 'transparent' }, textColor: '#7f9298', fontFamily: 'Geist Mono, ui-monospace, monospace', fontSize: 11, attributionLogo: true },
+        grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } },
+        rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.24 } },
+        timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 2 },
+        crosshair: { mode: L.CrosshairMode ? L.CrosshairMode.Normal : 0, vertLine: { color: 'rgba(255,255,255,.2)', labelBackgroundColor: '#16252a' }, horzLine: { color: 'rgba(255,255,255,.2)', labelBackgroundColor: '#16252a' } } });
+      const s = ch.addCandlestickSeries({ upColor: '#3fdc8c', downColor: '#ff5c6c', borderVisible: false, wickUpColor: '#3fdc8c', wickDownColor: '#ff5c6c', priceLineColor: 'rgba(63,220,140,.8)', priceLineStyle: 2, priceFormat: { type: 'custom', formatter: plain, minMove: 1e-12 } });
+      const vs = ch.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
+      ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
+      // candles: each one opens where the one before closed, so quiet stretches are flat lines
+      const div = CP.unit === 'USD' ? 1 : pUsd, step = CP.tf * 1000, bars = []; let cur = null, prevClose = null;
+      for (const [t, m, vol] of c.path) {
+        const k = Math.floor(t / step) * step, v = m / C.supply / div;
+        if (!cur || cur.k !== k) { if (cur) { bars.push(cur); prevClose = cur.close; } const o = prevClose == null ? v : prevClose; cur = { k, time: k / 1000, open: o, high: Math.max(o, v), low: Math.min(o, v), close: v, vol: 0 }; }
+        cur.high = Math.max(cur.high, v); cur.low = Math.min(cur.low, v); cur.close = v; cur.vol += vol || 0;
+      }
+      if (cur) bars.push(cur);
+      s.setData(bars.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
+      vs.setData(bars.map((b) => ({ time: b.time, value: b.vol, color: b.close >= b.open ? 'rgba(63,220,140,.32)' : 'rgba(255,92,108,.32)' })));
+      ch.timeScale().fitContent();
+      const last = bars[bars.length - 1];
+      const o = (b) => b ? `<span>O <b>${plain(b.open)}</b></span><span>H <b>${plain(b.high)}</b></span><span>L <b>${plain(b.low)}</b></span><span>C <b class="${b.close >= b.open ? 'up' : 'dn'}">${plain(b.close)}</b></span><span class="pin">price in ${esc(CP.unit)}</span>` : '';
+      $('#c-ohlc').innerHTML = o(last);
+      ch.subscribeCrosshairMove((pp) => { const d = pp && pp.seriesData && pp.seriesData.get(s); $('#c-ohlc').innerHTML = o(d || last); });
     }
     function tradeBox() {
       const buy = CP.side === 'b';
