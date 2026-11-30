@@ -36,6 +36,18 @@ window.PAGE = async () => {
       await new Promise((res) => setTimeout(res, 800 * 2 ** i));
     }
   }
+  // what a swap in a launched token's pool pays now (the v4 quoter simulates it, hook fees included); 0n when it cannot
+  // price it. buy: native in, token out; otherwise token in, native out.
+  const quoterI = new E.Interface(['function quoteExactInputSingle(((address,address,uint24,int24,address) poolKey,bool zeroForOne,uint128 exactAmount,bytes hookData) params) returns (uint256 amountOut, uint256 gasEstimate)']);
+  async function quoteSwap(token, buy, amount) {
+    if (!K.quoter || !(amount > 0n)) return 0n;
+    try {
+      const [key] = await readMany([[K.factory, 'factory', 'poolKeyOf', [token]]]); if (!key) return 0n;
+      const pk = [key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks], nativeIs0 = key.currency0 === ZERO;
+      const r = await rpc('eth_call', [{ to: K.quoter, data: quoterI.encodeFunctionData('quoteExactInputSingle', [[pk, buy ? nativeIs0 : !nativeIs0, amount, '0x']]) }, 'latest']);
+      return quoterI.decodeFunctionResult('quoteExactInputSingle', r)[0];
+    } catch { return 0n; }
+  }
   // calls: [address, contract key, function, args]; returns the decoded values, null where a call failed
   async function readMany(calls) {
     if (!calls.length) return [];
@@ -391,7 +403,24 @@ window.PAGE = async () => {
       op: () => send('Fee sweep operator', 'hook', 'setFeeSweepOperator', [toAddr('a-op')]),
       claim: () => send('Claim protocol fees', 'escrow', 'claim()'),
       tokLoad: async () => { const a = toAddr('a-tok'); T.addr = a; T.info = null; T.info = await loadToken(a); render(); return false; },
-      sweep: () => send('Sweep fees', 'hook', 'sweepPoolFees', [T.info.poolId, 0, 0]),
+      sweep: async () => { // the hook requires a minimum for converting the token-side fees (and for a buyback): priced by the quoter
+        const t = T.info, tok = (t.feesTok || 0n) + (t.taxTok || 0n), bbH = t.bbHype || 0n;
+        const minBb = bbH > 0n ? (await quoteSwap(t.addr, true, bbH)) / 2n : 0n;
+        if (bbH > 0n && !(minBb > 0n)) throw new Error('Could not price the buyback. Try again in a moment.');
+        // the hook converts only as much as its price-impact cap allows, so the floor comes from the sweep itself: a
+        // simulation with an impossible floor reverts with SlippageExceeded(what the conversion yields now, floor)
+        let minConv = 0n;
+        if (tok > 0n) {
+          try {
+            const r = await fetch(C.chain.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ from: W.address, to: K.hook, data: I.hook.encodeFunctionData('sweepPoolFees', [t.poolId, E.MaxUint256 >> 1n, minBb]) }, 'latest'] }) });
+            const j = await r.json(), d = j && j.error && (j.error.data && j.error.data.data ? j.error.data.data : j.error.data);
+            const x = typeof d === 'string' ? I.hook.parseError(d) : null; if (x && x.name === 'SlippageExceeded') minConv = x.args[0] * 97n / 100n;
+          } catch { /* fall back below */ }
+          if (!(minConv > 0n)) minConv = (await quoteSwap(t.addr, false, tok)) / 2n; // fall back to half the quoter's price
+          if (!(minConv > 0n)) throw new Error('Could not price the token-side fees. Try again in a moment.');
+        }
+        return send('Sweep fees', 'hook', 'sweepPoolFees', [t.poolId, minConv, minBb]);
+      },
       rescue: () => send('Rescue fees', 'hook', 'rescuePoolFees', [T.info.poolId]),
       bbOff: () => send('Turn buyback off', 'factory', 'setBuybackEnabled', [T.addr, false]),
       collect: () => { const bps = toBps('a-cbps', 10000); if (!bps) throw new Error('Enter a share above 0%'); const rec = toAddr('a-crec'); return confirmCollect(bps, rec); },
