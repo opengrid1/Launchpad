@@ -1,6 +1,6 @@
 # FAQ
 
-Short answers to the questions people ask most about SkyPump.
+Short answers to the questions people ask most about Launchport.
 
 ## Which wallet do I need?
 
@@ -24,11 +24,11 @@ Not in its pair token while its launch position stays whole: if every holder sel
 
 ## Is the liquidity burned?
 
-No. A coin's whole launch position is a Uniswap v4 position NFT minted to SkyPump's position locker in the launch transaction. The locker's owner can withdraw any share of it, up to all of it, with collect, and every withdrawal emits a Collected event on Base. See [Risks](#/docs/risks) and [Contracts](#/docs/contracts).
+No. A coin's whole launch position is a Uniswap v4 position NFT minted to Launchport's position locker in the launch transaction. The locker's owner can withdraw any share of it, up to all of it, with collect, and every withdrawal emits a Collected event on Base. See [Risks](#/docs/risks) and [Contracts](#/docs/contracts).
 
 ## Can a coin be paused, minted or blocked from selling?
 
-A coin cannot be paused or minted. Every coin is a plain ERC-20 with a fixed supply of 1 billion and no owner, mint, blacklist or transfer tax; holders can burn their own tokens. The pool fee is fixed at launch (1%, plus the creator's own fee of up to 9% if they set one), and no SkyPump role can pause a pool or change its fee. The factory's administrator can pause new launches only. Selling needs liquidity in the pool, though, and the locker's owner can withdraw a coin's launch liquidity, which can leave nothing to sell into. See [Risks](#/docs/risks).
+A coin cannot be paused or minted. Every coin is a plain ERC-20 with a fixed supply of 1 billion and no owner, mint, blacklist or transfer tax; holders can burn their own tokens. The pool fee is fixed at launch (1%, plus the creator's own fee of up to 9% if they set one), and no Launchport role can pause a pool or change its fee. The factory's administrator can pause new launches only. Selling needs liquidity in the pool, though, and the locker's owner can withdraw a coin's launch liquidity, which can leave nothing to sell into. See [Risks](#/docs/risks).
 
 ## What happens if an oracle stops?
 
@@ -44,4 +44,4 @@ Open your coin's page with the creator wallet connected and press Claim. See [Fe
 
 ## When can I launch?
 
-Once SkyPump's contracts are deployed on Base, from any wallet with ETH on Base. Until then the site shows sample coins. See [Launch a coin](#/docs/launch) and [What's live](#/docs/status).
+Once Launchport's contracts are deployed on Base, from any wallet with ETH on Base. Until then the site shows sample coins. See [Launch a coin](#/docs/launch) and [What's live](#/docs/status).

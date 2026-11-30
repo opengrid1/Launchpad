@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Builds the SkyPump site (brands/basepad/app) into a static folder for Vercel:
+/* Builds the Launchport site (brands/basepad/app) into a static folder for Vercel:
      node build/skypump-app.cjs dist/skypump
    - the app's own files, with every ?v=__V__ replaced by a build stamp so browsers fetch the new copies
    - img/ from brands/basepad/img, peaks.js and motion.js from brands/basepad/public
@@ -36,4 +36,4 @@ fs.writeFileSync(path.join(out, 'vercel.json'), JSON.stringify({
   rewrites: [{ source: '/((?!.*\\.[a-zA-Z0-9]+$).*)', destination: '/index.html' }],
   headers: [{ source: '/src/(.*)\\.(sol|toml|txt)', headers: [{ key: 'content-type', value: 'text/plain; charset=utf-8' }] }],
 }, null, 2));
-console.log('SkyPump site built in', path.relative(process.cwd(), out), '·', files.length, 'source files · stamp', V);
+console.log('Launchport site built in', path.relative(process.cwd(), out), '·', files.length, 'source files · stamp', V);

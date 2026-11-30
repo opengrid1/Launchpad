@@ -30,10 +30,10 @@ Review launch checks every field and opens a summary. Connect a wallet from the 
 
 Launch then runs these steps:
 
-1. The image and the details are stored by the SkyPump site, which hosts them. The metadata holds the name, ticker, description, image and the links you entered. The launch transaction records the metadata link and its hash on chain.
+1. The image and the details are stored by the Launchport site, which hosts them. The metadata holds the name, ticker, description, image and the links you entered. The launch transaction records the metadata link and its hash on chain.
 2. For any pair other than ETH, the site picks a salt so your coin's address sorts below its pair's address. Uniswap orders the two tokens of a pool by address, and terminals read the first one as the coin, so the pool shows as COIN / PAIR. Native ETH always sorts first, so an ETH pool lists ETH first.
-3. For any pair other than ETH, the SkyPump server signs the launch rate: how many units of the pair one ETH is worth right now. The factory checks that signature, and each signature can be used once, so every coin starts at the same value in ETH whatever it is paired with.
-4. Your wallet signs one transaction to the SkyPump factory. It creates the token, opens its Uniswap v4 pool with the whole supply in one position held by the launchpad's position locker, and makes the first buy if you entered one.
+3. For any pair other than ETH, the Launchport server signs the launch rate: how many units of the pair one ETH is worth right now. The factory checks that signature, and each signature can be used once, so every coin starts at the same value in ETH whatever it is paired with.
+4. Your wallet signs one transaction to the Launchport factory. It creates the token, opens its Uniswap v4 pool with the whole supply in one position held by the launchpad's position locker, and makes the first buy if you entered one.
 
 The page moves to your coin as soon as the transaction confirms.
 

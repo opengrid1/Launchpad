@@ -1,6 +1,6 @@
-# SkyPump API
+# Launchport API
 
-The public endpoints the SkyPump site will read from. None of them is live yet.
+The public endpoints the Launchport site will read from. None of them is live yet.
 
 > The API is planned, not live. The endpoints below describe what it is meant to serve; paths and fields can change before launch, and this page will show real requests and responses once it is up.
 
@@ -10,14 +10,14 @@ The site will read everything from its own API, under the relative path /api. Th
 |---|---|
 | `GET /api/config` | Chain and contract addresses, and whether launching is open |
 | `GET /api/pairs` | Base tokens and Pair tokens a coin can pair with |
-| `GET /api/launches` | The newest SkyPump coins with price and market cap |
+| `GET /api/launches` | The newest Launchport coins with price and market cap |
 | `GET /api/coin?address=<token>` | One coin with price, market cap, graduation progress and its pair |
 | `GET /api/pair?id=<symbol or address>` | One Pair token: the coin it follows, its home chain address, its move against ETH and every coin launched against it |
 | `GET /api/pair-history?id=<symbol or address>&span=24h` | The Pair token's price in ETH and USD over 24h or 7d |
 | `GET /api/candles?pool=<poolId>&interval=<seconds>` | Price candles of a coin pool from its Uniswap Swap events |
 | `GET /api/health` | Whether the API is up |
 
-The launch page will also use two write endpoints: `POST /api/upload` stores a coin's image and metadata on the SkyPump site, which hosts them, and `POST /api/economics` returns the signed launch rate for a pair other than ETH.
+The launch page will also use two write endpoints: `POST /api/upload` stores a coin's image and metadata on the Launchport site, which hosts them, and `POST /api/economics` returns the signed launch rate for a pair other than ETH.
 
 ## Pairs
 

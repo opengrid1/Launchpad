@@ -41,7 +41,7 @@ When a limit is reached, buys of the Pair token pause until sells, time or a lar
 
 ## The treasury sweep
 
-SkyPump's treasury can take ETH from a pool's reserve with sweep, down to the pool's coverage level: a share of what the pool's holders are owed, set when the pool is deployed and never below 100%. That ETH comes from fees, deposits and falls of the asset against ETH. SkyPump can use it for buybacks, to support other pools, or for anything else the treasury decides.
+Launchport's treasury can take ETH from a pool's reserve with sweep, down to the pool's coverage level: a share of what the pool's holders are owed, set when the pool is deployed and never below 100%. That ETH comes from fees, deposits and falls of the asset against ETH. Launchport can use it for buybacks, to support other pools, or for anything else the treasury decides.
 
 The contract sets the limits:
 
@@ -62,6 +62,6 @@ A sweep leaves less behind a pool if its asset rises later. In the second case, 
 
 ## The backstop
 
-The backstop is one contract funded by SkyPump's treasury. When an approved pool's coverage is below the backstop's target, anyone can call topUp(pool) and the backstop sends that pool the ETH it is short, within a limit per window. The ETH goes into the pool's reserve through deposit(), and one pool's reserve is never moved to another. The backstop's owner can approve pools and withdraw ETH the backstop still holds. The target, the window and its limit are fixed when the backstop is deployed.
+The backstop is one contract funded by Launchport's treasury. When an approved pool's coverage is below the backstop's target, anyone can call topUp(pool) and the backstop sends that pool the ETH it is short, within a limit per window. The ETH goes into the pool's reserve through deposit(), and one pool's reserve is never moved to another. The backstop's owner can approve pools and withdraw ETH the backstop still holds. The target, the window and its limit are fixed when the backstop is deployed.
 
 > The backstop is not deployed yet. Its address, target and limit will be on [Contracts](#/docs/contracts) once it is, and its balance will show on basescan.org.

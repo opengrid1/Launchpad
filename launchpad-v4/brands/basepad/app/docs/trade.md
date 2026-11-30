@@ -2,7 +2,7 @@
 
 Every trade is one Base transaction through the Uniswap Universal Router, paid in ETH or in the coin's Base pair token.
 
-Each coin page on SkyPump has a buy and sell panel. A trade is one transaction through Uniswap's Universal Router on Base, so it either completes in full or does not happen.
+Each coin page on Launchport has a buy and sell panel. A trade is one transaction through Uniswap's Universal Router on Base, so it either completes in full or does not happen.
 
 ## What you pay with
 
@@ -34,7 +34,7 @@ A worked example: your coin is paired with cSOL. Buyers push your coin up 100% i
 
 ## Other places to trade
 
-Every pool is a Uniswap v4 pool. Terminals and aggregators that route through Uniswap v4 on Base can trade SkyPump coins as well.
+Every pool is a Uniswap v4 pool. Terminals and aggregators that route through Uniswap v4 on Base can trade Launchport coins as well.
 
 ## Wallets
 

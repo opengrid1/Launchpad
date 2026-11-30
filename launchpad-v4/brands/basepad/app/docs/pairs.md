@@ -5,7 +5,7 @@ What each pair type is made of, where its price comes from, and what it costs.
 | | Base pair | Pair token pair |
 |---|---|---|
 | Paired with | ETH or a Base token | A Pair token, for example cSOL |
-| Where the pair's price comes from | Its own markets on Base | An oracle price of the coin it follows, from the SkyPump price feed (the median of public exchange prices) |
+| Where the pair's price comes from | Its own markets on Base | An oracle price of the coin it follows, from the Launchport price feed (the median of public exchange prices) |
 | What backs the pair | The token itself | The ETH reserve of the Pair token's pool |
 | Trading fee | 1% | 2.5% (1% coin pool plus 1.5% Pair token pool) |
 | Buyers pay with | ETH, or the Base token | ETH |

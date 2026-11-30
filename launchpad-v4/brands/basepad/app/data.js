@@ -1,4 +1,4 @@
-/* SkyPump's data, in the shape the pages read. Until the contracts are live on Base (CFG.live false) it is a preview:
+/* Launchport's data, in the shape the pages read. Until the contracts are live on Base (CFG.live false) it is a preview:
    sample coins, trades and rounds made here from a fixed seed, shown under a "Preview · sample data" bar. The real
    source (the factory's events, the pools and the price feed, read through the site's API) replaces DATA.load later
    and fills the same fields. Nothing here is a real transaction: preview rows carry no hashes or links. */
@@ -62,7 +62,7 @@
 
   // the sample coins: a name, a ticker, the pair its creator picked, and how the market went since
   const SAMPLES = [
-    ['SkyPump', 'SKY', 'ETH', '/img/mark.svg?v=2', 'The SkyPump platform token. Half of the protocol fee buys it back and burns it.', 3.2, 0, 41, 2.9],
+    ['Launchport', 'PORT', 'ETH', '/img/mark.svg?v=3', 'The Launchport platform token. Half of the protocol fee buys it back and burns it.', 3.2, 0, 41, 2.9],
     ['Kelp', 'KELP', 'ETH', '/img/demo/kelp.svg', 'Grows in cold water, fast.', 2.6, 100, 9, 1.7],
     ['Coral', 'CORAL', 'USDC', '/img/demo/coral.svg', 'Reef coin, paired with USDC.', 2.1, 200, 5, 1.2],
     ['Jensen', 'JNSN', 'cSOL', '/img/demo/jensen.svg', 'Priced in SOL through its Pair token.', 1.9, 100, 4, 1.4],
@@ -111,7 +111,7 @@
     return {
       addr: addr(), name, symbol, logo, desc, pair, creator, createdAt, creatorFeeBps: creatorBps, path, mcapUsd, c24, c1, trades, trades1h, trades24, vol24, holders, top,
       liqUsd: mcapUsd * (0.16 + rnd() * 0.08), pairFlow: { inUsd, outUsd, buys: Math.round(buys.length * 3), heldUsd: Math.max(0, inUsd - outUsd) },
-      graduation, graduated: graduation >= 1, creatorFeesUsd: vol24 * (0.005 + creatorBps / 1e4) * 0.4, poolId: '0x' + hex(64), official: symbol === 'SKY',
+      graduation, graduated: graduation >= 1, creatorFeesUsd: vol24 * (0.005 + creatorBps / 1e4) * 0.4, poolId: '0x' + hex(64), official: symbol === 'PORT',
       x: '', telegram: '', website: '',
     };
   }

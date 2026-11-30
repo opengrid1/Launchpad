@@ -1,8 +1,8 @@
 # The curve and graduation
 
-How every SkyPump coin's pool starts, the starting price, why selling back returns a coin to it, and what graduation means.
+How every Launchport coin's pool starts, the starting price, why selling back returns a coin to it, and what graduation means.
 
-Every SkyPump coin starts in its own Uniswap v4 pool holding the whole supply in one position, from the starting price upward. The position works like a constant-product curve: the price rises as tokens are bought and falls as they are sold back.
+Every Launchport coin starts in its own Uniswap v4 pool holding the whole supply in one position, from the starting price upward. The position works like a constant-product curve: the price rises as tokens are bought and falls as they are sold back.
 
 | Parameter | Value |
 |---|---|
@@ -25,11 +25,11 @@ Figures for a coin paired with ETH, with the planned settings, before fees:
 | 473M | about 2.24 ETH | about 9.0 ETH |
 | 632M | about 4.3 ETH | about 18.5 ETH |
 
-A coin paired with another token starts at 2.5 ETH worth of that token, at the launch rate the SkyPump server signs (see [Launch a coin](#/docs/launch)), and graduates at 4.3 ETH worth of it.
+A coin paired with another token starts at 2.5 ETH worth of that token, at the launch rate the Launchport server signs (see [Launch a coin](#/docs/launch)), and graduates at 4.3 ETH worth of it.
 
 ## The starting price is the floor
 
-The position starts at the launch price and has no liquidity below it. Buyers can only sell back tokens they bought, so if every holder sells, the pool returns to its starting point and the price ends where the coin spawned. While the launch position stays whole, a SkyPump coin's price in its pair token does not fall below its starting price, before or after graduation.
+The position starts at the launch price and has no liquidity below it. Buyers can only sell back tokens they bought, so if every holder sells, the pool returns to its starting point and the price ends where the coin spawned. While the launch position stays whole, a Launchport coin's price in its pair token does not fall below its starting price, before or after graduation.
 
 Two things can change that. The locker's owner can withdraw any share of the launch position with collect, which leaves the pool thinner or empty, so holders can no longer all sell back at the curve price. And from graduation on, anyone can add their own liquidity to the pool, as in any Uniswap v4 pool; liquidity added below the starting price lets the price trade below it.
 

@@ -1,10 +1,10 @@
-# SkyPump
+# Launchport
 
-SkyPump is the launchpad on Base where your coin can pair with ETH, any Base token, or a coin from 12 other chains through its Pair token (cSOL, cPEPE, cNVDA...).
+Launchport is the launchpad on Base where your coin can pair with ETH, any Base token, or a coin from 12 other chains through its Pair token (cSOL, cPEPE, cNVDA...).
 
-This repository holds the contracts that run SkyPump:
+This repository holds the contracts that run Launchport:
 
-- `contracts/` is the Solidity source of every contract SkyPump deploys on Base (chain 8453). Each one will be verified on Basescan against its on-chain bytecode once deployed, so you can check that the code here is the code running there.
+- `contracts/` is the Solidity source of every contract Launchport deploys on Base (chain 8453). Each one will be verified on Basescan against its on-chain bytecode once deployed, so you can check that the code here is the code running there.
 - The off-chain services (the price feed, the launch-rate signer and the on-demand opening of Pair token pools) are written separately and are not in this browser yet.
 
 The contracts are a fork of the Duos contracts (MIT licence); see `NOTICE.md`.

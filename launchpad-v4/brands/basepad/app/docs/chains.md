@@ -1,6 +1,6 @@
 # Chains
 
-Base, where every SkyPump coin lives, and the home chains its Pair tokens follow.
+Base, where every Launchport coin lives, and the home chains its Pair tokens follow.
 
 | Chain | Pair type | What trades |
 |---|---|---|
@@ -18,7 +18,7 @@ Base, where every SkyPump coin lives, and the home chains its Pair tokens follow
 | TON | Pair tokens | Top TON coins, priced by the feed |
 | Aptos | Pair tokens | Top Aptos coins, priced by the feed |
 
-Every SkyPump coin launches and trades on Base. The other chains are where the coins that Pair tokens follow have their main markets; nothing moves between chains, and the only link to them is the oracle price.
+Every Launchport coin launches and trades on Base. The other chains are where the coins that Pair tokens follow have their main markets; nothing moves between chains, and the only link to them is the oracle price.
 
 ## Base
 
@@ -29,7 +29,7 @@ Every SkyPump coin launches and trades on Base. The other chains are where the c
 | RPC | https://mainnet.base.org |
 | Explorer | basescan.org |
 | DEX | Uniswap v4 (PoolManager 0x498581fF718922c3f8e6A244956aF099B2652b2b) |
-| Oracle | The SkyPump price feed |
+| Oracle | The Launchport price feed |
 
 Base is an Ethereum layer 2 built on the OP Stack and incubated by Coinbase. Wallets that do not know it yet add it when the site asks them to switch.
 
@@ -37,17 +37,17 @@ Base is an Ethereum layer 2 built on the OP Stack and incubated by Coinbase. Wal
 
 | Chain | Pair tokens, for example | Oracle |
 |---|---|---|
-| Solana | SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PENGU | SkyPump price feed |
-| Ethereum | BTC, PEPE, SHIB, UNI, AAVE, LINK, ENA, LDO | SkyPump price feed |
-| Elysium | HYPE, KNTQ | SkyPump price feed |
-| BNB | BNB, CAKE, TWT, XVS, FLOKI, SFP, ID | SkyPump price feed |
-| Robinhood | NVDA, TSLA, AAPL, SPCX, GOOGL, META, COIN, CRCL, SPY, QQQ (tokenized stocks and funds) | SkyPump price feed |
-| Arbitrum | ARB, GMX, RDNT, MAGIC, PENDLE, GRAIL, GAINS | SkyPump price feed |
-| Avalanche | AVAX, JOE, QI, BTC.b, COQ, PNG | SkyPump price feed |
-| Polygon | POL, QUICK, GHST | SkyPump price feed |
-| Sui | SUI, CETUS, DEEP, WAL, NAVX, SEND | SkyPump price feed |
-| Tron | TRX, JST, SUN, BTT, WIN | SkyPump price feed |
-| TON | TON, NOT, DOGS, HMSTR, CATI, MAJOR | SkyPump price feed |
-| Aptos | APT, THL | SkyPump price feed |
+| Solana | SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PENGU | Launchport price feed |
+| Ethereum | BTC, PEPE, SHIB, UNI, AAVE, LINK, ENA, LDO | Launchport price feed |
+| Elysium | HYPE, KNTQ | Launchport price feed |
+| BNB | BNB, CAKE, TWT, XVS, FLOKI, SFP, ID | Launchport price feed |
+| Robinhood | NVDA, TSLA, AAPL, SPCX, GOOGL, META, COIN, CRCL, SPY, QQQ (tokenized stocks and funds) | Launchport price feed |
+| Arbitrum | ARB, GMX, RDNT, MAGIC, PENDLE, GRAIL, GAINS | Launchport price feed |
+| Avalanche | AVAX, JOE, QI, BTC.b, COQ, PNG | Launchport price feed |
+| Polygon | POL, QUICK, GHST | Launchport price feed |
+| Sui | SUI, CETUS, DEEP, WAL, NAVX, SEND | Launchport price feed |
+| Tron | TRX, JST, SUN, BTT, WIN | Launchport price feed |
+| TON | TON, NOT, DOGS, HMSTR, CATI, MAJOR | Launchport price feed |
+| Aptos | APT, THL | Launchport price feed |
 
 The live list for every chain will be on [Pairs](#/pairs) once the Pair token pools are deployed.

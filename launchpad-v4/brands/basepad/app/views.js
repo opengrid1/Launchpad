@@ -1,4 +1,4 @@
-/* SkyPump's pages, one function per path: each returns its markup and, in `after`, binds what it needs. They follow the
+/* Launchport's pages, one function per path: each returns its markup and, in `after`, binds what it needs. They follow the
    Duos pages section by section, for Base and ETH. */
 (function () {
   const C = window.CFG, D = window.DATA, U = window.UI;
@@ -12,7 +12,7 @@
   const PV = () => D.preview();
   const ico = (src, cls = '') => `<span class="ico ${cls}"><img src="${esc(src)}" alt="" loading="lazy"></span>`;
   const pairIco = (p, cls = '') => `<span class="ico ${cls}${p.kind === 'ctoken' ? ' pt' : ''}"><img src="${esc(p.logo)}" alt="" loading="lazy"></span>`;
-  const MARK = '/img/mark.svg?v=2';
+  const MARK = '/img/mark.svg?v=3';
   const chainTabs = (cur, all, attr = 'data-chain') => `<div class="tabs">${all ? `<button ${attr}="all" class="${cur === 'all' ? 'on' : ''}">${all}</button>` : ''}${D.CHAINS.filter((c) => all !== 'All chains' || !c.home).map((c) => `<button ${attr}="${c.key}" class="${cur === c.key ? 'on' : ''}">${esc(c.name)}</button>`).join('')}</div>`;
   const connectCard = (text) => `<div class="card pad cc"><p>${text}</p><button class="btn pri lg full" data-connect>Connect wallet</button></div>`;
   const bindConnect = () => $$('[data-connect]').forEach((b) => b.onclick = () => W.connect());
@@ -160,7 +160,7 @@
     } };
   }
 
-  // ================================================================ $SKY burns
+  // ================================================================ the platform token burns
   function burn() {
     const tr = S.treasury, share = tr.burnt / C.supply * 100;
     const txChip = (label) => `<span class="chip num">${label}${PV() ? '' : ''}</span>`;

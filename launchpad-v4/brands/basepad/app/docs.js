@@ -1,4 +1,4 @@
-/* SkyPump Docs (/docs/<page>) and the source browser (/code/<file>). The docs pages are Markdown files served from
+/* Launchport Docs (/docs/<page>) and the source browser (/code/<file>). The docs pages are Markdown files served from
    /docs-md/<page>.md with their sidebar in /docs-md/nav.json; the source browser lists /src/files.json and shows each
    file from /src/<path>. Both have their own shell, as the Duos docs and source pages do. */
 (function () {
@@ -12,7 +12,7 @@
     slug: 'index',
     page(slug) {
       DOCS.slug = slug;
-      return `<header class="dh"><div class="dhl"><button class="dmenu" id="d-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="brand" href="/docs"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span><em>Docs</em></a></div>
+      return `<header class="dh"><div class="dhl"><button class="dmenu" id="d-menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><a class="brand" href="/docs"><img src="/img/logo.svg?v=3" alt=""><span>${esc(B)}</span><em>Docs</em></a></div>
         <nav><a href="/pairs">Pairs</a><a href="/explore">Explore</a><a href="${esc(C.x || '#')}" ${C.x ? 'target="_blank" rel="noopener"' : ''}>X</a><a class="btn pri" href="/launch">Launch a coin</a></nav></header>
         <div class="dwrap"><div class="dscrim" id="d-scrim"></div><aside class="dside" id="d-side"></aside><article class="doc" id="d-doc"><p class="mute">Loading…</p></article></div>`;
     },
@@ -41,7 +41,7 @@
     path: '',
     page(path) {
       CODE.path = path || 'README.md';
-      return `<header class="ch2"><a class="brand" href="/"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span><em>source</em></a>
+      return `<header class="ch2"><a class="brand" href="/"><img src="/img/logo.svg?v=3" alt=""><span>${esc(B)}</span><em>source</em></a>
         <label class="goto">${I.search}<input id="k-q" placeholder="Go to file" autocomplete="off"><kbd>Ctrl P</kbd></label>
         <div class="chr"><span class="chip">${C.live ? 'Verified on ' + esc(C.chain.explorerName) : 'Not deployed yet'}</span></div></header>
         <div class="kwrap"><aside class="ktree" id="k-tree"><div class="kth"><b>Explorer</b></div><div id="k-list"></div></aside>
@@ -59,7 +59,7 @@
         const f = n[k]; if (q && !f.path.toLowerCase().includes(q)) return '';
         return `<a class="kf ${f.path === CODE.path ? 'on' : ''}" style="--d:${depth}" href="/code/${f.path}">${icon(k)}<span>${esc(k)}</span></a>`;
       }).join('');
-      const paintTree = () => { $('#k-list').innerHTML = `<div class="kdir" style="--d:0"><span>▾ skypump</span><em>${FILES.length} files</em></div>` + draw(tree, 1, ($('#k-q').value || '').trim().toLowerCase()); };
+      const paintTree = () => { $('#k-list').innerHTML = `<div class="kdir" style="--d:0"><span>▾ launchport</span><em>${FILES.length} files</em></div>` + draw(tree, 1, ($('#k-q').value || '').trim().toLowerCase()); };
       paintTree(); $('#k-q').oninput = paintTree;
       document.onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && document.body.className === 'code') { e.preventDefault(); $('#k-q').focus(); } };
       const f = FILES.find((x) => x.path === CODE.path) || FILES.find((x) => x.path === 'README.md');

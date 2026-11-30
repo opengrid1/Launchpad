@@ -5,7 +5,7 @@ A Pair token's own Uniswap v4 pool sells and buys it for ETH at the oracle price
 > **One Universal Router transaction**
 >
 > 1. **Buyer's wallet** pays ETH on Base.
-> 2. **cSOL / ETH pool**: the ETH joins the reserve, and cSOL comes out at the oracle price. The SkyPump price feed is checked on every trade.
+> 2. **cSOL / ETH pool**: the ETH joins the reserve, and cSOL comes out at the oracle price. The Launchport price feed is checked on every trade.
 > 3. **COIN / cSOL pool**: your coin's Uniswap v4 launch pool takes the cSOL.
 > 4. **Wallet** gets COIN.
 
@@ -57,9 +57,9 @@ The bands are ordinary Uniswap v4 liquidity, so every swap emits Uniswap's stand
 
 ## Where the price comes from
 
-Every Pair token reads the SkyPump price feed, one contract on Base that holds every coin's USD price and ETH's own:
+Every Pair token reads the Launchport price feed, one contract on Base that holds every coin's USD price and ETH's own:
 
-- SkyPump's price service reads the public spot prices of major exchanges.
+- Launchport's price service reads the public spot prices of major exchanges.
 - A coin's price is the median of the exchanges that quote it. Quotes far from the others are dropped as outliers, and at least 3 exchanges must agree before the service writes a price on Base. The spread between them becomes the price's confidence band, which widens the pool's spread when exchanges disagree.
 - The service writes prices in batches, one transaction for many coins.
 - Every write stamps a heartbeat, and a write with no prices in it still stamps one. The feed serves a price only while that heartbeat is recent and the price itself is not too old; both limits are fixed when the feed is deployed. If the service stops, every pool that reads it stops trading once the heartbeat runs out. A round trip through a Pair token pool pays 3% in fees and a sale gets the lower of the live price and its 30 minute average, so a small lag cannot be traded against.

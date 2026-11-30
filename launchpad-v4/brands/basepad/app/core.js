@@ -1,4 +1,4 @@
-/* SkyPump's shell: formatting, the router (plain paths, as /explore or /coin/0x…), the header with its menus, the
+/* Launchport's shell: formatting, the router (plain paths, as /explore or /coin/0x…), the header with its menus, the
    footer, the search dialog and the wallet. The pages themselves are in views.js and docs.js. */
 (function () {
   const C = window.CFG, D = window.DATA;
@@ -47,7 +47,7 @@
   const MOBILE = [['/explore', 'Explore'], ['/find', 'Find your coin'], ['/pairs', 'Pairs'], ['/rotations', 'Rotations'], ['/burn', 'Burns'], ['/treasury', 'Treasury'], ['/launch', 'Launch a coin'], ['/creator', 'Creator dashboard'], ['/portfolio', 'Portfolio'], ['/docs', 'Docs']];
   function header() {
     return `<header class="hd" id="hd"><div class="wrap hdin">
-      <a class="brand" href="/" aria-label="${esc(B)} home"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span></a>
+      <a class="brand" href="/" aria-label="${esc(B)} home"><img src="/img/logo.svg?v=3" alt=""><span>${esc(B)}</span></a>
       <nav class="dnav">${MENUS.map(([label, key, items]) => `<div class="dd" data-g="${key}"><button type="button">${esc(label)} ${I.chev}</button><div class="ddm">${items.map(([h, t, s]) => `<a href="${h}"><b>${esc(t)}</b><small>${esc(s)}</small></a>`).join('')}</div></div>`).join('')}</nav>
       <div class="hr">
         <button class="ib" id="h-search" aria-label="Search coins (press /)">${I.search}</button>
@@ -61,7 +61,7 @@
   }
   function footer() {
     return `<footer class="ft"><div class="wrap ftin">
-      <div class="fb"><a class="brand" href="/"><img src="/img/logo.svg?v=2" alt=""><span>${esc(B)}</span></a><p>The Base launchpad where your coin can pair with ETH, any Base token, or a coin from 12 other chains, including Solana, Ethereum, Elysium, BNB and Robinhood.</p></div>
+      <div class="fb"><a class="brand" href="/"><img src="/img/logo.svg?v=3" alt=""><span>${esc(B)}</span></a><p>The Base launchpad where your coin can pair with ETH, any Base token, or a coin from 12 other chains, including Solana, Ethereum, Elysium, BNB and Robinhood.</p></div>
       <div class="fc"><h4>Product</h4><a href="/explore">Explore</a><a href="/find">Find your coin</a><a href="/pairs">Pairs</a><a href="/burn">$${esc(T)} burns</a><a href="/rotations">Rotations</a><a href="/treasury">Treasury</a><a href="/creator">Creator dashboard</a><a href="/portfolio">Portfolio</a><a href="/launch">Launch</a></div>
       <div class="fc"><h4>Learn</h4><a href="/docs">Docs</a><a href="/docs/pair-tokens">Pair tokens</a><a href="/docs/fees">Fees</a><a href="/docs/api">API</a><a href="/code">Source code</a></div>
       <div class="fc"><h4>Follow</h4><a href="${esc(C.x || '#')}" ${C.x ? 'target="_blank" rel="noopener"' : ''}>${I.x} X</a></div>

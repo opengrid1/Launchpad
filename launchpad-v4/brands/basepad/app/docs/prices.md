@@ -1,13 +1,13 @@
 # Prices and safety
 
-Which prices SkyPump uses, how old each may be, and how the moving average makes oracle manipulation unprofitable.
+Which prices Launchport uses, how old each may be, and how the moving average makes oracle manipulation unprofitable.
 
-SkyPump uses two kinds of price, for two different jobs.
+Launchport uses two kinds of price, for two different jobs.
 
 | Price | Used for | Source | Age |
 |---|---|---|---|
-| Display prices | SkyPump lists, market caps, the launch page | Market data for Base pools, and the Pair token pools themselves, cached on the SkyPump server | Can be a few minutes old |
-| Trade prices | Every swap in a Pair token pool | The SkyPump price feed, read on Base inside the swap | Checked against the block time |
+| Display prices | Launchport lists, market caps, the launch page | Market data for Base pools, and the Pair token pools themselves, cached on the Launchport server | Can be a few minutes old |
+| Trade prices | Every swap in a Pair token pool | The Launchport price feed, read on Base inside the swap | Checked against the block time |
 
 Display prices never settle a trade. Coin pools have no oracle at all: a coin's price is set by its own Uniswap pool.
 
@@ -39,7 +39,7 @@ A pump that holds for an hour on the asset's main markets costs far more than th
 
 ## Display prices
 
-The lists on [Pairs](#/pairs) and the launch page come from the SkyPump server and are shared by every visitor. They are refreshed by the server, so they can be a few minutes old; Pair token prices and reserves come from the pools themselves.
+The lists on [Pairs](#/pairs) and the launch page come from the Launchport server and are shared by every visitor. They are refreshed by the server, so they can be a few minutes old; Pair token prices and reserves come from the pools themselves.
 
 ## The same model in production elsewhere
 
@@ -51,4 +51,4 @@ Settling trades at an oracle price while a funded pool takes the other side is h
 | Jupiter Perps | Leveraged positions, priced by Edge and checked against Chainlink and Pyth | JLP pool holders |
 | Synthetix | Synths, priced by oracle feeds | SNX stakers, as one shared pool |
 
-On SkyPump the funded side is each Pair token pool's ETH reserve, filled by buyers and the 1.5% fee, and topped up by the backstop within set limits. See [Reserves and the backstop](#/docs/reserves).
+On Launchport the funded side is each Pair token pool's ETH reserve, filled by buyers and the 1.5% fee, and topped up by the backstop within set limits. See [Reserves and the backstop](#/docs/reserves).
