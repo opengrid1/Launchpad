@@ -6,7 +6,8 @@
 //   node test/padfixed.fork.test.cjs fork-fixed
 // Checks what the variant is for: the pool fee is the one given at deployment and nothing can change it, there is no
 // volatility surcharge however far the price moves, a pool's fee and creator tax together cannot pass 10%, and a
-// launch still trades both ways.
+// launch still trades both ways. With LOCKER_ARTIFACT=PadLockerPermanent it also checks that no launch's liquidity
+// can leave its pool: the locker has no collect and nobody can act on the position NFTs it holds.
 const { ethers } = require('ethers');
 const fs = require('fs'), path = require('path');
 const A = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, '../artifacts', n + '.json'), 'utf8'));
@@ -15,7 +16,7 @@ const P = new ethers.JsonRpcProvider(process.env.FORK_RPC || 'http://127.0.0.1:8
 // The deployer is the anvil key deploy-pad.cjs was given. The creator and the trader are fresh wallets funded on the
 // fork: anvil's well-known accounts have sweepers attached on real chains (anything they receive is passed straight
 // on), which makes a sale look as if it paid nothing.
-const owner = new ethers.NonceManager(new ethers.Wallet('0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80', P));
+const owner = new ethers.NonceManager(new ethers.Wallet(process.env.OWNER_KEY || '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80', P));
 const creator = new ethers.NonceManager(ethers.Wallet.createRandom().connect(P)), bob = new ethers.NonceManager(ethers.Wallet.createRandom().connect(P));
 for (const w of [owner, creator, bob]) w.address = w.signer.address;
 let failures = 0;
@@ -78,6 +79,21 @@ const E18 = 10n ** 18n, fmt = (v) => Number(ethers.formatEther(v)).toLocaleStrin
   f = await hook.feeNow(T.poolId);
   ok(f.baseBps + f.creatorTaxBps === 1000n && f.volatilityBps === 0n, `a launch with a 7% creator tax pays ${Number(f.baseBps + f.creatorTaxBps) / 100}% in all, the most a pool can charge`);
 
+  if (d.lockerArtifact === 'PadLockerPermanent') {
+    console.log('\n4. the liquidity can never leave the pool');
+    const lockAbi = A('PadLockerPermanent').abi, locker = new ethers.Contract(d.locker, lockAbi, owner);
+    ok(!lockAbi.some((x) => x.type === 'function' && /collect|withdraw|transfer|approve|release|rescue/i.test(x.name) && !/Ownership$/.test(x.name)), 'the locker has no function that moves liquidity or a position');
+    await fails('the locker owner calling collect(token, 10000, owner)', owner.call({ to: d.locker, data: new ethers.Interface(A('PadLocker').abi).encodeFunctionData('collect', [L.token, 10000, owner.address]) }));
+    const posm = new ethers.Contract(d.positionManager, ['function ownerOf(uint256) view returns (address)', 'function getApproved(uint256) view returns (address)', 'function isApprovedForAll(address,address) view returns (bool)', 'function getPositionLiquidity(uint256) view returns (uint128)', 'function modifyLiquidities(bytes unlockData, uint256 deadline) payable'], owner);
+    const id = await locker.positionOf(L.token), liq = await posm.getPositionLiquidity(id);
+    ok((await posm.ownerOf(id)) === d.locker && (await posm.getApproved(id)) === ethers.ZeroAddress, `position #${id} (liquidity ${liq}) is owned by the locker and approved to nobody`);
+    ok(!(await posm.isApprovedForAll(d.locker, owner.address)) && !(await posm.isApprovedForAll(d.locker, factory.target)), 'no operator may act for the locker');
+    // DECREASE_LIQUIDITY (0x01) of the whole position, then TAKE_PAIR (0x11) to the owner: the position manager refuses anyone but its owner
+    const AC = ethers.AbiCoder.defaultAbiCoder();
+    const unlock = AC.encode(['bytes', 'bytes[]'], ['0x0111', [AC.encode(['uint256', 'uint256', 'uint128', 'uint128', 'bytes'], [id, liq, 0, 0, '0x']), AC.encode(['address', 'address', 'address'], [ethers.ZeroAddress, L.token, owner.address])]]);
+    await fails('the protocol owner decreasing the position through the position manager', posm.modifyLiquidities.staticCall(unlock, 9_999_999_999n));
+    ok((await posm.getPositionLiquidity(id)) === liq, 'the position keeps all its liquidity');
+  }
   console.log(failures ? `\n${failures} CHECK(S) FAILED` : '\nALL CHECKS PASSED'); process.exit(failures ? 1 : 0);
 })().catch((e) => {
   // name the custom error where one of the stack's contracts raised it

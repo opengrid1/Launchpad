@@ -34,7 +34,13 @@ const NET = {
     poolManager: "0x000000000004444c5dc75cB358380D2e3dE08A90", positionManager: "0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e",
     permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3", create2: "0x4e59b44847b379578588920cA78FbF26c0B4956C", weth9: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
   },
-  // a local Hardhat fork of any chain: FORK_OF=elysium|hyperevm|ethereum (addresses are the forked chain's)
+  // Base: Uniswap's v4 deployment used as is (checked on Base: the position manager's pool manager, Permit2 and WETH)
+  base: {
+    chainId: 8453, rpc: process.env.BASE_RPC || "https://mainnet.base.org", native: "ETH",
+    poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b", positionManager: "0x7C5f5A4bBd8fD63184577525326123B519429bDc",
+    permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3", create2: "0x4e59b44847b379578588920cA78FbF26c0B4956C", weth9: "0x4200000000000000000000000000000000000006",
+  },
+  // a local Hardhat fork of any chain: FORK_OF=elysium|hyperevm|ethereum|base (addresses are the forked chain's)
   local: { chainId: null, rpc: process.env.FORK_RPC || "http://127.0.0.1:8547", native: "HYPE" },
 };
 // PAD_NAME names the deployment record (deployments/pad-<name>.json) when a second brand deploys its own stack on a
@@ -53,11 +59,15 @@ const FARM_DAYS = Number(process.env.FARM_DAYS || 7);
 // HOOK_ARTIFACT=PadHookFixed deploys the hook whose pool fee is fixed in its constructor (HOOK_FEE_BPS) and which has no
 // volatility surcharge and no setter for either: KinetiqPump's. The default is Kinex's hook, whose owner sets both.
 const HOOK_ART = process.env.HOOK_ARTIFACT || "PadHook", FIXED = HOOK_ART === "PadHookFixed";
+// LOCKER_ARTIFACT=PadLockerPermanent deploys the locker without collect: a launch's liquidity can never leave its pool.
+// The default is Kinex's locker, whose owner can withdraw any share of a launch's liquidity.
+const LOCKER_ART = process.env.LOCKER_ARTIFACT || "PadLocker";
+if (!["PadLocker", "PadLockerPermanent"].includes(LOCKER_ART)) throw new Error("LOCKER_ARTIFACT is PadLocker or PadLockerPermanent");
 if (FIXED && VOL_EXTRA_BPS) throw new Error("PadHookFixed has no volatility surcharge: leave VOL_EXTRA_BPS at 0");
 const art = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, "artifacts", n + ".json"), "utf8"));
 const HOOK_FLAGS = (1n << 13n) | (1n << 6n) | (1n << 2n), FLAG_MASK = (1n << 14n) - 1n; // beforeInitialize, afterSwap, afterSwapReturnDelta
 // gas measured on the fork test, for the dry run where estimates against placeholder addresses revert
-const MEASURED = { PadSplitter: 1_659_648n, PadStaking: 1_047_238n, PadAmmFactory: 1_880_871n, PadAmmRouter: 1_659_270n, PadFarm: 1_246_536n, PositionManager: 5_254_855n, PadFeeEscrow: 493_535n, PadHook: 4_323_289n, PadBuybackVault: 1_102_306n, PadLocker: 1_021_028n, PadToken: 759_223n, PadFactory: 4_522_025n, call: 60_000n, addLaunchConfig: 218_726n };
+const MEASURED = { PadLockerPermanent: 700_000n, PadSplitter: 1_659_648n, PadStaking: 1_047_238n, PadAmmFactory: 1_880_871n, PadAmmRouter: 1_659_270n, PadFarm: 1_246_536n, PositionManager: 5_254_855n, PadFeeEscrow: 493_535n, PadHook: 4_323_289n, PadBuybackVault: 1_102_306n, PadLocker: 1_021_028n, PadToken: 759_223n, PadFactory: 4_522_025n, call: 60_000n, addLaunchConfig: 218_726n };
 
 // The public Elysium RPC rate-limits (429 / -32005 "rate limited"); retry with backoff. A resent raw transaction the node
 // already has ("already known", "nonce too low") resolves to its own hash so the deploy carries on.
@@ -180,7 +190,7 @@ class RetryProvider extends ethers.JsonRpcProvider {
   await tx("PadHook", { to: N.create2, data: salt + hookInit.slice(2) }, MEASURED.PadHook);
   if (send) { if ((await P.getCode(hookAddr)) === "0x") throw new Error("hook not deployed at " + hookAddr); console.log(`  hook at ${hookAddr} (CREATE2 salt ${salt})`); }
   const vault = await deploy("PadBuybackVault", [me, hookAddr, escrow]);
-  const locker = await deploy("PadLocker", [me, posm]);
+  const locker = await deploy(LOCKER_ART, [me, posm]);
   const impl = await deploy("PadToken", []);
   const factory = await deploy("PadFactory", [me, N.poolManager, posm, N.permit2, locker, hookAddr, escrow, vault, impl, LAUNCH_FEE]);
   // the fee flywheel: the splitter takes the protocol's fees (treasury = the protocol owner until it says otherwise)
@@ -200,7 +210,7 @@ class RetryProvider extends ethers.JsonRpcProvider {
   await call("splitter.setShares", splitter, "PadSplitter", "setShares", [SPLIT_STAKING_BPS, SPLIT_BURN_BPS, SPLIT_FARM_BPS]);
   await call("hook.setBuybackVault", hookAddr, HOOK_ART, "setBuybackVault", [vault]);
   await call("vault.setFactory", vault, "PadBuybackVault", "setFactory", [factory]);
-  await call("locker.setFactory", locker, "PadLocker", "setFactory", [factory]);
+  await call("locker.setFactory", locker, LOCKER_ART, "setFactory", [factory]);
   await call("factory.addLaunchConfig", factory, "PadFactory", "addLaunchConfig", [CONFIG]);
   // stock pairs (Elysium): each EQX tokenized stock is approved as a pair and gets its own launch config, opening at the
   // same dollar market cap as the HYPE config; prices from Hyperliquid's spot book
@@ -228,13 +238,13 @@ class RetryProvider extends ethers.JsonRpcProvider {
   if (MAX_CREATOR_TAX_BPS !== 1000) await call("factory.setMaxCreatorTaxBps", factory, "PadFactory", "setMaxCreatorTaxBps", [MAX_CREATOR_TAX_BPS]);
   // 4. offer ownership to the protocol owner (two-step)
   if (OWNER.toLowerCase() !== me.toLowerCase()) {
-    for (const [n, a, abi] of [["hook", hookAddr, HOOK_ART], ["factory", factory, "PadFactory"], ["locker", locker, "PadLocker"], ["vault", vault, "PadBuybackVault"], ["splitter", splitter, "PadSplitter"], ["ammFactory", ammFactory, "PadAmmFactory"], ["farm", farm, "PadFarm"]]) await call(`${n}.transferOwnership`, a, abi, "transferOwnership", [OWNER]);
+    for (const [n, a, abi] of [["hook", hookAddr, HOOK_ART], ["factory", factory, "PadFactory"], ["locker", locker, LOCKER_ART], ["vault", vault, "PadBuybackVault"], ["splitter", splitter, "PadSplitter"], ["ammFactory", ammFactory, "PadAmmFactory"], ["farm", farm, "PadFarm"]]) await call(`${n}.transferOwnership`, a, abi, "transferOwnership", [OWNER]);
   }
   const total = steps.reduce((s, [, g]) => s + g, 0n);
   for (const [l, g] of steps) console.log(`  ${l.padEnd(28)} ${g.toString().padStart(9)} gas`);
   console.log(`  total ${total} gas = ${ethers.formatEther(total * gasPrice)} ${N.native} at ${ethers.formatUnits(gasPrice, "gwei")} gwei`);
   if (send) {
-    const out = { network: netName, chainId: Number(chainId), deployer: me, owner: OWNER, ownershipPending: OWNER.toLowerCase() !== me.toLowerCase(), feeSweepOperator: me, hookArtifact: HOOK_ART, hookFeeBps: HOOK_FEE_BPS, pairs: pairCfgs, protocolShareBps: PROTOCOL_SHARE_BPS, maxCreatorTaxBps: MAX_CREATOR_TAX_BPS, volExtraBps: VOL_EXTRA_BPS, splitter, splitStakingBps: SPLIT_STAKING_BPS, splitBurnBps: SPLIT_BURN_BPS, splitFarmBps: SPLIT_FARM_BPS, ammFactory, ammRouter, farm, wnative: N.weth9, ammLpFeeBps: AMM_LP_FEE_BPS, ammProtocolFeeBps: AMM_PROTOCOL_FEE_BPS, poolManager: N.poolManager, positionManager: posm, permit2: N.permit2, feeEscrow: escrow, hook: hookAddr, hookSalt: salt, buybackVault: vault, locker, tokenImplementation: impl, factory, launchConfig: Object.fromEntries(Object.entries(CONFIG).map(([k, v]) => [k, typeof v === "bigint" ? v.toString() : v])), launchFee: LAUNCH_FEE.toString(), snipeTaxSeconds: SNIPE_SECONDS, launchEnabled: false, transactions: Object.fromEntries(Object.entries(prog.steps).map(([k, v]) => [k, v.hash])), deployedAt: new Date().toISOString() };
+    const out = { network: netName, chainId: Number(chainId), deployer: me, owner: OWNER, ownershipPending: OWNER.toLowerCase() !== me.toLowerCase(), feeSweepOperator: me, hookArtifact: HOOK_ART, lockerArtifact: LOCKER_ART, hookFeeBps: HOOK_FEE_BPS, pairs: pairCfgs, protocolShareBps: PROTOCOL_SHARE_BPS, maxCreatorTaxBps: MAX_CREATOR_TAX_BPS, volExtraBps: VOL_EXTRA_BPS, splitter, splitStakingBps: SPLIT_STAKING_BPS, splitBurnBps: SPLIT_BURN_BPS, splitFarmBps: SPLIT_FARM_BPS, ammFactory, ammRouter, farm, wnative: N.weth9, ammLpFeeBps: AMM_LP_FEE_BPS, ammProtocolFeeBps: AMM_PROTOCOL_FEE_BPS, poolManager: N.poolManager, positionManager: posm, permit2: N.permit2, feeEscrow: escrow, hook: hookAddr, hookSalt: salt, buybackVault: vault, locker, tokenImplementation: impl, factory, launchConfig: Object.fromEntries(Object.entries(CONFIG).map(([k, v]) => [k, typeof v === "bigint" ? v.toString() : v])), launchFee: LAUNCH_FEE.toString(), snipeTaxSeconds: SNIPE_SECONDS, launchEnabled: false, transactions: Object.fromEntries(Object.entries(prog.steps).map(([k, v]) => [k, v.hash])), deployedAt: new Date().toISOString() };
     const file = path.join(__dirname, "deployments", `pad-${REC}.json`);
     fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
     console.log("written " + path.relative(__dirname, file));
