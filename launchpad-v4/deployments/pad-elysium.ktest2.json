@@ -1,0 +1,14 @@
+{
+ "record": "elysium",
+ "name": "Kinex Test",
+ "symbol": "KTEST",
+ "token": "0xf6d3fA8807a8E3bC950c8c725A730b2D49D8BCbf",
+ "poolId": "0xfe6482a4277944eed87105eebe104e6f026992f59d4e57359c93668ddd671b4d",
+ "tx": "0xa02f28adbb664a47e931e7dce85bf7d3226a570a4c971c426403af09e936b366",
+ "block": 13812858,
+ "creator": "0xc302b0E1e2a46540C96074106a098ff29b7CcafF",
+ "feeRecipient": "0xc302b0E1e2a46540C96074106a098ff29b7CcafF",
+ "official": false,
+ "openingBuyHype": "0.0",
+ "gasUsed": "1050357"
+}
