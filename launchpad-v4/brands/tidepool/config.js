@@ -18,7 +18,8 @@ window.CFG = {
   admin: '0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b',
   official: ['0x8e61ed642b6e13451b9c7027670bc1ca86b86e44'], // $KINEX (kinex.fun), launched 2026-11-30 from 0xD9d7…b981 at the 1% fee, its creator share to the splitter; the three before it that day are hidden
   // the platform's own burns of $KINEX to 0x…dEaD, shown on the front page and the token's page
-  burns: [{ token: '0x8e61ed642b6e13451b9c7027670bc1ca86b86e44', amount: 224595071.11403067, tx: '0xe6706aec9fae36f9a24f6cd75df89ed8dc6fb5cff3ed287d18d3793e0531054d', at: '2026-11-30T16:35:04Z' }],
+  burns: [{ token: '0x8e61ed642b6e13451b9c7027670bc1ca86b86e44', amount: 224595071.11403067, tx: '0xe6706aec9fae36f9a24f6cd75df89ed8dc6fb5cff3ed287d18d3793e0531054d', at: '2026-11-30T16:35:04Z' },
+    { token: '0x8e61ed642b6e13451b9c7027670bc1ca86b86e44', amount: 30457319.698535477, tx: '0xcbbd741503f2cbe01a751ac13ffc83f3d7d9a0e0573b2ed06158fd914f023c83', at: '2026-11-30T16:44:54Z' }],
   quietToken: true, // the platform token stays off the site: no ticker strip, buyback lines, Flywheel page or links
   // A fresh start (2026-11-27, done three times that day): the five tokens launched before it ($KCHAN, $KCAT and the
   // first three $KINEX) are left off the board, the ticker, the tape and search (their pages

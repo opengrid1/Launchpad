@@ -20,7 +20,7 @@
   // burns the platform made itself (CFG.burns: token, amount, tx), with links to the transactions
   const BURNS = (C.burns || []).filter((b) => b && b.token && b.amount > 0);
   const burnLine = (list) => { if (!list.length) return ''; const tok = DATA.token(low(list[0].token)), sy = tok ? tok.symbol : (list[0].symbol || ''), amt = list.reduce((a, b) => a + b.amount, 0);
-    return `<div class="burnnote"><span class="fire">🔥</span><span><b>${fmtNum(amt, 0)} $${esc(sy)} burned</b>, ${+(amt / C.econ.supply * 100).toFixed(2)}% of the supply, sent to the dead address ${esc(shortAddr('0x000000000000000000000000000000000000dEaD'))}.</span>${list.map((b) => `<a class="arrow" href="${C.chain.explorer}/tx/${esc(b.tx)}" target="_blank" rel="noopener">View burn</a>`).join('')}</div>`; };
+    return `<div class="burnnote"><span class="fire">🔥</span><span><b>${fmtNum(amt, 0)} $${esc(sy)} burned</b>, ${+(amt / C.econ.supply * 100).toFixed(2)}% of the supply${list.length > 1 ? ` in ${list.length} burns` : ''}, sent to the dead address ${esc(shortAddr('0x000000000000000000000000000000000000dEaD'))}.</span>${list.map((b, i) => `<a class="arrow" href="${C.chain.explorer}/tx/${esc(b.tx)}" target="_blank" rel="noopener">${list.length > 1 ? 'Burn ' + (i + 1) : 'View burn'}</a>`).join('')}</div>`; };
   const etch = (name) => `<picture><source media="(max-width:900px)" srcset="/img/etch-${name}-sm.webp"><img class="etch" src="/img/etch-${name}.webp" alt="" decoding="async"></picture>`;
   const pct = (shareBps) => String(+((C.econ.feeBps / 100) * shareBps / 10000).toFixed(2));
   const BURN_OF_PROTO = (ST.burnBps || 0) / 10000, SPL = { burn: pct(C.econ.protocolShareBps * BURN_OF_PROTO), plat: pct(C.econ.protocolShareBps * (1 - BURN_OF_PROTO)) }; // % of volume
