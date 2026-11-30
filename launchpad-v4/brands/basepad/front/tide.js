@@ -101,49 +101,67 @@
     const ts = LISTED(), sort = state.sort || 'trending', q = state.q || '';
     const vol = ts.reduce((a, t) => a + t.vol24, 0), volAll = ts.reduce((a, t) => a + t.volAll, 0), traders = new Set(allTrades().map((x) => low(x.wallet))).size, trades24 = ts.reduce((a, t) => a + t.buys24 + t.sells24, 0);
     const list = ts.filter((t) => !q || (t.name + t.symbol + t.addr).toLowerCase().includes(q)).sort((a, b) => sort === 'new' ? b.createdAt - a.createdAt : sort === 'top' ? b.mcapUsd - a.mcapUsd : b.vol24 - a.vol24);
-    const ranked = [...ts].sort((a, b) => b.vol24 - a.vol24 || b.mcapUsd - a.mcapUsd), top = ranked.slice(0, 8), fresh = [...ts].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4), fly = FLY();
+    const ranked = [...ts].sort((a, b) => b.vol24 - a.vol24 || b.mcapUsd - a.mcapUsd), top = ranked.slice(0, 6), fresh = [...ts].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4), fly = FLY();
     const card = (t) => `<a class="ccard" href="${link(t)}"><div class="ct"><span class="av">${APP.img(t)}</span><div class="cn"><b>${esc(t.name)} ${APP.ofc(t)}</b><small>$${esc(t.symbol)} · ${esc(t.age)}</small></div>${chip(t.c24)}</div><canvas class="sp" data-spark="${t.addr}"></canvas><div class="cf"><div><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b></div><div><span>24h volume</span><b>${fmtUsd(t.vol24 * APP.hypeUsd)}</b></div><div><span>Holders</span><b>${t.holders}</b></div></div></a>`;
-    const CREATOR_PCT = +((C.econ.feeBps / 100) * (C.econ.creatorShareBps / 10000)).toFixed(2);
+    const TOK = new Set('AAVE AERO ARB AVAX BAKE BNB BONK BRETT BTC.b BTC CAKE COQ DEGEN ENA ETH FLOKI GAINS GMX GRAIL ID JOE JTO JUP LDO LINK MAGIC PENDLE PENGU PEPE PNG PYTH QI RAY RDNT SFP SHIB SOL STG TOSHI TWT UNI USDC VIRTUAL WIF XVS cbBTC'.split(' '));
     const hue = (x) => [...x].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
-    const pc = (x) => `<span class="pc"><i style="--h:${hue(x)}">${esc(x.replace(/^c(?=[A-Z])/, '')[0])}</i>${esc(x)}</span>`;
-    const tcard = (t) => `<a class="tc" href="${link(t)}"><div class="tct"><span class="av">${APP.img(t)}</span><small>${esc(t.symbol)} / ${esc(t.pairSym || Q)}</small></div><b class="tcn">${esc(t.name)} ${APP.ofc(t)}</b><div class="tcf"><div><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b></div><div><span>24h volume</span><b>${fmtUsd(t.vol24 * APP.hypeUsd)}</b></div><div><span>Launched</span><b>${esc(t.age)} ago</b></div></div></a>`;
+    const under = (x) => x.replace(/^c(?=[A-Z])/, '');
+    const tlogo = (x) => x === 'BASE' ? '<img src="/img/tok/BASE.svg" alt="">' : TOK.has(under(x)) ? `<img src="/img/tok/${under(x)}.png" alt="" loading="lazy">` : `<i style="--h:${hue(x)}">${esc(under(x)[0])}</i>`;
+    const pc = (x) => `<span class="pc${under(x) !== x ? ' pt' : ''}">${tlogo(x)}${esc(x)}</span>`;
+    const ico = (x, cls = '') => `<span class="ico2 ${cls}${under(x) !== x ? ' pt' : ''}">${x === 'YOU' ? `<img src="/img/mark.svg?v=2" alt="">` : tlogo(x)}</span>`;
+    const pairSym = (t) => t.pairSym || Q;
+    const tcard = (t) => `<a class="tc2" href="${link(t)}"><div class="tch"><span class="duo"><span class="av">${APP.img(t)}</span>${ico(pairSym(t))}</span><div><b>${esc(t.symbol)} / ${esc(pairSym(t))}</b><small>${esc(t.name)}</small></div></div><div class="tcf2"><div><span>Market cap</span><b>${fmtUsd(t.mcapUsd)}</b></div><div><span>24h volume</span><b>${fmtUsd(t.vol24 * APP.hypeUsd)}</b></div><div><span>Launched</span><b>${esc(t.age)} ago</b></div></div></a>`;
     const CHAINS = [
-      ['Base', 'Pairs directly, on its own pool', ['ETH', 'USDC', 'cbBTC', 'AERO', 'VIRTUAL', 'DEGEN', 'BRETT', 'TOSHI'], false],
-      ['Solana', 'Through Pair tokens', ['cSOL', 'cJUP', 'cBONK', 'cWIF', 'cJTO', 'cPYTH'], true],
-      ['Ethereum', 'Through Pair tokens', ['cBTC', 'cLINK', 'cUNI', 'cAAVE', 'cPEPE', 'cENA'], true],
-      ['BNB Chain', 'Through Pair tokens', ['cBNB', 'cCAKE', 'cTWT', 'cXVS', 'cFLOKI', 'cSFP'], true],
-      ['Arbitrum', 'Through Pair tokens', ['cARB', 'cGMX', 'cRDNT', 'cMAGIC', 'cPENDLE', 'cGRAIL'], true],
-      ['Avalanche', 'Through Pair tokens', ['cAVAX', 'cJOE', 'cQI', 'cGMX', 'cBTC.b', 'cCOQ'], true],
+      ['Base', 'BASE', 'Every token with a real pool', ['ETH', 'USDC', 'cbBTC', 'AERO', 'VIRTUAL', 'DEGEN', 'BRETT', 'TOSHI'], 'See Base pairs'],
+      ['Solana', 'SOL', '', ['cSOL', 'cJUP', 'cBONK', 'cWIF', 'cJTO', 'cPYTH', 'cRAY', 'cPENGU'], 'See Solana Pair tokens'],
+      ['Ethereum', 'ETH', '', ['cETH', 'cBTC', 'cLINK', 'cUNI', 'cAAVE', 'cPEPE', 'cENA', 'cSHIB'], 'See Ethereum Pair tokens'],
+      ['BNB', 'BNB', '', ['cBNB', 'cCAKE', 'cTWT', 'cXVS', 'cFLOKI', 'cSFP', 'cID', 'cBAKE'], 'See BNB Pair tokens'],
+      ['Arbitrum', 'ARB', '', ['cARB', 'cGMX', 'cRDNT', 'cMAGIC', 'cPENDLE', 'cGRAIL', 'cGAINS', 'cLDO'], 'See Arbitrum Pair tokens'],
+      ['Avalanche', 'AVAX', '', ['cAVAX', 'cJOE', 'cQI', 'cBTC.b', 'cCOQ', 'cGMX', 'cPNG', 'cSTG'], 'See Avalanche Pair tokens'],
     ];
+    const OTHER = CHAINS.slice(1).map((c) => c[0]);
     const html = `<div class="page dh">
       <section class="hero2"><div class="h2art"><canvas class="peaks" data-seed="7" aria-hidden="true"></canvas></div>
         <div class="h2copy">${PREVIEW() ? '<span class="pvnote">Preview · sample coins</span>' : ''}
-          <h1 class="disp">The Base launchpad where every coin opens <em>its own Uniswap v4 pool.</em></h1>
-          <p>Launch in one transaction. The whole supply goes into the pool, every buy and sell pays a fixed ${(C.econ.feeBps / 100).toFixed(0)}%, and ${SPL.burn}% of every trade buys $${esc(sym())} back and burns it.</p>
-          <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#/explore">Explore coins</a></div></div></section>
+          <h1 class="disp">The Base launchpad where your coin can <em>pair with a coin from any chain.</em></h1>
+          <p>Pair with ETH, any Base token, or BTC, SOL, BNB and other coins from ${OTHER.length} chains, including ${OTHER.slice(0, -1).join(', ')} and ${OTHER[OTHER.length - 1]}. Every coin trades in its own Uniswap v4 pool and buyers pay with ETH.</p>
+          <div class="acts"><a class="btn pri lg" href="#/launch">Launch a coin</a><a class="btn lg" href="#/explore">Browse pairs</a></div></div></section>
       <section class="kpis" hidden><div class="kpi"><span>Volume</span><b>${fmtUsd(volAll * APP.hypeUsd)}</b><small>${fmtUsd(vol * APP.hypeUsd)} in 24h</small></div><div class="kpi"><span>Coins</span><b>${ts.length}</b><small>${trades24} trades in 24h</small></div><div class="kpi"><span>Traders</span><b>${traders}</b><small>all time</small></div><div class="kpi"><span>Bought back</span><b>${fly ? fmtUsd(fly.burnedQuote * APP.hypeUsd) : '$0'}</b><small>${fly ? fmtNum(fly.burnedTokens) : 0} $${esc(sym())} burned</small></div></section>
-      ${top.length ? `<section class="lsec"><div class="lsh"><h2>Top coins on ${esc(C.brand)}</h2><p>The most traded coins launched on ${esc(C.brand)} in the last 24 hours.</p></div>
-        <div class="crow topgrid">${top.map(tcard).join('')}</div>
-        <a class="btn sm more" href="#/explore">See every coin <span>→</span></a></section>` : ''}
-      <section class="lsec"><div class="lsh"><h2>Pick a pair</h2><p>ETH and the main Base tokens pair directly. Coins from other chains are coming through Pair tokens that follow their price.</p></div>
-        <div class="chains">${CHAINS.map(([name, sub, syms, soon]) => `<div class="chainc${soon ? ' soon' : ''}"><div class="chh"><b>${name}</b>${soon ? '<em>Soon</em>' : '<em class="on">Live</em>'}</div><small>${sub}</small><div class="pcs">${syms.map(pc).join('')}</div></div>`).join('')}</div></section>
-      <section class="lsec"><div class="lsh"><h2>How a launch works</h2><p>One transaction creates your coin, its pool and its liquidity.</p></div>
-        <div class="hw">
-          <div class="hwc"><div class="hwv"><div class="pcs">${['ETH', 'USDC', 'cbBTC'].map(pc).join('')}</div></div><h3>Pick a pair</h3><p>ETH or a Base token${''} to start, and coins from other chains once Pair tokens are live.</p></div>
-          <div class="hwc"><div class="hwv"><b class="big" data-n="${C.econ.supply}">${Number(C.econ.supply).toLocaleString("en-US")}</b><small>tokens, all in the pool</small></div><h3>Your coin is created</h3><p>Name, ticker and image. The whole supply goes into the pool, with nothing held back for the team.</p></div>
-          <div class="hwc"><div class="hwv stack"><span>Uniswap v4 pool</span><span>LP position</span><span>${esc(C.brand)} locker</span></div><h3>Its own pool</h3><p>The coin trades in its own Uniswap v4 pool. The position is held by the launchpad's locker; it is not locked, and the protocol owner can withdraw it.</p></div>
-          <div class="hwc"><div class="hwv flow"><span class="pc"><i style="--h:200">E</i>ETH</span><span class="ar"><i></i></span><span class="pc"><i style="--h:160">?</i>Your coin</span></div><h3>Buyers pay ETH</h3><p>Every buy starts from ETH and reaches your coin in one transaction, through its pair.</p></div>
+      ${top.length ? `<section class="lsec"><div class="lsh"><h2>Top coins on ${esc(C.brand)}</h2><p>The most traded coins launched on ${esc(C.brand)} in the last 24 hours, each with the pair its creator picked.</p></div>
+        <div class="tgrid2 topgrid">${top.map(tcard).join('')}</div>
+        <a class="btn more" href="#/explore">See every coin <span class="arw">→</span></a></section>` : ''}
+      <section class="lsec"><div class="lsh lshr"><div><h2>Pick a pair from any of ${CHAINS.length} chains</h2><p>ETH and every Base token with a real pool pair directly. Coins from every other chain pair through a Pair token that follows their price.</p></div><div class="carr"><button type="button" class="cbtn" data-car="-1" aria-label="Previous">←</button><button type="button" class="cbtn" data-car="1" aria-label="Next">→</button></div></div>
+        <div class="car" id="chains">${CHAINS.map(([name, logo, sub, syms, more], i) => `<div class="chc${i === 0 ? ' hi' : ''}"><div class="chh2">${ico(logo, 'lg')}<div><b>${name}</b><small>${sub || syms.length + ' coins to pair with'}</small></div></div><div class="chips2">${syms.map(pc).join('')}</div><a class="seel" href="#/explore">${more} <span class="arw">→</span></a></div>`).join('')}</div></section>
+      <section class="lsec"><div class="lsh"><h2>How a launch works</h2><p>One transaction creates your coin, its pool and its liquidity, and the liquidity position goes to the launchpad's locker in that same transaction.</p></div>
+        <div class="steps4">
+          <div class="st4"><div class="stv"><div class="vstack">${pc('ETH')}${pc('cSOL').replace('class="pc', 'class="pc on')}${pc('cbBTC')}</div></div><h3>Pick a pair</h3><p>ETH, any Base token, or a Pair token that follows a coin from another chain.</p></div>
+          <i class="sarr">→</i>
+          <div class="st4"><div class="stv"><div class="supply">${ico('YOU', 'lg')}<div><b data-n="${C.econ.supply}">${Number(C.econ.supply).toLocaleString('en-US')}</b><small>tokens, all in the pool</small></div></div></div><h3>Your coin is created</h3><p>Name, ticker and image. The whole supply goes into the pool, with nothing held back.</p></div>
+          <i class="sarr">→</i>
+          <div class="st4"><div class="stv"><span class="duo">${ico('YOU')}${ico('cSOL')}</span><small class="cap">Uniswap v4 pool</small><span class="lp">LP position <span class="arw">→</span> <b>Locker</b></span></div><h3>Its own pool</h3><p>The coin trades in its own Uniswap v4 pool. The liquidity position goes to the launchpad's locker, and only the protocol owner can withdraw it.</p></div>
+          <i class="sarr">→</i>
+          <div class="st4"><div class="stv"><div class="chain3">${ico('ETH')}<i></i>${ico('cSOL')}<i></i>${ico('YOU')}</div></div><h3>Buyers pay ETH</h3><p>Every buy starts from ETH and goes through the pair to your coin in one transaction.</p></div>
         </div></section>
-      <section class="lsec"><div class="lsh"><h2>Where every fee goes</h2><p>One fee on every buy and sell, fixed in the hook when it was deployed. Nobody can raise it.</p></div>
-        <div class="fees">
-          <div class="fbox src"><span>Every buy and sell</span><b>${(C.econ.feeBps / 100).toFixed(0)}% pool fee</b><small>Paid in ETH</small></div>
-          <div class="fline"><i></i></div>
-          <div class="fsplit">
-            <div class="fbox"><span>To the coin's creator</span><b>${CREATOR_PCT}% of every trade</b><small>Claimable any time on the Creator fees page</small></div>
-            <div class="fbox acc"><span>Buys back $${esc(sym())}</span><b>${SPL.burn}% of every trade</b><small>Bought on its own pool and burned</small></div>
-          </div>
+      <section class="lsec"><div class="lsh"><h2>Two routes into your coin</h2></div>
+        <div class="routes">
+          <div class="route"><div class="rt"><h3>Base pair</h3><p>Paired with ETH or a Base token, traded directly.</p></div><div class="rflow"><div class="node">${ico('ETH', 'lg')}<small>ETH</small></div><div class="rl"><em>1% pool fee</em></div><div class="node">${ico('YOU', 'lg')}<small>Your coin</small></div></div></div>
+          <div class="route"><div class="rt"><h3>Pair token pair</h3><p>Paired with a coin from another chain through its Pair token.</p></div><div class="rflow"><div class="node">${ico('ETH', 'lg')}<small>ETH</small></div><div class="rl"><em>1.5% at SOL's price</em></div><div class="node">${ico('cSOL', 'lg')}<small>cSOL</small></div><div class="rl"><em>1% pool fee</em></div><div class="node">${ico('YOU', 'lg')}<small>Your coin</small></div></div></div>
         </div></section>
-      <section class="cta"><div class="ctart"><canvas class="peaks" data-seed="23" aria-hidden="true"></canvas></div><div class="ctin"><h2>Launch on Base in one transaction.</h2><p>Your coin, its Uniswap v4 pool and its fees, set up together.</p><a class="btn pri lg" href="#/launch">Launch a coin</a></div></section>
+      <section class="lsec"><div class="lsh"><h2>How a Pair token follows its coin</h2><p>Each Pair token pool is an ownerless contract. The ETH its holders are owed leaves only when someone sells Pair tokens back to it.</p></div>
+        <div class="feed">
+          <div class="fd"><small class="fl">Exchanges</small><div class="exs">${['Binance', 'Bybit', 'OKX', 'Coinbase', 'Kraken', 'Gate', 'MEXC', 'Bitget', 'KuCoin'].map((x) => `<span>${x}</span>`).join('')}</div></div>
+          <i class="sarr">→</i>
+          <div class="fd hi"><small class="fl">${esc(C.brand)} price feed</small><h3>Median price</h3><p>Quotes that stray from the rest are dropped, and at least three exchanges must agree before a price is written on Base.</p></div>
+          <i class="sarr">→</i>
+          <div class="fd ctr"><small class="fl">Pair token pool</small><span class="duo">${ico('cSOL', 'xl')}${ico('ETH', 'xl')}</span><b class="pp">cSOL / ETH</b></div>
+        </div>
+        <div class="rules4">
+          <div><h3>Average price</h3><p>Buys and sells use the worse of the live price and its 30 minute average, so a pump can't be sold into at once.</p></div>
+          <div><h3>Capped supply</h3><p>Each pool caps how many tokens can circulate and how many it sells per hour.</p></div>
+          <div><h3>Shared backstop</h3><p>A treasury reserve tops up any pool whose ETH falls below what its tokens are worth.</p></div>
+          <div><h3>Fresh or stopped</h3><p>A pool stops trading whenever its price is older than its limit, so it never trades on a stale price.</p></div>
+        </div></section>
+      <section class="cta2"><img class="ctalogo" src="/img/mark.svg?v=2" alt=""><h2>Launch on Base with a pair from any chain.</h2><a class="btn pri lg" href="#/launch">Launch a coin</a></section>
     </div>`;
     if (live && $('.page > .hero2')) { // live update: swap the figures and lists in place; the search box, filters and scroll stay
       const tmp = document.createElement('div'); tmp.innerHTML = html;
@@ -152,6 +170,7 @@
     }
     view.innerHTML = html;
     drawSparks(ts); bindGo();
+    const car = $('#chains'); if (car) $$('[data-car]').forEach((b) => b.onclick = () => { const c = car.firstElementChild; car.scrollBy({ left: Number(b.dataset.car) * (c ? c.offsetWidth + 14 : 300), behavior: 'smooth' }); });
   }
 
   // ---- explore: every coin, its figures, what is trending, and the table with sorting and search

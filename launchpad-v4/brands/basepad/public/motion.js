@@ -5,7 +5,7 @@
 (function () {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.documentElement.classList.add('mo');
-  const SEL = '.lsh,.crow,.chains,.hw,.fees,.cta,.lhead,.kpis,.hot,.exbar,.board,.lgrid,.tstats2,.tgrid,.more';
+  const SEL = '.lsh,.lhead,.kpis,.hot,.exbar,.board,.lgrid,.tstats2,.tgrid,.more,.tgrid2,.car,.steps4,.routes,.feed,.rules4,.cta2';
   const count = (el) => {
     const n = Number(el.dataset.n), t0 = performance.now(), dur = 1600;
     const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(n * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); };
