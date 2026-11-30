@@ -18,39 +18,85 @@ interface IPositionMinter {
     function nextTokenId() external view returns (uint256);
 }
 
-/// @notice Permanent owner of V4 positions. Only the factory can migrate principal into another locked range.
+/// @notice Owner of every launch's V4 position. Only the factory can migrate principal into another locked range.
+/// @dev Base fork: the Elysium original minted each launch position to 0x…dEaD, so nobody could ever withdraw it. Here
+/// the locker holds the position NFT itself, and its owner keeps `collect`, as on Kinex: it takes a share (up to all)
+/// of a launch's liquidity out of the pool and sends both sides to a recipient. Every call emits `Collected`. Nobody
+/// else can act on a position this contract owns. The site says so on every coin page.
 contract PairPositionLocker is IUnlockCallback {
     using PoolIdLibrary for PoolKey;
     using BalanceDeltaLibrary for BalanceDelta;
     using SafeERC20 for IERC20;
     using StateLibrary for IPoolManager;
-    /// @notice Launch position NFTs are minted to this address, the standard mark of burnt liquidity.
-    address public constant BURN = 0x000000000000000000000000000000000000dEaD;
     // Uniswap v4 position manager actions: MINT_POSITION, SETTLE, SWEEP
     bytes private constant MINT_ACTIONS = hex"020b14";
+    // and DECREASE_LIQUIDITY, TAKE_PAIR, for `collect`
+    bytes private constant COLLECT_ACTIONS = hex"0111";
     IPoolManager public immutable manager;
     address public immutable factory;
     IPositionMinter public immutable positions;
     mapping(bytes32 => uint128) public lockedLiquidity;
     struct Range { int24 lower; int24 upper; bool migrated; }
     mapping(bytes32 => Range) public ranges;
-    /// @notice The launch position's NFT id in the position manager, owned by BURN.
+    /// @notice The launch position's NFT id in the position manager, owned by this locker.
     mapping(bytes32 => uint256) public positionId;
+    /// @notice The pool key of each launch position, for `collect`.
+    mapping(bytes32 => PoolKey) public keys;
     bool public seeding;
+    address public owner;
+    address public pendingOwner;
     error Unauthorized();
     error Invalid();
     event PositionLocked(bytes32 indexed poolId, int24 lower, int24 upper, uint128 liquidity, uint256 tokensDeposited);
-    event PositionBurned(bytes32 indexed poolId, uint256 indexed tokenId);
+    event PositionHeld(bytes32 indexed poolId, uint256 indexed tokenId);
+    event Collected(bytes32 indexed poolId, uint16 bps, uint128 liquidity, address indexed recipient);
+    event OwnershipOffered(address indexed to);
+    event OwnershipAccepted(address indexed owner);
 
-    constructor(IPoolManager manager_, address factory_, IPositionMinter positions_) {
+    constructor(IPoolManager manager_, address factory_, IPositionMinter positions_, address owner_) {
+        if (owner_ == address(0)) revert Invalid();
         manager = manager_;
         factory = factory_;
         positions = positions_;
+        owner = owner_;
+    }
+
+    function transferOwnership(address to) external {
+        if (msg.sender != owner) revert Unauthorized();
+        pendingOwner = to;
+        emit OwnershipOffered(to);
+    }
+
+    function acceptOwnership() external {
+        if (msg.sender != pendingOwner || msg.sender == address(0)) revert Unauthorized();
+        owner = msg.sender;
+        pendingOwner = address(0);
+        emit OwnershipAccepted(msg.sender);
+    }
+
+    /// @notice Owner only. Removes `bps` (1 to 10,000; 10,000 is all of it) of a launch position's liquidity and sends
+    /// what comes out, the coin and its pair, to `recipient`. 10,000 empties the pool; less leaves it thinner.
+    function collect(bytes32 id, uint16 bps, address recipient) external returns (uint128 removed) {
+        if (msg.sender != owner) revert Unauthorized();
+        uint256 tokenId = positionId[id];
+        PoolKey memory key = keys[id];
+        if (bps == 0 || bps > 10_000 || recipient == address(0) || address(key.hooks) == address(0)) revert Invalid();
+        Range memory r = ranges[id];
+        bytes32 position = keccak256(abi.encodePacked(address(positions), r.lower, r.upper, bytes32(tokenId)));
+        uint128 liquidity = manager.getPositionLiquidity(PoolId.wrap(id), position);
+        removed = uint128((uint256(liquidity) * bps) / 10_000);
+        if (removed == 0) revert Invalid();
+        bytes[] memory params = new bytes[](2);
+        params[0] = abi.encode(tokenId, uint256(removed), uint128(0), uint128(0), bytes(""));
+        params[1] = abi.encode(key.currency0, key.currency1, recipient);
+        positions.modifyLiquidities(abi.encode(COLLECT_ACTIONS, params), block.timestamp);
+        lockedLiquidity[id] = liquidity - removed;
+        emit Collected(id, bps, removed, recipient);
     }
     receive() external payable {}
 
-    /// @notice Adds a launch's one-sided token position through the position manager. The position NFT goes straight
-    /// to BURN, so nobody can ever withdraw it, and tokens the mint did not need stay in this contract for good.
+    /// @notice Adds a launch's one-sided token position through the position manager. The position NFT is minted to
+    /// this locker, and tokens the mint did not need stay in this contract for good.
     function seed(PoolKey calldata key, address token, int24 lower, int24 upper, uint128 liquidity, uint256 supply)
         external
         returns (uint256 used)
@@ -63,6 +109,7 @@ contract PairPositionLocker is IUnlockCallback {
         ranges[id] = Range(lower, upper, false);
         uint256 tokenId = positions.nextTokenId();
         positionId[id] = tokenId;
+        keys[id] = key;
         uint256 held = IERC20(token).balanceOf(address(this));
         // The manager pays the token side from the supply sent to it (SETTLE from its own balance) and sweeps the rest
         // back. The quote side's maximum is zero, so the mint fails rather than take any quote.
@@ -76,7 +123,7 @@ contract PairPositionLocker is IUnlockCallback {
             uint256(liquidity),
             token0 ? uint128(supply) : uint128(0),
             token0 ? uint128(0) : uint128(supply),
-            BURN,
+            address(this),
             bytes("")
         );
         params[1] = abi.encode(Currency.wrap(token), uint256(0), false);
@@ -89,7 +136,7 @@ contract PairPositionLocker is IUnlockCallback {
         }
         seeding = false;
         emit PositionLocked(id, lower, upper, liquidity, used);
-        emit PositionBurned(id, tokenId);
+        emit PositionHeld(id, tokenId);
     }
 
     function seedFunded(

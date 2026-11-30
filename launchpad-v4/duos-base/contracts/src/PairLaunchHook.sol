@@ -39,8 +39,10 @@ contract PairLaunchHook is HookCallbacks {
     uint160 public constant PERMISSION_FLAGS = (1 << 13) | (1 << 11) | (1 << 7) | (1 << 6) | (1 << 3) | (1 << 2);
     // This non-upgradeable router's lock context is authenticated by its runtime code.
     // A signed route context alone is not payer identity, so it is deliberately unused.
-    address public constant UNIVERSAL_ROUTER = 0xA13f7611115752DEB2B13813BDDE16A5073e4b45;
-    bytes32 public constant UNIVERSAL_CODE_HASH = 0x1a7af429c3883cbf53ec7e54fad35a99232faffe04505efb971a799a993ca6a8;
+    // Base fork: the chain's Universal Router is given at deployment and its runtime code hash is read then, where
+    // the Elysium original fixed both as constants.
+    address public immutable UNIVERSAL_ROUTER;
+    bytes32 public immutable UNIVERSAL_CODE_HASH;
     IPoolManager public immutable manager;
     address public immutable factory;
     address public immutable router;
@@ -98,7 +100,7 @@ contract PairLaunchHook is HookCallbacks {
         uint16 bonusFeeBps
     );
 
-    constructor(IPoolManager manager_, address factory_, address router_, PairFeeVault vault_) {
+    constructor(IPoolManager manager_, address factory_, address router_, PairFeeVault vault_, address universalRouter_) {
         if (
             address(manager_) == address(0) || factory_ == address(0) || router_ == address(0)
                 || address(vault_) == address(0)
@@ -109,6 +111,8 @@ contract PairLaunchHook is HookCallbacks {
         factory = factory_;
         router = router_;
         vault = vault_;
+        UNIVERSAL_ROUTER = universalRouter_;
+        UNIVERSAL_CODE_HASH = universalRouter_.codehash;
         Hooks.validateHookPermissions(IHooks(address(this)), getHookPermissions());
     }
 

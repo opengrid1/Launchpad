@@ -16,7 +16,10 @@ contract MockPositionManager is IUnlockCallback {
     IPoolManager public immutable manager;
     uint256 public nextTokenId = 1;
     mapping(uint256 => address) public ownerOf;
+    mapping(uint256 => PoolKey) private keyOf;
+    mapping(uint256 => int24[2]) private rangeOf;
     bool private locked;
+    address private caller;
 
     constructor(IPoolManager manager_) {
         manager = manager_;
@@ -25,7 +28,9 @@ contract MockPositionManager is IUnlockCallback {
     function modifyLiquidities(bytes calldata unlockData, uint256 deadline) external payable {
         require(!locked && block.timestamp <= deadline, "locked or expired");
         locked = true;
+        caller = msg.sender;
         manager.unlock(unlockData);
+        caller = address(0);
         locked = false;
     }
 
@@ -37,6 +42,8 @@ contract MockPositionManager is IUnlockCallback {
             if (action == 0x02) _mint(params[i]);
             else if (action == 0x0b) _settle(params[i]);
             else if (action == 0x14) _sweep(params[i]);
+            else if (action == 0x01) _decrease(params[i]);
+            else if (action == 0x11) _takePair(params[i]);
             else revert("action");
         }
         return "";
@@ -47,10 +54,29 @@ contract MockPositionManager is IUnlockCallback {
             bytes memory hookData) = abi.decode(p, (PoolKey, int24, int24, uint256, uint128, uint128, address, bytes));
         uint256 id = nextTokenId++;
         ownerOf[id] = owner;
+        keyOf[id] = key;
+        rangeOf[id] = [lower, upper];
         (BalanceDelta d,) = manager.modifyLiquidity(
             key, IPoolManager.ModifyLiquidityParams(lower, upper, int256(liquidity), bytes32(id)), hookData
         );
         require(-int256(d.amount0()) <= int256(uint256(max0)) && -int256(d.amount1()) <= int256(uint256(max1)), "max in");
+    }
+
+    // the real position manager lets only a position's owner or approved operator decrease it
+    function _decrease(bytes memory p) private {
+        (uint256 id, uint256 liquidity,,,) = abi.decode(p, (uint256, uint256, uint128, uint128, bytes));
+        require(ownerOf[id] == caller, "not approved");
+        manager.modifyLiquidity(
+            keyOf[id], IPoolManager.ModifyLiquidityParams(rangeOf[id][0], rangeOf[id][1], -int256(liquidity), bytes32(id)), ""
+        );
+    }
+
+    function _takePair(bytes memory p) private {
+        (Currency c0, Currency c1, address to) = abi.decode(p, (Currency, Currency, address));
+        int256 d0 = manager.currencyDelta(address(this), c0);
+        int256 d1 = manager.currencyDelta(address(this), c1);
+        if (d0 > 0) manager.take(c0, to, uint256(d0));
+        if (d1 > 0) manager.take(c1, to, uint256(d1));
     }
 
     function _settle(bytes memory p) private {

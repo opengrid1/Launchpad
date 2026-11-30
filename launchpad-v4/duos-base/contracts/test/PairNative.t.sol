@@ -151,7 +151,7 @@ contract PairNativeTest is Test {
         address l = vm.computeCreateAddress(address(this), n + 1);
         address r = vm.computeCreateAddress(address(this), n + 2);
         address f = vm.computeCreateAddress(address(this), n + 4);
-        bytes memory code = abi.encodePacked(type(PairLaunchHook).creationCode, abi.encode(manager, f, r, v));
+        bytes memory code = abi.encodePacked(type(PairLaunchHook).creationCode, abi.encode(manager, f, r, v, address(0)));
         bytes32 codeHash = keccak256(code);
         bytes32 salt;
         address h;
@@ -162,11 +162,11 @@ contract PairNativeTest is Test {
         }
         vault = new PairFeeVault(manager, f, h, platform);
         assertEq(address(vault), v);
-        locker = new PairPositionLocker(manager, f, IPositionMinter(positions));
+        locker = new PairPositionLocker(manager, f, IPositionMinter(positions), address(this));
         assertEq(address(locker), l);
         router = new PairNativeRouter(manager, f, h);
         assertEq(address(router), r);
-        hook = new PairLaunchHook{salt: salt}(manager, f, address(router), vault);
+        hook = new PairLaunchHook{salt: salt}(manager, f, address(router), vault, address(0));
         assertEq(address(hook), h);
         factory = new PairNativeFactory(manager, hook, router, vault, locker, address(this));
         assertEq(address(factory), f);

@@ -62,7 +62,7 @@ contract PairV4Test is Test {
         address l = vm.computeCreateAddress(address(this), n + 1);
         address r = vm.computeCreateAddress(address(this), n + 2);
         address f = vm.computeCreateAddress(address(this), n + 4);
-        bytes memory code = abi.encodePacked(type(PairLaunchHook).creationCode, abi.encode(manager, f, r, v));
+        bytes memory code = abi.encodePacked(type(PairLaunchHook).creationCode, abi.encode(manager, f, r, v, address(0)));
         bytes32 codeHash = keccak256(code);
         bytes32 salt;
         address h;
@@ -73,13 +73,13 @@ contract PairV4Test is Test {
         }
         vault = new PairFeeVault(manager, f, h, platform);
         assertEq(address(vault), v);
-        locker = new PairPositionLocker(manager, f, IPositionMinter(positions));
+        locker = new PairPositionLocker(manager, f, IPositionMinter(positions), address(this));
         assertEq(address(locker), l);
         router = new PairNativeRouter(manager, f, h);
         assertEq(address(router), r);
-        hook = new PairLaunchHook{salt: salt}(manager, f, address(router), vault);
+        hook = new PairLaunchHook{salt: salt}(manager, f, address(router), vault, address(0));
         assertEq(address(hook), h);
-        factory = new PairV4Factory(manager, hook, router, vault, locker, address(this), vm.addr(0x998877));
+        factory = new PairV4Factory(manager, hook, router, vault, locker, address(this), vm.addr(0x998877), 65 ether, 112 ether);
         assertEq(address(factory), f);
         factory.enableLaunches();
     }
@@ -396,10 +396,11 @@ contract PairV4Test is Test {
         assertEq(IERC20(token).balanceOf(address(vault)), 0);
     }
 
-    function testLaunchPositionIsAnNftOwnedByTheBurnAddress() public {
+    // Base fork: the launch position is held by the locker (whose owner keeps collect), not burnt
+    function testLaunchPositionIsAnNftOwnedByTheLocker() public {
         (address token, bytes32 id, PoolKey memory key) = _launch(address(0), 0, 0);
         uint256 nft = locker.positionId(id);
-        assertEq(MockPositionManager(positions).ownerOf(nft), locker.BURN());
+        assertEq(MockPositionManager(positions).ownerOf(nft), address(locker));
         // the spawn price sits on the range's edge, so the pool's active liquidity can read 0 until the first buy;
         // the position itself holds all of it
         uint128 liquidity = locker.lockedLiquidity(id);

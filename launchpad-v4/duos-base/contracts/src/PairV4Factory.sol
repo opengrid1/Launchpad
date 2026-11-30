@@ -34,8 +34,15 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
     PairNativeRouter public immutable router;
     PairFeeVault public immutable vault;
     PairPositionLocker public immutable locker;
-    address public immutable administrator;
+    /// @notice Base fork: the administrator can pause launches and hand the role over (two steps), as on Kinex.
+    address public administrator;
+    address public pendingAdministrator;
     address public immutable economicsSigner;
+    /// @notice Base fork: the opening market cap and the graduation mark of a native-paired coin, in wei of the native
+    /// coin (the Elysium original fixed them at 65 and 112 HYPE). Other pairs scale them by their signed rate.
+    uint256 public immutable START_QUOTE;
+    uint256 public immutable GRADUATION_QUOTE;
+    bool public launchesPaused;
     bytes32 public constant ECONOMICS_TYPEHASH = keccak256(
         "Economics(address creator,address quoteAsset,uint8 quoteDecimals,uint256 quotePerETH,bytes32 salt,uint256 deadline)"
     );
@@ -106,6 +113,9 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
     );
 
     event LaunchesEnabled();
+    event LaunchesPaused(bool paused);
+    event AdministrationOffered(address indexed to);
+    event AdministrationAccepted(address indexed administrator);
 
     constructor(
         IPoolManager manager_,
@@ -114,9 +124,14 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
         PairFeeVault vault_,
         PairPositionLocker locker_,
         address administrator_,
-        address signer_
+        address signer_,
+        uint256 startQuote_,
+        uint256 graduationQuote_
     ) EIP712("Pair launch economics", "1") {
         if (address(manager_).code.length == 0 || administrator_ == address(0) || signer_ == address(0)) revert Invalid();
+        if (startQuote_ == 0 || graduationQuote_ <= startQuote_ || graduationQuote_ > type(uint128).max / 2) revert Invalid();
+        START_QUOTE = startQuote_;
+        GRADUATION_QUOTE = graduationQuote_;
         manager = manager_;
         hook = hook_;
         router = router_;
@@ -142,6 +157,26 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
         ) revert Invalid();
         launchesEnabled = true;
         emit LaunchesEnabled();
+    }
+
+    /// @notice Pauses or reopens new launches. Coins already launched trade on regardless.
+    function setLaunchesPaused(bool paused) external {
+        if (msg.sender != administrator || !launchesEnabled) revert Unauthorized();
+        launchesPaused = paused;
+        emit LaunchesPaused(paused);
+    }
+
+    function transferAdministration(address to) external {
+        if (msg.sender != administrator) revert Unauthorized();
+        pendingAdministrator = to;
+        emit AdministrationOffered(to);
+    }
+
+    function acceptAdministration() external {
+        if (msg.sender != pendingAdministrator || msg.sender == address(0)) revert Unauthorized();
+        administrator = msg.sender;
+        pendingAdministrator = address(0);
+        emit AdministrationAccepted(msg.sender);
     }
 
     function tokenCount() external view returns (uint256) {
@@ -232,7 +267,7 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
         returns (address token, address curve, bytes32 id, uint256 bought)
     {
         if (
-            !launchesEnabled || bytes(p.name).length == 0 || bytes(p.name).length > 64 || bytes(p.symbol).length == 0
+            !launchesEnabled || launchesPaused || bytes(p.name).length == 0 || bytes(p.name).length > 64 || bytes(p.symbol).length == 0
                 || bytes(p.symbol).length > 16 || bytes(p.metadataURI).length == 0 || bytes(p.metadataURI).length > 512
                 || p.metadataHash == bytes32(0) || p.creatorRecipient == address(0) || p.creatorTaxBps > 900
                 || p.exemptions.length > 64 || p.deadline < block.timestamp || p.deadline > block.timestamp + 15 minutes
@@ -258,8 +293,8 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
         );
         PoolKey memory key = poolKey(token, p.quoteAsset);
         id = PoolId.unwrap(key.toId());
-        uint256 phantom = FullMath.mulDiv(p.quotePerETH, 65, 1);
-        uint256 target = FullMath.mulDiv(p.quotePerETH, 112, 1);
+        uint256 phantom = FullMath.mulDiv(p.quotePerETH, START_QUOTE, 1 ether);
+        uint256 target = FullMath.mulDiv(p.quotePerETH, GRADUATION_QUOTE, 1 ether);
         if (target == 0 || target > type(uint128).max / 2) revert Invalid();
         (uint160 price, int24 lower, int24 upper, uint128 liquidity) = initialPosition(token, p.quoteAsset, phantom);
         vault.register(id, p.quoteAsset, p.creatorRecipient);
