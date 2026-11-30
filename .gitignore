@@ -30,3 +30,8 @@ launchpad-v4/lootbag-elysium/lib/
 launchpad-v4/lootbag-elysium/out/
 launchpad-v4/lootbag-elysium/cache/
 launchpad-v4/lootbag-elysium/deployments/*.progress.json
+
+# the Duos fork for Base: libraries come from the published archive, build output is local
+launchpad-v4/duos-base/contracts/lib/
+launchpad-v4/duos-base/contracts/out/
+launchpad-v4/duos-base/contracts/cache/
