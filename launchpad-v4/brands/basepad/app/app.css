@@ -635,3 +635,8 @@ html.mo .btn.pri::after{animation:sheen 4.5s ease-in-out 1.2s infinite}
   .ohlc .pin{display:none}
 }
 @media (max-width:900px){.thead .th{font-size:11.5px;white-space:nowrap}}
+@media (max-width:900px){.hdin .brand{font-size:17px;gap:8px}.hdin .brand img{width:26px;height:26px}.hr{gap:6px}.hr .ib{width:36px;height:36px}.hr .ib svg{width:16px;height:16px}#h-wallet{height:36px;padding:0 14px;font-size:13.5px}}
+@media (max-width:360px){.hr .ib[href="/code"]{display:none}}
+.exgrid>*{min-width:0}
+@media (max-width:900px){.exside{max-width:100%;min-width:0}body.docs .dh .btn{height:36px;padding:0 14px;font-size:13.5px}body.docs .dh .brand{font-size:17px}body.docs .dh .brand img{width:26px;height:26px}}
+@media (max-width:900px){.exbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.exbar>*{min-width:0}.sel select{width:100%}}
