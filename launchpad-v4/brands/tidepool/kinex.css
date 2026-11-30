@@ -1,0 +1,48 @@
+/* Kinex, fourth design: kinetic. Crisp cool white, ink-black type, cobalt as the one strong colour and lime for
+   what is live. A grotesque for display (Bricolage Grotesque, one weight), Inter for text, JetBrains Mono for figures.
+   Rounder surfaces, solid buttons, ribbon artwork in place of the engravings. Laid over tide.css for Kinex only. */
+:root{
+  --bg:#f7f8fa;--s1:#ffffff;--s2:#f1f3f7;--s3:#e6e9f0;--line:#e4e7ee;--line2:#ccd2de;
+  --ink:#0b0d12;--ink2:#353c4a;--mute:#6b7384;--dim:#a2a9b7;
+  --deep:#0b0d12;--deep2:#1b1f29;--deep-line:rgba(255,255,255,.12);--deep-ink:rgba(255,255,255,.72);
+  --acc:#3355ff;--acc2:#2140e6;--mint:#d7ff4f;--mint-ink:#0b0d12;--acc-dim:rgba(51,85,255,.1);
+  --up:#0f9d63;--dn:#e5484d;--warn:#c27c0e;--coral:#e5484d;
+  --serif:"Bricolage Grotesque","Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:12px;--r2:16px;--r3:22px;
+}
+html,body{background:var(--bg)}
+::selection{background:rgba(215,255,79,.6)}
+h1,h2,.disp,.brand,.fb{letter-spacing:-.035em}
+.disp em{color:var(--acc);font-style:normal;background:linear-gradient(transparent 62%,var(--mint) 62%,var(--mint) 92%,transparent 92%);padding:0 .06em}
+.eyebrow{color:var(--acc2)}.eyebrow::before{background:var(--acc);height:2px;width:22px;border-radius:2px}
+
+/* nav: one white bar, the brand in the grotesque, solid ink wallet */
+.navpill,.ib,.px{background:rgba(255,255,255,.92);border-color:var(--line);box-shadow:0 10px 30px -18px rgba(11,13,18,.35)}
+.brand{font-size:21px;border-right-color:var(--line)}.brand img{border-radius:8px}
+.tabs a{border-radius:10px}.tabs a.on{background:var(--ink);color:#fff}.tabs a.create{color:var(--acc)}.tabs a.on.create{color:var(--mint)}
+.nav .wallet{background:var(--ink);box-shadow:0 10px 30px -16px rgba(11,13,18,.6)}.nav .wallet:hover{background:var(--deep2)}
+.px i{background:var(--mint);box-shadow:0 0 0 3px rgba(215,255,79,.35)}
+.ticker{background:var(--ink);border-bottom:0;color:#fff}.ticker .it span{color:rgba(255,255,255,.55)}.ticker .pv{background:var(--mint);color:var(--ink)}
+
+/* buttons */
+.btn{border-radius:12px;border-color:var(--line2)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 12px 26px -14px rgba(51,85,255,.8)}.btn.pri:hover:not(:disabled){background:var(--acc2);border-color:var(--acc2)}
+.btn.cta{background:var(--mint);border-color:var(--mint);color:var(--ink)}
+.seg{border-radius:12px}.seg button.on{background:var(--ink)}
+.inp{border-radius:12px}.inp:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-dim)}
+.pill{border-radius:999px}.pill.ofc{background:var(--acc);border-color:var(--acc)}.chg{border-radius:999px}
+
+/* surfaces */
+.card,.road,.lcard,.preview,.board,.side .card{border-radius:var(--r2)}
+.tband{background:var(--s1);border-color:var(--line);border-radius:var(--r3)}
+.ribbon{color:var(--acc);border-color:var(--line)}.ribbon.dark{color:rgba(215,255,79,.6)}
+.stat b{letter-spacing:-.03em}
+.heroart,.phero .pa{border-radius:var(--r3)}
+.road .amt{color:var(--ink)}.road h3{color:var(--acc2)}
+.tb tbody tr.link:hover td{background:#f3f5fd}
+.dark,.banner{background:var(--ink)}
+
+/* footer: the ribbons instead of the forum engraving */
+.fart::before{background:linear-gradient(180deg,var(--bg) 0%,rgba(247,248,250,.55) 18%,transparent 45%)}
+.foot .fb{color:var(--ink)}
+.road::before{background:linear-gradient(180deg,transparent 45%,rgba(51,85,255,.05))}

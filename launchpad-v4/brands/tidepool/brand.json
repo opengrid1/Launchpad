@@ -106,5 +106,66 @@
       "path": "/api/keeper",
       "schedule": "* * * * *"
     }
+  ],
+  "tideCssFile": "kinex.css",
+  "tide": [
+    [
+      "family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500",
+      "family=Bricolage+Grotesque:opsz,wght@12..96,650&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500"
+    ],
+    [
+      "<meta name=\"theme-color\" content=\"#f3f5f2\">",
+      "<meta name=\"theme-color\" content=\"#f7f8fa\">"
+    ],
+    [
+      "fees go to the creator and into $KINEX buybacks.",
+      "fees go to the creator and the protocol."
+    ],
+    [
+      "The fee pays its creator and buys $KINEX back from the market.",
+      "Every trade pays its creator, from the first one."
+    ],
+    [
+      {
+        "re": "<a href=\"#/flywheel\" data-r=\"flywheel\">.*?</a>"
+      },
+      ""
+    ],
+    [
+      "<a href=\"#/flywheel\">Flywheel</a>",
+      ""
+    ],
+    [
+      "/img/logo.svg?v=2",
+      "/img/logo.svg?v=3"
+    ],
+    [
+      "?v=2\" sizes=\"32x32\"",
+      "?v=3\" sizes=\"32x32\""
+    ],
+    [
+      "/img/favicon.svg?v=2",
+      "/img/favicon.svg?v=3"
+    ],
+    [
+      "/img/favicon-32.png?v=2",
+      "/img/favicon-32.png?v=3"
+    ],
+    [
+      "/img/apple-touch-icon.png?v=2",
+      "/img/apple-touch-icon.png?v=3"
+    ],
+    [
+      "/tide.css?v=37",
+      "/tide.css?v=37k4"
+    ],
+    [
+      "/config.js?v=15",
+      "/config.js?v=15k4"
+    ],
+    [
+      "/tide.js?v=43",
+      "/tide.js?v=44"
+    ]
   ]
 }
