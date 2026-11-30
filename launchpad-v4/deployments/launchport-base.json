@@ -1,0 +1,39 @@
+{
+  "chain": "base",
+  "chainId": 8453,
+  "deployer": "0x626Edad4DC4a0bBABDd372ee96020Cb6424229Fb",
+  "deployedAt": "2026-11-30T14:46:08.382Z",
+  "block": 64297964,
+  "uniswap": {
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "positionManager": "0x7C5f5A4bBd8fD63184577525326123B519429bDc",
+    "universalRouter": "0x6fF5693b99212Da76ad316178A184AB56D299b43"
+  },
+  "contracts": {
+    "releaseDeployer": "0xBC8bf24BBBE1A2B41BE18bf94EeF3119287271e1",
+    "factory": "0x565Df44f2Db093d8F6B0f39502DEAA4C1EFB1188",
+    "launchHook": "0x3B2037d25A6Fb565670806b06706DFE4fE03E8CC",
+    "feeVault": "0x1E3fe2FD14B112A11E23E00a3C16D711C3738E26",
+    "locker": "0x89f45201706d3D751491687CBEef4f58e703d6Ed",
+    "nativeRouter": "0x616De5ed24C3e1562c53c9a507b4D1B0391EF702"
+  },
+  "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000001052",
+  "settings": {
+    "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "lockerOwner": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "treasury": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "economicsSigner": "0x235ADe9794defb9d3804D8e8f909a4f7ec969F45",
+    "startEth": "2.5",
+    "graduateEth": "4.3"
+  },
+  "check": {
+    "launchesEnabled": true,
+    "administrator": "0x626Edad4DC4a0bBABDd372ee96020Cb6424229Fb",
+    "pendingAdministrator": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "lockerOwner": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "platformRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "START_QUOTE": "2.5",
+    "GRADUATION_QUOTE": "4.3",
+    "economicsSigner": "0x235ADe9794defb9d3804D8e8f909a4f7ec969F45"
+  }
+}

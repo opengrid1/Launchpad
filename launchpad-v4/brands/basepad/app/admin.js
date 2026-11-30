@@ -13,6 +13,7 @@
   const ETHERS = 'https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js';
   const ABI = {
     factory: ['function administrator() view returns (address)', 'function pendingAdministrator() view returns (address)', 'function launchesEnabled() view returns (bool)', 'function launchesPaused() view returns (bool)', 'function tokenCount() view returns (uint256)', 'function START_QUOTE() view returns (uint256)', 'function GRADUATION_QUOTE() view returns (uint256)',
+      'function tokens(uint256) view returns (address)', 'function launchInfo(address) view returns (tuple(address token, address curve, address creator, address quoteAsset, uint8 quoteDecimals, bytes32 poolId, uint16 creatorTaxBps, uint64 launchedAt, bool graduated, uint256 quotePerETH, string metadataURI, bytes32 metadataHash))',
       'function enableLaunches()', 'function setLaunchesPaused(bool)', 'function transferAdministration(address)', 'function acceptAdministration()'],
     locker: ['function owner() view returns (address)', 'function pendingOwner() view returns (address)', 'function lockedLiquidity(bytes32) view returns (uint128)', 'function collect(bytes32,uint16,address) returns (uint128)', 'function transferOwnership(address)', 'function acceptOwnership()'],
     vault: ['function platformRecipient() view returns (address)', 'function claimable(bytes32,address) view returns (uint256)', 'function claim(bytes32,address) returns (uint256)'],
@@ -20,7 +21,7 @@
     launcher: ['function owner() view returns (address)', 'function poolCount() view returns (uint256)', 'function pools(uint256) view returns (address)'],
     backstop: ['function owner() view returns (address)', 'function approved(address) view returns (bool)', 'function approve(address,bool)', 'function withdraw(uint256,address)'],
     pairHook: ['function treasury() view returns (address)', 'function pairToken() view returns (address)', 'function sweep(uint256)'],
-    erc20: ['function symbol() view returns (string)'],
+    erc20: ['function symbol() view returns (string)', 'function name() view returns (string)'],
   };
   const LIVE = () => !!A.factory;
   const me = () => (W.address || '').toLowerCase();
@@ -32,8 +33,12 @@
   const btn = (id, label, role, cls = '') => `<button class="btn sm ${cls}" data-act="${id}" data-need="${role}" disabled>${label}</button>`;
   const field = (id, ph) => `<input class="inp sm" id="${id}" placeholder="${esc(ph)}" autocomplete="off">`;
 
+  const liqRow = (c) => `<div class="atrow" data-pool="${c.poolId}"><span class="tcoin">${c.logo ? U.duo(c) : ''}<span><b>${esc(c.symbol)} / ${esc(c.pair.sym)}</b><small>${esc(c.name)}${c.addr ? ' · ' + short(c.addr) : ''}</small></span></span><span class="num r">${c.mcapUsd ? usd(c.mcapUsd) : '–'}</span><span class="num r" data-liq="${c.poolId}">${LIVE() ? '…' : 'sample'}</span>
+            <span class="seg sm">${[25, 50, 100].map((p) => `<button data-bps="${p * 100}" class="${p === 100 ? 'on' : ''}">${p}%</button>`).join('')}</span><span class="r">${btn('collect', 'Collect', 'lockerOwner')}</span></div>`;
+  const feeRow = (c) => `<div class="atrow f" data-pool="${c.poolId}"><span class="tcoin">${c.logo ? U.duo(c) : ''}<span><b>${esc(c.symbol)} / ${esc(c.pair.sym)}</b><small>${esc(c.name)}</small></span></span><span class="num r" data-fee="${c.poolId}" data-dec="${c.pair.decimals || 18}" data-sym="${esc(c.pair.sym)}">${LIVE() ? '…' : 'sample'}</span><span class="r">${btn('claim', 'Claim', 'treasury')}</span></div>`;
+  let chainCoins = []; // the launches read from the factory, once live
   function view() {
-    const coins = D.state.coins;
+    const coins = LIVE() ? chainCoins : D.state.coins;
     const html = `<div class="phead"><h1>Admin</h1><p>The owner controls of the ${esc(C.brand)} contracts on Base. Each action works only from the wallet that holds its role.${LIVE() ? '' : ' The contracts are not deployed yet: this is the layout, with every action off.'}</p></div>
       <div class="adm">
         <section class="card pad"><h3 class="ch">Roles</h3>
@@ -42,7 +47,7 @@
 
         <section class="card pad"><h3 class="ch">Launches</h3>
           <div class="kv"><span>State</span><b id="a-state">${LIVE() ? '…' : 'not deployed'}</b></div>
-          <div class="kv"><span>Coins launched</span><b id="a-count">${LIVE() ? '…' : coins.length + ' (sample)'}</b></div>
+          <div class="kv"><span>Coins launched</span><b id="a-count">${LIVE() ? '…' : D.state.coins.length + ' (sample)'}</b></div>
           <div class="kv"><span>Opens at / graduates at</span><b id="a-econ">${C.startEth} ETH / ${C.graduateEth} ETH</b></div>
           <div class="arow">${btn('enable', 'Enable launches', 'admin')}${btn('pause', 'Pause launches', 'admin')}${btn('resume', 'Resume launches', 'admin', 'pri')}</div>
           <p class="note">Pausing stops new launches only; coins already launched keep trading.</p>
@@ -53,15 +58,14 @@
           <p class="note" style="margin:0 0 10px">The locker holds every launch's liquidity position. Its owner can withdraw any share of a launch's liquidity; the coin keeps trading on what stays.</p>
           <div class="arow">${field('a-collectTo', 'Send to 0x… (default: your wallet)')}</div>
           <div class="atable"><div class="athead"><span>Coin</span><span class="r">Market cap</span><span class="r">Liquidity left</span><span>Share</span><span></span></div>
-          ${coins.map((c) => `<div class="atrow" data-pool="${c.poolId}"><span class="tcoin">${U.duo(c)}<span><b>${U.pairLabel(c)}</b><small>${esc(c.name)}</small></span></span><span class="num r">${usd(c.mcapUsd)}</span><span class="num r" data-liq="${c.poolId}">${LIVE() ? '…' : 'sample'}</span>
-            <span class="seg sm">${[25, 50, 100].map((p) => `<button data-bps="${p * 100}" class="${p === 100 ? 'on' : ''}">${p}%</button>`).join('')}</span><span class="r">${btn('collect', 'Collect', 'lockerOwner')}</span></div>`).join('')}</div>
+          <div id="a-liqrows">${coins.length ? coins.map(liqRow).join('') : `<p class="note">${LIVE() ? 'Reading the launches…' : ''}</p>`}</div></div>
           <h4 class="sh">Hand over the locker</h4>
           <div class="arow">${field('a-newlocker', 'New locker owner 0x…')}${btn('offerLocker', 'Offer', 'lockerOwner')}${btn('acceptLocker', 'Accept', 'pendingLocker')}</div></section>
 
         <section class="card pad wide"><h3 class="ch">Platform fees</h3>
           <p class="note" style="margin:0 0 10px">0.5% of every trade is credited to the treasury in each coin's fee vault account, in that coin's pair. Only the treasury wallet can claim.</p>
           <div class="arow">${field('a-claimTo', 'Send to 0x… (default: your wallet)')}${btn('claimAll', 'Claim all', 'treasury', 'pri')}</div>
-          <div class="atable">${coins.map((c) => `<div class="atrow f" data-pool="${c.poolId}"><span class="tcoin">${U.duo(c)}<span><b>${U.pairLabel(c)}</b><small>${esc(c.name)}</small></span></span><span class="num r" data-fee="${c.poolId}">${LIVE() ? '…' : 'sample'}</span><span class="r">${btn('claim', 'Claim', 'treasury')}</span></div>`).join('')}</div></section>
+          <div class="atable" id="a-feerows">${coins.length ? coins.map(feeRow).join('') : `<p class="note">${LIVE() ? 'Reading the launches…' : ''}</p>`}</div></section>
 
         <section class="card pad"><h3 class="ch">Price feed</h3>
           <div class="arow">${field('a-pusher', 'New pusher 0x…')}${btn('setPusher', 'Set pusher', 'feedOwner')}</div>
@@ -103,11 +107,26 @@
     $('#a-state').textContent = enabled == null ? '–' : !enabled ? 'Not enabled yet' : paused ? 'Paused' : 'Open';
     if (count != null) $('#a-count').textContent = fmtNum(Number(count));
     if (bsBal != null) $('#a-bsbal').textContent = (+E.formatEther(bsBal)).toFixed(4) + ' ETH';
+    // the launches, from the factory: token, pair and pool of each
+    const n = Math.min(Number(count || 0), 300), list = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const token = await safe(f.tokens(i)); if (!token) continue;
+      const info = await safe(f.launchInfo(token)); if (!info) continue;
+      const t = new E.Contract(token, ABI.erc20, rpc), [sym, name] = await Promise.all([safe(t.symbol()), safe(t.name())]);
+      const q = info.quoteAsset, known = q === E.ZeroAddress ? D.BASE[0] : D.BASE.find((p) => p.contract && p.contract.toLowerCase() === q.toLowerCase());
+      const qsym = known ? known.sym : (await safe(new E.Contract(q, ABI.erc20, rpc).symbol())) || short(q);
+      list.push({ addr: token, poolId: info.poolId, symbol: sym || '?', name: name || short(token), pair: { sym: qsym, decimals: Number(info.quoteDecimals), native: q === E.ZeroAddress }, logo: '' });
+    }
+    chainCoins = list;
+    $('#a-liqrows').innerHTML = list.length ? list.map(liqRow).join('') : '<p class="note">No coins launched yet.</p>';
+    $('#a-feerows').innerHTML = list.length ? list.map(feeRow).join('') : '<p class="note">No coins launched yet.</p>';
+    $$('.atrow .seg').forEach((sg) => $$('button', sg).forEach((b) => b.onclick = () => { $$('button', sg).forEach((x) => x.classList.toggle('on', x === b)); }));
+    bindActions();
     // per coin: the liquidity left in the locker, and the treasury's claimable fees
-    await Promise.all(D.state.coins.map(async (c) => {
+    await Promise.all(list.map(async (c) => {
       const [liq, fee] = await Promise.all([safe(l && l.lockedLiquidity(c.poolId)), safe(v && treasury && v.claimable(c.poolId, treasury))]);
       const el = $(`[data-liq="${c.poolId}"]`); if (el && liq != null) el.textContent = liq > 0n ? fmtNum(Number(liq)) : 'none';
-      const fe = $(`[data-fee="${c.poolId}"]`); if (fe && fee != null) fe.textContent = `${(+E.formatUnits(fee, c.pair.native ? 18 : c.pair.decimals || 18)).toPrecision(4)} ${c.pair.sym}`;
+      const fe = $(`[data-fee="${c.poolId}"]`); if (fe && fee != null) fe.textContent = `${(+E.formatUnits(fee, c.pair.decimals || 18)).toPrecision(4)} ${c.pair.sym}`;
     }));
     // the Pair token pools the launcher opened, and what each one's treasury can sweep
     if (la) {
