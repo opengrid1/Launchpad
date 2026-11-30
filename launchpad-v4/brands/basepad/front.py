@@ -55,9 +55,9 @@ HOME = r'''  function PREVIEW() { return !!(C.demo && !C.liveChains().length); }
       <section class="lsec"><div class="lsh"><h2>How a launch works</h2><p>One transaction creates your coin, its pool and its liquidity.</p></div>
         <div class="hw">
           <div class="hwc"><div class="hwv"><div class="pcs">${['ETH', 'USDC', 'cbBTC'].map(pc).join('')}</div></div><h3>Pick a pair</h3><p>ETH or a Base token${''} to start, and coins from other chains once Pair tokens are live.</p></div>
-          <div class="hwc"><div class="hwv"><b class="big">${Number(C.econ.supply).toLocaleString("en-US")}</b><small>tokens, all in the pool</small></div><h3>Your coin is created</h3><p>Name, ticker and image. The whole supply goes into the pool, with nothing held back for the team.</p></div>
+          <div class="hwc"><div class="hwv"><b class="big" data-n="${C.econ.supply}">${Number(C.econ.supply).toLocaleString("en-US")}</b><small>tokens, all in the pool</small></div><h3>Your coin is created</h3><p>Name, ticker and image. The whole supply goes into the pool, with nothing held back for the team.</p></div>
           <div class="hwc"><div class="hwv stack"><span>Uniswap v4 pool</span><span>LP position</span><span>${esc(C.brand)} locker</span></div><h3>Its own pool</h3><p>The coin trades in its own Uniswap v4 pool. The position is held by the launchpad's locker; it is not locked, and the protocol owner can withdraw it.</p></div>
-          <div class="hwc"><div class="hwv flow"><span class="pc"><i style="--h:200">E</i>ETH</span><span class="ar">→</span><span class="pc"><i style="--h:160">?</i>Your coin</span></div><h3>Buyers pay ETH</h3><p>Every buy starts from ETH and reaches your coin in one transaction, through its pair.</p></div>
+          <div class="hwc"><div class="hwv flow"><span class="pc"><i style="--h:200">E</i>ETH</span><span class="ar"><i></i></span><span class="pc"><i style="--h:160">?</i>Your coin</span></div><h3>Buyers pay ETH</h3><p>Every buy starts from ETH and reaches your coin in one transaction, through its pair.</p></div>
         </div></section>
       <section class="lsec"><div class="lsh"><h2>Where every fee goes</h2><p>One fee on every buy and sell, fixed in the hook when it was deployed. Nobody can raise it.</p></div>
         <div class="fees">
@@ -229,7 +229,7 @@ old = '<button class="wallet" id="n-wallet">Connect</button>'
 assert idx.count(old) == 1
 idx = idx.replace(old, '<a class="btn nlaunch" href="#/launch">Launch a coin</a>\n    ' + old)
 idx = idx.replace('<span>Flywheel</span>', '<span>Buybacks</span>')
-idx = idx.replace('<link rel="stylesheet" href="/tide.css?v=37">', '<link rel="stylesheet" href="/tide.css?v=37">\n<link rel="stylesheet" href="/front.css?v=4">')
-idx = re.sub(r'<script src="/tide\.js\?v=\d+"></script>', '<script src="/peaks.js?v=1"></script>\n<script src="/tide.js?v=4"></script>', idx)
+idx = idx.replace('<link rel="stylesheet" href="/tide.css?v=37">', '<link rel="stylesheet" href="/tide.css?v=37">\n<link rel="stylesheet" href="/front.css?v=5">')
+idx = re.sub(r'<script src="/tide\.js\?v=\d+"></script>', '<script src="/peaks.js?v=1"></script>\n<script src="/motion.js?v=1"></script>\n<script src="/tide.js?v=5"></script>', idx)
 open(os.path.join(HERE, 'front', 'index.html'), 'w').write(idx)
 print('front/tide.js', len(src), 'front/index.html', len(idx))
