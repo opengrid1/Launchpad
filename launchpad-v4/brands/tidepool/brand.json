@@ -5,31 +5,31 @@
   "replace": [
     [
       "Pool fee 1.0%.",
-      "Pool fee 2.5%."
+      "Pool fee 1%."
     ],
     [
       "<dt>Pool fee</dt><dd>1% (hook)",
-      "<dt>Pool fee</dt><dd>2.5% (hook)"
+      "<dt>Pool fee</dt><dd>1% (hook)"
     ],
     [
       "the 1% pool fee",
-      "the 2.5% pool fee"
+      "the 1% pool fee"
     ],
     [
       "a 1% fee on the HYPE side",
-      "a 2.5% fee on the HYPE side"
+      "a 1% fee on the HYPE side"
     ],
     [
       "1% fee with 70% to",
-      "2.5% fee with 70% to"
+      "1% fee with 70% to"
     ],
     [
       "1% fee, 70% to the creator",
-      "2.5% fee, 70% to the creator"
+      "1% fee, 70% to the creator"
     ],
     [
       "70% of every 1% fee",
-      "70% of every 2.5% fee"
+      "70% of every 1% fee"
     ],
     [
       "['/trends', 'Trending', 'flame', 'trends'], ",
@@ -161,7 +161,7 @@
     ],
     [
       "/config.js?v=15",
-      "/config.js?v=15k8"
+      "/config.js?v=15k9"
     ],
     [
       "/tide.js?v=43",
@@ -174,6 +174,10 @@
     [
       "<div class=\"ticker\" id=\"ticker\"></div>",
       "<div class=\"xsus\"><span class=\"vb\">✓ Kinex is the only launchpad verified by BasedBot.</span> <b>Our X account is suspended.</b> kinex.fun is the only official Kinex source for now. Any other account using the Kinex name is not us.</div><div class=\"ticker\" id=\"ticker\"></div>"
+    ],
+    [
+      "the 2.5% fee is paid in it too",
+      "the 1% fee is paid in it too"
     ]
   ]
 }

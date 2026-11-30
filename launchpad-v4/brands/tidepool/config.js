@@ -4,7 +4,7 @@
    and the staking contract that pays them to $KINEX stakers. Built into a deployable copy by build/brand-site.cjs tidepool. */
 window.CFG = {
   demo: false, // live on Elysium; true shows the sample coins from /demo-state.json instead
-  brand: 'Kinex', tagline: 'Launch on Elysium. HYPE pair on Uniswap v4, a fixed 2.5% fee, 1% of every trade to the creator.',
+  brand: 'Kinex', tagline: 'Launch on Elysium. HYPE pair on Uniswap v4, a fixed 1% fee, 0.4% of every trade to the creator.',
   x: '', site: 'https://kinex.fun', // the X account (@kinex_fun) is suspended: no X links, and a notice on every page
   walletConnect: { projectId: 'e1bda672d5deb56579fe084dddfb9174' }, // Reown (WalletConnect) project; public by design, it ships to every browser
   mode: 'live',
@@ -16,7 +16,7 @@ window.CFG = {
       contracts: { factory: '0x0B3a2fAB5DE60128EEBF8783fACB46aeb17a934F', hook: '0xFb9008313CCBe0EDf42E0eEbeCd2d8Ed5C716044', locker: '0xA30e059e87e4987E88578f517eE3258BBEf80033', escrow: '0xbD8DEAe371D83DABcc0fB1be7C31610809C1D907', vault: '0x254fB4D89a5DFCC5a76b4663697E732C05f5C822', poolManager: '0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1', positionManager: '0x114ee1499242a273ef8DD8Ec6c5462fD91Cb68e2', multicall: '0xcA11bde05977b3631167028862bE2a173976CA11', router: '0xA13f7611115752DEB2B13813BDDE16A5073e4b45', quoter: '0x379F556c5a748BD7Cc9baF0F7A344094Ac1814f5' } },
   ],
   admin: '0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b',
-  official: [], // the next official $KINEX goes here; the two launched 2026-11-30 (0x17631b…55d1 'kinex.fun', 0xe14084…17e2 'Kinex') are hidden
+  official: ['0xd22cde7c12706b90da5a571e64a8a3943c6e7caa'], // $KINEX (kinex.fun), launched 2026-11-30 from 0xBBCA…59C7 after the fee went to 1%, its creator share to the splitter; the two before it that day are hidden
   quietToken: true, // the platform token stays off the site: no ticker strip, buyback lines, Flywheel page or links
   // A fresh start (2026-11-27, done three times that day): the five tokens launched before it ($KCHAN, $KCAT and the
   // first three $KINEX) are left off the board, the ticker, the tape and search (their pages
@@ -54,7 +54,7 @@ window.CFG = {
   /* the launch economics, in HYPE (the *Hype names are the quote coin's amounts) */
   econ: {
     supply: 1e9, launchFeeHype: 0.005, maxDevBuyBps: 500,
-    feeBps: 250, creatorShareBps: 4000, protocolShareBps: 6000, creatorTaxMaxBps: 0,
+    feeBps: 100, creatorShareBps: 4000, protocolShareBps: 6000, creatorTaxMaxBps: 0,
     buybackShareBps: 5000, buybackVestYears: 5,
     snipeSeconds: 10, snipeStartBps: 9900, snipeHalvings: 14,
     volThresholdBps: 0, volPeakBps: 250, volWindowSec: 60, volDecaySec: 120, // the fee never moves on a pump or a dump
