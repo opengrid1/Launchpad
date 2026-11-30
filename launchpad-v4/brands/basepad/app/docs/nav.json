@@ -1,0 +1,6 @@
+[
+  {"group": "Start", "items": [["index", "Introduction"], ["launch", "Launch a coin"], ["trade", "Buy and sell"]]},
+  {"group": "How pairs work", "items": [["pairs", "Base pairs and Pair tokens"], ["pair-tokens", "How a Pair token works"], ["prices", "Prices and safety"], ["reserves", "Reserves and the backstop"], ["curve", "The curve and graduation"]]},
+  {"group": "Coins and fees", "items": [["coins", "Pairable tokens"], ["chains", "Chains"], ["fees", "Fees"]]},
+  {"group": "Reference", "items": [["contracts", "Contracts"], ["api", "SkyPump API"], ["status", "What's live"], ["risks", "Risks"], ["faq", "FAQ"]]}
+]
