@@ -86,3 +86,7 @@ h1,h2,.phead h1{font-family:var(--serif);font-weight:600;letter-spacing:-.02em}
   .cr-ctain{flex-direction:column;text-align:center}
   .cr-sec{padding-top:56px}
 }
+
+/* while the X account is down: a notice over the header, and no X links */
+.xnote{background:#e8731a;color:#fff8ee;font-size:13.5px;line-height:1.4;text-align:center;padding:9px 16px}.xnote b{font-weight:600}
+.hr a[aria-label$=" on X"],.ft .fc:last-child{display:none}

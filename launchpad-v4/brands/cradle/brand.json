@@ -248,6 +248,10 @@
     [
       "<script src=\"/docs.js?v=__V__\"></script>",
       "<script src=\"/front.js?v=__V__\"></script>\n<script src=\"/docs.js?v=__V__\"></script>"
+    ],
+    [
+      "<div id=\"app\"></div>",
+      "<div class=\"xnote\" role=\"status\"><b>Our X account is temporarily down.</b> We are setting up a new one and will post it here once it is live.</div>\n<div id=\"app\"></div>"
     ]
   ],
   "extra": [
