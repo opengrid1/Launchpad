@@ -251,7 +251,15 @@
     ],
     [
       "<div id=\"app\"></div>",
-      "<div class=\"xnote\" role=\"status\"><b>Our X account is temporarily down.</b> We are setting up a new one and will post it here once it is live.</div>\n<div id=\"app\"></div>"
+      "<div class=\"xnote\" role=\"status\"><b>Our X account is temporarily down.</b> We are setting up a new one and will post it here once it is live. Meanwhile, <a href=\"https://t.me/+XZV-KD3Ud7kwODVl\" target=\"_blank\" rel=\"noopener\">join us on Telegram ↗</a></div>\n<div id=\"app\"></div>"
+    ],
+    [
+      "<a class=\"ib\" href=\"${esc(C.x || '#')}\" ${C.x ? 'target=\"_blank\" rel=\"noopener\"' : ''} aria-label=\"${esc(B)} on X\">${I.x}</a>",
+      "<a class=\"ib\" href=\"${esc(C.tg)}\" target=\"_blank\" rel=\"noopener\" aria-label=\"${esc(B)} on Telegram\"><svg viewBox=\"0 0 24 24\"><path d=\"M21 4 3 11l6 2 2 6 3-4 5 3z\"/><path d=\"m9 13 10-9\"/></svg></a>"
+    ],
+    [
+      "<div class=\"fc\"><h4>Follow</h4><a href=\"${esc(C.x || '#')}\" ${C.x ? 'target=\"_blank\" rel=\"noopener\"' : ''}>${I.x} X</a></div>",
+      "<div class=\"fc\"><h4>Follow</h4><a href=\"${esc(C.tg)}\" target=\"_blank\" rel=\"noopener\"><svg viewBox=\"0 0 24 24\"><path d=\"M21 4 3 11l6 2 2 6 3-4 5 3z\"/><path d=\"m9 13 10-9\"/></svg> Telegram</a></div>"
     ]
   ],
   "extra": [

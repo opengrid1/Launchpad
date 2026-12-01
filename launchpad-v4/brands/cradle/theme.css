@@ -89,7 +89,8 @@ h1,h2,.phead h1{font-family:var(--serif);font-weight:600;letter-spacing:-.02em}
 
 /* while the X account is down: a notice over the header, and no X links */
 .xnote{background:#e8731a;color:#fff8ee;font-size:13.5px;line-height:1.4;text-align:center;padding:9px 16px}.xnote b{font-weight:600}
-.hr a[aria-label$=" on X"],.ft .fc:last-child{display:none}
+.hr a[aria-label$=" on X"]{display:none}
+.xnote a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 
 /* the burn bar under the notice */
 .burnbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;background:#24170b;color:#f6e7d2;font-size:13.5px;padding:8px 16px}.burnbar b{color:#ffc768;font-weight:600}.burnbar span{color:#d9c2a3}.burnbar .f{font-size:15px}.burnbar a{color:#ffc768;font:500 12.5px var(--mono);border-bottom:1px solid rgba(255,199,104,.4)}
