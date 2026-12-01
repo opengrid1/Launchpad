@@ -25,7 +25,7 @@
           <h1>Every coin starts <em>in a cradle.</em></h1>
           <p>Launch a coin on Ethereum in one transaction. It gets its own Uniswap v4 pool, paired with ETH, a mainnet token like USDC or WBTC, or a coin from ${D.CHAINS.length - 1} other chains.</p>
           <div class="cr-acts"><a class="btn pri lg" href="/launch">Launch a coin</a><a class="cr-link" href="/explore">Explore coins <span>→</span></a></div>
-          <dl class="cr-stats"><div><dt>Coins</dt><dd>${fmtNum(S.coins.length)}</dd></div><div><dt>24h volume</dt><dd>${usd(vol)}</dd></div><div><dt>Pairs</dt><dd>${pairs}</dd></div><div><dt>Chains</dt><dd>${D.CHAINS.length}</dd></div></dl></div>
+          <dl class="cr-stats"><div><dt>Coins</dt><dd>${fmtNum(S.coins.length)}</dd></div><div><dt>24h volume</dt><dd>${usd(vol)}</dd></div><div><dt>Pairs</dt><dd>${pairs}</dd></div>${(C.burns || []).length ? `<div><dt>Burned</dt><dd>${+((C.burns.reduce((x, b) => x + b.amount, 0)) / C.supply * 100).toFixed(2)}%</dd></div>` : `<div><dt>Chains</dt><dd>${D.CHAINS.length}</dd></div>`}</dl></div>
         <div class="cr-fan">${byVol.slice(0, 3).map(ticket).join('') || '<div class="cr-tk t1 cr-empty">The first coin lands here.</div>'}</div>
       </div></section>
       ${byVol.length ? `<div class="cr-band" aria-hidden="true"><div class="cr-run">${[...byVol, ...byVol].map((c) => `<a href="${coinUrl(c)}">${duo(c)}<b>$${esc(c.symbol)}</b><span>${usd(c.mcapUsd)}</span>${chg(c.c24)}</a>`).join('')}</div></div>` : ''}
@@ -48,4 +48,12 @@
     return { html, title: B + ' · launch a coin on Ethereum' };
   }
   if (V) V.home = home;
+  // the burn bar: every burn in CFG.burns, under the notice at the top of every page, with a link to each transaction
+  const burns = (C.burns || []).filter((b) => b && b.amount > 0);
+  if (burns.length) {
+    const amt = burns.reduce((a, b) => a + b.amount, 0), pctOf = +(amt / C.supply * 100).toFixed(2);
+    const bar = document.createElement('div'); bar.className = 'burnbar';
+    bar.innerHTML = `<span class="f">🔥</span><b>${fmtNum(Math.round(amt))} $${esc(T)} burned</b><span>${pctOf}% of the supply, sent to the dead address</span>${burns.map((b, i) => `<a href="${esc(C.chain.explorer)}/tx/${esc(b.tx)}" target="_blank" rel="noopener">${burns.length > 1 ? 'Burn ' + (i + 1) : 'View burn'} ↗</a>`).join('')}`;
+    const at = document.querySelector('.xnote') || document.getElementById('app'); at.insertAdjacentElement(at.id === 'app' ? 'beforebegin' : 'afterend', bar);
+  }
 })();
