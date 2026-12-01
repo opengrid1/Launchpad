@@ -3,7 +3,7 @@
 window.CFG = {
   brand: 'Cradle', token: 'CRADLE', live: true,
   // test launches kept off the site, and the coins marked official (the $CRADLE launch goes here)
-  hidden: ['0x761C522AF88013aB3a80ab2BACe7d647eDAD9F1C' /* $CTEST, the mainnet end-to-end test */], official: [],
+  hidden: ['0x761C522AF88013aB3a80ab2BACe7d647eDAD9F1C' /* $CTEST, the mainnet end-to-end test */], official: ['0x3209373Cd51c85230a4bD35735cB339825E3FA15'], // $CRADLE (cradlepad.fun), 2% creator fee to the treasury
   x: '', // the project's X profile, once it has one
   chain: { id: 1, hex: '0x1', name: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', explorer: 'https://etherscan.io', explorerName: 'Etherscan' },
   // Uniswap v4 on Ethereum mainnet
