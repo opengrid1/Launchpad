@@ -1,0 +1,6 @@
+/* Cradle: the Launchport layout in warm light. Amber accent on a deep brown-black page. */
+:root{
+  --bg:#0a0806;--card:#15100c;--card2:#1b150f;--chip:#18120d;--s3:#2a2016;--line:rgba(255,236,210,.07);
+  --ink:#fbf4ea;--ink2:#e3d6c5;--mute:#a8998a;--dim:#6f6356;--acc:#ffb547;--acc2:#ffe1ad;
+  --grad:linear-gradient(135deg,#fff0d6 0%,#ffb547 55%,#f08a24 100%);
+}
