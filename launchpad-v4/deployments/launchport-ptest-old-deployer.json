@@ -1,0 +1,13 @@
+{
+ "name": "Launchport Test",
+ "symbol": "PTEST",
+ "token": "0x67a5b7bc0448743eB3ED4d57f478F478240b13cF",
+ "poolId": "0x452343ba354729e2aef7648e1c1b867acd3ffbee99daff3434cac34c2c2fd85d",
+ "creator": "0x626Edad4DC4a0bBABDd372ee96020Cb6424229Fb",
+ "creatorTaxBps": 0,
+ "creatorRecipient": "0x626Edad4DC4a0bBABDd372ee96020Cb6424229Fb",
+ "firstBuyEth": "0.0",
+ "tx": "0xf6846ed21c3585fb79c8642dd3a47571c1ee2a7e6f88129bba166fc71fb665fb",
+ "block": 64552568,
+ "metadataURI": "https://h6vqwurdoe3oexpq.public.blob.vercel-storage.com/meta/3744fb59231c847df4d10fb163782f73514c68d8.json"
+}
