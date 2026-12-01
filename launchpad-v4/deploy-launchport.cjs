@@ -9,13 +9,19 @@
      TREASURY   the fee vault's platform recipient (permanent)         SIGNER   launch-economics signer address (permanent)
      START_ETH / GRAD_ETH  opening and graduation market caps in ETH (permanent, default 2.5 / 4.3)
      OUT        where to write the deployment record (default deployments/launchport-base.json)
-   Uniswap v4 on Base: PoolManager, PositionManager and the Universal Router the hook trusts (permanent).
+   Uniswap v4 on the chain (Base or Ethereum mainnet): PoolManager, PositionManager and the Universal Router the hook
+   trusts (permanent). TIP_GWEI sets the priority fee (default 0.002, Base's; use more on mainnet).
    The Pair token side (price feed, Pair token launcher, backstop) is deployed separately with its price service. */
 const { ethers } = require('ethers'); const fs = require('fs'), path = require('path');
 const E = process.env;
 const RPC = E.RPC || 'https://mainnet.base.org';
 const OUT = E.OUT || path.join(__dirname, 'deployments', 'launchport-base.json');
-const UNI = { poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b', positionManager: '0x7C5f5A4bBd8fD63184577525326123B519429bDc', universalRouter: '0x6fF5693b99212Da76ad316178A184AB56D299b43' };
+// Uniswap v4 by chain: Base (Launchport) and Ethereum mainnet (Cradle)
+const UNIS = {
+  8453: { poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b', positionManager: '0x7C5f5A4bBd8fD63184577525326123B519429bDc', universalRouter: '0x6fF5693b99212Da76ad316178A184AB56D299b43' },
+  1: { poolManager: '0x000000000004444c5dc75cB358380D2e3dE08A90', positionManager: '0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e', universalRouter: '0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af' },
+};
+let UNI;
 const HOOK_BITS = 0x28CCn; // the hook's permission flags, read by the pool manager from the low 14 bits of its address
 const art = (n) => { const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'duos-base', 'contracts', 'out', `${n}.sol`, `${n}.json`), 'utf8')); return { abi: j.abi, bytecode: j.bytecode.object }; };
 const need = (k) => { const v = E[k]; if (!v || !ethers.isAddress(v)) { console.error(`${k} must be an address`); process.exit(1); } return ethers.getAddress(v); };
@@ -27,6 +33,7 @@ const key = () => { const m = fs.readFileSync(E.KEYFILE, 'utf8').match(/PRIVATE_
   const provider = new ethers.JsonRpcProvider(RPC), net = await provider.getNetwork();
   const base = new ethers.Wallet(key(), provider), me = base.address;
   const wallet = new ethers.NonceManager(base); // counts nonces itself: public RPCs can lag behind just-mined transactions
+  UNI = UNIS[Number(net.chainId)]; if (!UNI) throw new Error(`no Uniswap v4 addresses for chain ${net.chainId}`);
   console.log(`chain ${net.chainId} · deployer ${me} · balance ${ethers.formatEther(await provider.getBalance(me))} ETH`);
   console.log(`admin ${ADMIN} · locker owner ${LOCKER_OWNER} · treasury ${TREASURY} · signer ${SIGNER} · open ${ethers.formatEther(START)} ETH · graduate ${ethers.formatEther(GRAD)} ETH`);
   for (const [k, a] of Object.entries(UNI)) if ((await provider.getCode(a)) === '0x') throw new Error(`${k} has no code on this chain`);
