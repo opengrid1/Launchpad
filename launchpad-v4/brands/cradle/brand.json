@@ -5,8 +5,36 @@
     "project": "prj_o9hrgaAGGPBNs5SSGPSZaUCnTB8t",
     "url": "https://cradle-roan-kappa.vercel.app"
   },
-  "noApi": true,
+  "noApi": false,
   "replace": [
+    [
+      "process.env.BASE_RPC || 'https://base-rpc.publicnode.com,https://mainnet.base.org'",
+      "process.env.ETH_RPC || 'https://ethereum-rpc.publicnode.com,https://eth.llamarpc.com'"
+    ],
+    [
+      "new ethers.JsonRpcProvider(url, 8453, { staticNetwork: true })",
+      "new ethers.JsonRpcProvider(url, 1, { staticNetwork: true })"
+    ],
+    [
+      "res.end(JSON.stringify({ chainId: 8453,",
+      "res.end(JSON.stringify({ chainId: 1,"
+    ],
+    [
+      "factory: '0x565Df44f2Db093d8F6B0f39502DEAA4C1EFB1188', hook: '0x3B2037d25A6Fb565670806b06706DFE4fE03E8CC',",
+      "factory: '0xbD27D57e93eC940F52523075Ff22Cca39c896f66', hook: '0x47a98be4615fEA2e68D6183057984B44B04468cC',"
+    ],
+    [
+      "router: '0x616De5ed24C3e1562c53c9a507b4D1B0391EF702', startBlock: 64297964,",
+      "router: '0xD00714b57BcEEAf3E7A584fE3930fB8452925C71', startBlock: 26536637,"
+    ],
+    [
+      "SNAPSHOT = 'state/snapshot.json'",
+      "SNAPSHOT = 'cradle/snapshot.json'"
+    ],
+    [
+      "POOL_MANAGER = '0x498581ff718922c3f8e6a244956af099b2652b2b'",
+      "POOL_MANAGER = '0x000000000004444c5dc75cb358380d2e3de08a90'"
+    ],
     [
       "(ETH, cSOL, AERO...)",
       "(ETH, cSOL, USDC...)"

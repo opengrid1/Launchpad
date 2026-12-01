@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-/* End-to-end check of Launchport on Base, the way the site does it: the coin's image and details go to the site's
+/* End-to-end check of a Launchport deployment (Base, or Cradle on Ethereum with RECORD, CHAIN_ID=1 and TIP_GWEI), the way the site does it: the coin's image and details go to the site's
    /api/launch-meta, the deployer launches it with a small first buy, buys a little more through the native router,
    sells half of its coins back, and the site's /api/state is read until the launch and its trades show up.
      SITE=https://basepad-mocha.vercel.app KEYFILE=.env.deployer.basepad node e2e-launchport.cjs [name] [symbol] [image.png] */
 const { ethers } = require('ethers'); const fs = require('fs'), path = require('path');
 const SITE = process.env.SITE || 'https://basepad-mocha.vercel.app';
 const RPC = process.env.RPC || 'https://base-rpc.publicnode.com';
-const rec = JSON.parse(fs.readFileSync(path.join(__dirname, 'deployments', 'launchport-base.json'), 'utf8'));
+const rec = JSON.parse(fs.readFileSync(process.env.RECORD || path.join(__dirname, 'deployments', 'launchport-base.json'), 'utf8'));
 const art = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'duos-base', 'contracts', 'out', `${n}.sol`, `${n}.json`), 'utf8')).abi;
 const MIN_SQRT = 4295128740n, MAX_SQRT = 1461446703485210103287273052203988822378723970341n;
 const [name = 'Launchport Test', symbol = 'LPTEST', imageFile] = process.argv.slice(2);
 (async () => {
-  const provider = new ethers.JsonRpcProvider(RPC, 8453, { staticNetwork: true });
+  const provider = new ethers.JsonRpcProvider(RPC, Number(process.env.CHAIN_ID || 8453), { staticNetwork: true });
   const key = fs.readFileSync(process.env.KEYFILE, 'utf8').match(/PRIVATE_KEY=(0x[0-9a-fA-F]{64})/)[1];
   const w = new ethers.NonceManager(new ethers.Wallet(key, provider)), me = await w.getAddress();
-  const fees = async () => { const b = await provider.getBlock('latest'); const tip = ethers.parseUnits('0.002', 'gwei'); return { maxPriorityFeePerGas: tip, maxFeePerGas: b.baseFeePerGas * 2n + tip }; };
+  const fees = async () => { const b = await provider.getBlock('latest'); const tip = ethers.parseUnits(process.env.TIP_GWEI || '0.002', 'gwei'); return { maxPriorityFeePerGas: tip, maxFeePerGas: b.baseFeePerGas * 2n + tip }; };
   console.log(`${me} · ${ethers.formatEther(await provider.getBalance(me))} ETH`);
   // 1. the image and details, through the site
   const img = 'data:image/png;base64,' + fs.readFileSync(imageFile || path.join(__dirname, 'brands', 'basepad', 'img', 'token.png')).toString('base64');

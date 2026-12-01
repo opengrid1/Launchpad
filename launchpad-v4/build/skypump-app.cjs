@@ -40,6 +40,7 @@ copyDir(path.join(APP, 'docs'), path.join(out, 'docs-md'));
 if (BRAND) for (const f of fs.readdirSync(path.join(out, 'docs-md'))) { const p = path.join(out, 'docs-md', f); if (f.endsWith('.md') || f.endsWith('.json')) fs.writeFileSync(p, rewrite(fs.readFileSync(p, 'utf8'))); }
 if (!spec.noApi) {
   copyDir(path.join(APP, 'api'), path.join(out, 'api')); // the API functions: /api/state (the index) and /api/launch-meta
+  if (BRAND) for (const f of fs.readdirSync(path.join(out, 'api'))) { const p = path.join(out, 'api', f); if (f.endsWith('.js')) fs.writeFileSync(p, rewrite(fs.readFileSync(p, 'utf8'))); } // the brand's chain and contracts
   fs.copyFileSync(path.join(APP, 'package.json'), path.join(out, 'package.json'));
 }
 

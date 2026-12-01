@@ -25,7 +25,7 @@ body{width:1500px;height:500px}
 <div class="mono" style="right:120px;top:30px">Est. 2026</div>
 <div class="t"><div class="w">Cradle</div><div class="s">Every coin starts <em>in a cradle.</em></div></div>
 <div class="mk">${mark.replace('<svg ', '<svg width="330" height="330" ')}</div>
-<div class="mono" style="right:120px;top:452px">cradle.fun</div>
+<div class="mono" style="right:120px;top:452px">cradlepad.fun</div>
 <div class="mono" style="left:300px;top:452px">Launch a coin in one transaction</div>
 </body></html>`;
 (async () => {
