@@ -10,7 +10,8 @@
    A brand (brands/<name>/brand.json) changes only what it names: its config.js replaces the app's, its img/ and
    public/ files are laid over Launchport's, its theme.css is appended to app.css, and its `replace` rules
    ([text, replacement] or [{ re, flags }, replacement], in order) rewrite the app's html, js, css and docs and the
-   public scripts. `noApi` leaves the API functions out (a brand whose contracts are not deployed yet). */
+   public scripts. `extra` lists the brand's own files copied to the site (its front page script, say), and `noApi`
+   leaves the API functions out (a brand whose contracts are not deployed yet). */
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), BASE = path.join(ROOT, 'brands', 'basepad'), APP = path.join(BASE, 'app');
 const BRAND_NAME = process.argv[3] || '', BRAND = BRAND_NAME ? path.join(ROOT, 'brands', BRAND_NAME) : null;
@@ -31,6 +32,7 @@ for (const f of ['index.html', 'app.css', 'config.js', 'data.js', 'core.js', 'vi
   if (f === 'app.css' && brandFile('theme.css')) s += '\n/* brand: ' + spec.name + ' */\n' + fs.readFileSync(brandFile('theme.css'), 'utf8');
   s = s.replace(/__V__/g, V); fs.writeFileSync(path.join(out, f), s);
 }
+for (const f of spec.extra || []) fs.writeFileSync(path.join(out, f), fs.readFileSync(path.join(BRAND, f), 'utf8').replace(/__V__/g, V)); // the brand's own scripts (e.g. its front page)
 for (const f of ['peaks.js', 'motion.js']) fs.writeFileSync(path.join(out, f), BRAND ? rewrite(fs.readFileSync(path.join(BASE, 'public', f), 'utf8')) : fs.readFileSync(path.join(BASE, 'public', f), 'utf8'));
 copyDir(path.join(BASE, 'img'), path.join(out, 'img'));
 if (brandFile('img')) copyDir(brandFile('img'), path.join(out, 'img'));
