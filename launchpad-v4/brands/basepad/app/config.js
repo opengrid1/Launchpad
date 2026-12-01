@@ -3,7 +3,7 @@
 window.CFG = {
   brand: 'Launchport', token: 'PORT', live: true,
   // test launches kept off the site, and the coins marked official (the $PORT launch goes here)
-  hidden: ['0xA3Cc0369905c48d6D7Ab60C1227D06A43E5882CA', '0x3d4D11E036f6BEB2E187a39c866F45BC875Cf632', '0x885E656867CD31E8fAA2E192a2b42847D6673A77' /* the first $PORT, hidden 2026-12-01 */, '0x67a5b7bc0448743eB3ED4d57f478F478240b13cF', '0xA34f86dd47B95aed34EC64bCaEe026FCa6f2f72a' /* $PTEST test launches, 2026-12-01 */], official: [], // the next official $PORT goes here
+  hidden: ['0xA3Cc0369905c48d6D7Ab60C1227D06A43E5882CA', '0x3d4D11E036f6BEB2E187a39c866F45BC875Cf632', '0x885E656867CD31E8fAA2E192a2b42847D6673A77' /* the first $PORT, hidden 2026-12-01 */, '0x67a5b7bc0448743eB3ED4d57f478F478240b13cF', '0xA34f86dd47B95aed34EC64bCaEe026FCa6f2f72a' /* $PTEST test launches, 2026-12-01 */], official: ['0xc94011340cAA97eC6A9De6aFE8b3cB6F00e515e2'], // $PORT (launchport.fun), relaunched 2026-12-01 from 0xd9bd…8501, 2% creator fee to the treasury
   x: 'https://x.com/launchport_fun', // the project's X profile
   chain: { id: 8453, hex: '0x2105', name: 'Base', rpc: 'https://base-rpc.publicnode.com', explorer: 'https://basescan.org', explorerName: 'Basescan' },
   uniswap: { poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b', positionManager: '0x7C5f5A4bBd8fD63184577525326123B519429bDc', universalRouter: '0x6fF5693b99212Da76ad316178A184AB56D299b43' },

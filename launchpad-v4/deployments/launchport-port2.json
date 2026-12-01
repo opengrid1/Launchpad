@@ -1,0 +1,13 @@
+{
+ "name": "launchport.fun",
+ "symbol": "PORT",
+ "token": "0xc94011340cAA97eC6A9De6aFE8b3cB6F00e515e2",
+ "poolId": "0x852865295962f37ac2f24d5159c12eaffb5190d58ece42ae25855cec118735f6",
+ "creator": "0xd9bd7652FF00552668109e92CFa880da78698501",
+ "creatorTaxBps": 200,
+ "creatorRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+ "firstBuyEth": "0.0",
+ "tx": "0x4e8420cecf952771613968d7a7968650649b198165e21fb731800b0fe3fd70b0",
+ "block": 64554179,
+ "metadataURI": "https://h6vqwurdoe3oexpq.public.blob.vercel-storage.com/meta/7ac8945a3081027b627dd6e8a1adf4270a84f677.json"
+}
