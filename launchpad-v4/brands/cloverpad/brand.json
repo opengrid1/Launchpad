@@ -1,0 +1,243 @@
+{
+  "name": "Cloverpad",
+  "noApi": true,
+  "replace": [
+    [
+      "process.env.BASE_RPC || 'https://base-rpc.publicnode.com,https://mainnet.base.org'",
+      "process.env.ETH_RPC || 'https://ethereum-rpc.publicnode.com,https://eth.llamarpc.com'"
+    ],
+    [
+      "new ethers.JsonRpcProvider(url, 8453, { staticNetwork: true })",
+      "new ethers.JsonRpcProvider(url, 1, { staticNetwork: true })"
+    ],
+    [
+      "res.end(JSON.stringify({ chainId: 8453,",
+      "res.end(JSON.stringify({ chainId: 1,"
+    ],
+    [
+      "SNAPSHOT = 'state/snapshot.json'",
+      "SNAPSHOT = 'cloverpad/snapshot.json'"
+    ],
+    [
+      "POOL_MANAGER = '0x498581ff718922c3f8e6a244956af099b2652b2b'",
+      "POOL_MANAGER = '0x000000000004444c5dc75cb358380d2e3de08a90'"
+    ],
+    [
+      "(ETH, cSOL, AERO...)",
+      "(ETH, cSOL, USDC...)"
+    ],
+    [
+      "such as USDC or AERO,",
+      "such as USDC or LINK,"
+    ],
+    [
+      "such as USDC, AERO or a community coin like BRETT",
+      "such as USDC, LINK or a community coin like PEPE"
+    ],
+    [
+      "for example AERO | That token | AERO to the coin",
+      "for example LINK | That token | LINK to the coin"
+    ],
+    [
+      "${pairIco(D.BASE[2], 'sm')}cbBTC</span>",
+      "${pairIco(D.BASE[2], 'sm')}WBTC</span>"
+    ],
+    [
+      "such as USDC, cbBTC, AERO, VIRTUAL, DEGEN, BRETT and TOSHI",
+      "such as USDC, WBTC, LINK, UNI, PEPE, AAVE and SHIB"
+    ],
+    [
+      "{ key: 'base', name: 'Base', logo: '/img/tok/BASE.svg', home: true },",
+      "{ key: 'base', name: 'Ethereum', logo: '/img/tok/ETH.png', home: true },"
+    ],
+    [
+      "{ key: 'eth', name: 'Ethereum', logo: '/img/tok/ETH.png' },",
+      "{ key: 'eth', name: 'B\\u0061se', logo: '/img/tok/BASE.svg' },"
+    ],
+    [
+      {
+        "re": "\\['USDC', 'USD Coin', '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'[\\s\\S]*?\\['TOSHI', 'Toshi', '0xAC1Bd2486aAf3B5C0fc3Fd868558b082a531B2B4', 0\\.0000777, 6\\.1e5\\],",
+        "flags": ""
+      },
+      "['USDC', 'USD Coin', '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', 1, 2.1e8],\n    ['WBTC', 'Wrapped BTC', '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599', 60057, 9.6e7],\n    ['LINK', 'Chainlink', '0x514910771AF9Ca656af840dff83E8264EcF986CA', 9.13, 3.4e7],\n    ['UNI', 'Uniswap', '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', 4.67, 2.9e7],\n    ['PEPE', 'Pepe', '0x6982508145454Ce325dDbE47a25d4ec3d2311933', 0.00000352, 2.6e7],\n    ['AAVE', 'Aave', '0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9', 92.68, 1.8e7],\n    ['SHIB', 'Shiba Inu', '0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE', 0.00000361, 1.2e7],\n    ['LDO', 'Lido DAO', '0x5A98FcBEA516Cf06857215779Fd812CA3beF1B32', 0.2334, 8.8e6],\n    ['ENA', 'Ethena', '0x57e114B691Db790C35207b2e685D4A43181e6061', 0.09999, 7.1e6],"
+    ],
+    [
+      "decimals: { USDC: 6, cbBTC: 8 }[sym] || 18",
+      "decimals: { USDC: 6, WBTC: 8 }[sym] || 18"
+    ],
+    [
+      {
+        "re": "eth: \\[\\['ETH', 'Ether', 0\\][^\\n]*\\]\\],",
+        "flags": ""
+      },
+      "eth: [['AERO', 'Aerodrome', 0.3835], ['VIRTUAL', 'Virtual Protocol', 0.3498], ['cbBTC', 'Coinbase Wrapped BTC', 60057], ['DEGEN', 'Degen', 0.00066], ['BRETT', 'Brett', 0.00302], ['TOSHI', 'Toshi', 0.0000777]],"
+    ],
+    [
+      "'Nimbus', 'NIMB', 'cbBTC'",
+      "'Nimbus', 'NIMB', 'WBTC'"
+    ],
+    [
+      "@launchport_fun",
+      ""
+    ],
+    [
+      "Launchport",
+      "Cloverpad"
+    ],
+    [
+      "launchport",
+      "cloverpad"
+    ],
+    [
+      {
+        "re": "\\bPORT\\b"
+      },
+      "CLOVER"
+    ],
+    [
+      "basescan.org",
+      "etherscan.io"
+    ],
+    [
+      "Basescan",
+      "Etherscan"
+    ],
+    [
+      {
+        "re": "\\bBase\\b"
+      },
+      "Ethereum"
+    ],
+    [
+      {
+        "re": "\\ba Ethereum\\b"
+      },
+      "an Ethereum"
+    ],
+    [
+      {
+        "re": "\\bA Ethereum\\b"
+      },
+      "An Ethereum"
+    ],
+    [
+      "Solana, Ethereum, Elysium, BNB",
+      "Solana, Base, Elysium, BNB"
+    ],
+    [
+      "const BG = [4, 7, 9], SKY = [14, 38, 48], LIT = [176, 236, 255], SHADE = [6, 16, 22], MIST = [40, 92, 112];",
+      "const BG = [7, 10, 23], SKY = [12, 40, 30], LIT = [170, 245, 200], SHADE = [6, 16, 14], MIST = [30, 110, 70];"
+    ],
+    [
+      "rgba(90,215,255",
+      "rgba(61,220,132"
+    ],
+    [
+      "rgba(5,8,9",
+      "rgba(8,11,24"
+    ],
+    [
+      "rgba(120,200,230",
+      "rgba(120,210,160"
+    ],
+    [
+      "rgba(4,12,16",
+      "rgba(12,16,34"
+    ],
+    [
+      "rgba(255,255,255,.04)",
+      "rgba(255,255,255,.04)"
+    ],
+    [
+      "rgba(255,255,255,.05)",
+      "rgba(255,255,255,.05)"
+    ],
+    [
+      "rgba(255,255,255,.035)",
+      "rgba(255,255,255,.04)"
+    ],
+    [
+      "#5ad7ff",
+      "#3ddc84"
+    ],
+    [
+      "#070c0e",
+      "#0b1022"
+    ],
+    [
+      "#e3f8ff",
+      "#c9f7dc"
+    ],
+    [
+      "#03222e",
+      "#03240f"
+    ],
+    [
+      "#e6fbff",
+      "#e9fff2"
+    ],
+    [
+      "#c9f4ff",
+      "#b8f5d2"
+    ],
+    [
+      "#c9f3ff",
+      "#bdf5d6"
+    ],
+    [
+      "#b4efff",
+      "#8ef0b8"
+    ],
+    [
+      "#2fb4e6",
+      "#1fae5e"
+    ],
+    [
+      "#6fb6ff",
+      "#5ee89b"
+    ],
+    [
+      "#0d171c",
+      "#121935"
+    ],
+    [
+      "#081014",
+      "#0a0f22"
+    ],
+    [
+      "#080e10",
+      "#0b1024"
+    ],
+    [
+      "#080d0f",
+      "#0a0e20"
+    ],
+    [
+      "#071013",
+      "#080c1c"
+    ],
+    [
+      "#16252a",
+      "#1c2444"
+    ],
+    [
+      "#7f9298",
+      "#7f88a8"
+    ],
+    [
+      "#050809",
+      "#070a17"
+    ],
+    [
+      "family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600",
+      "family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600"
+    ],
+    [
+      "<script src=\"/docs.js?v=__V__\"></script>",
+      "<script src=\"/front.js?v=__V__\"></script>\n<script src=\"/docs.js?v=__V__\"></script>"
+    ]
+  ],
+  "extra": [
+    "front.js"
+  ]
+}
