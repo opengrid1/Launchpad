@@ -8,6 +8,84 @@
   "noApi": true,
   "replace": [
     [
+      {
+        "re": "<nav class=\"dnav\">\\$\\{MENUS\\.map[\\s\\S]*?</nav>",
+        "flags": ""
+      },
+      "<nav class=\"dnav flat\">${[['/explore', 'Explore'], ['/earned', 'Earned'], ['/how', 'How it works']].map(([h, t]) => `<a href=\"${h}\">${t}</a>`).join('')}</nav>"
+    ],
+    [
+      {
+        "re": "const MOBILE = \\[[^\\n]*\\];",
+        "flags": ""
+      },
+      "const MOBILE = [['/explore', 'Explore'], ['/earned', 'Earned'], ['/how', 'How it works'], ['/launch', 'Launch a coin'], ['/portfolio', 'Portfolio']];"
+    ],
+    [
+      "    $$('.mrow a').forEach((a) => a.classList.toggle(",
+      "    $$('.dnav.flat a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '/' + name || (name === 'coin' && a.getAttribute('href') === '/explore')));\n    $$('.mrow a').forEach((a) => a.classList.toggle("
+    ],
+    [
+      "if (name === 'docs') { shell = 'docs';",
+      "if (name === 'docs' && !V.docs) { shell = 'docs';"
+    ],
+    [
+      {
+        "re": "<div class=\"fc\"><h4>Product</h4>[\\s\\S]*?<div class=\"fc\"><h4>Follow</h4>",
+        "flags": ""
+      },
+      "<div class=\"fc\"><h4>Product</h4><a href=\"/explore\">Explore</a><a href=\"/launch\">Launch a coin</a><a href=\"/earned\">Earned</a><a href=\"/portfolio\">Portfolio</a></div>\n      <div class=\"fc\"><h4>Learn</h4><a href=\"/how\">How it works</a><a href=\"/code\">Source code</a></div>\n      <div class=\"fc\"><h4>Follow</h4>"
+    ],
+    [
+      {
+        "re": "The Base launchpad where your coin can pair with ETH, any Base token, or a coin from 12 other chains[^<]*",
+        "flags": ""
+      },
+      "The launchpad on Ethereum mainnet where holding pays: three quarters of every trading fee go to the coin's holders, in ETH."
+    ],
+    [
+      {
+        "re": "content=\"The Base launchpad[^\"]*\"",
+        "flags": ""
+      },
+      "content=\"The launchpad on Ethereum mainnet where holding pays: 75% of every trading fee goes to the coin's holders, in ETH.\""
+    ],
+    [
+      "'Coral', 'CORAL', 'USDC', '/img/demo/coral.svg', 'Reef coin, paired with USDC.'",
+      "'Coral', 'CORAL', 'ETH', '/img/demo/coral.svg', 'Reef coin.'"
+    ],
+    [
+      "'Jensen', 'JNSN', 'cSOL', '/img/demo/jensen.svg', 'Priced in SOL through its Pair token.'",
+      "'Jensen', 'JNSN', 'ETH', '/img/demo/jensen.svg', 'Ships chips.'"
+    ],
+    [
+      "'Nimbus', 'NIMB', 'cbBTC'",
+      "'Nimbus', 'NIMB', 'ETH'"
+    ],
+    [
+      "'The Launchport platform token. Half of the protocol fee buys it back and burns it.'",
+      "'The Launchport platform token.'"
+    ],
+    [
+      "${totalFee(c)}% pool fee, ${creatorCut(c)}% of it to the creator. Up to 5% price movement allowed.",
+      "1% fee on every trade: 75% to holders, 25% to ${esc(B)}. Up to 5% price movement allowed."
+    ],
+    [
+      "'Your coin launches on Base in a Uniswap v4 pool. Pair it with ETH, a Base token, or a coin from another chain.'",
+      "'Your coin launches on Ethereum mainnet in its own Uniswap v4 pool, paired with ETH. Three quarters of every trading fee go to its holders.'"
+    ],
+    [
+      {
+        "re": "<label class=\"fl\">Creator fee <span>[\\s\\S]*?</div>\\n(\\s*<button class=\"btn pri lg full\" id=\"l-go\">)",
+        "flags": ""
+      },
+      "$1"
+    ],
+    [
+      "<script src=\"/chain.js?v=__V__\"></script>",
+      "<script src=\"/chain.js?v=__V__\"></script>\n<script src=\"/front.js?v=__V__\"></script>"
+    ],
+    [
       "process.env.BASE_RPC || 'https://base-rpc.publicnode.com,https://mainnet.base.org'",
       "process.env.ETH_RPC || 'https://ethereum-rpc.publicnode.com,https://eth.llamarpc.com'"
     ],
@@ -76,10 +154,6 @@
         "flags": ""
       },
       "eth: [['AERO', 'Aerodrome', 0.3835], ['VIRTUAL', 'Virtual Protocol', 0.3498], ['cbBTC', 'Coinbase Wrapped BTC', 60057], ['DEGEN', 'Degen', 0.00066], ['BRETT', 'Brett', 0.00302], ['TOSHI', 'Toshi', 0.0000777]],"
-    ],
-    [
-      "'Nimbus', 'NIMB', 'cbBTC'",
-      "'Nimbus', 'NIMB', 'WBTC'"
     ],
     [
       "@launchport_fun",
@@ -236,13 +310,10 @@
     [
       "family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600",
       "family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600"
-    ],
-    [
-      "<script src=\"/docs.js?v=__V__\"></script>",
-      "<script src=\"/front.js?v=__V__\"></script>\n<script src=\"/docs.js?v=__V__\"></script>"
     ]
   ],
   "extra": [
     "front.js"
-  ]
+  ],
+  "contracts": "clover"
 }

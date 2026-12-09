@@ -45,12 +45,12 @@ if (!spec.noApi) {
 }
 
 // the source browser's files
-const SRC = path.join(ROOT, 'duos-base'), files = [];
+const SRC = path.join(ROOT, spec.contracts || 'duos-base'), files = []; // a brand with its own contracts names their folder
 const add = (from, to, text) => { const d = path.join(out, 'src', to); fs.mkdirSync(path.dirname(d), { recursive: true }); if (text) fs.writeFileSync(d, rewrite(fs.readFileSync(from, 'utf8'))); else fs.copyFileSync(from, d); files.push({ path: to, size: fs.statSync(d).size }); };
 add(path.join(APP, 'README.src.md'), 'README.md', !!BRAND);
-add(path.join(SRC, 'NOTICE.md'), 'NOTICE.md');
+add(path.join(ROOT, 'duos-base', 'NOTICE.md'), 'NOTICE.md');
 for (const f of fs.readdirSync(path.join(SRC, 'contracts', 'src')).filter((f) => f.endsWith('.sol'))) add(path.join(SRC, 'contracts', 'src', f), 'contracts/src/' + f);
-for (const sub of ['', 'helpers']) { const dir = path.join(SRC, 'contracts', 'test', sub); for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sol'))) add(path.join(dir, f), 'contracts/test/' + (sub ? sub + '/' : '') + f); }
+for (const sub of ['', 'helpers']) { const dir = path.join(SRC, 'contracts', 'test', sub); if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sol'))) add(path.join(dir, f), 'contracts/test/' + (sub ? sub + '/' : '') + f); }
 for (const f of ['foundry.toml', 'remappings.txt']) if (fs.existsSync(path.join(SRC, 'contracts', f))) add(path.join(SRC, 'contracts', f), 'contracts/' + f);
 fs.writeFileSync(path.join(out, 'src', 'files.json'), JSON.stringify(files));
 
