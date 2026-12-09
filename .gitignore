@@ -38,3 +38,5 @@ launchpad-v4/duos-base/contracts/cache/
 
 # the per-launch salt files launch-pad-token.cjs writes next to its output (local working files)
 launchpad-v4/deployments/*.salt
+launchpad-v4/clover/contracts/out/
+launchpad-v4/clover/contracts/cache/
