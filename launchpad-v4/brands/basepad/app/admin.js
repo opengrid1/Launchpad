@@ -125,7 +125,7 @@
     // per coin: the liquidity left in the locker, and the treasury's claimable fees
     await Promise.all(list.map(async (c) => {
       const [liq, fee] = await Promise.all([safe(l && l.lockedLiquidity(c.poolId)), safe(v && treasury && v.claimable(c.poolId, treasury))]);
-      const el = $(`[data-liq="${c.poolId}"]`); if (el && liq != null) el.textContent = liq > 0n ? fmtNum(Number(liq)) : 'none';
+      const el = $(`[data-liq="${c.poolId}"]`); if (el && liq != null) el.textContent = liq > 0n ? fmtNum(Number(liq) / 1e18, 1) : 'none'; // Uniswap liquidity units, scaled down to a readable figure
       const fe = $(`[data-fee="${c.poolId}"]`); if (fe && fee != null) fe.textContent = `${(+E.formatUnits(fee, c.pair.decimals || 18)).toPrecision(4)} ${c.pair.sym}`;
     }));
     // the Pair token pools the launcher opened, and what each one's treasury can sweep

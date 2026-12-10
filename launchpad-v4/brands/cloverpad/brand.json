@@ -8,6 +8,17 @@
   "noApi": false,
   "replace": [
     [
+      "'Verified on ' + esc(C.chain.explorerName)",
+      "'Verified on Sourcify'"
+    ],
+    [
+      {
+        "re": "<div class=\"card pad checks\"><h3 class=\"ch\">Checks</h3>[\\s\\S]*?</div></div></div>\\s*(?=<div class=\"card pad\"><h3 class=\"ch\">Creator</h3>)",
+        "flags": ""
+      },
+      ""
+    ],
+    [
       "<p class=\"note\" style=\"margin:0 0 10px\">0.5% of every trade is credited to the treasury in each coin's fee vault account, in that coin's pair. Only the treasury wallet can claim.</p>",
       "<p class=\"note\" style=\"margin:0 0 10px\">A quarter of every trading fee (0.25% of a trade, and a quarter of the first-minute fee) is credited to the treasury in each coin's fee vault account, in ETH. The other three quarters belong to the coin's holders. Only the treasury wallet can claim.</p>"
     ],
@@ -134,28 +145,8 @@
       "POOL_MANAGER = '0x000000000004444c5dc75cb358380d2e3de08a90'"
     ],
     [
-      "(ETH, cSOL, AERO...)",
-      "(ETH, cSOL, USDC...)"
-    ],
-    [
-      "such as USDC or AERO,",
-      "such as USDC or LINK,"
-    ],
-    [
-      "such as USDC, AERO or a community coin like BRETT",
-      "such as USDC, LINK or a community coin like PEPE"
-    ],
-    [
-      "for example AERO | That token | AERO to the coin",
-      "for example LINK | That token | LINK to the coin"
-    ],
-    [
       "${pairIco(D.BASE[2], 'sm')}cbBTC</span>",
       "${pairIco(D.BASE[2], 'sm')}WBTC</span>"
-    ],
-    [
-      "such as USDC, cbBTC, AERO, VIRTUAL, DEGEN, BRETT and TOSHI",
-      "such as USDC, WBTC, LINK, UNI, PEPE, AAVE and SHIB"
     ],
     [
       "{ key: 'base', name: 'Base', logo: '/img/tok/BASE.svg', home: true },",
@@ -202,14 +193,6 @@
       "CLOVER"
     ],
     [
-      "basescan.org",
-      "etherscan.io"
-    ],
-    [
-      "Basescan",
-      "Etherscan"
-    ],
-    [
       {
         "re": "\\bBase\\b"
       },
@@ -220,12 +203,6 @@
         "re": "\\ba Ethereum\\b"
       },
       "an Ethereum"
-    ],
-    [
-      {
-        "re": "\\bA Ethereum\\b"
-      },
-      "An Ethereum"
     ],
     [
       "Solana, Ethereum, Elysium, BNB",
@@ -344,5 +321,6 @@
     "front.js"
   ],
   "contracts": "clover",
-  "blob": "store_l3tncMq2CQkl8EZo"
+  "blob": "store_l3tncMq2CQkl8EZo",
+  "noDocs": true
 }

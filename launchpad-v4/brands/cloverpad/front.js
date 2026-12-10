@@ -19,7 +19,7 @@
 
   // ---- the chain: a coin's rewards distributor
   const RW_ABI = ['function earned(address) view returns (uint256)', 'function claim() returns (uint256)', 'function pull()', 'function pendingInVault() view returns (uint256)',
-    'function totalReceived() view returns (uint256)', 'function totalClaimed() view returns (uint256)', 'function remainingStream() view returns (uint256)', 'function periodFinish() view returns (uint64)'];
+    'function totalReceived() view returns (uint256)', 'function balanceOf(address) view returns (uint256)', 'function totalClaimed() view returns (uint256)', 'function remainingStream() view returns (uint256)', 'function periodFinish() view returns (uint64)'];
   const provider = async () => { const E = await window.CHAIN.load(); return new E.JsonRpcProvider(C.chain.rpc, C.chain.id, { staticNetwork: true }); };
   const rwCache = {};
   async function rewards(token, runner) {
@@ -38,6 +38,13 @@
   async function claim(token, btn) {
     const label = btn.textContent; btn.disabled = true; btn.textContent = 'Claiming…';
     try { const r = await rewards(token, await signer()); toast('Confirm the claim in your wallet'); await (await r.claim()).wait(); toast('Claimed', 'ok'); U.route(); }
+    catch (e) { toast(window.CHAIN.errText(e), 'err'); btn.disabled = false; btn.textContent = label; }
+  }
+
+  // fees wait in the vault until someone brings them into the coin's stream; any wallet may do it
+  async function startPayout(token, btn) {
+    const label = btn.textContent; btn.disabled = true; btn.textContent = 'Starting…';
+    try { const r = await rewards(token, await signer()); toast('Confirm in your wallet'); await (await r.pull()).wait(); toast('Payout started', 'ok'); U.route(); }
     catch (e) { toast(window.CHAIN.errText(e), 'err'); btn.disabled = false; btn.textContent = label; }
   }
 
@@ -114,7 +121,7 @@
           <div><h3>1,000,000,000 coins</h3><p>A fixed supply with no mint function, no transfer tax and no blacklist. Nothing is kept back for the launcher or for ${esc(B)}.</p></div>
           <div><h3>Paired with ETH</h3><p>Every coin trades against ETH and pays its holders in ETH. It opens at a market cap of ${C.startEth} ETH.</p></div>
           <div><h3>Who earns</h3><p>Wallets holding the coin. The coin's own pool, ${esc(B)}'s contracts and burnt coins earn nothing, so their share goes to holders.</p></div>
-          <div><h3>Liquidity</h3><p>The launch position is held by ${esc(B)}'s locker. It is not burnt: the locker's owner can withdraw it.</p></div>
+          <div><h3>Liquidity</h3><p>The launch position is held by ${esc(B)}'s locker. It is not burnt.</p></div>
           <div><h3>Fixed terms</h3><p>The fee, the split and the stream are written into the contracts. Nobody can change them for a coin, before or after launch.</p></div></div></section>
       <section class="cl-cta"><img src="/img/mark.svg?v=3" alt=""><div><h2>Ready to launch?</h2><p>It takes a name, a ticker and a picture.</p></div><a class="btn pri lg" href="/launch">Launch a coin</a></section></div>`;
     return { html, title: 'How it works' };
@@ -129,13 +136,16 @@
     const after = async () => {
       $$('[data-connect]').forEach((b) => b.onclick = () => W.connect());
       const box = $('#cl-earned'); if (!box) return;
-      const rows = (await Promise.all(S.coins.map(async (c) => { try { const r = await rewards(c.addr); return { c, owed: await r.earned(W.address) }; } catch (e) { return { c, owed: 0n }; } }))).filter((x) => x.owed > 0n);
+      const all = await Promise.all(S.coins.map(async (c) => { try { const r = await rewards(c.addr), [owed, bal, wait] = await Promise.all([r.earned(W.address), r.balanceOf(W.address), r.pendingInVault()]); return { c, owed, wait: bal > 0n ? wait : 0n }; } catch (e) { return { c, owed: 0n, wait: 0n }; } }));
+      const rows = all.filter((x) => x.owed > 0n), idle = all.filter((x) => x.owed === 0n && x.wait > 0n);
       if (!$('#cl-earned')) return;
       const total = rows.reduce((a, x) => a + x.owed, 0n);
       box.innerHTML = rows.length ? `<section class="kpis k4"><div class="kpi"><span>Waiting to be claimed</span><b>${eth(total)}</b><small>${usd(Number(window.ethers.formatEther(total)) * S.ethUsd)}</small></div><div class="kpi"><span>Coins paying you</span><b>${rows.length}</b></div></section>
           <div class="card pad">${rows.sort((a, b) => (b.owed > a.owed ? 1 : -1)).map(({ c, owed }) => `<div class="lrow"><a class="tcoin" href="${coinUrl(c)}">${pic(c, 'cg-mini lg')}<span><b>${esc(c.name)}</b><small>$${esc(c.symbol)}</small></span></a><div class="chips"><span class="chip num">${eth(owed)}</span><button class="btn sm pri" data-claim="${c.addr}">Claim</button></div></div>`).join('')}</div>`
-        : `<div class="card pad cc"><p>Nothing waiting for ${short(W.address)}. Rewards arrive over 24 hours after each trade of a coin you hold.</p><a class="btn pri lg" href="/explore">Explore coins</a></div>`;
+        : idle.length ? '' : `<div class="card pad cc"><p>Nothing waiting for ${short(W.address)}. Rewards arrive over 24 hours after each trade of a coin you hold.</p><a class="btn pri lg" href="/explore">Explore coins</a></div>`;
+      if (idle.length) box.insertAdjacentHTML('beforeend', `<div class="card pad" style="margin-top:14px"><h3 class="ch">Fees waiting to start</h3><p class="note" style="margin:0 0 6px">These coins you hold have fees in the vault. Any wallet can start their 24-hour payout to holders.</p>${idle.map(({ c, wait }) => `<div class="lrow"><a class="tcoin" href="${coinUrl(c)}">${pic(c, 'cg-mini lg')}<span><b>${esc(c.name)}</b><small>$${esc(c.symbol)}</small></span></a><div class="chips"><span class="chip num">${eth(wait)}</span><button class="btn sm pri" data-pull="${c.addr}">Start the payout</button></div></div>`).join('')}</div>`);
       $$('[data-claim]').forEach((b) => b.onclick = () => claim(b.dataset.claim, b));
+      $$('[data-pull]').forEach((b) => b.onclick = () => startPayout(b.dataset.pull, b));
     };
     const top = [...S.coins].sort((a, b) => paid24(b) - paid24(a)).slice(0, 6);
     const paying = top.length ? `<section class="cl-sec"><div class="cl-sh"><h2>Paying the most today</h2><a class="cl-more" href="/explore">All coins →</a></div>
@@ -157,8 +167,10 @@
       $('#rw-total').textContent = eth(got + wait); $('#rw-stream').textContent = eth(left + wait);
       if (!W.address) { $('#rw-me').innerHTML = `<button class="btn full" data-connect>Connect to see what it paid you</button>`; $('#rw-me').querySelector('[data-connect]').onclick = () => W.connect(); return; }
       const owed = await r.earned(W.address);
-      $('#rw-me').innerHTML = `<div class="kv"><span>You have earned</span><b class="g">${eth(owed)}</b></div><button class="btn pri full" id="rw-claim" ${owed > 0n ? '' : 'disabled'}>Claim</button>`;
-      $('#rw-claim').onclick = (e) => claim(c.addr, e.currentTarget);
+      $('#rw-me').innerHTML = `<div class="kv"><span>You have earned</span><b class="g">${eth(owed)}</b></div>${wait > 0n ? `<div class="kv"><span>Waiting to start</span><b>${eth(wait)}</b></div>` : ''}
+        ${owed > 0n || wait === 0n ? `<button class="btn pri full" id="rw-claim" ${owed > 0n ? '' : 'disabled'}>Claim</button>` : `<button class="btn pri full" id="rw-pull">Start the payout</button>`}${wait > 0n && owed === 0n ? '<p class="note">Fees wait in the vault until any wallet starts their 24-hour payout to holders.</p>' : ''}`;
+      if ($('#rw-claim')) $('#rw-claim').onclick = (e) => claim(c.addr, e.currentTarget);
+      if ($('#rw-pull')) $('#rw-pull').onclick = (e) => startPayout(c.addr, e.currentTarget);
     } catch (e) { const t = $('#rw-total'); if (t) t.textContent = '–'; }
   }
   // ---- the launch page: ETH pairs only, with what the launch sets in place of the pair picker

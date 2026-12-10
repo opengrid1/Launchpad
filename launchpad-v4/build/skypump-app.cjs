@@ -36,8 +36,8 @@ for (const f of spec.extra || []) fs.writeFileSync(path.join(out, f), fs.readFil
 for (const f of ['peaks.js', 'motion.js']) fs.writeFileSync(path.join(out, f), BRAND ? rewrite(fs.readFileSync(path.join(BASE, 'public', f), 'utf8')) : fs.readFileSync(path.join(BASE, 'public', f), 'utf8'));
 copyDir(path.join(BASE, 'img'), path.join(out, 'img'));
 if (brandFile('img')) copyDir(brandFile('img'), path.join(out, 'img'));
-copyDir(path.join(APP, 'docs'), path.join(out, 'docs-md'));
-if (BRAND) for (const f of fs.readdirSync(path.join(out, 'docs-md'))) { const p = path.join(out, 'docs-md', f); if (f.endsWith('.md') || f.endsWith('.json')) fs.writeFileSync(p, rewrite(fs.readFileSync(p, 'utf8'))); }
+if (!spec.noDocs) copyDir(path.join(APP, 'docs'), path.join(out, 'docs-md')); // a brand with its own How it works page ships no docs pages
+if (BRAND && !spec.noDocs) for (const f of fs.readdirSync(path.join(out, 'docs-md'))) { const p = path.join(out, 'docs-md', f); if (f.endsWith('.md') || f.endsWith('.json')) fs.writeFileSync(p, rewrite(fs.readFileSync(p, 'utf8'))); }
 if (!spec.noApi) {
   copyDir(path.join(APP, 'api'), path.join(out, 'api')); // the API functions: /api/state (the index) and /api/launch-meta
   if (BRAND) for (const f of fs.readdirSync(path.join(out, 'api'))) { const p = path.join(out, 'api', f); if (f.endsWith('.js')) fs.writeFileSync(p, rewrite(fs.readFileSync(p, 'utf8'))); } // the brand's chain and contracts
@@ -47,7 +47,7 @@ if (!spec.noApi) {
 // the source browser's files
 const SRC = path.join(ROOT, spec.contracts || 'duos-base'), files = []; // a brand with its own contracts names their folder
 const add = (from, to, text) => { const d = path.join(out, 'src', to); fs.mkdirSync(path.dirname(d), { recursive: true }); if (text) fs.writeFileSync(d, rewrite(fs.readFileSync(from, 'utf8'))); else fs.copyFileSync(from, d); files.push({ path: to, size: fs.statSync(d).size }); };
-add(path.join(APP, 'README.src.md'), 'README.md', !!BRAND);
+if (brandFile('README.src.md')) add(brandFile('README.src.md'), 'README.md'); else add(path.join(APP, 'README.src.md'), 'README.md', !!BRAND); // a brand with its own contracts writes its own README
 add(path.join(ROOT, 'duos-base', 'NOTICE.md'), 'NOTICE.md');
 for (const f of fs.readdirSync(path.join(SRC, 'contracts', 'src')).filter((f) => f.endsWith('.sol'))) add(path.join(SRC, 'contracts', 'src', f), 'contracts/src/' + f);
 for (const sub of ['', 'helpers']) { const dir = path.join(SRC, 'contracts', 'test', sub); if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sol'))) add(path.join(dir, f), 'contracts/test/' + (sub ? sub + '/' : '') + f); }
