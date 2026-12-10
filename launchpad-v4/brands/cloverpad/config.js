@@ -1,15 +1,14 @@
-/* Cloverpad: the site's settings. `live` turns on once the contracts below are deployed on Ethereum mainnet; until then
-   the pages show sample data under a preview bar. The X account and contract addresses are filled in at deployment. */
+/* Cloverpad: the site's settings. the contracts below are live on Ethereum mainnet. The X account is filled in once the project has one. */
 window.CFG = {
-  brand: 'Cloverpad', token: 'CLOVER', live: false,
+  brand: 'Cloverpad', token: 'CLOVER', live: true,
   // test launches kept off the site, and the coins marked official (the $CLOVER launch goes here)
   hidden: [], official: [],
   x: '', // the project's X profile, once it has one
   chain: { id: 1, hex: '0x1', name: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', explorer: 'https://etherscan.io', explorerName: 'Etherscan' },
   // Uniswap v4 on Ethereum mainnet
   uniswap: { poolManager: '0x000000000004444c5dc75cB358380D2e3dE08A90', positionManager: '0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e', universalRouter: '0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af' },
-  // filled in at deployment (deployments/cloverpad-ethereum.json)
-  contracts: { factory: '', launchHook: '', feeVault: '', locker: '', nativeRouter: '', pairLauncher: '', priceFeed: '', backstop: '', treasury: '' },
+  // Ethereum mainnet, deployed at block 26598916 (deployments/cloverpad-ethereum.json). Every coin pays its own holders: factory.rewardsOf(coin) is the coin itself.
+  contracts: { factory: '0xDC941793af8556d96Cf023dAaBE7DcdE245E8789', launchHook: '0xdF9F3110694c28F559b4E58E921d3895Ab4fa8Cc', feeVault: '0xF0317Fc854a58452C3D79d5B5eb37E4C23a3887a', locker: '0x9f6cCd52aEa144ef85371D6fb4d77ad7BD6566C5', nativeRouter: '0x37218E37A164AF50Cb8d31d54F4Eb83f50F332F5', pairLauncher: '', priceFeed: '', backstop: '', treasury: '0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b' },
   fees: { baseBps: 100, creatorBaseBps: 50, creatorOptions: [0, 100, 200, 300, 500, 900], pairTokenBps: 150 },
   supply: 1e9, startEth: 2.5, graduateEth: 4.3,
 };

@@ -16,8 +16,7 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
-import {PairHolderRewards} from "./PairHolderRewards.sol";
+import {PairLaunchToken} from "./PairLaunchToken.sol";
 import {PairTokenDeployer} from "./PairTokenDeployer.sol";
 import {PairLaunchHook} from "./PairLaunchHook.sol";
 import {PairNativeRouter} from "./PairNativeRouter.sol";
@@ -25,8 +24,8 @@ import {PairFeeVault} from "./PairFeeVault.sol";
 import {PairPositionLocker} from "./PairPositionLocker.sol";
 
 /// @notice Token-backed V4 curve from the first swap; quote principal stays permanently locked.
-/// Cloverpad: every coin is launched with its own holder-rewards distributor, which receives three quarters of the
-/// coin's trading fees and streams them to its holders. There is no creator fee and no fee exemption list.
+/// Cloverpad: every coin pays its own holders. Three quarters of a coin's trading fees are credited to the coin's own
+/// contract, which streams them to its holders. There is no creator fee and no fee exemption list.
 contract PairV4Factory is ReentrancyGuard, EIP712 {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
@@ -38,12 +37,8 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
     PairNativeRouter public immutable router;
     PairFeeVault public immutable vault;
     PairPositionLocker public immutable locker;
-    /// @notice The holder-rewards implementation every coin's distributor is a clone of.
-    address public immutable rewardsImplementation;
     /// @notice Creates each coin, at an address known beforehand.
     PairTokenDeployer public immutable tokenDeployer;
-    /// @notice A coin's holder-rewards distributor.
-    mapping(address => address) public rewardsOf;
     /// @notice Base fork: the administrator can pause launches and hand the role over (two steps), as on Kinex.
     address public administrator;
     address public pendingAdministrator;
@@ -133,7 +128,6 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
         PairNativeRouter router_,
         PairFeeVault vault_,
         PairPositionLocker locker_,
-        address rewardsImplementation_,
         PairTokenDeployer tokenDeployer_,
         address administrator_,
         address signer_,
@@ -142,7 +136,7 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
     ) EIP712("Pair launch economics", "1") {
         if (
             address(manager_).code.length == 0 || administrator_ == address(0) || signer_ == address(0)
-                || rewardsImplementation_ == address(0) || address(tokenDeployer_) == address(0)
+                || address(tokenDeployer_) == address(0)
         ) revert Invalid();
         if (startQuote_ == 0 || graduationQuote_ <= startQuote_ || graduationQuote_ > type(uint128).max / 2) revert Invalid();
         START_QUOTE = startQuote_;
@@ -152,7 +146,6 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
         router = router_;
         vault = vault_;
         locker = locker_;
-        rewardsImplementation = rewardsImplementation_;
         tokenDeployer = tokenDeployer_;
         administrator = administrator_;
         economicsSigner = signer_;
@@ -172,12 +165,12 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
                 || vault.hook() != address(hook) || address(vault.manager()) != address(manager)
                 || locker.factory() != address(this) || address(locker.manager()) != address(manager)
         ) revert Invalid();
-        PairHolderRewards r = PairHolderRewards(payable(rewardsImplementation));
+        PairTokenDeployer d = tokenDeployer;
         if (
-            rewardsImplementation.code.length == 0 || r.factory() != address(this) || r.manager() != address(manager)
-                || r.hook() != address(hook) || r.router() != address(router) || r.vault() != address(vault)
-                || r.locker() != address(locker) || r.positions() != address(locker.positions())
-                || address(tokenDeployer).code.length == 0 || tokenDeployer.factory() != address(this)
+            address(d).code.length == 0 || d.factory() != address(this) || d.manager() != address(manager)
+                || d.hook() != address(hook) || d.router() != address(router) || d.vault() != address(vault)
+                || d.locker() != address(locker) || d.positions() != address(locker.positions())
+                || d.spacing() != SPACING
         ) revert Invalid();
         launchesEnabled = true;
         emit LaunchesEnabled();
@@ -211,15 +204,17 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
         return launches[token];
     }
 
-    function predictToken(address creator, string memory name, string memory symbol, bytes32 salt)
+    /// @notice The contract that pays a coin's holders: the coin itself. Zero for anything not launched here.
+    function rewardsOf(address token) external view returns (address) {
+        return launches[token].token;
+    }
+
+    function predictToken(address creator, string memory name, string memory symbol, address quote, bytes32 salt)
         public
         view
         returns (address)
     {
-        bytes32 s = keccak256(abi.encode(creator, salt));
-        return tokenDeployer.predict(
-            name, symbol, address(locker), Clones.predictDeterministicAddress(rewardsImplementation, s, address(this)), s
-        );
+        return tokenDeployer.predict(name, symbol, quote, keccak256(abi.encode(creator, salt)));
     }
 
     function poolKey(address token, address quote) public view returns (PoolKey memory) {
@@ -303,26 +298,17 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
             if (p.quoteDecimals != 18 || p.quotePerETH != 1 ether) revert Invalid();
         }
         curve = address(0);
-        // The coin's holder-rewards distributor comes first, bound to the address the coin is about to have, so the
-        // coin can report to it from its very first balance change (the mint).
-        address rewards;
-        {
-            bytes32 s = keccak256(abi.encode(msg.sender, p.salt));
-            rewards = Clones.cloneDeterministic(rewardsImplementation, s);
-            token = tokenDeployer.predict(p.name, p.symbol, address(locker), rewards, s);
-            PoolKey memory k = poolKey(token, p.quoteAsset);
-            PairHolderRewards(payable(rewards)).initialize(token, PoolId.unwrap(k.toId()), p.quoteAsset);
-            if (tokenDeployer.deploy(p.name, p.symbol, address(locker), rewards, s) != token) revert Invalid();
-            rewardsOf[token] = rewards;
-        }
+        token = tokenDeployer.deploy(p.name, p.symbol, p.quoteAsset, keccak256(abi.encode(msg.sender, p.salt)));
         PoolKey memory key = poolKey(token, p.quoteAsset);
         id = PoolId.unwrap(key.toId());
+        // The coin worked out its pool's id itself at deployment; it must be this pool.
+        if (PairLaunchToken(payable(token)).poolId() != id) revert Invalid();
         uint256 phantom = FullMath.mulDiv(p.quotePerETH, START_QUOTE, 1 ether);
         uint256 target = FullMath.mulDiv(p.quotePerETH, GRADUATION_QUOTE, 1 ether);
         if (target == 0 || target > type(uint128).max / 2) revert Invalid();
         (uint160 price, int24 lower, int24 upper, uint128 liquidity) = initialPosition(token, p.quoteAsset, phantom);
-        // The vault's creator slot is the coin's distributor: the holders' share of every fee is credited to it.
-        vault.register(id, p.quoteAsset, rewards);
+        // The vault's creator slot is the coin itself: the holders' share of every fee is credited to it.
+        vault.register(id, p.quoteAsset, token);
         hook.register(key, token, p.quoteAsset, 0, msg.sender, p.exemptions, price);
         hook.registerV4Curve(id, target);
         manager.initialize(key, price);
@@ -334,7 +320,7 @@ contract PairV4Factory is ReentrancyGuard, EIP712 {
             p.creatorTaxBps, uint64(block.timestamp), false, p.quotePerETH, p.metadataURI, p.metadataHash);
         tokens.push(token);
         emit CurveLaunched(token, address(0), msg.sender, id, p.quoteAsset, decimals,
-            p.quotePerETH, phantom, target, p.creatorTaxBps, rewards, p.metadataURI, p.metadataHash);
+            p.quotePerETH, phantom, target, p.creatorTaxBps, token, p.metadataURI, p.metadataHash);
         if (p.devBuyAmount != 0) {
             if (p.devBuyAmount > uint256(type(int256).max)) revert Invalid();
             bool zeroForOne = Currency.unwrap(key.currency0) == p.quoteAsset;

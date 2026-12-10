@@ -29,7 +29,6 @@ contract CloverRewardsTest is Test {
     PairNativeRouter router;
     PairFeeVault vault;
     PairPositionLocker locker;
-    PairHolderRewards rewardsImpl;
     PairTokenDeployer tokenDeployer;
     address positions;
     ForeignRouter foreign;
@@ -51,8 +50,7 @@ contract CloverRewardsTest is Test {
         address l = vm.computeCreateAddress(address(this), n + 1);
         address r = vm.computeCreateAddress(address(this), n + 2);
         address f = vm.computeCreateAddress(address(this), n + 4);
-        address ri = vm.computeCreateAddress(address(this), n + 5);
-        address td = vm.computeCreateAddress(address(this), n + 6);
+        address td = vm.computeCreateAddress(address(this), n + 5);
         bytes32 codeHash =
             keccak256(abi.encodePacked(type(PairLaunchHook).creationCode, abi.encode(manager, f, r, v, address(0))));
         bytes32 salt;
@@ -67,12 +65,10 @@ contract CloverRewardsTest is Test {
         router = new PairNativeRouter(manager, f, h);
         hook = new PairLaunchHook{salt: salt}(manager, f, address(router), vault, address(0));
         factory = new PairV4Factory(
-            manager, hook, router, vault, locker, ri, PairTokenDeployer(td), address(this), vm.addr(SIGNER_KEY), 2.5 ether, 4.3 ether
+            manager, hook, router, vault, locker, PairTokenDeployer(td), address(this), vm.addr(SIGNER_KEY), 2.5 ether, 4.3 ether
         );
-        rewardsImpl = new PairHolderRewards(f, address(manager), h, r, v, l, positions);
-        tokenDeployer = new PairTokenDeployer(f);
+        tokenDeployer = new PairTokenDeployer(f, address(manager), h, r, v, l, positions, 1);
         assertEq(address(factory), f);
-        assertEq(address(rewardsImpl), ri);
         assertEq(address(tokenDeployer), td);
         factory.enableLaunches();
         foreign = new ForeignRouter(manager);
@@ -103,13 +99,13 @@ contract CloverRewardsTest is Test {
 
     function _launch(address quote, uint256 dev)
         internal
-        returns (address token, bytes32 id, PoolKey memory key, PairHolderRewards rewards)
+        returns (address token, bytes32 id, PoolKey memory key, PairLaunchToken rewards)
     {
         PairV4Factory.LaunchParams memory p = _params(quote, dev);
         vm.prank(creator);
         (token,, id,) = factory.launch{value: quote == address(0) ? dev : 0}(p);
         key = factory.poolKey(token, quote);
-        rewards = PairHolderRewards(payable(factory.rewardsOf(token)));
+        rewards = PairLaunchToken(payable(factory.rewardsOf(token)));
     }
 
     function _swap(address who, PoolKey memory key, address token, bool buy, uint256 input) internal returns (uint256 out) {
@@ -141,11 +137,10 @@ contract CloverRewardsTest is Test {
     }
 
     // ---- the launch
-    function testLaunchBindsADistributorToTheCoin() public {
-        (address token, bytes32 id,, PairHolderRewards rewards) = _launch(address(0), 0);
-        assertTrue(address(rewards) != address(0) && address(rewards) != address(rewardsImpl));
-        assertEq(PairLaunchToken(token).rewardHook(), address(rewards));
-        assertEq(rewards.token(), token);
+    function testTheCoinPaysItsOwnHolders() public {
+        (address token, bytes32 id,, PairLaunchToken rewards) = _launch(address(0), 0);
+        assertEq(address(rewards), token, "the coin is its own rewards contract");
+        assertEq(factory.rewardsOf(address(0xdead01)), address(0));
         assertEq(rewards.poolId(), id);
         assertEq(rewards.quote(), address(0));
         assertEq(vault.creatorRecipient(id), address(rewards));
@@ -155,7 +150,7 @@ contract CloverRewardsTest is Test {
 
     function testPredictTokenMatchesTheLaunch() public {
         PairV4Factory.LaunchParams memory p = _params(address(0), 0);
-        address predicted = factory.predictToken(creator, p.name, p.symbol, p.salt);
+        address predicted = factory.predictToken(creator, p.name, p.symbol, p.quoteAsset, p.salt);
         vm.prank(creator);
         (address token,,,) = factory.launch(p);
         assertEq(token, predicted);
@@ -177,7 +172,7 @@ contract CloverRewardsTest is Test {
 
     // ---- the fee: 1%, 80% falling to 1% over the first minute, 75/25 to holders and the platform
     function testSnipeFeeFallsFromEightyPercentToOneOverAMinute() public {
-        (address token, bytes32 id, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token, bytes32 id, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         _buy(alice, key, token, 1 ether); // the launch second: 80%
         assertEq(vault.claimable(id, platform), 0.2 ether);
         assertEq(vault.claimable(id, address(rewards)), 0.6 ether);
@@ -196,7 +191,7 @@ contract CloverRewardsTest is Test {
     }
 
     function testASellInTheFirstMinutePaysTheSnipeFeeToo() public {
-        (address token, bytes32 id, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token, bytes32 id, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         uint256 got = _buy(alice, key, token, 1 ether);
         vm.warp(1012); // 1% + 79% * 48/60 = 64.2%
         (,, uint16 total) = hook.currentFees(id, alice, false);
@@ -212,7 +207,7 @@ contract CloverRewardsTest is Test {
     }
 
     function testTheLaunchersFirstBuyPaysThePlainFee() public {
-        (address token, bytes32 id,, PairHolderRewards rewards) = _launch(address(0), 1 ether);
+        (address token, bytes32 id,, PairLaunchToken rewards) = _launch(address(0), 1 ether);
         assertEq(vault.claimable(id, platform), 0.0025 ether);
         assertEq(vault.claimable(id, address(rewards)), 0.0075 ether);
         assertGt(IERC20(token).balanceOf(creator), 0);
@@ -233,7 +228,7 @@ contract CloverRewardsTest is Test {
 
     // ---- holder rewards
     function testHoldersEarnProRataOverADay() public {
-        (address token, bytes32 id, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token, bytes32 id, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         vm.warp(1100);
         uint256 a = _buy(alice, key, token, 1 ether);
         uint256 b = _buy(bob, key, token, 1 ether);
@@ -272,7 +267,7 @@ contract CloverRewardsTest is Test {
     }
 
     function testATransferSettlesThePastAndMovesTheFuture() public {
-        (address token,, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         vm.warp(1100);
         uint256 a = _buy(alice, key, token, 1 ether);
         rewards.pull(); // 0.0075 ETH over a day, all alice's
@@ -288,7 +283,7 @@ contract CloverRewardsTest is Test {
     }
 
     function testBurnedCoinsEarnNothing() public {
-        (address token,, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         vm.warp(1100);
         uint256 a = _buy(alice, key, token, 1 ether);
         uint256 b = _buy(bob, key, token, 1 ether);
@@ -296,7 +291,7 @@ contract CloverRewardsTest is Test {
         IERC20(token).transfer(DEAD, a);
         assertEq(rewards.eligibleSupply(), b);
         vm.prank(bob);
-        PairLaunchToken(token).burn(b / 4);
+        PairLaunchToken(payable(token)).burn(b / 4);
         assertEq(rewards.eligibleSupply(), b - b / 4);
         assertEq(IERC20(token).totalSupply(), 1_000_000_000 ether - b / 4);
         rewards.pull();
@@ -304,12 +299,12 @@ contract CloverRewardsTest is Test {
         assertEq(rewards.earned(DEAD), 0);
         assertEq(rewards.earned(alice), 0);
         assertApproxEqAbs(rewards.earned(bob), 0.015 ether, 1e6);
-        vm.expectRevert(PairHolderRewards.ExcludedAccount.selector);
+        vm.expectRevert(PairHolderRewards.NotAHolder.selector);
         rewards.claimFor(DEAD);
     }
 
     function testAStreamWaitsWhileNobodyHolds() public {
-        (address token,, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         vm.warp(1100);
         uint256 a = _buy(alice, key, token, 1 ether);
         _sell(alice, key, token, a); // fees paid, and no holder left
@@ -331,7 +326,7 @@ contract CloverRewardsTest is Test {
     }
 
     function testPullingCannotStretchAStream() public {
-        (address token,, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         vm.warp(1100);
         _buy(alice, key, token, 1 ether);
         rewards.pull();
@@ -352,7 +347,7 @@ contract CloverRewardsTest is Test {
     function testATokenPairPaysItsHoldersInThatToken() public {
         QuoteToken usd = new QuoteToken(6);
         usd.mint(alice, 1_000_000e6);
-        (address token, bytes32 id, PoolKey memory key, PairHolderRewards rewards) = _launch(address(usd), 0);
+        (address token, bytes32 id, PoolKey memory key, PairLaunchToken rewards) = _launch(address(usd), 0);
         assertEq(rewards.quote(), address(usd));
         vm.warp(1100);
         _buy(alice, key, token, 1000e6);
@@ -368,7 +363,7 @@ contract CloverRewardsTest is Test {
     }
 
     function testClaimForManySkipsWhoCannotBePaid() public {
-        (address token,, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         vm.warp(1100);
         uint256 a = _buy(alice, key, token, 1 ether);
         vm.prank(alice);
@@ -386,25 +381,56 @@ contract CloverRewardsTest is Test {
         rewards.claimFor(address(this));
     }
 
-    function testOnlyTheCoinReportsAndOnlyTheFactoryBinds() public {
-        (address token,,, PairHolderRewards rewards) = _launch(address(0), 0);
-        vm.expectRevert(PairHolderRewards.Unauthorized.selector);
-        rewards.onTransfer(alice, bob, 1, 1, 0);
-        vm.expectRevert(PairHolderRewards.Unauthorized.selector);
-        rewards.initialize(token, bytes32(0), address(0));
-        vm.prank(address(factory));
-        vm.expectRevert(PairHolderRewards.Invalid.selector);
-        rewards.initialize(token, bytes32(0), address(0));
-        vm.prank(address(factory));
-        vm.expectRevert(PairHolderRewards.Invalid.selector);
-        rewardsImpl.initialize(token, bytes32(0), address(0));
+    function testOnlyTheFactoryCreatesCoins() public {
         vm.expectRevert(PairTokenDeployer.Unauthorized.selector);
-        tokenDeployer.deploy("x", "x", address(locker), address(rewards), bytes32(0));
+        tokenDeployer.deploy("x", "x", address(0), bytes32(0));
+    }
+
+    /// @dev A transfer between wallets reads and writes the coin's own storage only. With every launchpad contract
+    /// and the pool manager replaced by code that always reverts, holders still move their coins freely.
+    function testATransferDependsOnNoOtherContract() public {
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
+        vm.warp(block.timestamp + 61);
+        _buy(alice, key, token, 1 ether);
+        _buy(bob, key, token, 1 ether);
+        rewards.pull();
+        vm.warp(block.timestamp + 6 hours);
+        bytes memory broken = hex"60006000fd";
+        vm.etch(address(vault), broken);
+        vm.etch(address(hook), broken);
+        vm.etch(address(router), broken);
+        vm.etch(address(locker), broken);
+        vm.etch(address(factory), broken);
+        vm.etch(address(tokenDeployer), broken);
+        vm.etch(address(manager), broken);
+        uint256 a = IERC20(token).balanceOf(alice);
+        uint256 owed = rewards.earned(alice);
+        assertGt(owed, 0);
+        vm.prank(alice);
+        IERC20(token).transfer(carol, a / 2);
+        vm.prank(carol);
+        IERC20(token).transfer(bob, a / 4);
+        vm.prank(alice);
+        IERC20(token).approve(carol, a / 4);
+        vm.prank(carol);
+        IERC20(token).transferFrom(alice, DEAD, a / 4);
+        assertEq(IERC20(token).balanceOf(alice), a - a / 2 - a / 4);
+        assertEq(rewards.earned(alice), owed, "what was earned before the transfers is kept");
+    }
+
+    function testAnUncoveredTransferFailsTheOrdinaryWay() public {
+        (address token,, PoolKey memory key,) = _launch(address(0), 0);
+        vm.warp(block.timestamp + 61);
+        _buy(alice, key, token, 1 ether);
+        uint256 a = IERC20(token).balanceOf(alice);
+        vm.prank(alice);
+        vm.expectRevert(abi.encodeWithSignature("ERC20InsufficientBalance(address,uint256,uint256)", alice, a, a + 1));
+        IERC20(token).transfer(bob, a + 1);
     }
 
     /// @dev Whatever holders do, what they are owed plus what is still to stream never exceeds what is held.
     function testFuzzTheBooksStaySolvent(uint256 seed) public {
-        (address token,, PoolKey memory key, PairHolderRewards rewards) = _launch(address(0), 0);
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         address[3] memory who = [alice, bob, carol];
         uint256 t = 1000;
         for (uint256 i; i < 24; i++) {

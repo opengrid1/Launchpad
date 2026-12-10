@@ -32,6 +32,7 @@ body{background:radial-gradient(1200px 600px at 50% -200px,rgba(61,220,132,.07),
 .cl-info .ch.sub{margin-top:22px}.cl-info .note{margin-top:12px}
 .cl-rw .btn{margin-top:12px}
 #l-go{margin-top:20px}
+[hidden]{display:none!important}
 .cl-rw{border-color:rgba(61,220,132,.3)!important;background:radial-gradient(90% 120% at 100% 0%,rgba(61,220,132,.1),rgba(61,220,132,0) 70%),var(--card)!important}
 .cl-pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cl-pay a{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);transition:border-color .2s,transform .2s}

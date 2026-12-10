@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* Deploys Cloverpad's launch contracts (clover/contracts: the Launchport stack with holder rewards and an anti-snipe
-   fee) on Ethereum mainnet:
+/* Deploys Cloverpad's launch contracts (clover/contracts: the Launchport stack with holder rewards built into every
+   coin and an anti-snipe fee) on Ethereum mainnet:
      PairReleaseDeployer -> PairFeeVault -> PairPositionLocker -> PairNativeRouter -> PairLaunchHook (CREATE2, mined so
-     its address carries the hook permission bits 0x28CC) -> PairV4Factory -> PairHolderRewards (the implementation
-     every coin's distributor is a clone of) -> PairTokenDeployer; then enables launches, offers the factory's
-     administration to ADMIN (who accepts on /admin) and seals the release deployer.
+     its address carries the hook permission bits 0x28CC) -> PairV4Factory -> PairTokenDeployer (which creates each
+     coin); then enables launches, offers the factory's administration to ADMIN (who accepts on /admin) and seals the
+     release deployer.
    Build first: (cd clover/contracts && forge build).
    Env:
      RPC        JSON-RPC url (default https://ethereum-rpc.publicnode.com)   KEYFILE  file with PRIVATE_KEY= (the deployer)
@@ -50,7 +50,7 @@ const key = () => { const m = fs.readFileSync(E.KEYFILE, 'utf8').match(/PRIVATE_
   console.log(`  release deployer ${rd} · gas ${rdR.gasUsed}`);
   // addresses it will give: CREATE uses its nonce (from 1); CREATE2 also bumps it
   const at = (n) => ethers.getCreateAddress({ from: rd, nonce: n });
-  const vAddr = at(1), lAddr = at(2), rAddr = at(3), fAddr = at(5), riAddr = at(6), tdAddr = at(7);
+  const vAddr = at(1), lAddr = at(2), rAddr = at(3), fAddr = at(5), tdAddr = at(6);
 
   // 2. mine the hook's salt
   const hookCode = await code('PairLaunchHook', [UNI.poolManager, fAddr, rAddr, vAddr, UNI.universalRouter]);
@@ -66,9 +66,8 @@ const key = () => { const m = fs.readFileSync(E.KEYFILE, 'utf8').match(/PRIVATE_
   await place('locker', await code('PairPositionLocker', [UNI.poolManager, fAddr, UNI.positionManager, LOCKER_OWNER]), ethers.ZeroHash, false, lAddr);
   await place('router', await code('PairNativeRouter', [UNI.poolManager, fAddr, hAddr]), ethers.ZeroHash, false, rAddr);
   await place('hook', hookCode, salt, true, hAddr);
-  await place('factory', await code('PairV4Factory', [UNI.poolManager, hAddr, rAddr, vAddr, lAddr, riAddr, tdAddr, me, SIGNER, START, GRAD]), ethers.ZeroHash, false, fAddr);
-  await place('holder rewards', await code('PairHolderRewards', [fAddr, UNI.poolManager, hAddr, rAddr, vAddr, lAddr, UNI.positionManager]), ethers.ZeroHash, false, riAddr);
-  await place('token deployer', await code('PairTokenDeployer', [fAddr]), ethers.ZeroHash, false, tdAddr);
+  await place('factory', await code('PairV4Factory', [UNI.poolManager, hAddr, rAddr, vAddr, lAddr, tdAddr, me, SIGNER, START, GRAD]), ethers.ZeroHash, false, fAddr);
+  await place('token deployer', await code('PairTokenDeployer', [fAddr, UNI.poolManager, hAddr, rAddr, vAddr, lAddr, UNI.positionManager, 1]), ethers.ZeroHash, false, tdAddr);
 
   // 4. open launches, offer administration to ADMIN, seal the release deployer
   const F = new ethers.Contract(fAddr, art('PairV4Factory').abi, wallet);
@@ -80,7 +79,7 @@ const key = () => { const m = fs.readFileSync(E.KEYFILE, 'utf8').match(/PRIVATE_
   const check = { launchesEnabled: await F.launchesEnabled(), administrator: await F.administrator(), pendingAdministrator: await F.pendingAdministrator(), lockerOwner: await L.owner(), platformRecipient: await V.platformRecipient(), START_QUOTE: ethers.formatEther(await F.START_QUOTE()), GRADUATION_QUOTE: ethers.formatEther(await F.GRADUATION_QUOTE()), economicsSigner: await F.economicsSigner() };
   console.log(check);
   const rec = { chain: Number(net.chainId) === 1 ? 'ethereum' : String(net.chainId), chainId: Number(net.chainId), deployer: me, deployedAt: new Date().toISOString(), block: await provider.getBlockNumber(), uniswap: UNI,
-    contracts: { releaseDeployer: rd, factory: fAddr, launchHook: hAddr, feeVault: vAddr, locker: lAddr, nativeRouter: rAddr, holderRewards: riAddr, tokenDeployer: tdAddr }, hookSalt: salt,
+    contracts: { releaseDeployer: rd, factory: fAddr, launchHook: hAddr, feeVault: vAddr, locker: lAddr, nativeRouter: rAddr, tokenDeployer: tdAddr }, hookSalt: salt,
     settings: { admin: ADMIN, lockerOwner: LOCKER_OWNER, treasury: TREASURY, economicsSigner: SIGNER, startEth: ethers.formatEther(START), graduateEth: ethers.formatEther(GRAD) }, check };
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(rec, null, 2));
   console.log(`record -> ${OUT} · balance left ${ethers.formatEther(await provider.getBalance(me))} ETH`);

@@ -23,7 +23,7 @@ const f = (x) => ethers.formatEther(x);
   const p = { name: 'Clover Smoke', symbol: 'CSMOKE', metadataURI: 'https://example.invalid/smoke.json', metadataHash: ethers.id('smoke'), quoteAsset: ethers.ZeroAddress, quoteDecimals: 18, quotePerETH: ethers.parseEther('1'), creatorTaxBps: 0, creatorRecipient: await creator.getAddress(), salt: ethers.hexlify(ethers.randomBytes(32)), devBuyAmount: 0, minTokensOut: 0, deadline: (await now()) + 600, exemptions: [], economicsSignature: '0x' };
   const out = await F.launch.staticCall(p); const token = out[0], id = out[2];
   const lr = await (await F.launch(p)).wait();
-  const rewardsAddr = await F.rewardsOf(token); const RW = new ethers.Contract(rewardsAddr, art('PairHolderRewards'), provider);
+  const rewardsAddr = await F.rewardsOf(token); const RW = new ethers.Contract(rewardsAddr, art('PairLaunchToken'), provider); if (rewardsAddr !== token) throw new Error('the coin is not its own rewards contract');
   console.log(`launched ${token} · rewards ${rewardsAddr} · gas ${lr.gasUsed}`);
   const key = await F.poolKey(token, ethers.ZeroAddress), k = { currency0: key[0], currency1: key[1], fee: key[2], tickSpacing: key[3], hooks: key[4] }, ethIs0 = k.currency0 === ethers.ZeroAddress;
   const T = new ethers.Contract(token, ['function balanceOf(address) view returns (uint256)', 'function approve(address,uint256) returns (bool)'], provider);

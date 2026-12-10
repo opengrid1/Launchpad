@@ -5,8 +5,36 @@
     "project": "prj_oL98DjgAepl3YKCO0vtFA2c7wLAW",
     "url": "https://cloverpad.vercel.app"
   },
-  "noApi": true,
+  "noApi": false,
   "replace": [
+    [
+      "<p class=\"note\" style=\"margin:0 0 10px\">0.5% of every trade is credited to the treasury in each coin's fee vault account, in that coin's pair. Only the treasury wallet can claim.</p>",
+      "<p class=\"note\" style=\"margin:0 0 10px\">A quarter of every trading fee (0.25% of a trade, and a quarter of the first-minute fee) is credited to the treasury in each coin's fee vault account, in ETH. The other three quarters belong to the coin's holders. Only the treasury wallet can claim.</p>"
+    ],
+    [
+      "${who('feedOwner', 'Price feed owner')}${who('pusher', 'Price feed pusher')}${who('launcherOwner', 'Pair token launcher owner')}${who('backstopOwner', 'Backstop owner')}",
+      ""
+    ],
+    [
+      "<section class=\"card pad\"><h3 class=\"ch\">Price feed</h3>",
+      "<section class=\"card pad\" hidden><h3 class=\"ch\">Price feed</h3>"
+    ],
+    [
+      "<section class=\"card pad\"><h3 class=\"ch\">Backstop</h3>",
+      "<section class=\"card pad\" hidden><h3 class=\"ch\">Backstop</h3>"
+    ],
+    [
+      "<section class=\"card pad wide\"><h3 class=\"ch\">Pair token pools</h3>",
+      "<section class=\"card pad wide\" hidden><h3 class=\"ch\">Pair token pools</h3>"
+    ],
+    [
+      "factory: '0x565Df44f2Db093d8F6B0f39502DEAA4C1EFB1188', hook: '0x3B2037d25A6Fb565670806b06706DFE4fE03E8CC',",
+      "factory: '0xDC941793af8556d96Cf023dAaBE7DcdE245E8789', hook: '0xdF9F3110694c28F559b4E58E921d3895Ab4fa8Cc',"
+    ],
+    [
+      "router: '0x616De5ed24C3e1562c53c9a507b4D1B0391EF702', startBlock: 64297964,",
+      "router: '0x37218E37A164AF50Cb8d31d54F4Eb83f50F332F5', startBlock: 26598916,"
+    ],
     [
       {
         "re": "<nav class=\"dnav\">\\$\\{MENUS\\.map[\\s\\S]*?</nav>",
@@ -99,7 +127,7 @@
     ],
     [
       "SNAPSHOT = 'state/snapshot.json'",
-      "SNAPSHOT = 'cloverpad/snapshot.json'"
+      "SNAPSHOT = 'cloverpad/snapshot-v2.json'"
     ],
     [
       "POOL_MANAGER = '0x498581ff718922c3f8e6a244956af099b2652b2b'",
@@ -315,5 +343,6 @@
   "extra": [
     "front.js"
   ],
-  "contracts": "clover"
+  "contracts": "clover",
+  "blob": "store_l3tncMq2CQkl8EZo"
 }

@@ -2,26 +2,37 @@
 pragma solidity 0.8.26;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {IHolderHook} from "./PairLaunchToken.sol";
 
 interface IRewardsFeeVault {
     function claimable(bytes32 poolId, address owner) external view returns (uint256);
     function claim(bytes32 poolId, address recipient) external returns (uint256);
 }
 
-/// @title Hold-to-earn rewards of one Cloverpad coin.
-/// @notice Three quarters of every trading fee of the coin are credited to this contract in the fee vault, in the
-/// coin's pair asset (ETH, or the token it is paired with). `pull` brings them here and pays them out to the coin's
-/// holders as a stream over 24 hours, pro rata to wallet balance second by second: nothing to stake, and a holder
-/// earns for exactly the time they hold. The coin reports every balance change before it happens (`onTransfer`), so
-/// the books are settled at the old balances first.
+/// @title Hold-to-earn rewards, built into every Cloverpad coin.
+/// @notice Three quarters of every trading fee of the coin are credited to the coin's own contract in the fee vault,
+/// in the coin's pair asset (ETH, or the token it is paired with). `pull` brings them in and pays them out to the
+/// coin's holders as a stream over 24 hours, pro rata to wallet balance second by second: nothing to stake, and a
+/// holder earns for exactly the time they hold.
+///
+/// This is part of the coin itself, not a separate contract: a transfer settles the two wallets' rewards with a few
+/// storage writes and calls no other contract, so nothing outside the coin can stop or tax a transfer. Only `pull`
+/// and the claim functions talk to the fee vault and send payments.
 ///
 /// Balances that are not holders earn nothing and are left out of the supply the stream is divided by: the pool
-/// manager (the coin's own pool), the launchpad's contracts, the burn addresses and this contract.
-///
-/// One implementation serves every coin: the factory makes a minimal clone per launch and binds it to its coin once.
-/// The addresses shared by all coins are fixed in the implementation's code. No owner and no switches.
-contract PairHolderRewards is IHolderHook {
+/// manager (the coin's own pool), the launchpad's contracts, the burn addresses and the coin's own contract. That
+/// list is fixed in the coin's code at deployment. No owner and no switches.
+abstract contract PairHolderRewards {
+    /// @notice The addresses shared by every coin of one launchpad deployment.
+    struct Shared {
+        address factory;
+        address manager;
+        address hook;
+        address router;
+        address vault;
+        address locker;
+        address positions;
+    }
+
     /// @notice The length of a stream.
     uint256 public constant DURATION = 1 days;
     /// @notice A running stream is restarted for new fees only once they are worth this share of what it still has
@@ -37,11 +48,11 @@ contract PairHolderRewards is IHolderHook {
     address public immutable vault;
     address public immutable locker;
     address public immutable positions;
-
-    address public token;
-    bytes32 public poolId;
+    /// @notice The coin's Uniswap v4 pool, which its fees are credited under in the vault.
+    bytes32 public immutable poolId;
     /// @notice The asset rewards are paid in: the coin's pair. Zero is the chain's native coin.
-    address public quote;
+    address public immutable quote;
+
     /// @notice The supply held by holders: the whole supply less the balances that earn nothing.
     uint256 public eligibleSupply;
     uint256 public rewardRate;
@@ -59,38 +70,33 @@ contract PairHolderRewards is IHolderHook {
     mapping(address => uint256) public settled;
     uint256 private entered;
 
-    error Unauthorized();
-    error Invalid();
+    error InvalidRewardsSetup();
     error Reentrant();
-    error ExcludedAccount();
+    error NotAHolder();
     error NothingToClaim();
     error PayoutFailed();
-    event Bound(address indexed token, bytes32 indexed poolId, address quote);
     event Received(uint256 amount);
     event StreamStarted(uint256 amount, uint256 rewardRate, uint256 periodFinish);
     event Claimed(address indexed account, address indexed caller, uint256 amount);
 
-    constructor(
-        address factory_,
-        address manager_,
-        address hook_,
-        address router_,
-        address vault_,
-        address locker_,
-        address positions_
-    ) {
+    /// @param spacing the tick spacing of the launchpad's pools: with the hook and the pair it gives the pool's id
+    constructor(Shared memory s, address quote_, int24 spacing) {
         if (
-            factory_ == address(0) || manager_ == address(0) || hook_ == address(0) || router_ == address(0)
-                || vault_ == address(0) || locker_ == address(0) || positions_ == address(0)
-        ) revert Invalid();
-        factory = factory_;
-        manager = manager_;
-        hook = hook_;
-        router = router_;
-        vault = vault_;
-        locker = locker_;
-        positions = positions_;
-        token = address(1); // the implementation itself is never a coin's distributor
+            s.factory == address(0) || s.manager == address(0) || s.hook == address(0) || s.router == address(0)
+                || s.vault == address(0) || s.locker == address(0) || s.positions == address(0) || quote_ == address(this)
+        ) revert InvalidRewardsSetup();
+        factory = s.factory;
+        manager = s.manager;
+        hook = s.hook;
+        router = s.router;
+        vault = s.vault;
+        locker = s.locker;
+        positions = s.positions;
+        quote = quote_;
+        // The id of the pool (coin, pair, no static fee, the launchpad's tick spacing, the launch hook): the hash of
+        // its key, as the pool manager computes it.
+        (address c0, address c1) = address(this) < quote_ ? (address(this), quote_) : (quote_, address(this));
+        poolId = keccak256(abi.encode(c0, c1, uint24(0), spacing, s.hook));
     }
 
     modifier lock() {
@@ -100,36 +106,19 @@ contract PairHolderRewards is IHolderHook {
         entered = 0;
     }
 
-    /// @notice The factory binds a new clone to its coin, once, before the coin exists (its address is known ahead).
-    function initialize(address token_, bytes32 poolId_, address quote_) external {
-        if (msg.sender != factory) revert Unauthorized();
-        if (token != address(0) || token_ == address(0) || token_ == quote_) revert Invalid();
-        token = token_;
-        poolId = poolId_;
-        quote = quote_;
-        emit Bound(token_, poolId_, quote_);
-    }
+    /// @dev The coin's balance of an account.
+    function _holderBalance(address account) internal view virtual returns (uint256);
 
     receive() external payable {}
 
-    /// @notice Balances that are not holders: they earn nothing and are left out of the supply the stream is divided by.
-    function excluded(address account) public view returns (bool) {
-        return account == address(0) || account == DEAD || account == address(this) || account == manager
-            || account == locker || account == positions || account == router || account == factory || account == vault
-            || account == hook;
-    }
-
-    /// @notice The coin only, before every balance change. Storage only: it calls nothing and cannot revert on a
-    /// transfer the coin would accept.
-    function onTransfer(address from, address to, uint256 value, uint256 fromBalance, uint256 toBalance) external {
-        if (msg.sender != token) revert Unauthorized();
-        _accrue();
-        bool fromOut = excluded(from);
-        bool toOut = excluded(to);
-        if (!fromOut) _settle(from, fromBalance);
-        if (!toOut && to != from) _settle(to, toBalance);
-        if (fromOut && !toOut) eligibleSupply += value;
-        else if (!fromOut && toOut) eligibleSupply -= value;
+    /// @notice Whether a balance at `account` earns rewards. Everything does except the addresses that are not
+    /// holders: the zero and burn addresses, the coin's own contract, the pool manager and the launchpad's contracts.
+    function earnsRewards(address account) public view returns (bool) {
+        return !(
+            account == address(0) || account == DEAD || account == address(this) || account == manager
+                || account == locker || account == positions || account == router || account == factory
+                || account == vault || account == hook
+        );
     }
 
     /// @notice Brings the fees waiting in the vault here and starts or restarts the stream when there is enough.
@@ -164,9 +153,9 @@ contract PairHolderRewards is IHolderHook {
 
     /// @notice What `account` could claim now.
     function earned(address account) external view returns (uint256) {
-        if (excluded(account)) return 0;
+        if (!earnsRewards(account)) return 0;
         return settled[account]
-            + FullMath.mulDiv(IERC20(token).balanceOf(account), _rewardPerToken() - paidPerToken[account], PRECISION);
+            + FullMath.mulDiv(_holderBalance(account), _rewardPerToken() - paidPerToken[account], PRECISION);
     }
 
     /// @notice What the running stream still has to pay.
@@ -177,6 +166,24 @@ contract PairHolderRewards is IHolderHook {
     /// @notice The fees waiting in the vault for this coin's holders, not pulled yet.
     function pendingInVault() external view returns (uint256) {
         return IRewardsFeeVault(vault).claimable(poolId, address(this));
+    }
+
+    /// @dev Before a balance change: the stream is moved forward and both wallets are settled at the balances they
+    /// still have. Storage only; it calls no other contract.
+    function _settleTransfer(address from, address to) internal returns (bool fromEarns, bool toEarns) {
+        _accrue();
+        fromEarns = earnsRewards(from);
+        toEarns = earnsRewards(to);
+        if (fromEarns) _settle(from, _holderBalance(from));
+        if (toEarns && to != from) _settle(to, _holderBalance(to));
+    }
+
+    /// @dev After a balance change: the supply held by holders follows coins that moved between a holder and an
+    /// address that is not one.
+    function _moveEligible(bool fromEarns, bool toEarns, uint256 value) internal {
+        if (fromEarns == toEarns) return;
+        if (toEarns) eligibleSupply += value;
+        else eligibleSupply -= value;
     }
 
     function _rewardPerToken() private view returns (uint256 perToken) {
@@ -238,11 +245,11 @@ contract PairHolderRewards is IHolderHook {
     }
 
     function _claim(address account, bool strict) private returns (uint256 amount) {
-        if (excluded(account)) {
-            if (strict) revert ExcludedAccount();
+        if (!earnsRewards(account)) {
+            if (strict) revert NotAHolder();
             return 0;
         }
-        _settle(account, IERC20(token).balanceOf(account));
+        _settle(account, _holderBalance(account));
         amount = settled[account];
         if (amount == 0) {
             if (strict) revert NothingToClaim();

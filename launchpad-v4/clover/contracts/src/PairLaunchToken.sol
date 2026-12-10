@@ -2,38 +2,39 @@
 pragma solidity 0.8.26;
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+import {PairHolderRewards} from "./PairHolderRewards.sol";
 
-/// @notice What the token tells its rewards distributor before every balance change, with the balances as they stand
-/// before the change.
-interface IHolderHook {
-    function onTransfer(address from, address to, uint256 value, uint256 fromBalance, uint256 toBalance) external;
-}
-
-/// @notice Fixed supply, ordinary transfers. No wallet cap, holding tax, blacklist or mint authority. Every balance
-/// change is reported to the coin's rewards distributor first, so holders earn their share of the trading fees for
-/// exactly the time they hold. The distributor is fixed at deployment and cannot be changed.
-contract PairLaunchToken is ERC20, ERC20Permit {
+/// @notice A Cloverpad coin. Fixed supply, ordinary transfers: no wallet cap, no transfer tax, no blacklist, no mint
+/// authority, no owner. The coin pays its own holders: three quarters of its trading fees reach this contract from
+/// the fee vault and are streamed to holders pro rata (PairHolderRewards).
+///
+/// A transfer settles the sender's and the receiver's rewards in this contract's own storage and then moves the
+/// coins. It calls no other contract and has no condition of its own, so every transfer the balance covers goes
+/// through.
+contract PairLaunchToken is ERC20, ERC20Permit, PairHolderRewards {
     uint256 public constant INITIAL_SUPPLY = 1_000_000_000 ether;
-    address public immutable rewardHook;
 
-    constructor(string memory name_, string memory symbol_, address liquidityOwner, address rewardHook_)
+    /// @dev The whole supply is minted to the liquidity locker, which seeds the coin's pool with it.
+    constructor(string memory name_, string memory symbol_, address quote_, int24 spacing, Shared memory shared)
         ERC20(name_, symbol_)
         ERC20Permit(name_)
+        PairHolderRewards(shared, quote_, spacing)
     {
-        rewardHook = rewardHook_;
-        _mint(liquidityOwner, INITIAL_SUPPLY);
+        _mint(shared.locker, INITIAL_SUPPLY);
     }
 
     function burn(uint256 amount) external {
         _burn(msg.sender, amount);
     }
 
-    /// @dev The distributor first, then the move. It never calls out and never reverts on a transfer the token would
-    /// accept, so it cannot stop one.
+    function _holderBalance(address account) internal view override returns (uint256) {
+        return balanceOf(account);
+    }
+
+    /// @dev Rewards are settled at the old balances, the coins move, and the supply held by holders follows.
     function _update(address from, address to, uint256 value) internal override {
-        IHolderHook(rewardHook).onTransfer(
-            from, to, value, from == address(0) ? 0 : balanceOf(from), to == address(0) ? 0 : balanceOf(to)
-        );
+        (bool fromEarns, bool toEarns) = _settleTransfer(from, to);
         super._update(from, to, value);
+        _moveEligible(fromEarns, toEarns, value);
     }
 }

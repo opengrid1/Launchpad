@@ -1,0 +1,42 @@
+{
+  "chain": "ethereum",
+  "chainId": 1,
+  "deployer": "0x11b77EBad9fABC8c855DE673cEd64276fF041dF8",
+  "deployedAt": "2026-12-10T09:18:51.041Z",
+  "block": 26598851,
+  "uniswap": {
+    "poolManager": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+    "positionManager": "0xbD216513d74C8cf14cf4747E6AaA6420FF64ee9e",
+    "universalRouter": "0x66a9893cC07D91D95644AEDD05D03f95e1dBA8Af"
+  },
+  "contracts": {
+    "releaseDeployer": "0x5AE37F01a5C8B21D7D889466137A408BF6A74397",
+    "factory": "0xfb27262d4910c027916AA0FD73B46DADF350840F",
+    "launchHook": "0x528096EAe01bc9f8c3F347A7835Adc7c81De68cC",
+    "feeVault": "0x757C4807f10de592175CD97e0d7F97274Eb7c439",
+    "locker": "0x704C002e4b3B803e56083b8929fd172e5202fb9f",
+    "nativeRouter": "0xCE9bF16929E9B8A16ae2059b877140b6aAB92D2c",
+    "holderRewards": "0xa6eF4f026fCe46Be81E732abC0538B48d96eD644",
+    "tokenDeployer": "0x2DbCdd6aC31624083054CD7249D70A1785Bd14d2"
+  },
+  "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000001406",
+  "settings": {
+    "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "lockerOwner": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "treasury": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "economicsSigner": "0xc11CAeC1E0b5C6f4C6F3847C9A32244df7599c1A",
+    "startEth": "2.5",
+    "graduateEth": "4.3"
+  },
+  "check": {
+    "launchesEnabled": true,
+    "administrator": "0x11b77EBad9fABC8c855DE673cEd64276fF041dF8",
+    "pendingAdministrator": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "lockerOwner": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "platformRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "START_QUOTE": "2.5",
+    "GRADUATION_QUOTE": "4.3",
+    "economicsSigner": "0xc11CAeC1E0b5C6f4C6F3847C9A32244df7599c1A"
+  },
+  "superseded": "Replaced by deployments/cloverpad-ethereum.json: in this first deployment each coin called a separate rewards contract on every transfer, which token scanners flag as a transfer restriction. The rewards are now part of the coin itself."
+}
