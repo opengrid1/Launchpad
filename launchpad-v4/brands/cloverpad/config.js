@@ -2,7 +2,7 @@
 window.CFG = {
   brand: 'Cloverpad', token: 'CLOVER', live: true,
   // test launches kept off the site, and the coins marked official (the $CLOVER launch goes here)
-  hidden: [], official: [],
+  hidden: ['0x8596e9cEe13c736D0595e6aBb2eA389CCEad7957' /* $CCAT, Clover Cat: the mainnet test coin */], official: [],
   x: '', // the project's X profile, once it has one
   chain: { id: 1, hex: '0x1', name: 'Ethereum', rpc: 'https://ethereum-rpc.publicnode.com', explorer: 'https://etherscan.io', explorerName: 'Etherscan' },
   // Uniswap v4 on Ethereum mainnet
