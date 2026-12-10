@@ -428,6 +428,55 @@ contract CloverRewardsTest is Test {
         IERC20(token).transfer(bob, a + 1);
     }
 
+    /// @dev A holder that is a contract and, while it is being paid, tries every way back in: a second claim, a claim
+    /// for itself through the public functions, a pull, and moving its coins to a second wallet that then claims.
+    /// It ends with exactly what it had earned, once; the other holder's rewards are untouched and still covered.
+    function testAPayoutCannotBeTakenTwice() public {
+        (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
+        vm.warp(1100);
+        Reenterer thief = new Reenterer(rewards);
+        vm.deal(address(thief), 10 ether);
+        _buy(address(thief), key, token, 1 ether);
+        _buy(bob, key, token, 1 ether);
+        rewards.pull();
+        vm.warp(1100 + 12 hours);
+        uint256 owedThief = rewards.earned(address(thief));
+        uint256 owedBob = rewards.earned(bob);
+        assertGt(owedThief, 0);
+        assertGt(owedBob, 0);
+        uint256 held = address(rewards).balance;
+
+        uint256 before = address(thief).balance;
+        thief.attack(); // claim(), re-entered from the payment
+        assertEq(thief.entered(), 1, "it was paid once");
+        assertEq(thief.reentriesThatWorked(), 0, "no claim or pull got back in during the payment");
+        uint256 got = address(thief).balance - before + address(thief.accomplice()).balance;
+        assertEq(got, owedThief, "paid what it had earned, once");
+        assertEq(held - address(rewards).balance, owedThief, "the coin paid out exactly that");
+        assertEq(rewards.totalClaimed(), owedThief);
+
+        // the same again through the functions anyone may call, which must not pay it a second time
+        address[] memory who = new address[](3);
+        (who[0], who[1], who[2]) = (address(thief), address(thief.accomplice()), address(thief));
+        assertEq(rewards.claimForMany(who), 0, "nothing more to pay in the same second");
+        vm.expectRevert(PairHolderRewards.NothingToClaim.selector);
+        rewards.claimFor(address(thief));
+        assertEq(rewards.totalClaimed(), owedThief);
+
+        // the honest holder's rewards are all still there
+        assertEq(rewards.earned(bob), owedBob);
+        uint256 b = bob.balance;
+        vm.prank(bob);
+        rewards.claim();
+        assertEq(bob.balance - b, owedBob);
+        assertGe(address(rewards).balance, rewards.tracked(), "everything still owed is held");
+        assertLe(
+            rewards.earned(address(thief)) + rewards.earned(address(thief.accomplice())) + rewards.earned(bob)
+                + rewards.queued() + rewards.remainingStream(),
+            rewards.tracked()
+        );
+    }
+
     /// @dev Whatever holders do, what they are owed plus what is still to stream never exceeds what is held.
     function testFuzzTheBooksStaySolvent(uint256 seed) public {
         (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
@@ -458,5 +507,42 @@ contract CloverRewardsTest is Test {
                 IERC20(token).balanceOf(alice) + IERC20(token).balanceOf(bob) + IERC20(token).balanceOf(carol)
             );
         }
+    }
+}
+
+/// @dev The second wallet of the attacker below: it only receives coins and ETH.
+contract Accomplice {
+    receive() external payable {}
+}
+
+/// @dev A holder that tries to be paid twice. Its receive hook, which runs while the coin is paying it, calls every
+/// rewards function again and moves its coins to a second wallet for that wallet to claim on them too.
+contract Reenterer {
+    PairLaunchToken public immutable coin;
+    Accomplice public immutable accomplice;
+    uint256 public entered;
+    uint256 public reentriesThatWorked;
+
+    constructor(PairLaunchToken coin_) {
+        coin = coin_;
+        accomplice = new Accomplice();
+    }
+
+    function attack() external {
+        coin.claim();
+    }
+
+    receive() external payable {
+        if (msg.sender != address(coin)) return; // change from a swap
+        entered++;
+        try coin.claim() returns (uint256) { reentriesThatWorked++; } catch {}
+        try coin.claimFor(address(this)) returns (uint256) { reentriesThatWorked++; } catch {}
+        try coin.pull() { reentriesThatWorked++; } catch {}
+        address[] memory who = new address[](2);
+        (who[0], who[1]) = (address(this), address(accomplice));
+        try coin.claimForMany(who) returns (uint256) { reentriesThatWorked++; } catch {}
+        // move the coins on while the payment is still in flight, then try to be paid for them at the other wallet
+        coin.transfer(address(accomplice), coin.balanceOf(address(this)));
+        try coin.claimFor(address(accomplice)) returns (uint256) { reentriesThatWorked++; } catch {}
     }
 }

@@ -36,5 +36,18 @@
     "START_QUOTE": "2.5",
     "GRADUATION_QUOTE": "4.3",
     "economicsSigner": "0xc11CAeC1E0b5C6f4C6F3847C9A32244df7599c1A"
-  }
+  },
+  "officialToken": {
+    "name": "cloverpad.fun",
+    "symbol": "CLOVER",
+    "token": "0x2538b3B2F4b31B399146E7134A629226d2EcAF31",
+    "tx": "0x78afa841a0446b001d66d7d5321ea1c70143fea69b092de440a82326b894214e",
+    "block": 26600877
+  },
+  "testTokens": [
+    {
+      "symbol": "CCAT",
+      "token": "0x8596e9cEe13c736D0595e6aBb2eA389CCEad7957"
+    }
+  ]
 }
