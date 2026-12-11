@@ -3,7 +3,7 @@
 window.CFG = {
   brand: 'Cloverpad', token: 'CLOVER', live: true,
   // test launches kept off the site, and the coins marked official (the $CLOVER launch goes here)
-  hidden: [], official: [],
+  hidden: ['0x469D48934A6D0893F258225845298ff30e76DF78' /* $CCAT, Clover Cat: the Base test coin */], official: ['0x5089c8dF0fdf8AEF6eB6a7d2dCFA8450A1536793'], // $CLOVER (cloverpad.fun) on Base, launched with no first buy
   x: 'https://x.com/cloverpad_fun', // the project's X profile
   chain: { id: 8453, hex: '0x2105', name: 'Base', rpc: 'https://base-rpc.publicnode.com', explorer: 'https://basescan.org', explorerName: 'Basescan' },
   // Uniswap v4 on Base

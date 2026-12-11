@@ -1,0 +1,13 @@
+{
+ "name": "cloverpad.fun",
+ "symbol": "CLOVER",
+ "token": "0x5089c8dF0fdf8AEF6eB6a7d2dCFA8450A1536793",
+ "poolId": "0xa50ec4fba88ed3a5a023609001f10cbeb0a479585a8d1c926153285e921e824e",
+ "creator": "0x899C8Bf40eb14822fa7A2801CfD6643ef53A0Ab4",
+ "creatorTaxBps": 0,
+ "creatorRecipient": "0x5089c8dF0fdf8AEF6eB6a7d2dCFA8450A1536793",
+ "firstBuyEth": "0.0",
+ "tx": "0x855883a103907b93e7b3bf1f5808dfdbda1106ad7fe8957b3ddc89c52b5caf3e",
+ "block": 68898526,
+ "metadataURI": "https://l3tncmq2cqkl8ezo.public.blob.vercel-storage.com/meta/fe32ab315d60d0e7fc1ca3168cbdf387b5dccade.json"
+}
