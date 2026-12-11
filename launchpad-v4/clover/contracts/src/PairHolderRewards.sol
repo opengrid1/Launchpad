@@ -2,6 +2,7 @@
 pragma solidity 0.8.26;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 interface IRewardsFeeVault {
     function claimable(bytes32 poolId, address owner) external view returns (uint256);
@@ -16,12 +17,13 @@ interface IRewardsFeeVault {
 ///
 /// This is part of the coin itself, not a separate contract: a transfer settles the two wallets' rewards with a few
 /// storage writes and calls no other contract, so nothing outside the coin can stop or tax a transfer. Only `pull`
-/// and the claim functions talk to the fee vault and send payments.
+/// and `claim` talk to the fee vault, and only `claim` sends a payment: to the caller, for the caller's own rewards.
+/// Nobody can trigger a payment to or for anyone else.
 ///
 /// Balances that are not holders earn nothing and are left out of the supply the stream is divided by: the pool
 /// manager (the coin's own pool), the launchpad's contracts, the burn addresses and the coin's own contract. That
 /// list is fixed in the coin's code at deployment. No owner and no switches.
-abstract contract PairHolderRewards {
+abstract contract PairHolderRewards is ReentrancyGuard {
     /// @notice The addresses shared by every coin of one launchpad deployment.
     struct Shared {
         address factory;
@@ -68,16 +70,14 @@ abstract contract PairHolderRewards {
     uint256 public totalClaimed;
     mapping(address => uint256) public paidPerToken;
     mapping(address => uint256) public settled;
-    uint256 private entered;
 
     error InvalidRewardsSetup();
-    error Reentrant();
     error NotAHolder();
     error NothingToClaim();
     error PayoutFailed();
     event Received(uint256 amount);
     event StreamStarted(uint256 amount, uint256 rewardRate, uint256 periodFinish);
-    event Claimed(address indexed account, address indexed caller, uint256 amount);
+    event Claimed(address indexed account, uint256 amount);
 
     /// @param spacing the tick spacing of the launchpad's pools: with the hook and the pair it gives the pool's id
     constructor(Shared memory s, address quote_, int24 spacing) {
@@ -99,13 +99,6 @@ abstract contract PairHolderRewards {
         poolId = keccak256(abi.encode(c0, c1, uint24(0), spacing, s.hook));
     }
 
-    modifier lock() {
-        if (entered == 1) revert Reentrant();
-        entered = 1;
-        _;
-        entered = 0;
-    }
-
     /// @dev The coin's balance of an account.
     function _holderBalance(address account) internal view virtual returns (uint256);
 
@@ -122,33 +115,26 @@ abstract contract PairHolderRewards {
     }
 
     /// @notice Brings the fees waiting in the vault here and starts or restarts the stream when there is enough.
-    /// Anyone may call it; claims call it first.
-    function pull() external lock {
+    /// Anyone may call it; it pays nobody. A claim does the same first.
+    function pull() external nonReentrant {
         _accrue();
         _pull();
     }
 
-    /// @notice Pays the caller what the coin has earned them.
-    function claim() external lock returns (uint256 amount) {
+    /// @notice Pays the caller what the coin has earned them. The books are settled and the amount is taken off them
+    /// before the payment is sent; a payment that fails undoes the whole call.
+    function claim() external nonReentrant returns (uint256 amount) {
         _accrue();
         _pull();
-        amount = _claim(msg.sender, true);
-    }
-
-    /// @notice Pays `account` what the coin has earned it. Anyone may call it; the payment goes to the account.
-    function claimFor(address account) external lock returns (uint256 amount) {
-        _accrue();
-        _pull();
-        amount = _claim(account, true);
-    }
-
-    /// @notice claimFor for each account, skipping any with nothing to claim or that refuses its payment.
-    function claimForMany(address[] calldata accounts) external lock returns (uint256 paid) {
-        _accrue();
-        _pull();
-        for (uint256 i; i < accounts.length; i++) {
-            paid += _claim(accounts[i], false);
-        }
+        if (!earnsRewards(msg.sender)) revert NotAHolder();
+        _settle(msg.sender, _holderBalance(msg.sender));
+        amount = settled[msg.sender];
+        if (amount == 0) revert NothingToClaim();
+        settled[msg.sender] = 0;
+        tracked -= amount;
+        totalClaimed += amount;
+        emit Claimed(msg.sender, amount);
+        if (!_pay(msg.sender, amount)) revert PayoutFailed();
     }
 
     /// @notice What `account` could claim now.
@@ -242,30 +228,6 @@ abstract contract PairHolderRewards {
         lastUpdate = uint64(block.timestamp);
         periodFinish = uint64(block.timestamp + DURATION);
         emit StreamStarted(waiting, rate, periodFinish);
-    }
-
-    function _claim(address account, bool strict) private returns (uint256 amount) {
-        if (!earnsRewards(account)) {
-            if (strict) revert NotAHolder();
-            return 0;
-        }
-        _settle(account, _holderBalance(account));
-        amount = settled[account];
-        if (amount == 0) {
-            if (strict) revert NothingToClaim();
-            return 0;
-        }
-        settled[account] = 0;
-        tracked -= amount;
-        totalClaimed += amount;
-        if (!_pay(account, amount)) {
-            if (strict) revert PayoutFailed();
-            settled[account] = amount;
-            tracked += amount;
-            totalClaimed -= amount;
-            return 0;
-        }
-        emit Claimed(account, msg.sender, amount);
     }
 
     function _pay(address to, uint256 amount) private returns (bool) {

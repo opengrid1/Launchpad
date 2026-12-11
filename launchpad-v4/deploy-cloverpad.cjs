@@ -78,7 +78,7 @@ const key = () => { const m = fs.readFileSync(E.KEYFILE, 'utf8').match(/PRIVATE_
   const L = new ethers.Contract(lAddr, art('PairPositionLocker').abi, provider), V = new ethers.Contract(vAddr, art('PairFeeVault').abi, provider);
   const check = { launchesEnabled: await F.launchesEnabled(), administrator: await F.administrator(), pendingAdministrator: await F.pendingAdministrator(), lockerOwner: await L.owner(), platformRecipient: await V.platformRecipient(), START_QUOTE: ethers.formatEther(await F.START_QUOTE()), GRADUATION_QUOTE: ethers.formatEther(await F.GRADUATION_QUOTE()), economicsSigner: await F.economicsSigner() };
   console.log(check);
-  const rec = { chain: Number(net.chainId) === 1 ? 'ethereum' : String(net.chainId), chainId: Number(net.chainId), deployer: me, deployedAt: new Date().toISOString(), block: await provider.getBlockNumber(), uniswap: UNI,
+  const rec = { chain: { 1: 'ethereum', 8453: 'base' }[Number(net.chainId)] || String(net.chainId), chainId: Number(net.chainId), deployer: me, deployedAt: new Date().toISOString(), block: await provider.getBlockNumber(), uniswap: UNI,
     contracts: { releaseDeployer: rd, factory: fAddr, launchHook: hAddr, feeVault: vAddr, locker: lAddr, nativeRouter: rAddr, tokenDeployer: tdAddr }, hookSalt: salt,
     settings: { admin: ADMIN, lockerOwner: LOCKER_OWNER, treasury: TREASURY, economicsSigner: SIGNER, startEth: ethers.formatEther(START), graduateEth: ethers.formatEther(GRAD) }, check };
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify(rec, null, 2));

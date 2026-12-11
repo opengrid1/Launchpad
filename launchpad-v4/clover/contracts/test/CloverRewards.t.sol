@@ -254,8 +254,8 @@ contract CloverRewardsTest is Test {
         assertEq(alice.balance - before, paid);
         assertApproxEqAbs(paid, 0.015 ether * a / (a + b), 1e6);
         before = bob.balance;
-        vm.prank(carol); // anyone may trigger a payment; it goes to the holder
-        uint256 paidBob = rewards.claimFor(bob);
+        vm.prank(bob);
+        uint256 paidBob = rewards.claim();
         assertEq(bob.balance - before, paidBob);
         assertLe(paid + paidBob, 0.015 ether);
         assertGe(paid + paidBob, 0.015 ether - 1e6);
@@ -299,8 +299,9 @@ contract CloverRewardsTest is Test {
         assertEq(rewards.earned(DEAD), 0);
         assertEq(rewards.earned(alice), 0);
         assertApproxEqAbs(rewards.earned(bob), 0.015 ether, 1e6);
+        vm.prank(DEAD);
         vm.expectRevert(PairHolderRewards.NotAHolder.selector);
-        rewards.claimFor(DEAD);
+        rewards.claim();
     }
 
     function testAStreamWaitsWhileNobodyHolds() public {
@@ -362,7 +363,7 @@ contract CloverRewardsTest is Test {
         assertApproxEqAbs(paid, 7.5e6, 86400);
     }
 
-    function testClaimForManySkipsWhoCannotBePaid() public {
+    function testAHolderThatRefusesItsPaymentLosesNothing() public {
         (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
         vm.warp(1100);
         uint256 a = _buy(alice, key, token, 1 ether);
@@ -370,15 +371,18 @@ contract CloverRewardsTest is Test {
         IERC20(token).transfer(address(this), a / 2); // this test contract refuses ETH
         rewards.pull();
         vm.warp(1100 + 1 days + 1);
-        address[] memory who = new address[](4);
-        (who[0], who[1], who[2], who[3]) = (alice, address(this), carol, DEAD);
         uint256 owedHere = rewards.earned(address(this));
         assertGt(owedHere, 0);
-        uint256 paid = rewards.claimForMany(who);
-        assertApproxEqAbs(paid, 0.00375 ether, 1e6);
-        assertEq(rewards.earned(address(this)), owedHere, "kept for later, not lost");
         vm.expectRevert(PairHolderRewards.PayoutFailed.selector);
-        rewards.claimFor(address(this));
+        rewards.claim(); // this test contract refuses ETH: the claim is undone, nothing is lost
+        assertEq(rewards.earned(address(this)), owedHere, "kept for later, not lost");
+        assertEq(rewards.totalClaimed(), 0);
+        uint256 before = alice.balance;
+        vm.prank(alice);
+        uint256 paid = rewards.claim();
+        assertEq(alice.balance - before, paid);
+        assertApproxEqAbs(paid, 0.00375 ether, 1e6);
+        assertEq(rewards.earned(address(this)), owedHere, "and it is unaffected by another holder's claim");
     }
 
     function testOnlyTheFactoryCreatesCoins() public {
@@ -429,7 +433,7 @@ contract CloverRewardsTest is Test {
     }
 
     /// @dev A holder that is a contract and, while it is being paid, tries every way back in: a second claim, a claim
-    /// for itself through the public functions, a pull, and moving its coins to a second wallet that then claims.
+    /// a pull, and moving its coins to a second wallet that then claims on them.
     /// It ends with exactly what it had earned, once; the other holder's rewards are untouched and still covered.
     function testAPayoutCannotBeTakenTwice() public {
         (address token,, PoolKey memory key, PairLaunchToken rewards) = _launch(address(0), 0);
@@ -450,17 +454,15 @@ contract CloverRewardsTest is Test {
         thief.attack(); // claim(), re-entered from the payment
         assertEq(thief.entered(), 1, "it was paid once");
         assertEq(thief.reentriesThatWorked(), 0, "no claim or pull got back in during the payment");
+        assertEq(thief.accomplice().claimed(), 0, "and the second wallet was paid nothing for the moved coins");
         uint256 got = address(thief).balance - before + address(thief.accomplice()).balance;
         assertEq(got, owedThief, "paid what it had earned, once");
         assertEq(held - address(rewards).balance, owedThief, "the coin paid out exactly that");
         assertEq(rewards.totalClaimed(), owedThief);
 
-        // the same again through the functions anyone may call, which must not pay it a second time
-        address[] memory who = new address[](3);
-        (who[0], who[1], who[2]) = (address(thief), address(thief.accomplice()), address(thief));
-        assertEq(rewards.claimForMany(who), 0, "nothing more to pay in the same second");
+        // asking again in the same second pays nothing more
         vm.expectRevert(PairHolderRewards.NothingToClaim.selector);
-        rewards.claimFor(address(thief));
+        thief.attack();
         assertEq(rewards.totalClaimed(), owedThief);
 
         // the honest holder's rewards are all still there
@@ -510,8 +512,14 @@ contract CloverRewardsTest is Test {
     }
 }
 
-/// @dev The second wallet of the attacker below: it only receives coins and ETH.
+/// @dev The second wallet of the attacker below: it receives the coins and tries to claim on them.
 contract Accomplice {
+    uint256 public claimed;
+
+    function claimOn(PairLaunchToken coin) external {
+        try coin.claim() returns (uint256 amount) { claimed += amount; } catch {}
+    }
+
     receive() external payable {}
 }
 
@@ -536,13 +544,9 @@ contract Reenterer {
         if (msg.sender != address(coin)) return; // change from a swap
         entered++;
         try coin.claim() returns (uint256) { reentriesThatWorked++; } catch {}
-        try coin.claimFor(address(this)) returns (uint256) { reentriesThatWorked++; } catch {}
         try coin.pull() { reentriesThatWorked++; } catch {}
-        address[] memory who = new address[](2);
-        (who[0], who[1]) = (address(this), address(accomplice));
-        try coin.claimForMany(who) returns (uint256) { reentriesThatWorked++; } catch {}
         // move the coins on while the payment is still in flight, then try to be paid for them at the other wallet
         coin.transfer(address(accomplice), coin.balanceOf(address(this)));
-        try coin.claimFor(address(accomplice)) returns (uint256) { reentriesThatWorked++; } catch {}
+        accomplice.claimOn(coin);
     }
 }
