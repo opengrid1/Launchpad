@@ -1,0 +1,13 @@
+{
+ "name": "Clover Cat",
+ "symbol": "CCAT",
+ "token": "0x469D48934A6D0893F258225845298ff30e76DF78",
+ "poolId": "0x3ba3ca7db9071ac4620e7678d9f3cdf75de99100f48c5440975cfbdd1c6a258d",
+ "creator": "0x899C8Bf40eb14822fa7A2801CfD6643ef53A0Ab4",
+ "creatorTaxBps": 0,
+ "creatorRecipient": "0x469D48934A6D0893F258225845298ff30e76DF78",
+ "firstBuyEth": "0.0005",
+ "tx": "0x2b4954545f140f1af8c0d493080419986d4cccb0163732296e0eef8b89d8634c",
+ "block": 68893998,
+ "metadataURI": "https://l3tncmq2cqkl8ezo.public.blob.vercel-storage.com/meta/7e8f73b06829e7fed26cbefd0dd9abdae88ff19e.json"
+}

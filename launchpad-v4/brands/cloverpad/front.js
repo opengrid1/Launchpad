@@ -78,7 +78,7 @@
     const fresh = [...coins].sort((a, b) => b.createdAt - a.createdAt).slice(0, 12), paying = [...coins].sort((a, b) => paid24(b) - paid24(a)).filter((c) => paid24(c) > 0).slice(0, 10);
     const html = `<div class="cg">
       <section class="cg-hero"><div class="cg-glow" aria-hidden="true"></div><img class="cg-leaf" src="/img/mark.svg?v=3" alt="" aria-hidden="true">
-        <div class="cg-hcopy"><span class="cg-eye">Ethereum mainnet · Uniswap v4</span>
+        <div class="cg-hcopy"><span class="cg-eye">Base · Uniswap v4</span>
           <h1>Hold the coin.<br><span>Earn the fees.</span></h1>
           <p>${esc(B)} is the launchpad where ${HOLD * 100}% of every trading fee is paid to the people holding the coin, in ETH. No staking, no lock.</p>
           <div class="cg-acts"><a class="btn pri lg" href="/launch">Launch a coin</a><a class="btn lg" href="/how">How it works</a></div>
@@ -109,7 +109,7 @@
 
   // ---- how it works
   function how() {
-    const html = `<div class="cl-page"><div class="phead"><h1>How ${esc(B)} works</h1><p>A launchpad on Ethereum mainnet where a coin's trading fees are paid to the people holding it.</p></div>
+    const html = `<div class="cl-page"><div class="phead"><h1>How ${esc(B)} works</h1><p>A launchpad on Base where a coin's trading fees are paid to the people holding it.</p></div>
       <section class="cl-sec"><div class="cl-two"><div><h2>Holding is what pays</h2><p>Every trade of a ${esc(B)} coin pays a 1% fee in ETH. ${HOLD * 100}% of it goes to the coin's holders and ${100 - HOLD * 100}% to ${esc(B)}. There is no creator fee: whoever launches a coin earns as a holder, like everyone else.</p></div>
           <div class="cg-panel"><div class="cg-big"><b>${HOLD * 100}%</b><span>of every 1% trading fee goes to the coin's holders</span></div>${splitBar()}
             <div class="cg-ex"><small>A 1 ETH buy</small><div><span>Fee</span><b>0.01 ETH</b></div><div><span>To holders</span><b class="g">0.0075 ETH</b></div><div><span>To ${esc(B)}</span><b>0.0025 ETH</b></div></div></div></div>${steps()}</section>
@@ -121,7 +121,7 @@
           <div><h3>1,000,000,000 coins</h3><p>A fixed supply with no mint function, no transfer tax and no blacklist. Nothing is kept back for the launcher or for ${esc(B)}.</p></div>
           <div><h3>Paired with ETH</h3><p>Every coin trades against ETH and pays its holders in ETH. It opens at a market cap of ${C.startEth} ETH.</p></div>
           <div><h3>Who earns</h3><p>Wallets holding the coin. The coin's own pool, ${esc(B)}'s contracts and burnt coins earn nothing, so their share goes to holders.</p></div>
-          <div><h3>Liquidity</h3><p>The launch position is held by ${esc(B)}'s locker. It is not burnt.</p></div>
+          <div><h3>Liquidity</h3><p>The launch position is held by ${esc(B)}'s locker. It is not burnt: the locker's owner can withdraw it.</p></div>
           <div><h3>Fixed terms</h3><p>The fee, the split and the stream are written into the contracts. Nobody can change them for a coin, before or after launch.</p></div></div></section>
       <section class="cl-cta"><img src="/img/mark.svg?v=3" alt=""><div><h2>Ready to launch?</h2><p>It takes a name, a ticker and a picture.</p></div><a class="btn pri lg" href="/launch">Launch a coin</a></section></div>`;
     return { html, title: 'How it works' };
@@ -131,7 +131,7 @@
   function earnedPage() {
     const intro = `<div class="phead"><h1>Earned from holding</h1><p>Every ${esc(B)} coin shares ${HOLD * 100}% of its trading fees with the people holding it. Connect your wallet to see what your coins have paid you and claim what is waiting.</p></div>`;
     const body = !W.address ? `<div class="card pad cc"><p>Connect the wallet that holds your coins.</p><button class="btn pri lg full" data-connect>Connect wallet</button></div>`
-      : PV() ? `<div class="card pad cc"><p>Rewards appear here once ${esc(B)}'s contracts are live on Ethereum.</p><a class="btn lg" href="/how">How it works</a></div>`
+      : PV() ? `<div class="card pad cc"><p>Rewards appear here once ${esc(B)}'s contracts are live on Base.</p><a class="btn lg" href="/how">How it works</a></div>`
       : `<div id="cl-earned"><div class="card pad cc"><p>Reading ${short(W.address)}…</p></div></div>`;
     const after = async () => {
       $$('[data-connect]').forEach((b) => b.onclick = () => W.connect());
@@ -180,7 +180,7 @@
       <div class="kv"><span>Pair</span><b>ETH</b></div><div class="kv"><span>Supply</span><b>${fmtNum(C.supply)}, all in the pool</b></div><div class="kv"><span>Opens at</span><b>${C.startEth} ETH market cap</b></div><div class="kv"><span>Trading fee</span><b>1%</b></div>
       <h3 class="ch sub">Where each fee goes</h3>${splitBar()}
       <p class="note">There is no creator fee: you earn as a holder, like everyone else. For the coin's first minute an extra fee, 80% falling to 1%, is paid on every buy and sell and shared the same way. Your own first buy, entered here, pays 1%.</p>
-      <p class="note">The liquidity position goes to ${esc(B)}'s locker. It is not burnt.</p></div>`);
+      <p class="note">The liquidity position goes to ${esc(B)}'s locker. It is not burnt: the locker's owner can withdraw it.</p></div>`);
   }
   const wrap = (name, fn) => { const orig = V[name]; if (!orig) return; V[name] = (...a) => { const out = orig(...a) || {}, after = out.after; out.after = () => { if (after) after(); fn(...a); }; return out; }; };
   wrap('coin', (parts) => coinRewards(parts[0]));
