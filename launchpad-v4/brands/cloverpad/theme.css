@@ -33,6 +33,8 @@ body{background:radial-gradient(1200px 600px at 50% -200px,rgba(61,220,132,.07),
 .cl-rw .btn{margin-top:12px}
 #l-go{margin-top:20px}
 [hidden]{display:none!important}
+/* a phone header with a connected wallet: the source link stays in the footer, the address button is tighter */
+@media (max-width:520px){.hr a.ib[aria-label="Source code"]{display:none}#h-wallet{padding:0 10px;font-size:12.5px}}
 @media (max-width:760px){.chr{display:none}.atrow{row-gap:8px}}
 .cl-rw{border-color:rgba(61,220,132,.3)!important;background:radial-gradient(90% 120% at 100% 0%,rgba(61,220,132,.1),rgba(61,220,132,0) 70%),var(--card)!important}
 .cl-pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
