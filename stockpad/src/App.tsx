@@ -3,11 +3,13 @@ import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAccount } from "wagmi";
 
 import { Icon } from "./components/Icon";
-import { BRAND, DEMO, env, LEGACY } from "./lib/env";
+import { BRAND, DEMO, env, INK, LEGACY } from "./lib/env";
 import { short, usd } from "./lib/format";
 import { useConfig, useIsAdmin, useToast } from "./lib/hooks";
 import { openWalletModal } from "./lib/wallet";
 import Home from "./pages/Home";
+import HomeInk from "./pages/HomeInk";
+import { InkTicker } from "./components/InkTicker";
 import TokenPage from "./pages/Token";
 import Launch from "./pages/Launch";
 import Me from "./pages/Me";
@@ -28,7 +30,7 @@ export default function App() {
     <>
       <header className="bar">
         <div className="bar-in">
-          <Link to="/" className="brand">{BRAND.name}</Link>
+          <Link to="/" className="brand">{INK ? <>ink<em>reum</em></> : BRAND.name}</Link>
           <nav className="nav">
             <NavLink to="/" end className={cls}>Coins</NavLink>
             <NavLink to="/launch" className={cls}>Launch</NavLink>
@@ -39,7 +41,7 @@ export default function App() {
           <div className="bar-r">
             <span className="bar-eth">ETH <b>{cfg ? usd(cfg.ethUsd) : "—"}</b></span>
             {BRAND.x && (
-              <a className="xbtn" href={BRAND.x} target="_blank" rel="noreferrer" aria-label="Stonkreum on X" title="Stonkreum on X">
+              <a className="xbtn" href={BRAND.x} target="_blank" rel="noreferrer" aria-label={`${BRAND.name} on X`} title={`${BRAND.name} on X`}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
               </a>
             )}
@@ -48,19 +50,20 @@ export default function App() {
           </div>
         </div>
       </header>
+      {INK && <InkTicker />}
 
-      {!BRAND.x && <div className="notice"><b>Our X account is suspended.</b> stonkreum.fun is the only official Stonkreum website for now. Any other account or site using the Stonkreum name is not us.</div>}
+      {BRAND.xSuspended && <div className="notice"><b>Our X account is suspended.</b> stonkreum.fun is the only official Stonkreum website for now. Any other account or site using the Stonkreum name is not us.</div>}
       {LEGACY && <div className="notice"><b>First-generation coins.</b> These trade at the original 4% fee and their rewards are claimed here. New coins launch on <a className="acc" href="/">the current Stonkreum</a>: 2% fee, 75% sent straight to holders.</div>}
-      {DEMO && <div className="demo">Design preview with sample coins. The contracts are not on Ethereum yet, so nothing here can be bought or launched.</div>}
+      {DEMO && <div className="demo">Design preview with sample coins. The contracts are not on {env.chainName} yet, so nothing here can be bought or launched.</div>}
       <div className="wrap">
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={INK ? <HomeInk /> : <Home />} />
           <Route path="/t/:address" element={<TokenPage />} />
           <Route path="/launch" element={LEGACY ? <ToCurrent path="/launch" /> : <Launch />} />
           <Route path="/me" element={<Me />} />
           <Route path="/docs" element={<Docs />} />
           <Route path="/admin" element={<Admin />} />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={INK ? <HomeInk /> : <Home />} />
         </Routes>
       </div>
 

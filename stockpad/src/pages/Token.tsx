@@ -109,7 +109,7 @@ function Coin({ t }: { t: Token }) {
               <dt>Supply</dt><dd>1B fixed</dd>
               <dt>Pair</dt><dd>{pair.isNative ? "ETH" : <Copy value={pair.address} label={pair.symbol} />}</dd>
               <dt>Pool</dt><dd><Copy value={t.poolId} label="id" /></dd>
-              <dt>Links</dt><dd><a className="acc" href={`${env.explorerUrl}/token/${t.address}`} target="_blank" rel="noreferrer">Etherscan</a> · <a className="acc" href={`https://dexscreener.com/${env.dexscreenerChain}/${t.poolId}`} target="_blank" rel="noreferrer">DexScreener</a></dd>
+              <dt>Links</dt><dd><a className="acc" href={`${env.explorerUrl}/token/${t.address}`} target="_blank" rel="noreferrer">{env.explorerName}</a> · <a className="acc" href={`https://dexscreener.com/${env.dexscreenerChain}/${t.poolId}`} target="_blank" rel="noreferrer">DexScreener</a></dd>
             </dl>
           </div>
         </aside>
@@ -287,6 +287,7 @@ function RewardsExplainer({ symbol, pair, paidToHolders }: { symbol: string; pai
   return (
     <div className="panel">
       <div className="panel-h"><span>How rewards work</span><b>{FEES.holderPct}% to holders</b></div>
+      <div style={{ padding: "4px 20px 20px" }}>
       {AUTO_SEND ? (
         <ul className="explain">
           <li>Every buy and sell of {symbol} pays a <b>{FEES.taxPct}% fee</b>, taken in {unit} inside the pool.</li>
@@ -304,6 +305,7 @@ function RewardsExplainer({ symbol, pair, paidToHolders }: { symbol: string; pai
         </ul>
       )}
       {paidToHolders !== undefined && <p className="note" style={{ marginTop: 12 }}>Paid to holders of this coin so far: {hype(wei(paidToHolders), 5)} {pair.symbol}.</p>}
+      </div>
     </div>
   );
 }

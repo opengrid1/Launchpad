@@ -5,7 +5,7 @@ import type { Config } from "wagmi";
 import { getChainId, getWalletClient, switchChain } from "wagmi/actions";
 
 import { client } from "./client";
-import { BRAND, chain, env } from "./env";
+import { BRAND, chain, env, INK } from "./env";
 
 const network = defineChain({
   id: chain.id,
@@ -14,7 +14,7 @@ const network = defineChain({
   name: chain.name,
   nativeCurrency: chain.nativeCurrency,
   rpcUrls: { default: { http: [env.rpcUrls[0]] } },
-  blockExplorers: { default: { name: "Etherscan", url: env.explorerUrl } },
+  blockExplorers: { default: { name: env.explorerName, url: env.explorerUrl } },
 });
 
 const adapter = new WagmiAdapter({
@@ -37,7 +37,8 @@ export function openWalletModal(): Promise<void> {
         defaultNetwork: network,
         projectId: env.walletConnectProjectId,
         metadata: { name: BRAND.name, description: BRAND.description, url: BRAND.url, icons: [`${BRAND.url}/icon.svg`] },
-        themeVariables: { "--w3m-accent": "#FF3B30", "--w3m-border-radius-master": "2px", "--w3m-font-family": "Archivo, system-ui, sans-serif" },
+        themeMode: INK ? "dark" : "light",
+        themeVariables: { "--w3m-accent": INK ? "#7132F5" : "#FF3B30", "--w3m-border-radius-master": "2px", "--w3m-font-family": "Archivo, system-ui, sans-serif" },
         features: { analytics: false, email: false, socials: [] },
       }),
     );

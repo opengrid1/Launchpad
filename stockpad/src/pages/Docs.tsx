@@ -21,17 +21,17 @@ export default function Docs() {
     <main className="page">
       <section className="hero" style={{ paddingTop: 10 }}>
         <h1>Same rules for <em>every</em> coin.</h1>
-        <p className="sub">{AUTO_SEND ? `One factory on Ethereum enforces all of it. A coin, a pool, a ${FEES.taxPct}% fee that goes to holders and the platform.` : "One factory on Ethereum enforces all of it. A coin, a pool, a fee that pays three ways."}</p>
+        <p className="sub">{AUTO_SEND ? `One factory on ${env.chainName} enforces all of it. A coin, a pool, a ${FEES.taxPct}% fee that goes to holders and the platform.` : "One factory on Ethereum enforces all of it. A coin, a pool, a fee that pays three ways."}</p>
       </section>
       <section className="sec">
-        <div className="sec-h"><h2>The loop</h2><span className="caps">Uniswap V4 · Ethereum mainnet</span></div>
+        <div className="sec-h"><h2>The loop</h2><span className="caps">Uniswap V4 · {env.chainName} mainnet</span></div>
         <div className="steps">{steps.map((s, i) => <div key={s.t} className="step"><div className="step-h"><span className="step-n">{i + 1}</span><Icon name={s.icon} size={20} /><h3>{s.t}</h3></div><p>{s.p}</p></div>)}</div>
       </section>
       <section className="sec">
         <div className="sec-h"><h2>Stock pairs</h2><span className="caps">{approved.length} approved · {routable.length} tradeable in ETH</span></div>
         <div className="steps two">
           <div className="step"><div className="step-h"><Icon name="receipt" size={20} /><h3>What a pair means</h3></div><p>The pool holds the stock on the other side, so the coin's price is quoted in that stock and every fee arrives in it. A coin paired with NVDAon is a bet denominated in NVIDIA.</p></div>
-          <div className="step"><div className="step-h"><Icon name="info" size={20} /><h3>Which stocks work</h3></div><p>Ondo's tokenized stocks live on Ethereum, but only some have a real pool today. Pairs marked "tradeable in ETH" have one, so buyers pay ETH. The rest can be paired, but buyers must already hold the stock.</p></div>
+          <div className="step"><div className="step-h"><Icon name="info" size={20} /><h3>Which stocks work</h3></div><p>{env.stockIssuer === "Ondo" ? "Ondo's tokenized stocks live on Ethereum" : `The wrapped xStocks live on ${env.chainName}`}, but only some have a real pool today. Pairs marked "tradeable in ETH" have a route, so buyers pay ETH. The rest can be paired, but buyers must already hold the stock.</p></div>
         </div>
       </section>
       <section className="sec">

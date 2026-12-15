@@ -16,7 +16,8 @@ const ADMIN = "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b" as Address;
 
 const ethPair: PairInfo = { address: WETH, symbol: "ETH", name: "Ether", decimals: 18, usd: ETH_USD, isNative: true, ethRoute: true };
 const stockPair = (sym: string): PairInfo => {
-  const s = STOCKS.find((x) => x.symbol === sym)!;
+  // By symbol, else by ticker (the stock list differs per chain), else the deepest stock.
+  const s = STOCKS.find((x) => x.symbol === sym) ?? STOCKS.find((x) => x.ticker === sym.replace(/on$/, "")) ?? STOCKS[0];
   return { address: s.address, symbol: s.symbol, name: s.name, decimals: 18, usd: s.usd, isNative: false, ethRoute: hasEthRoute(s.address) };
 };
 
@@ -109,7 +110,7 @@ export class DemoClient extends StockPadClient {
   override async config(): Promise<ConfigView> {
     return { admin: ADMIN, owner: "0x0000000000000000000000000000000000000000", feeRecipient: ADMIN, paused: false, taxBps: FEES.taxPct * 100, creatorBps: FEES.creatorPct * 100, holderBps: FEES.holderPct * 100, ethUsd: ETH_USD, converter: addrOf(0x70), totalTokens: TOKENS.length };
   }
-  private nope(): never { throw new Error("Preview build: the factory is not on Ethereum yet, so nothing can be sent."); }
+  private nope(): never { throw new Error("Preview build: the factory is not live yet, so nothing can be sent."); }
   override async estimateLaunch(): Promise<bigint> { return this.nope(); }
   override async createToken(): Promise<Hex> { return this.nope(); }
   override async buyToken(): Promise<Hex> { return this.nope(); }

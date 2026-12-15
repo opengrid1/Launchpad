@@ -103,7 +103,7 @@ function Quotes({ call }: { call: (label: string, fn: Fn, args?: unknown[]) => (
       <div className="panel" style={{ marginTop: 12, padding: 18 }}>
         <div className="caps" style={{ marginBottom: 10 }}>Add a pair asset</div>
         <div className="row" style={{ flexWrap: "wrap" }}>
-          <input className="inp" style={{ flex: 2, minWidth: 260 }} placeholder="ERC20 address on Ethereum (18 decimals)" value={add.address} onChange={(e) => setAdd({ ...add, address: e.target.value })} />
+          <input className="inp" style={{ flex: 2, minWidth: 260 }} placeholder={`ERC20 address on ${env.chainName} (18 decimals)`} value={add.address} onChange={(e) => setAdd({ ...add, address: e.target.value })} />
           <input className="inp" style={{ width: 150 }} inputMode="decimal" placeholder="USD per token" value={add.usd} onChange={(e) => setAdd({ ...add, usd: e.target.value })} />
           <input className="inp" style={{ width: 210 }} placeholder="Chainlink feed (optional)" value={add.feed} onChange={(e) => setAdd({ ...add, feed: e.target.value })} />
           <button className="btn acc" disabled={!isAddr(add.address) || (!(Number(add.usd) > 0) && !isAddr(add.feed))} onClick={call("Approve pair asset", "setQuoteAsset", [add.address as Address, true, usd8(add.usd), (isAddr(add.feed) ? add.feed : ZERO) as Address])}>Approve</button>

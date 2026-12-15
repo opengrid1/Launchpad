@@ -411,3 +411,141 @@ textarea.inp{height:auto;min-height:84px;padding:10px 14px;resize:vertical;borde
   .form,.ticket,.pay,.step,.facts div{padding:16px}
 }
 @media (min-width:901px){.sheet,.scrim{display:none}}
+
+/* ---------- Inkreum (VITE_INK): ink-black ground, violet accent ---------- */
+html[data-brand="ink"]{
+  color-scheme:dark;
+  --bg:#0B0618; --bg2:#150C2C; --tile:#160E30; --tile2:#1C133D; --tile3:#241949;
+  --line:#2A1F55; --line2:#3B2D73; --line3:#5A47A6;
+  --ink:#F4F0FF; --ink2:#C3B7E8; --ink3:#9084BC; --ink4:#5F548A;
+  --acc:#7C3CFF; --acc2:#8F57FF; --acc-soft:#22154D; --acc-line:#5A3FC0; --acc-ink:#B79BFF;
+  --up:#2FD68A; --up-soft:#0F3327; --down:#FF5D6C; --down-soft:#3A1420;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.75);
+  --shadow2:0 2px 4px rgba(0,0,0,.4),0 26px 52px -16px rgba(0,0,0,.85);
+  --display:"Space Grotesk",system-ui,sans-serif;
+  --body:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html[data-brand="ink"] body{background:radial-gradient(1100px 520px at 82% -8%,rgba(90,34,214,.30),transparent 70%),var(--bg);background-attachment:fixed}
+html[data-brand="ink"] h1,html[data-brand="ink"] .brand{font-family:"Unbounded","Space Grotesk",sans-serif}
+html[data-brand="ink"] h1{font-weight:800;letter-spacing:-.045em;font-size:40px;line-height:1.08}
+html[data-brand="ink"] .brand{font-weight:900;font-size:21px;letter-spacing:-.05em;gap:0}
+html[data-brand="ink"] .brand em{font-style:normal;color:#9D6BFF}
+html[data-brand="ink"] .bar{background:rgba(11,6,24,.82)}
+html[data-brand="ink"] .mobilebar{background:rgba(11,6,24,.92)}
+/* blocks that sit on the text colour: dark text on the light ground */
+html[data-brand="ink"] .btn.ink,html[data-brand="ink"] .big.ink,html[data-brand="ink"] .dir.asc,html[data-brand="ink"] .tag.stock,html[data-brand="ink"] .stamp.stock,html[data-brand="ink"] .toast,html[data-brand="ink"] .demo,html[data-brand="ink"] .tabbar,html[data-brand="ink"] .dir.dir-icon.asc{color:#0B0618}
+html[data-brand="ink"] .btn.ink:hover,html[data-brand="ink"] .big.ink:hover{background:#DDD3FF}
+html[data-brand="ink"] .stamp.official{background:var(--acc);color:#fff}
+html[data-brand="ink"] .toast a{color:#0B0618}
+html[data-brand="ink"] .spin{border-color:rgba(11,6,24,.3);border-top-color:#0B0618}
+html[data-brand="ink"] .tabbar a{color:rgba(11,6,24,.55)}
+html[data-brand="ink"] .tabbar a.on{color:#0B0618}
+html[data-brand="ink"] .warn{color:#FFB3BA}
+html[data-brand="ink"] .btn.danger:hover{background:#4A1826}
+html[data-brand="ink"] .notice{background:#22154D;color:#E6DCFF;border-bottom-color:#3B2D73}
+html[data-brand="ink"] .modal{background:rgba(4,2,10,.7)}
+html[data-brand="ink"] .scrim{background:rgba(4,2,10,.6)}
+html[data-brand="ink"] .xbtn{background:var(--tile2);border:1px solid var(--line2)}
+
+/* Inkreum has its own shapes: tighter corners, hairlines instead of soft shadows, a flat header with a tape under it. */
+html[data-brand="ink"]{--r:14px;--r2:10px;--r3:8px;--bar:60px;--shadow:0 0 0 1px var(--line);--shadow2:0 0 0 1px var(--line2),0 24px 60px -24px rgba(0,0,0,.9)}
+html[data-brand="ink"] .btn{border-radius:11px;height:40px;font-weight:600}
+html[data-brand="ink"] .btn.sm{border-radius:9px}
+html[data-brand="ink"] .big{border-radius:13px;font-family:var(--body)}
+html[data-brand="ink"] .btn.acc{box-shadow:0 8px 24px -10px rgba(124,60,255,.9)}
+html[data-brand="ink"] .bar{border-bottom:1px solid var(--line)}
+html[data-brand="ink"] .nav{background:none;padding:0;gap:22px;margin-left:26px;border-radius:0}
+html[data-brand="ink"] .nav a{padding:20px 0 18px;border-radius:0;border-bottom:2px solid transparent;color:var(--ink3);font-size:14px}
+html[data-brand="ink"] .nav a.on{background:none;box-shadow:none;color:var(--ink);border-bottom-color:var(--acc)}
+html[data-brand="ink"] .panel,html[data-brand="ink"] .tile{border-radius:var(--r)}
+html[data-brand="ink"] .seg{border-radius:11px}
+html[data-brand="ink"] .seg button{border-radius:8px}
+html[data-brand="ink"] .inp{border-radius:11px}
+html[data-brand="ink"] .stamp,html[data-brand="ink"] .tag{border-radius:7px}
+html[data-brand="ink"] .tabs{border-radius:11px}
+html[data-brand="ink"] .tabs button{border-radius:8px}
+
+/* the tape */
+.ik-tape{display:flex;overflow:hidden;border-bottom:1px solid var(--line);background:rgba(22,14,48,.6);user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.ik-tape-row{display:flex;flex:none;gap:34px;padding:9px 17px;animation:ik-tape 70s linear infinite}
+.ik-tape:hover .ik-tape-row{animation-play-state:paused}
+.ik-tape-item{display:inline-flex;align-items:baseline;gap:8px;font-size:12.5px;white-space:nowrap}
+.ik-tape-item b{font-family:var(--mono);font-weight:600;color:var(--ink);letter-spacing:.02em}
+.ik-tape-item i{font-style:normal;color:var(--ink4)}
+.ik-tape-item em{font-style:normal;font-family:var(--mono);color:var(--acc-ink)}
+@keyframes ik-tape{to{transform:translateX(-100%)}}
+
+/* hero */
+.ik-home{padding-top:0}
+.ik-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:24px;padding:40px 0 28px;min-height:360px}
+.ik-hero:before{content:"";position:absolute;inset:0 -20px;background-image:radial-gradient(rgba(255,255,255,.09) 1.2px,transparent 1.3px);background-size:26px 26px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 92%);mask-image:linear-gradient(180deg,#000,transparent 92%);pointer-events:none}
+.ik-hero-say{position:relative}
+.ik-eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc-ink);border:1px solid var(--line2);border-radius:999px;padding:7px 13px 7px 11px;background:rgba(34,21,77,.55)}
+.ik-eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px rgba(47,214,138,.18)}
+html[data-brand="ink"] .ik-hero h1{margin:20px 0 0;font-size:clamp(30px,3.5vw,45px);line-height:1.08;letter-spacing:-.05em;font-weight:900;text-wrap:initial}
+.ik-hero h1 em{font-style:normal;color:#9D6BFF}
+.ik-hero p{margin:20px 0 0;max-width:520px;font-size:17px;line-height:1.55;color:var(--ink2)}
+.ik-cta{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap}
+.ik-cta .btn{height:46px;padding:0 20px;font-size:15px}
+.ik-hero-art{position:relative;width:100%;max-height:330px;filter:drop-shadow(0 30px 60px rgba(92,34,214,.55))}
+.ik-drop{animation:ik-drop 5.4s ease-in infinite;transform-box:fill-box}
+.ik-drip{transform-origin:top;transform-box:fill-box;animation:ik-drip 5.4s ease-in-out infinite}
+@keyframes ik-drop{0%,55%{transform:translateY(0);opacity:1}90%{transform:translateY(46px);opacity:1}100%{transform:translateY(60px);opacity:0}}
+@keyframes ik-drip{0%,100%{transform:scaleY(.92)}55%{transform:scaleY(1.06)}}
+
+/* totals strip */
+.ik-strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--r);background:rgba(22,14,48,.72);overflow:hidden}
+.ik-strip div{padding:18px 22px;border-left:1px solid var(--line)}
+.ik-strip div:first-child{border-left:0}
+.ik-strip span{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.ik-strip b{display:block;margin-top:8px;font-family:"Unbounded",var(--display);font-size:26px;font-weight:800;letter-spacing:-.04em}
+
+/* the board */
+.ik-board{margin-top:28px}
+.ik-board-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.ik-tabs{display:flex;gap:24px}
+.ik-tabs button{padding:12px 0 13px;font-size:15px;font-weight:600;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px}
+.ik-tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.ik-search{width:300px;max-width:100%;height:38px;margin-bottom:9px;padding:0 13px;border-radius:10px;border:1px solid var(--line2);background:var(--tile);font-size:14px;outline:none}
+.ik-search:focus{border-color:var(--acc)}
+.ik-search::placeholder{color:var(--ink4)}
+.ik-row{display:grid;grid-template-columns:minmax(0,2.3fr) 110px repeat(5,minmax(0,1fr));align-items:center;gap:14px;padding:13px 14px;border-radius:12px;border-left:2px solid transparent;font-size:14.5px;color:var(--ink2)}
+a.ik-row{transition:background .12s}
+a.ik-row:hover{background:var(--tile2)}
+a.ik-row.official{border-left-color:var(--acc);background:linear-gradient(90deg,rgba(124,60,255,.14),transparent 55%)}
+.ik-head{padding-top:10px;padding-bottom:8px}
+.ik-th{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);white-space:nowrap}
+.ik-th.num{justify-content:flex-end;width:100%}
+button.ik-th:hover,.ik-th.on{color:var(--ink)}
+.ik-th i{font-style:normal;color:var(--acc-ink);letter-spacing:0;text-transform:none}
+.ik-coin{display:flex;align-items:center;gap:12px;min-width:0}
+.ik-art{width:40px;height:40px;border-radius:10px;flex:none;object-fit:cover;display:block}
+.ik-coin-name{display:grid;min-width:0}
+.ik-coin-name b{color:var(--ink);font-weight:600;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ik-coin-name b em{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--acc);border-radius:5px;padding:2px 6px;margin-left:8px;vertical-align:2px}
+.ik-coin-name small{font-size:12.5px;color:var(--ink3)}
+.ik-pair{display:inline-block;font-family:var(--mono);font-size:12px;padding:4px 8px;border-radius:7px;border:1px solid var(--line2);color:var(--ink2)}
+.ik-pair.stock{border-color:var(--acc-line);color:var(--acc-ink);background:rgba(124,60,255,.1)}
+.ik-row .num{font-family:var(--mono);font-size:13.5px}
+.ik-strong{color:var(--ink);font-weight:600}
+.ik-empty{padding:54px 20px;text-align:center;color:var(--ink3);border:1px dashed var(--line2);border-radius:var(--r);margin-top:14px}
+@media (max-width:900px){
+  .ik-hero{grid-template-columns:1fr;padding:34px 0 22px;min-height:0}
+  .ik-hero-art{max-height:170px;margin-top:4px}
+  .ik-strip{grid-template-columns:repeat(2,1fr)}
+  .ik-strip div:nth-child(3){border-left:0}
+  .ik-strip div:nth-child(n+3){border-top:1px solid var(--line)}
+  .ik-board-top{flex-direction:column;align-items:stretch;gap:0}
+  .ik-search{width:100%;margin:10px 0}
+  .ik-row{grid-template-columns:minmax(0,1fr) auto auto;gap:12px;padding:12px 8px}
+  .ik-c-pair,.ik-c-vol,.ik-c-holders,.ik-c-paid{display:none}
+  .ik-tabs{gap:18px}
+  .ik-tape-row{animation-duration:50s}
+}
+@media (prefers-reduced-motion:reduce){.ik-tape-row{animation:none}}
+
+/* Inkreum's phone tab bar: dark glass, not the light pill */
+html[data-brand="ink"] .tabbar{background:rgba(22,14,48,.94);border:1px solid var(--line2);border-radius:16px;color:var(--ink);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html[data-brand="ink"] .tabbar a{color:var(--ink3)}
+html[data-brand="ink"] .tabbar a.on{color:#fff}
+html[data-brand="ink"] .tabbar a.on svg{color:var(--acc-ink)}

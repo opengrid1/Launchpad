@@ -7,7 +7,7 @@ import { useAccount } from "wagmi";
 import { Art } from "../components/Art";
 import { PairPicker } from "../components/PairPicker";
 import { client } from "../lib/client";
-import { AUTO_SEND, DEPLOYED, FEES } from "../lib/env";
+import { AUTO_SEND, DEPLOYED, env, FEES } from "../lib/env";
 import { usd } from "../lib/format";
 import { friendlyError, runTx, setToast, useEthUsd, useQuotes } from "../lib/hooks";
 import { WETH } from "../lib/stocks";
@@ -76,7 +76,7 @@ export default function Launch() {
   };
 
   const cta = !isConnected ? "Connect wallet" : busy ? "Launching…" : `Launch ${symbol}`;
-  if (!DEPLOYED) return <main className="page"><section className="hero"><h1>Not live <em>yet</em>.</h1><p className="sub">The factory is not on Ethereum yet.</p></section></main>;
+  if (!DEPLOYED) return <main className="page"><section className="hero"><h1>Not live <em>yet</em>.</h1><p className="sub">The factory is not on {env.chainName} yet.</p></section></main>;
 
   return (
     <main className="page">

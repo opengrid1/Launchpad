@@ -1,5 +1,7 @@
 import { encodeAbiParameters, encodePacked, type Address, type Hex } from "viem";
 
+import { INK_STOCKS, INK_WETH } from "./stocks-ink";
+
 // Ondo tokenized stocks on Ethereum mainnet, all 184 verified on-chain, ranked
 // by real DEX liquidity. `route` is the ETH to stock path the router walks:
 // WETH to USDC or USDT on Uniswap V3 (0.05%), then the stock's own pool
@@ -26,14 +28,16 @@ export interface Stock {
   route?: StockRoute;
 }
 
-export const WETH: Address = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
+/** VITE_INK=1 builds for Ink: its wrapped ether and its stock list (stocks-ink.ts). */
+const ON_INK = !!import.meta.env.VITE_INK;
+export const WETH: Address = ON_INK ? INK_WETH : "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const USDC: Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 export const USDT: Address = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const STABLE: Record<string, Address> = { USDC, USDT, WETH };
 /** WETH/stable Uniswap V3 tier used for the first hop. */
 const WETH_STABLE_FEE = 500;
 
-export const STOCKS: Stock[] = [
+const ETHEREUM_STOCKS: Stock[] = [
   { symbol: "TSLAon", ticker: "TSLA", name: "Tesla", address: "0xf6b1117ec07684d3958cad8beb1b302bfd21103f", usd: 1640.69, liqUsd: 355868, vol24Usd: 2 },
   { symbol: "HIMSon", ticker: "HIMS", name: "Hims & Hers Health", address: "0xca468554e5c0423ee858fe3942c9568c51fcaa79", usd: 27.76, liqUsd: 185592, vol24Usd: 7500 },
   { symbol: "SLVon", ticker: "SLV", name: "iShares Silver Trust", address: "0xf3e4872e6a4cf365888d93b6146a2baa7348f1a4", usd: 59.62, liqUsd: 148169, vol24Usd: 35954, route: {"kind":"v3","via":"USDT","fee":3000} },
@@ -219,6 +223,8 @@ export const STOCKS: Stock[] = [
   { symbol: "SONYon", ticker: "SONY", name: "Sony", address: "0xaf1382692f9927fd6a6c25add60285628a1879e5", usd: 24.56, liqUsd: 0, vol24Usd: 0 },
   { symbol: "ULon", ticker: "UL", name: "Unilever", address: "0x1598f7d25d0b0e1261eab9bd2ad7924291eb26bb", usd: 64.2, liqUsd: 0, vol24Usd: 0 },
 ];
+
+export const STOCKS: Stock[] = ON_INK ? INK_STOCKS : ETHEREUM_STOCKS;
 
 export const stockByAddress = (addr?: string): Stock | undefined =>
   addr ? STOCKS.find((s) => s.address === addr.toLowerCase()) : undefined;
