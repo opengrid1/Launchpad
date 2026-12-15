@@ -396,6 +396,8 @@ textarea.inp{height:auto;min-height:84px;padding:10px 14px;resize:vertical;borde
   .split2{grid-template-columns:1fr}
   .desk aside .ticket{display:none}
   .mobilebar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:45;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(241,242,245,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  /* the launch form's own submit button would repeat the fixed bar's */
+  .launch .form>.big{display:none}
   .sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--tile);border-radius:var(--r) var(--r) 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .3s both;box-shadow:var(--shadow2)}
   .sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 14px}
   .scrim{position:fixed;inset:0;background:rgba(13,16,23,.4);z-index:49;animation:fade .2s both}
