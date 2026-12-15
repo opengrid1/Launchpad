@@ -16,9 +16,17 @@ export const INK = !!import.meta.env.VITE_INK;
 export const BASE = !!import.meta.env.VITE_BASE;
 /** Builds that use the second design (src/ink): Stonkyard and Inkreum. */
 export const NEXT = INK || BASE;
-const GEN = NEXT
+const GEN = BASE
   ? {
-      // Filled in when the factory is deployed on that chain.
+      // Stonkyard on Base, deployed 2026-12-15 (contracts/deployments/base-stockpad.json).
+      factory: "0x978E15d10D531c7a3849c1D9c4125Ad915171a14", hook: "0xD54c56A05397dFa27d5a43d3C659158631B140cC", router: "0xf665Da4b3ba746D9BAb389479b29450f4912B83B",
+      startBlock: "70800055", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
+      pinned: [] as string[],
+      hidden: [] as string[],
+    }
+  : INK
+  ? {
+      // Not deployed on Ink.
       factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
       startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
       pinned: [] as string[],
@@ -41,13 +49,15 @@ const GEN = NEXT
 
 const ETHEREUM_RPCS = [...alchemy, "https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth", "https://1rpc.io/eth"];
 const INK_RPCS = ["https://rpc-gel.inkonchain.com", "https://rpc-qnd.inkonchain.com"];
-const BASE_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"];
+// VITE_ALCHEMY_KEY in a Base build must be a key whose app has Base enabled; it then serves every read and log scan first.
+const alchemyBase = import.meta.env.VITE_ALCHEMY_KEY && import.meta.env.VITE_BASE ? [`https://base-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
+const BASE_RPCS = [...alchemyBase, "https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"];
 
 /** What differs from chain to chain. `logRpcs` serve the wide eth_getLogs
  *  ranges the trade and launch scans need, which many free endpoints refuse. */
 const NET = BASE
   ? {
-      chainId: 8453, chainName: "Base", stockIssuer: "", rpcs: BASE_RPCS, logRpcs: ["https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"],
+      chainId: 8453, chainName: "Base", stockIssuer: "", rpcs: BASE_RPCS, logRpcs: [...alchemyBase, "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"],
       explorerUrl: "https://basescan.org", explorerName: "BaseScan", dexscreenerChain: "base", secondsPerBlock: 2,
       poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b", stateView: "0xA3c0c9b65baD0b08107Aa264b0f3dB444b867A71",
       weth: "0x4200000000000000000000000000000000000006", ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
@@ -121,7 +131,7 @@ export const BRAND = BASE
       name: "Stonkyard",
       tagline: "Hold the coin. Get paid on every trade.",
       url: "https://stonkyard.vercel.app",
-      x: "", // set once the Stonkyard account exists
+      x: "https://x.com/stonkyard_trade",
       xSuspended: false,
       description: "Launch a coin on Base in one transaction. Every trade pays a 2% fee and 75% of it is sent straight to holders' wallets in ETH.",
     }

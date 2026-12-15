@@ -1,0 +1,35 @@
+{
+  "contracts": {
+    "hookDeployer": "0x34779BE908606cFa877bF1eC04899619b7FAE97A",
+    "hookSalt": "0x000000000000000000000000000000000000000000000000000000000000221c",
+    "hook": "0xD54c56A05397dFa27d5a43d3C659158631B140cC",
+    "tokenDeployer": "0x8837403438E0b741d23ae042A46d6dFeaA807eA7",
+    "factory": "0x978E15d10D531c7a3849c1D9c4125Ad915171a14",
+    "router": "0xf665Da4b3ba746D9BAb389479b29450f4912B83B"
+  },
+  "quotes": [],
+  "deployBlock": 70800075,
+  "deployedAt": "2026-12-15T15:59:50.739Z",
+  "chainId": 8453,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "deployer": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
+  "ethUsd8": "138650179832",
+  "uniswap": {
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "swapRouter02": "0x2626664c2603336E57B271c5C0b26F421741e481"
+  },
+  "fees": {
+    "taxBps": 200,
+    "creatorBps": 0,
+    "holderBps": 7500,
+    "platformBps": 2500
+  },
+  "payoutLimits": {
+    "visits": 40,
+    "sends": 15,
+    "minSendUsd8": 5000000
+  },
+  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap"
+}
