@@ -10,7 +10,7 @@
 // Plain ethers, resumable: every step is recorded in DEPLOY_FILE and skipped
 // when already done. Build first with the size config:
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
-//   RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad-v2-eth.cjs
+//   RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] [TIP_GWEI=0.05] node scripts/deploy-stockpad-v2-eth.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
@@ -53,7 +53,10 @@ const A = {
   let gasUsed = 0n, gasCost = 0n;
   async function fees() {
     const f = await provider.getFeeData();
-    const tip = f.maxPriorityFeePerGas ?? 100_000_000n;
+    // TIP_GWEI sets a floor under the suggested tip (the suggestion can be near zero, which is slow to be included).
+    const floor = ethers.parseUnits(process.env.TIP_GWEI ?? "0.05", "gwei");
+    const suggested = f.maxPriorityFeePerGas ?? floor;
+    const tip = suggested > floor ? suggested : floor;
     const base = (await provider.getBlock("latest")).baseFeePerGas ?? f.gasPrice ?? 1_000_000_000n;
     return { maxPriorityFeePerGas: tip, maxFeePerGas: base * 2n + tip };
   }

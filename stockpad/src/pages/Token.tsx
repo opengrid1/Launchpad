@@ -97,6 +97,7 @@ function Coin({ t }: { t: Token }) {
         <aside>
           <div className="panel ticket"><TradePanel token={t.address} symbol={t.symbol} priceWei={BigInt(t.priceWei || "0")} pair={pair} ethUsd={ethUsd} /></div>
           <Rewards token={t.address} pair={pair} />
+          <RewardsExplainer symbol={t.symbol} pair={pair} paidToHolders={t.rewards?.holders} />
           <div className="panel">
             <div className="panel-h"><span>Details</span><b>{pair.isNative ? "ETH pair" : `${pair.symbol} pair`}</b></div>
             <dl className="kv">
@@ -277,5 +278,32 @@ function Holders({ address, creator }: { address: Address; creator: Address }) {
       </div>
       {holders.length > PAGE && <p className="note" style={{ textAlign: "center" }}>Top {PAGE} holders. Full list on <a className="acc" href={`${env.explorerUrl}/token/${address}#balances`} target="_blank" rel="noreferrer">Etherscan</a>.</p>}
     </>
+  );
+}
+
+/** How this coin pays its holders, in plain words. */
+function RewardsExplainer({ symbol, pair, paidToHolders }: { symbol: string; pair: PairInfo; paidToHolders?: bigint }) {
+  const unit = pair.isNative ? "ETH" : pair.symbol;
+  return (
+    <div className="panel">
+      <div className="panel-h"><span>How rewards work</span><b>{FEES.holderPct}% to holders</b></div>
+      {AUTO_SEND ? (
+        <ul className="explain">
+          <li>Every buy and sell of {symbol} pays a <b>{FEES.taxPct}% fee</b>, taken in {unit} inside the pool.</li>
+          <li><b>{FEES.holderPct}%</b> of that fee goes to holders, split by how much {symbol} each one holds. The other {FEES.platformPct}% goes to the platform. The creator gets no cut.</li>
+          <li>Your share is <b>sent to your wallet automatically</b>: every time you buy, sell or transfer, and in turn with the other holders on every swap (up to three holders are paid per swap).</li>
+          <li>You are paid in <b>{unit}</b>{pair.isNative ? " (wrapped ETH if your wallet is a smart contract)" : ""}. There is nothing to claim.</li>
+          <li>An amount under about <b>$0.10</b> waits in the coin until it adds up. Hold at least <b>10,000 {symbol}</b> (0.001% of supply) to be in the rotation; with less you are still paid whenever you trade or transfer.</li>
+          <li>Anything still waiting for you shows in the panel above and can be claimed there at any time.</li>
+        </ul>
+      ) : (
+        <ul className="explain">
+          <li>Every buy and sell of {symbol} pays a <b>{FEES.taxPct}% fee</b>, taken in {unit} inside the pool.</li>
+          <li>{FEES.creatorPct}% goes to the creator, <b>{FEES.holderPct}% to holders</b> split by how much {symbol} each one holds, and {FEES.platformPct}% to the platform.</li>
+          <li>Your share is credited as trades happen and waits in the coin. <b>Claim it</b> from the panel above whenever you like.</li>
+        </ul>
+      )}
+      {paidToHolders !== undefined && <p className="note" style={{ marginTop: 12 }}>Paid to holders of this coin so far: {hype(wei(paidToHolders), 5)} {pair.symbol}.</p>}
+    </div>
   );
 }

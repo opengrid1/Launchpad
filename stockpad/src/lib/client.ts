@@ -3,7 +3,7 @@ import type { Candle, CandleInterval, HolderRecord, TokenSummary, TradeRecord } 
 import { INTERVAL_SECONDS } from "@launchpad/sdk";
 
 import { factoryAbi, hookAbi, routerAbi, tokenAbi } from "./abis";
-import { ADDRESSES, chain, env } from "./env";
+import { ADDRESSES, AUTO_SEND, chain, env } from "./env";
 import { hasEthRoute, routeFor, stockByAddress, WETH } from "./stocks";
 
 export const publicClient = createPublicClient({
@@ -346,12 +346,13 @@ export class StockPadClient {
       contracts: addrs.map((a) => ({ address: ADDRESSES.factory, abi: factoryAbi, functionName: "quoteAssets", args: [a] })),
     });
     const out: QuoteView[] = [];
+    const infos = await Promise.all(addrs.map((a) => this.pairInfo(a)));
     for (let i = 0; i < addrs.length; i++) {
       const qa: readonly [boolean, bigint, Address] = rows[i].status === "success" ? (rows[i].result as unknown as readonly [boolean, bigint, Address]) : [false, 0n, ZERO];
       const approved: boolean = qa[0];
       const usd8: bigint = qa[1];
       const s = stockByAddress(addrs[i]);
-      const info = await this.pairInfo(addrs[i]);
+      const info = infos[i];
       if (!(info.usd > 0) && usd8 > 0n) info.usd = Number(usd8) / 1e8;
       out.push({ ...info, approved, liqUsd: s?.liqUsd ?? 0, vol24Usd: s?.vol24Usd ?? 0 });
     }
@@ -369,7 +370,7 @@ export class StockPadClient {
 
   private async syncHistoryInner(): Promise<void> {
     const cores = await this.loadCores();
-    if (cores.length === 0) return;
+    if (cores.length === 0) { this.historyReady = true; return; } // nothing launched yet
     if (!this.historyRestored) { this.historyRestored = true; this.restoreHistory(); }
     const latest = await this.pc.getBlockNumber();
     const firstLaunch = (list: Core[]) => list.reduce((m, c) => (c.launchBlock < m ? c.launchBlock : m), list[0].launchBlock);
@@ -755,15 +756,31 @@ export class StockPadClient {
     }
   }
 
+  /** Gas limit for a swap. On coins that pay holders themselves a swap also
+   *  pays the next holders in rotation, and who is due can change between the
+   *  estimate and the block the trade lands in, so the estimate gets room on
+   *  top (unused gas is not charged). Undefined leaves it to the wallet. */
+  private async swapGas(call: { functionName: string; args: readonly unknown[]; value?: bigint }): Promise<bigint | undefined> {
+    if (!AUTO_SEND) return undefined;
+    try {
+      const estimate = await this.pc.estimateContractGas({ address: ADDRESSES.router, abi: routerAbi, account: this.me(), ...call } as any);
+      return estimate + 350_000n;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Buy with ETH along the pair's route, or with the pair asset when it has none. */
   async buyToken(token: Address, amountIn: bigint, minOut: bigint): Promise<Hex> {
     const wc = this.wallet();
     const { pair, route } = await this.routeOf(token);
     if (route === null) {
       await this.ensureAllowance(pair, ADDRESSES.router, amountIn);
-      return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, functionName: "buyWithPair", args: [token, amountIn, minOut], chain: wc.chain, account: wc.account! });
+      const call = { functionName: "buyWithPair" as const, args: [token, amountIn, minOut] as const };
+      return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, ...call, gas: await this.swapGas(call), chain: wc.chain, account: wc.account! });
     }
-    return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, functionName: "buy", args: [token, route, minOut], value: amountIn, chain: wc.chain, account: wc.account! });
+    const call = { functionName: "buy" as const, args: [token, route, minOut] as const, value: amountIn };
+    return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, ...call, gas: await this.swapGas(call), chain: wc.chain, account: wc.account! });
   }
 
   /** Sell for ETH along the pair's route, or for the pair asset when it has none. */
@@ -771,8 +788,12 @@ export class StockPadClient {
     const wc = this.wallet();
     const { route } = await this.routeOf(token);
     await this.ensureAllowance(token, ADDRESSES.router, amountIn);
-    if (route === null) return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, functionName: "sellForPair", args: [token, amountIn, minOut], chain: wc.chain, account: wc.account! });
-    return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, functionName: "sell", args: [token, amountIn, route, minOut], chain: wc.chain, account: wc.account! });
+    if (route === null) {
+      const call = { functionName: "sellForPair" as const, args: [token, amountIn, minOut] as const };
+      return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, ...call, gas: await this.swapGas(call), chain: wc.chain, account: wc.account! });
+    }
+    const call = { functionName: "sell" as const, args: [token, amountIn, route, minOut] as const };
+    return wc.writeContract({ address: ADDRESSES.router, abi: routerAbi, ...call, gas: await this.swapGas(call), chain: wc.chain, account: wc.account! });
   }
 
   // -- launch -------------------------------------------------------------
