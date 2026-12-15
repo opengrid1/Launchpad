@@ -3,7 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAccount } from "wagmi";
 
 import { Icon } from "./components/Icon";
-import { BRAND, DEMO, env } from "./lib/env";
+import { BRAND, DEMO, env, LEGACY } from "./lib/env";
 import { short, usd } from "./lib/format";
 import { useConfig, useIsAdmin, useToast } from "./lib/hooks";
 import { openWalletModal } from "./lib/wallet";
@@ -38,19 +38,22 @@ export default function App() {
           </nav>
           <div className="bar-r">
             <span className="bar-eth">ETH <b>{cfg ? usd(cfg.ethUsd) : "—"}</b></span>
-            <Link to="/launch" className="btn acc">Launch a coin</Link>
+            {LEGACY ? <a href="/launch" className="btn acc">Launch a coin</a> : <Link to="/launch" className="btn acc">Launch a coin</Link>}
             <button className="btn ink" onClick={() => openWalletModal()}>{isConnected && address ? short(address) : "Connect"}</button>
           </div>
         </div>
       </header>
 
       <div className="notice"><b>Our X account is suspended.</b> stonkreum.fun is the only official Stonkreum website for now. Any other account or site using the Stonkreum name is not us.</div>
+      {LEGACY
+        ? <div className="notice"><b>First-generation coins.</b> These trade at the original 4% fee and their rewards are claimed here. New coins launch on <a className="acc" href="/">the current Stonkreum</a>: 2% fee, 75% sent straight to holders.</div>
+        : <div className="notice gen">Coins from the first factory (launched before the 2% fee) still trade and pay out at <a className="acc" href="/v1/">stonkreum.fun/v1</a>.</div>}
       {DEMO && <div className="demo">Design preview with sample coins. The contracts are not on Ethereum yet, so nothing here can be bought or launched.</div>}
       <div className="wrap">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/t/:address" element={<TokenPage />} />
-          <Route path="/launch" element={<Launch />} />
+          <Route path="/launch" element={LEGACY ? <ToCurrent path="/launch" /> : <Launch />} />
           <Route path="/me" element={<Me />} />
           <Route path="/docs" element={<Docs />} />
           <Route path="/admin" element={<Admin />} />
@@ -76,4 +79,10 @@ export default function App() {
       )}
     </>
   );
+}
+
+/** First-generation site only: launching happens on the current factory. */
+function ToCurrent({ path }: { path: string }) {
+  useEffect(() => { window.location.replace(path); }, [path]);
+  return null;
 }

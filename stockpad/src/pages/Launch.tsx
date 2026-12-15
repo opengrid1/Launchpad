@@ -7,7 +7,7 @@ import { useAccount } from "wagmi";
 import { Art } from "../components/Art";
 import { PairPicker } from "../components/PairPicker";
 import { client } from "../lib/client";
-import { DEPLOYED, FEES } from "../lib/env";
+import { AUTO_SEND, DEPLOYED, FEES } from "../lib/env";
 import { usd } from "../lib/format";
 import { friendlyError, runTx, setToast, useEthUsd, useQuotes } from "../lib/hooks";
 import { WETH } from "../lib/stocks";
@@ -137,8 +137,8 @@ export default function Launch() {
               <dt>Supply</dt><dd>1,000,000,000</dd>
               <dt>Pair</dt><dd>{pairSym}</dd>
               <dt>Trade fee</dt><dd>{FEES.taxPct}%</dd>
-              <dt>Your share</dt><dd>{FEES.creatorPct}%, forever</dd>
-              <dt>Holders' share</dt><dd>{FEES.holderPct}%, per trade</dd>
+              {FEES.creatorPct > 0 && <><dt>Your share</dt><dd>{FEES.creatorPct}%, forever</dd></>}
+              <dt>Holders' share</dt><dd>{FEES.holderPct}%, {AUTO_SEND ? "sent to their wallets" : "per trade"}</dd>
               <dt>Liquidity</dt><dd>Locked in the pool</dd>
             </dl>
           </div>

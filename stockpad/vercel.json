@@ -1,1 +1,17 @@
-{ "$schema": "https://openapi.vercel.sh/vercel.json", "rewrites": [{ "source": "/((?!assets/|.*\\..*).*)", "destination": "/index.html" }] }
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/v1",
+      "destination": "/v1/index.html"
+    },
+    {
+      "source": "/v1/((?!assets/|.*\\..*).*)",
+      "destination": "/v1/index.html"
+    },
+    {
+      "source": "/((?!v1/|assets/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

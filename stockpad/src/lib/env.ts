@@ -5,6 +5,22 @@ import { defineChain } from "viem";
 // the public endpoints stay as fallbacks.
 const alchemy = import.meta.env.VITE_ALCHEMY_KEY ? [`https://eth-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
 
+/** The first Stonkreum factory (September 2026: 4% fee, 50/30/20, rewards
+ *  claimed). VITE_LEGACY=1 builds the site for it, served under /v1/; the
+ *  default build is the second factory (2% fee, 75% sent to holders, 25% platform). */
+export const LEGACY = !!import.meta.env.VITE_LEGACY;
+const GEN = LEGACY
+  ? {
+      factory: "0x88e21f36829f692FA1fF29fcC8Cc5E61afE77922", hook: "0xAAC2F4D64bD4157c34a19801006D4551342E00cc", router: "0x0258Edc01480A836600B0d878B9b52f9431dC5F3",
+      startBlock: "25915149", fees: { taxPct: 4, creatorPct: 50, holderPct: 30, platformPct: 20 },
+      pinned: ["0x338e86edd9bb813dd79959008a07395d4be31bbb"],
+    }
+  : {
+      factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
+      startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
+      pinned: [] as string[],
+    };
+
 export const env = {
   chainId: 1,
   chainName: "Ethereum",
@@ -27,7 +43,7 @@ export const env = {
   explorerUrl: "https://etherscan.io",
   walletConnectProjectId: "e1bda672d5deb56579fe084dddfb9174",
   /** Factory deploy block, the lower bound for log scans. */
-  startBlock: BigInt(import.meta.env.VITE_START_BLOCK ?? "25915149"),
+  startBlock: BigInt(import.meta.env.VITE_START_BLOCK ?? GEN.startBlock),
   dexscreenerChain: "ethereum",
   secondsPerBlock: 12,
 };
@@ -36,9 +52,9 @@ const addr = (key: string, fallback: string) => String(import.meta.env[key] ?? f
 
 /** Deployed contracts on Ethereum mainnet (VITE_* overrides point a build at a fork). */
 export const ADDRESSES = {
-  factory: addr("VITE_FACTORY", "0x88e21f36829f692FA1fF29fcC8Cc5E61afE77922"),
-  hook: addr("VITE_HOOK", "0xAAC2F4D64bD4157c34a19801006D4551342E00cc"),
-  router: addr("VITE_ROUTER", "0x0258Edc01480A836600B0d878B9b52f9431dC5F3"),
+  factory: addr("VITE_FACTORY", GEN.factory),
+  hook: addr("VITE_HOOK", GEN.hook),
+  router: addr("VITE_ROUTER", GEN.router),
   poolManager: addr("VITE_POOL_MANAGER", "0x000000000004444c5dc75cB358380D2e3dE08A90"),
   stateView: addr("VITE_STATE_VIEW", "0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227"),
   weth: addr("VITE_WETH", "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"),
@@ -63,15 +79,19 @@ export const BRAND = {
   tagline: "Coins paired with real stocks.",
   url: "https://www.stonkreum.fun",
   x: "", // the X account (@stonkreum) is suspended: no X link, and a notice on every page
-  description: "Launch a coin on Ethereum paired with ETH or any of 184 tokenized stocks. Trade it in plain ETH. Every swap pays the creator, the holders and the platform, no harvest needed.",
+  description: "Launch a coin on Ethereum paired with ETH or any of 184 tokenized stocks. Trade it in plain ETH. Every swap pays the holders, straight to their wallets.",
 };
 
-/** Fee model as deployed: 4% of the pair side on every swap, split creator / holders / platform. */
-export const FEES = { taxPct: 4, creatorPct: 50, holderPct: 30, platformPct: 20 };
+/** Fee model as deployed: a share of the pair side on every swap, split creator / holders / platform. */
+export const FEES = GEN.fees;
+/** The coins send holders their share themselves (second factory); otherwise it is claimed. */
+export const AUTO_SEND = !LEGACY;
+/** "creator / holders / platform" without the parts that are zero. */
+export const FEE_SPLIT = [FEES.creatorPct && `${FEES.creatorPct}% creator`, `${FEES.holderPct}% holders`, `${FEES.platformPct}% platform`].filter(Boolean).join(" · ");
 
-/** Official coins, always listed first on the feed. The first STONKREUM
- *  (0x89587d36065cb81b49b783bd3cd3c210c4ccd210) was replaced by this one on 2026-12-14. */
-export const PINNED_TOKENS = ["0x338e86edd9bb813dd79959008a07395d4be31bbb"];
+/** Official coins, always listed first on the feed. On the first factory the
+ *  STONKREUM of 2026-12-14 replaced the one of September (0x89587d36...d210). */
+export const PINNED_TOKENS: string[] = GEN.pinned;
 export const isPinned = (address: string) => PINNED_TOKENS.includes(address.toLowerCase());
 
 /** Coins kept off the public feed (tests). Pages still open by URL. */

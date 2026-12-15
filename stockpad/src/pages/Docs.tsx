@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import { Copy } from "../components/Copy";
 import { Icon, type IconName } from "../components/Icon";
-import { ADDRESSES, BRAND, env, FEES } from "../lib/env";
+import { ADDRESSES, AUTO_SEND, BRAND, env, FEES } from "../lib/env";
 import { useQuotes } from "../lib/hooks";
 
 export default function Docs() {
@@ -12,7 +12,9 @@ export default function Docs() {
   const steps: { icon: IconName; t: string; p: string }[] = [
     { icon: "launch", t: "Launch", p: "One transaction deploys a fixed 1B supply coin and puts all of it into a Uniswap V4 pool at about $3,000, paired with ETH or a tokenized stock you pick. Optional first buy in ETH. Liquidity is locked forever." },
     { icon: "receipt", t: "Trade in ETH", p: "You pay and receive ETH whatever the pair. The router swaps ETH into the stock through the stock's own pool and into the coin in one transaction, and back on the way out." },
-    { icon: "wallet", t: "Earn on every swap", p: `Every trade pays ${FEES.taxPct}% of the pair side. ${FEES.creatorPct}% to the creator, ${FEES.holderPct}% credited to holders on the spot, ${FEES.platformPct}% to the platform. No harvest. Claim any time, as the stock or as ETH.` },
+    { icon: "wallet", t: "Earn on every swap", p: AUTO_SEND
+      ? `Every trade pays ${FEES.taxPct}% of the pair side. ${FEES.holderPct}% goes to holders and is sent to their wallets by the coin itself: with their own buys, sells and transfers, and to a few holders in turn on every swap. ETH pairs pay ETH, stock pairs pay the stock. ${FEES.platformPct}% goes to the platform. Nothing to claim; an amount under about $0.10 waits until it adds up.`
+      : `Every trade pays ${FEES.taxPct}% of the pair side. ${FEES.creatorPct}% to the creator, ${FEES.holderPct}% credited to holders on the spot, ${FEES.platformPct}% to the platform. No harvest. Claim any time, as the stock or as ETH.` },
     { icon: "tune", t: "No sniping", p: `For the first 20 seconds the fee starts at 99% and decays to ${FEES.taxPct}%, with the surcharge going to the platform, and each wallet is capped at 3% of supply for three blocks. The launch block is creator-only.` },
   ];
   return (
@@ -36,7 +38,9 @@ export default function Docs() {
         <div className="sec-h"><h2>Fees and limits</h2></div>
         <div className="facts">
           <div><b>{FEES.taxPct}%</b><span>of the pair side on every buy and sell, taken inside the pool by the hook. The only fee.</span></div>
-          <div><b>{FEES.creatorPct}/{FEES.holderPct}/{FEES.platformPct}</b><span>creator, holders, platform. Credited per trade, no harvest.</span></div>
+          {AUTO_SEND
+            ? <div><b>{FEES.holderPct}/{FEES.platformPct}</b><span>holders, platform. The holders' share is sent to their wallets, no claim.</span></div>
+            : <div><b>{FEES.creatorPct}/{FEES.holderPct}/{FEES.platformPct}</b><span>creator, holders, platform. Credited per trade, no harvest.</span></div>}
           <div><b>1B</b><span>fixed supply. No mint, no burn, no owner, no proxy, no pause on the coin.</span></div>
         </div>
       </section>

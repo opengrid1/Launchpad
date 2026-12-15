@@ -100,7 +100,7 @@ export default function Me() {
                   <div className="r"><span className={fees > 0n ? "up" : "faint"}>{hype(wei(fees), 5)} {t.pair.symbol}</span><small>{fees > 0n ? "tap to claim" : "no fees yet"}</small></div>
                 </a>); })}
             </div>
-            <p className="note">Your {FEES.creatorPct}% of every trade fee is credited as the trade happens, in the coin's pair asset. Stock pairs with an ETH route claim straight as ETH.</p>
+            <p className="note">{FEES.creatorPct > 0 ? `Your ${FEES.creatorPct}% of every trade fee is credited as the trade happens, in the coin's pair asset. Stock pairs with an ETH route claim straight as ETH.` : `Coins here carry no creator share: ${FEES.holderPct}% of every trade fee is sent to holders, you included for what you hold.`}</p>
           </>
         )}
       </section>

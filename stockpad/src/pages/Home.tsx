@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Art } from "../components/Art";
-import { DEPLOYED, FEES, isHidden, isPinned } from "../lib/env";
+import { AUTO_SEND, DEPLOYED, FEES, isHidden, isPinned } from "../lib/env";
 import { ago, num, pct, usd, wei } from "../lib/format";
 import { useQuotes, useTokens, type Token } from "../lib/hooks";
 
@@ -52,7 +52,7 @@ export default function Home() {
       <section className="lead">
         <div className="say">
           <h1>Coins paired with <em>real stocks</em>.</h1>
-          <p>Launch a coin on Ethereum with NVIDIA, Tesla, SPY or {stocks > 0 ? `any of ${stocks} tokenized stocks` : "another tokenized stock"} on the other side of the pool. Trade in plain ETH. Every swap pays {FEES.taxPct}%: half to the creator, {FEES.holderPct}% to holders, the rest to the platform.</p>
+          <p>Launch a coin on Ethereum with NVIDIA, Tesla, SPY or {stocks > 0 ? `any of ${stocks} tokenized stocks` : "another tokenized stock"} on the other side of the pool. Trade in plain ETH. {AUTO_SEND ? `Every swap pays ${FEES.taxPct}%: ${FEES.holderPct}% is sent straight to holders' wallets, the rest goes to the platform.` : `Every swap pays ${FEES.taxPct}%: half to the creator, ${FEES.holderPct}% to holders, the rest to the platform.`}</p>
           <div className="cta"><Link to="/launch" className="btn acc">Launch a coin</Link><Link to="/docs" className="btn">How it works</Link></div>
         </div>
         <div className="stats">

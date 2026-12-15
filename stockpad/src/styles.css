@@ -53,6 +53,7 @@ h3{font-size:17px}
 .demo{background:var(--ink);color:#fff;text-align:center;font-size:13px;font-weight:500;padding:8px 16px}
 .notice{background:#fff4d6;color:#4a3600;border-bottom:1px solid #f0dca0;text-align:center;font-size:13px;line-height:1.45;padding:8px 16px}
 .notice b{font-weight:700}
+.notice.gen{background:transparent;color:var(--dim,#5b6070);border-bottom:1px solid var(--line,#e2e4ea);font-size:12.5px;padding:6px 16px}
 
 /* ---------- buttons + inputs ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;background:var(--tile);border:1px solid var(--line2);color:var(--ink);font-size:14px;font-weight:600;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s;white-space:nowrap}
