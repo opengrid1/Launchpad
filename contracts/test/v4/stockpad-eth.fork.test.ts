@@ -236,7 +236,7 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     expect(await coin.holderCount()).to.equal(count0 - 1n);
   });
 
-  it("a wallet that cannot take ETH is paid in wrapped ETH instead, and never blocks a swap", async () => {
+  it("contract holders are paid in wrapped ETH, plain wallets in ETH, and neither blocks a swap", async () => {
     const [admin, creator, trader] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);
     const coin = await launch(factory, creator, WETH, ethers.parseEther("0.05"));
@@ -265,6 +265,38 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     expect((await weth.balanceOf(coinAddr)) - (await coin.platformFees())).to.be.lt(1000n);
     // Only wrapped ETH may send ETH to the coin.
     await expect(trader.sendTransaction({ to: coinAddr, value: 1n })).to.be.reverted;
+  });
+
+  it("a holder contract cannot break trading: its code never runs when rewards are paid inside a swap", async () => {
+    const [admin, creator, trader] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const coin = await launch(factory, creator, WETH, ethers.parseEther("0.05"));
+    const coinAddr = await coin.getAddress();
+    const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
+    await pastSnipe();
+    // A holder that would leave a 1 wei debt in the PoolManager if it were ever handed ETH mid-swap.
+    const griefer = await (await ethers.getContractFactory("SettlesOnReceive")).deploy(POOL_MANAGER, { value: ethers.parseEther("0.01") });
+    const grieferAddr = await griefer.getAddress();
+    await (await coin.connect(creator).transfer(grieferAddr, (await coin.balanceOf(creator.address)) / 2n)).wait();
+    expect(await coin.holderCount()).to.equal(2n);
+
+    // Buys and sells keep working, and the contract holder is paid in wrapped ETH (no call into it).
+    for (let i = 0; i < 3; i++) {
+      const rc = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.05") })).wait();
+      const mine = (await sentIn(coin, rc)).find((x) => x.holder === grieferAddr);
+      expect(mine, "griefer paid on buy " + i).to.not.equal(undefined);
+      expect(mine!.asEth).to.equal(false);
+    }
+    expect(await weth.balanceOf(grieferAddr)).to.be.gt(0n);
+    expect(await ethers.provider.getBalance(grieferAddr)).to.equal(ethers.parseEther("0.01"));
+    const got = await coin.balanceOf(trader.address);
+    await (await coin.connect(trader).approve(await router.getAddress(), got)).wait();
+    await (await router.connect(trader).sell(coinAddr, got, NO_ROUTE, 0)).wait();
+    // The griefer's own moves pay it wrapped ETH too.
+    const w0 = await weth.balanceOf(grieferAddr);
+    await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.2") })).wait();
+    expect(await weth.balanceOf(grieferAddr)).to.be.gt(w0);
+    expect(await ethers.provider.getBalance(coinAddr)).to.equal(0n);
   });
 
   it("NVDAon pair: ETH first buy routes through V3 into the stock, router trades in ETH, holders are sent NVDAon on every swap", async () => {

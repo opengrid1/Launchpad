@@ -44,7 +44,8 @@ interface IStockPadHook {
 ///         whenever a holder's own balance moves (buy, sell, transfer) what
 ///         they have earned is paid in the same transaction, and every swap
 ///         also pays the next few holders in rotation. An ETH-paired coin
-///         pays native ETH; a stock-paired coin pays the stock. A payment
+///         pays native ETH to plain wallets and wrapped ETH to contracts; a
+///         stock-paired coin pays the stock. A payment
 ///         that cannot be made on the spot (the pool hook still holds the
 ///         fee, or the wallet cannot receive it) stays claimable, and the
 ///         claim functions remain for that.
@@ -62,9 +63,6 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     /// @notice Rotation limits per swap: holders looked at, and holders paid.
     uint256 public constant AUTO_VISITS = 8;
     uint256 public constant AUTO_SENDS = 3;
-    /// @notice Gas forwarded with a native ETH reward; a wallet that needs
-    ///         more receives wrapped ETH instead.
-    uint256 public constant ETH_SEND_GAS = 10_000;
     /// @dev A reward is sent once it is worth this much (USD, 8 decimals),
     ///      priced when the coin is launched.
     uint256 private constant MIN_SEND_USD8 = 10_000_000; // $0.10
@@ -371,26 +369,31 @@ contract StockPadToken is ERC20, ReentrancyGuard {
         _syncHolder(account);
     }
 
-    /// @dev Send `amount` of settled rewards to `to`: native ETH for an
-    ///      ETH-paired coin (wrapped ETH if the wallet does not take it),
-    ///      else the pair asset. Never reverts; on failure the amount stays
-    ///      claimable and the wallet leaves the rotation until it claims.
+    /// @dev Send `amount` of settled rewards to `to`. An ETH-paired coin pays
+    ///      native ETH to a plain wallet and wrapped ETH to any account that
+    ///      has code; a stock-paired coin pays the stock. Rewards go out
+    ///      inside swaps, while the Uniswap V4 PoolManager is unlocked, so no
+    ///      holder's code may run here: a contract handed ETH at that moment
+    ///      could leave an unsettled balance in the PoolManager and make the
+    ///      whole swap revert. An account without code runs nothing.
+    ///      Never reverts; on failure the amount stays claimable and the
+    ///      wallet leaves the rotation until it is paid or claims.
     function _send(address to, uint256 amount) private returns (bool ok) {
         claimable[to] = 0;
-        if (paysEth) {
+        bool asEth;
+        if (paysEth && to.code.length == 0) {
             IWrappedEther(pairAsset).withdraw(amount);
-            (ok,) = to.call{value: amount, gas: ETH_SEND_GAS}("");
-            if (ok) {
-                emit RewardsSent(to, amount, true);
-                return true;
-            }
-            IWrappedEther(pairAsset).deposit{value: amount}();
+            (ok,) = to.call{value: amount, gas: 0}("");
+            if (ok) asEth = true;
+            else IWrappedEther(pairAsset).deposit{value: amount}();
         }
-        bytes memory ret;
-        (ok, ret) = pairAsset.call(abi.encodeCall(IERC20.transfer, (to, amount)));
-        ok = ok && (ret.length == 0 || (ret.length >= 32 && uint256(bytes32(ret)) == 1));
+        if (!ok) {
+            bytes memory ret;
+            (ok, ret) = pairAsset.call(abi.encodeCall(IERC20.transfer, (to, amount)));
+            ok = ok && (ret.length == 0 || (ret.length >= 32 && uint256(bytes32(ret)) == 1));
+        }
         if (ok) {
-            emit RewardsSent(to, amount, false);
+            emit RewardsSent(to, amount, asEth);
             // A wallet that had been left out and can be paid again rejoins.
             if (_holderSlot[to] == ROTATION_OFF) _holderSlot[to] = 0;
         } else {

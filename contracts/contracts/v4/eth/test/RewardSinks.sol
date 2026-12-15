@@ -37,3 +37,21 @@ contract BlockableStock is ERC20 {
         super._update(from, to, value);
     }
 }
+
+/// @dev Test-only: a holder that, when it is sent ETH, pays 1 wei into the
+///      Uniswap V4 PoolManager. Inside a swap that leaves an unsettled balance
+///      behind and the whole swap reverts, so a coin must never let a
+///      holder's code run while it pays rewards.
+contract SettlesOnReceive {
+    address public immutable poolManager;
+
+    constructor(address poolManager_) payable {
+        poolManager = poolManager_;
+    }
+
+    receive() external payable {
+        // settle() selector; storage-free so it fits in a small gas stipend.
+        (bool ok,) = poolManager.call{value: 1}(hex"11da60b4");
+        ok;
+    }
+}
