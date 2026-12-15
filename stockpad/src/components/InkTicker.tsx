@@ -10,7 +10,7 @@ export function InkTicker() {
   if (items.length === 0) return null;
   const row = (hidden: boolean) => (
     <div className="ik-tape-row" aria-hidden={hidden}>
-      {items.map((s) => <span key={s.ticker} className="ik-tape-item"><b>{s.ticker}</b><i>{s.name}</i><em>{usd(s.usd)}</em></span>)}
+      {items.map((s) => <span key={s.ticker} className="ik-tape-item" title={s.name}><b>{s.ticker}</b><em>{usd(s.usd)}</em></span>)}
     </div>
   );
   return <div className="ik-tape" aria-label="Stocks you can pair a coin with">{row(false)}{row(true)}</div>;

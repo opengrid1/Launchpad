@@ -35,7 +35,7 @@ export default function App() {
             <NavLink to="/" end className={cls}>Coins</NavLink>
             <NavLink to="/launch" className={cls}>Launch</NavLink>
             <NavLink to="/me" className={cls}>Portfolio</NavLink>
-            <NavLink to="/docs" className={cls}>How it works</NavLink>
+            <NavLink to="/docs" className={cls}>{INK ? "Docs" : "How it works"}</NavLink>
             {admin && <NavLink to="/admin" className={cls}>Admin</NavLink>}
           </nav>
           <div className="bar-r">
@@ -45,7 +45,7 @@ export default function App() {
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
               </a>
             )}
-            {LEGACY ? <a href="/launch" className="btn acc">Launch a coin</a> : <Link to="/launch" className="btn acc">Launch a coin</Link>}
+            {LEGACY ? <a href="/launch" className="btn acc">Launch a coin</a> : <Link to="/launch" className="btn acc">{INK ? "Launch" : "Launch a coin"}</Link>}
             <button className="btn ink" onClick={() => openWalletModal()}>{isConnected && address ? short(address) : "Connect"}</button>
           </div>
         </div>
@@ -54,7 +54,7 @@ export default function App() {
 
       {BRAND.xSuspended && <div className="notice"><b>Our X account is suspended.</b> stonkreum.fun is the only official Stonkreum website for now. Any other account or site using the Stonkreum name is not us.</div>}
       {LEGACY && <div className="notice"><b>First-generation coins.</b> These trade at the original 4% fee and their rewards are claimed here. New coins launch on <a className="acc" href="/">the current Stonkreum</a>: 2% fee, 75% sent straight to holders.</div>}
-      {DEMO && <div className="demo">Design preview with sample coins. The contracts are not on {env.chainName} yet, so nothing here can be bought or launched.</div>}
+      {DEMO && <div className="demo">{INK ? "Preview · sample data" : `Design preview with sample coins. The contracts are not on ${env.chainName} yet, so nothing here can be bought or launched.`}</div>}
       <div className="wrap">
         <Routes>
           <Route path="/" element={INK ? <HomeInk /> : <Home />} />
