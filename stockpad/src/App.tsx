@@ -8,8 +8,10 @@ import { short, usd } from "./lib/format";
 import { useConfig, useIsAdmin, useToast } from "./lib/hooks";
 import { openWalletModal } from "./lib/wallet";
 import Home from "./pages/Home";
-import HomeInk from "./pages/HomeInk";
-import { InkTicker } from "./components/InkTicker";
+import { Shell } from "./ink/Shell";
+import Markets from "./ink/Markets";
+import InkCoin from "./ink/Coin";
+import InkDocs from "./ink/Docs";
 import TokenPage from "./pages/Token";
 import Launch from "./pages/Launch";
 import Me from "./pages/Me";
@@ -25,6 +27,29 @@ export default function App() {
   const path = loc.pathname.replace(/\/+$/, "") || "/";
   useEffect(() => { window.scrollTo({ top: 0 }); }, [path]);
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
+
+  if (INK) return (
+    <>
+      <Shell>
+        <Routes>
+          <Route path="/" element={<Markets />} />
+          <Route path="/t/:address" element={<InkCoin />} />
+          <Route path="/launch" element={<Launch />} />
+          <Route path="/me" element={<Me />} />
+          <Route path="/docs" element={<InkDocs />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<Markets />} />
+        </Routes>
+      </Shell>
+      {toast && (
+        <div className={"toast " + (toast.kind === "err" ? "err" : toast.kind === "ok" ? "ok" : "")}>
+          {toast.kind === "busy" && <span className="spin" />}
+          <span>{toast.text}</span>
+          {toast.hash && <a href={`${env.explorerUrl}/tx/${toast.hash}`} target="_blank" rel="noreferrer">View tx</a>}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -50,20 +75,19 @@ export default function App() {
           </div>
         </div>
       </header>
-      {INK && <InkTicker />}
 
       {BRAND.xSuspended && <div className="notice"><b>Our X account is suspended.</b> stonkreum.fun is the only official Stonkreum website for now. Any other account or site using the Stonkreum name is not us.</div>}
       {LEGACY && <div className="notice"><b>First-generation coins.</b> These trade at the original 4% fee and their rewards are claimed here. New coins launch on <a className="acc" href="/">the current Stonkreum</a>: 2% fee, 75% sent straight to holders.</div>}
       {DEMO && <div className="demo">{INK ? "Preview · sample data" : `Design preview with sample coins. The contracts are not on ${env.chainName} yet, so nothing here can be bought or launched.`}</div>}
       <div className="wrap">
         <Routes>
-          <Route path="/" element={INK ? <HomeInk /> : <Home />} />
+          <Route path="/" element={<Home />} />
           <Route path="/t/:address" element={<TokenPage />} />
           <Route path="/launch" element={LEGACY ? <ToCurrent path="/launch" /> : <Launch />} />
           <Route path="/me" element={<Me />} />
           <Route path="/docs" element={<Docs />} />
           <Route path="/admin" element={<Admin />} />
-          <Route path="*" element={INK ? <HomeInk /> : <Home />} />
+          <Route path="*" element={<Home />} />
         </Routes>
       </div>
 

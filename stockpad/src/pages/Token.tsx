@@ -129,7 +129,7 @@ function Coin({ t }: { t: Token }) {
   );
 }
 
-function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "buy" }: { token: Address; symbol: string; priceWei: bigint; pair: PairInfo; ethUsd: number; initial?: "buy" | "sell" }) {
+export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "buy" }: { token: Address; symbol: string; priceWei: bigint; pair: PairInfo; ethUsd: number; initial?: "buy" | "sell" }) {
   const { address: me, isConnected } = useAccount();
   const qc = useQueryClient();
   const [side, setSide] = useState<"buy" | "sell">(initial);
@@ -195,7 +195,7 @@ function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "buy" }: 
   );
 }
 
-function Rewards({ token, pair }: { token: Address; pair: PairInfo }) {
+export function Rewards({ token, pair }: { token: Address; pair: PairInfo }) {
   const { address: me } = useAccount();
   const qc = useQueryClient();
   const { data } = useRewards(token, me);
@@ -235,7 +235,7 @@ function Pager({ page, total, onPage }: { page: number; total: number; onPage: (
   );
 }
 
-function Trades({ address, symbol, pair }: { address: Address; symbol: string; pair: PairInfo }) {
+export function Trades({ address, symbol, pair }: { address: Address; symbol: string; pair: PairInfo }) {
   const { data: trades } = useTrades(address);
   const [page, setPage] = useState(0);
   if (!trades) return <div className="skeleton" style={{ height: 140 }} />;
@@ -258,7 +258,7 @@ function Trades({ address, symbol, pair }: { address: Address; symbol: string; p
   );
 }
 
-function Holders({ address, creator }: { address: Address; creator: Address }) {
+export function Holders({ address, creator }: { address: Address; creator: Address }) {
   const { data: holders } = useHolders(address);
   if (!holders) return <div className="skeleton" style={{ height: 140 }} />;
   const slice = holders.slice(0, PAGE);
@@ -284,7 +284,7 @@ function Holders({ address, creator }: { address: Address; creator: Address }) {
 }
 
 /** How this coin pays its holders. Inkreum shows the terms as a short list; elsewhere, in plain words. */
-function RewardsExplainer({ symbol, pair, paidToHolders }: { symbol: string; pair: PairInfo; paidToHolders?: bigint }) {
+export function RewardsExplainer({ symbol, pair, paidToHolders }: { symbol: string; pair: PairInfo; paidToHolders?: bigint }) {
   const unit = pair.isNative ? "ETH" : pair.symbol;
   if (INK) return (
     <div className="panel">
