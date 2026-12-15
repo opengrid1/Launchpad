@@ -3,13 +3,13 @@ import { Link, useParams } from "react-router-dom";
 import type { CandleInterval } from "@launchpad/sdk";
 
 import { Art } from "../components/Art";
-import { Chart } from "../components/Chart";
 import { Copy } from "../components/Copy";
 import { env, FEES, isPinned } from "../lib/env";
 import { cnum, dateShort, hype, num, pct, short, usd, wei } from "../lib/format";
 import { useCandles, useEthUsd, useToken, useTrades, type Token } from "../lib/hooks";
 import { Holders, Rewards, TradePanel, Trades } from "../pages/Token";
 import { Check, pairLabel } from "./Markets";
+import { TvChart } from "./TvChart";
 
 const INTERVALS: CandleInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 
@@ -27,6 +27,7 @@ function Coin({ t }: { t: Token }) {
   const pair = t.pair;
   const [interval, setInterval_] = useState<CandleInterval>("15m");
   const [view, setView] = useState<"mcap" | "price">("mcap");
+  const [kind, setKind] = useState<"candles" | "line">("candles");
   const { data: candles } = useCandles(t.address, interval);
   const { data: tradeList } = useTrades(t.address);
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
@@ -56,9 +57,12 @@ function Coin({ t }: { t: Token }) {
           <section className="ix-chart">
             <div className="ix-chart-bar">
               <div className="ix-seg">{INTERVALS.map((i) => <button key={i} className={interval === i ? "on" : ""} onClick={() => setInterval_(i)}>{i}</button>)}</div>
-              <div className="ix-seg"><button className={view === "mcap" ? "on" : ""} onClick={() => setView("mcap")}>Mcap</button><button className={view === "price" ? "on" : ""} onClick={() => setView("price")}>Price</button></div>
+              <div className="ix-chart-r">
+                <div className="ix-seg"><button className={kind === "candles" ? "on" : ""} onClick={() => setKind("candles")}>Candles</button><button className={kind === "line" ? "on" : ""} onClick={() => setKind("line")}>Line</button></div>
+                <div className="ix-seg"><button className={view === "mcap" ? "on" : ""} onClick={() => setView("mcap")}>Mcap</button><button className={view === "price" ? "on" : ""} onClick={() => setView("price")}>Price</button></div>
+              </div>
             </div>
-            <div className="chart-wrap">{candles ? <Chart candles={candles} hypeUsd={pair.usd} mode={view} volumeUsd={wei(t.volume24hWei) * pair.usd} /> : <div className="gc-empty">Loading</div>}</div>
+            <TvChart candles={candles ?? []} pairUsd={pair.usd} mode={view} kind={kind} fitKey={`${t.address}-${interval}-${view}`} />
           </section>
 
           <dl className="ix-facts">

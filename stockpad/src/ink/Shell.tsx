@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAccount } from "wagmi";
 
 import { Art } from "../components/Art";
@@ -70,8 +70,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const links: [string, string, ReactNode][] = [["/", "Markets", I.markets], ["/launch", "Launch", I.launch], ["/me", "Portfolio", I.portfolio], ["/docs", "Docs", I.docs]];
   if (admin) links.push(["/admin", "Admin", I.admin]);
   const logo = <>ink<em>reum</em></>;
+  // A coin's page is for trading: the rail and the dock step aside, a back link takes their place.
+  const { pathname } = useLocation();
+  const trading = pathname.startsWith("/t/");
+  const noDock = trading || pathname.startsWith("/launch");
   return (
-    <div className="ix">
+    <div className={"ix" + (trading ? " ix-trading" : "") + (noDock ? " ix-nodock" : "")}>
       <aside className="ix-rail">
         <Link to="/" className="ix-logo">{logo}</Link>
         <nav className="ix-nav">
@@ -89,6 +93,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
       <div className="ix-main">
         <header className="ix-top">
+          {trading && <Link to="/" className="ix-back" aria-label="Back to markets"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4.5 6.5 10l5.5 5.5" /></svg><span>Markets</span></Link>}
           <Link to="/" className="ix-logo ix-logo-m">{logo}</Link>
           <CoinSearch />
           <div className="ix-top-r">
