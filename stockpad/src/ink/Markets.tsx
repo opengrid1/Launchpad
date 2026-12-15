@@ -18,9 +18,12 @@ export const pairLabel = (t: Token) => (t.pair.isNative ? "ETH" : t.pair.symbol.
 const HAS_STOCKS = STOCKS.length > 0;
 export const Check = () => <span className="ix-check" title="Official"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.4 5 8.8l4.5-5.4" /></svg></span>;
 
-/** The coin shown large at the top: the official one, else the biggest. Its line is the real hourly price. */
+/** The coin shown large at the top: the official one, else the biggest. Its line is the real price. */
 function Spotlight({ t }: { t: Token }) {
-  const { data: candles } = useCandles(t.address, "1h");
+  const { data: hourly } = useCandles(t.address, "1h");
+  const { data: minutes } = useCandles(t.address, "5m");
+  // A coin only hours old has too few hourly points for a line: use five-minute ones until it does.
+  const candles = (hourly?.length ?? 0) >= 12 ? hourly : (minutes?.length ?? 0) >= 2 ? minutes : hourly;
   const path = useMemo(() => {
     const pts = (candles ?? []).slice(-48).map((c) => Number(c.close));
     if (pts.length < 2) return null;
