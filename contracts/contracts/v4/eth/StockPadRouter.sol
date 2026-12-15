@@ -34,13 +34,14 @@ interface ISwapRouter02 {
 /// @title StockPadRouter
 /// @notice One-tap trading for stockpad coins in plain ETH, whatever the pair.
 ///         Tokenized stocks live in scattered pools (Uniswap V3 against USDC or
-///         USDT, Uniswap V4 against USDC...), so the ETH <-> stock leg follows a
-///         caller-supplied `route`:
+///         USDT, Uniswap V4 against a stablecoin or against another stock, often
+///         behind a hook...), so the ETH <-> stock leg follows a caller-supplied
+///         `route`:
 ///
-///           route = abi.encode(bytes v3Path, PoolKey v4Key)
+///           route = abi.encode(bytes v3Path, PoolKey[] v4Path)
 ///
-///         Buying: ETH -> WETH -[v3Path]-> X -[v4Key]-> pair -[coin's V4 pool]-> coin.
-///         Either leg may be empty (empty path, zeroed key); for a WETH pair the
+///         Buying: ETH -> WETH -[v3Path]-> X -[v4Path, pool by pool]-> pair
+///         -[coin's V4 pool]-> coin. Either leg may be empty; for a WETH pair the
 ///         whole route is empty. Selling runs the same route backwards. The
 ///         frontend keeps the route per stock; the contracts stay generic.
 ///
@@ -68,6 +69,9 @@ contract StockPadRouter is IUnlockCallback, ReentrancyGuard {
     error Slippage();
     error ZeroAmount();
     error BadRoute();
+
+    /// @dev Longest Uniswap V4 leg a route may have.
+    uint256 internal constant MAX_V4_HOPS = 6;
 
     constructor(IPoolManager pm, StockPadFactory factory_, address weth_, ISwapRouter02 v3Router_) {
         poolManager = pm;
@@ -160,16 +164,22 @@ contract StockPadRouter is IUnlockCallback, ReentrancyGuard {
     // Routing
     // ---------------------------------------------------------------------
 
-    function _decode(bytes calldata route) internal pure returns (bytes memory v3Path, PoolKey memory v4Key) {
-        if (route.length == 0) return (v3Path, v4Key);
-        (v3Path, v4Key) = abi.decode(route, (bytes, PoolKey));
+    /// @dev A route is abi.encode(bytes v3Path, PoolKey[] v4Path): an optional
+    ///      Uniswap V3 path starting at WETH, then any number of Uniswap V4
+    ///      pools walked in order (each may have a hook), ending at the pair.
+    ///      Empty for a WETH pair. The caller names the pools and trades its
+    ///      own funds through them.
+    function _decode(bytes calldata route) internal pure returns (bytes memory v3Path, PoolKey[] memory v4Path) {
+        if (route.length == 0) return (v3Path, v4Path);
+        (v3Path, v4Path) = abi.decode(route, (bytes, PoolKey[]));
+        if (v4Path.length > MAX_V4_HOPS) revert BadRoute();
     }
 
-    /// @dev Forward: WETH -[v3Path]-> X -[v4Key]-> pair. Returns pair held here.
+    /// @dev Forward: WETH -[v3Path]-> X -[v4Path...]-> pair. Returns pair held here.
     function _ethToPair(address pair, uint256 ethAmount, bytes calldata route) internal returns (uint256 amount) {
         IWrappedNative(weth).deposit{value: ethAmount}();
         if (pair == weth) return ethAmount;
-        (bytes memory v3Path, PoolKey memory v4Key) = _decode(route);
+        (bytes memory v3Path, PoolKey[] memory v4Path) = _decode(route);
         address held = weth;
         amount = ethAmount;
         if (v3Path.length > 0) {
@@ -178,24 +188,23 @@ contract StockPadRouter is IUnlockCallback, ReentrancyGuard {
             amount = v3Router.exactInput(ISwapRouter02.ExactInputParams({path: v3Path, recipient: address(this), amountIn: amount, amountOutMinimum: 0}));
             held = _last(v3Path);
         }
-        if (Currency.unwrap(v4Key.currency0) != address(0)) {
-            address other = _otherSide(v4Key, held);
-            if (other != pair) revert BadRoute();
-            amount = _v4Swap(v4Key, held, amount);
-            held = pair;
+        for (uint256 i; i < v4Path.length; ++i) {
+            address other = _otherSide(v4Path[i], held);
+            amount = _v4Swap(v4Path[i], held, amount);
+            held = other;
         }
         if (held != pair) revert BadRoute();
     }
 
-    /// @dev Backward: pair -[v4Key]-> X -[reversed v3Path]-> WETH. Returns WETH held.
+    /// @dev Backward: pair -[v4Path reversed]-> X -[reversed v3Path]-> WETH. Returns WETH held.
     function _pairToWeth(address pair, uint256 pairAmount, bytes calldata route) internal returns (uint256 amount) {
         if (pair == weth) return pairAmount;
-        (bytes memory v3Path, PoolKey memory v4Key) = _decode(route);
+        (bytes memory v3Path, PoolKey[] memory v4Path) = _decode(route);
         address held = pair;
         amount = pairAmount;
-        if (Currency.unwrap(v4Key.currency0) != address(0)) {
-            address other = _otherSide(v4Key, held);
-            amount = _v4Swap(v4Key, held, amount);
+        for (uint256 i = v4Path.length; i > 0; --i) {
+            address other = _otherSide(v4Path[i - 1], held);
+            amount = _v4Swap(v4Path[i - 1], held, amount);
             held = other;
         }
         if (v3Path.length > 0) {

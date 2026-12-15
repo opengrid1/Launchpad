@@ -15,7 +15,7 @@ const NVDA_KEY = { currency0: NVDA, currency1: USDC, fee: 9000, tickSpacing: 90,
 const EMPTY_KEY = { currency0: ethers.ZeroAddress, currency1: ethers.ZeroAddress, fee: 0, tickSpacing: 0, hooks: ethers.ZeroAddress };
 const KEY_T = "tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)";
 // Route for NVDAon: WETH -(V3 0.05%)-> USDC -(V4)-> NVDAon.
-const NVDA_ROUTE = ethers.AbiCoder.defaultAbiCoder().encode(["bytes", KEY_T], [ethers.solidityPacked(["address", "uint24", "address"], [WETH, 500, USDC]), NVDA_KEY]);
+const NVDA_ROUTE = ethers.AbiCoder.defaultAbiCoder().encode(["bytes", `${KEY_T}[]`], [ethers.solidityPacked(["address", "uint24", "address"], [WETH, 500, USDC]), [NVDA_KEY]]);
 const NO_ROUTE = "0x";
 const ETH_USD_8 = 4_000n * 10n ** 8n;
 const NVDA_USD_8 = 228n * 10n ** 8n;
