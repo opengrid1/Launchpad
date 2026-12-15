@@ -102,11 +102,11 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <div className="ix-body">{children}</div>
+        {DEMO && <div className="demo">Preview · sample data</div>}
       </div>
       <nav className="ix-dock">
         {links.slice(0, 4).map(([to, label, icon]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "on" : "")}>{icon}<span>{label}</span></NavLink>)}
       </nav>
-      {DEMO && <div className="demo">Preview · sample data</div>}
     </div>
   );
 }
