@@ -71,6 +71,12 @@ contract StockPadFactory is ReentrancyGuard, IUnlockCallback {
     address public immutable admin;
     /// @notice Creates the coins, so this contract stays under the size limit.
     StockPadTokenDeployer public immutable tokenDeployer;
+    /// @notice How coins launched here pay holders in rotation: holders looked
+    ///         at and holders paid per swap, and the smallest reward sent
+    ///         (USD, 8 decimals). Zero leaves the coin's own defaults.
+    uint16 public immutable AUTO_VISITS;
+    uint16 public immutable AUTO_SENDS;
+    uint64 public immutable MIN_SEND_USD8;
 
     /// @notice The launchpad router: ETH <-> pair routing for first buys and
     ///         for claimants who want ETH; set once.
@@ -153,9 +159,15 @@ contract StockPadFactory is ReentrancyGuard, IUnlockCallback {
         uint64 ethUsd8_,
         uint16 taxBps_,
         uint16 creatorBps_,
-        uint16 holderBps_
+        uint16 holderBps_,
+        uint16 autoVisits_,
+        uint16 autoSends_,
+        uint64 minSendUsd8_
     ) {
         tokenDeployer = tokenDeployer_;
+        AUTO_VISITS = autoVisits_;
+        AUTO_SENDS = autoSends_;
+        MIN_SEND_USD8 = minSendUsd8_;
         owner = owner_;
         if (admin_ == address(0) || weth_ == address(0)) revert ZeroAddress();
         if (ethUsd8_ == 0 || taxBps_ == 0 || taxBps_ > 1_000 || uint256(creatorBps_) + holderBps_ > 10_000) revert InvalidParams();
@@ -439,6 +451,11 @@ contract StockPadFactory is ReentrancyGuard, IUnlockCallback {
     // ---------------------------------------------------------------------
     // Views
     // ---------------------------------------------------------------------
+
+    /// @notice Read by each coin when it is created.
+    function payoutLimits() external view returns (uint16 visits, uint16 sends, uint64 minSendUsd8) {
+        return (AUTO_VISITS, AUTO_SENDS, MIN_SEND_USD8);
+    }
 
     function totalTokens() external view returns (uint256) {
         return allTokens.length;

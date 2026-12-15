@@ -29,7 +29,8 @@ const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;
 const ERC20 = ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)"];
 
-async function deployAll(admin: any) {
+/** `limits`: holders looked at and paid per swap and the smallest reward in USD (8 decimals); the default is Ethereum's. */
+async function deployAll(admin: any, limits: [number, number, bigint] = [8, 3, 10_000_000n]) {
   const c2 = await (await ethers.getContractFactory("HookDeployer")).deploy();
   await c2.waitForDeployment();
   const c2Addr = await c2.getAddress();
@@ -49,7 +50,7 @@ async function deployAll(admin: any) {
   const tokenDeployer = await (await ethers.getContractFactory("StockPadTokenDeployer")).deploy();
   await tokenDeployer.waitForDeployment();
   const factory = await (await ethers.getContractFactory("StockPadFactory")).deploy(
-    admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), WETH, ETH_USD_8, TAX_BPS, CREATOR_BPS, HOLDER_BPS,
+    admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), WETH, ETH_USD_8, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...limits,
   );
   await factory.waitForDeployment();
   await (await tokenDeployer.setFactory(await factory.getAddress())).wait();
@@ -234,6 +235,50 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     expect(await coin.balanceOf(leaver.address)).to.equal(0n);
     expect(await coin.pendingRewards(leaver.address)).to.equal(0n);
     expect(await coin.holderCount()).to.equal(count0 - 1n);
+  });
+
+  it("cheap-gas settings: a factory can have 25 holders paid per swap from $0.01; small coins pay everyone on every trade", async () => {
+    const signers = await ethers.getSigners();
+    const [admin, creator, whale, trader] = signers;
+    const { factory, router } = await deployAll(admin, [50, 25, 1_000_000n]);
+    expect(await factory.payoutLimits()).to.deep.equal([50n, 25n, 1_000_000n]);
+    const coin = await launch(factory, creator, WETH);
+    const coinAddr = await coin.getAddress();
+    expect(await coin.autoVisits()).to.equal(50n);
+    expect(await coin.autoSends()).to.equal(25n);
+    // $0.01 at $4,000 per ETH: a tenth of the default.
+    expect(await coin.minAutoSend()).to.equal(ethers.parseEther("0.0000025"));
+    await pastSnipe();
+    // Forty holders, each with 0.5% of what the whale bought.
+    await (await router.connect(whale).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("1") })).wait();
+    const bag = (await coin.balanceOf(whale.address)) / 200n;
+    const holders = Array.from({ length: 40 }, () => ethers.Wallet.createRandom().address);
+    for (const h of holders) await (await coin.connect(whale).transfer(h, bag)).wait();
+    expect(await coin.holderCount()).to.equal(41n);
+
+    // One trade: 25 of them are paid ETH in it, each at least the minimum; the rest on the next.
+    const rc1 = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.5") })).wait();
+    const s1 = (await sentIn(coin, rc1)).filter((x) => x.holder !== trader.address);
+    expect(s1.length).to.equal(25);
+    for (const x of s1) { expect(x.asEth).to.equal(true); expect(x.amount).to.be.gte(await coin.minAutoSend()); }
+    console.log("      gas of a buy that pays 25 holders:", rc1!.gasUsed.toString());
+    const rc2 = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.5") })).wait();
+    const s2 = (await sentIn(coin, rc2)).filter((x) => x.holder !== trader.address);
+    const paid = new Set([...s1, ...s2].map((x) => x.holder));
+    for (const h of holders) expect(paid.has(h), h).to.equal(true);
+    expect(await ethers.provider.getBalance(holders[0])).to.be.gt(0n);
+    // The books still balance after fifty payments.
+    const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
+    let pending = 0n;
+    for (const h of [...holders, whale.address, trader.address]) pending += await coin.pendingRewards(h);
+    expect((await weth.balanceOf(coinAddr)) - (await coin.platformFees()) - pending).to.be.lt(100_000n);
+
+    // A factory that names no limits leaves the coin on its defaults.
+    const { factory: f0 } = await deployAll(admin, [0, 0, 0n]);
+    const c0 = await launch(f0, creator, WETH);
+    expect(await c0.autoVisits()).to.equal(8n);
+    expect(await c0.autoSends()).to.equal(3n);
+    expect(await c0.minAutoSend()).to.equal(ethers.parseEther("0.000025"));
   });
 
   it("contract holders are paid in wrapped ETH, plain wallets in ETH, and neither blocks a swap", async () => {

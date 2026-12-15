@@ -20,6 +20,8 @@ interface IPairPriceSource {
     function weth() external view returns (address);
     /// @dev USD per whole pair token, 8 decimals.
     function pairUsdPrice(address pair) external view returns (uint256);
+    /// @dev Rotation limits per swap and the smallest reward it sends (USD, 8 decimals).
+    function payoutLimits() external view returns (uint16 visits, uint16 sends, uint64 minSendUsd8);
 }
 
 interface IWrappedEther {
@@ -60,12 +62,16 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     uint256 private constant ACC_PRECISION = 1e24;
     uint16 internal constant BPS = 10_000;
 
-    /// @notice Rotation limits per swap: holders looked at, and holders paid.
-    uint256 public constant AUTO_VISITS = 8;
-    uint256 public constant AUTO_SENDS = 3;
+    /// @dev Rotation limits when the factory names none: 8 holders looked at
+    ///      and 3 paid per swap, rewards sent from $0.10. A factory on a chain
+    ///      with cheap gas sets them higher (see {autoVisits}).
+    uint256 private constant DEFAULT_VISITS = 8;
+    uint256 private constant DEFAULT_SENDS = 3;
+    /// @dev Ceiling on what a factory may ask for, so one swap's work stays bounded.
+    uint256 private constant MAX_VISITS = 200;
     /// @dev A reward is sent once it is worth this much (USD, 8 decimals),
-    ///      priced when the coin is launched.
-    uint256 private constant MIN_SEND_USD8 = 10_000_000; // $0.10
+    ///      priced when the coin is launched, unless the factory names another.
+    uint256 private constant DEFAULT_MIN_SEND_USD8 = 10_000_000; // $0.10
     /// @dev Marks a wallet whose payment failed: left out of the rotation
     ///      until it claims by hand.
     uint256 private constant ROTATION_OFF = type(uint256).max;
@@ -80,6 +86,10 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     uint16 public immutable creatorBps;
     uint16 public immutable holderBps;
     address private immutable _factory;
+    /// @notice Rotation limits per swap: holders looked at, and holders paid.
+    ///         Set by the factory when the coin is launched.
+    uint256 public immutable autoVisits;
+    uint256 public immutable autoSends;
     /// @notice True when the pair is wrapped ETH: rewards go out as native ETH.
     bool public immutable paysEth;
     /// @notice Smallest reward the rotation sends, in the pair asset.
@@ -172,11 +182,23 @@ contract StockPadToken is ERC20, ReentrancyGuard {
         excluded[poolManager_] = true;
 
         bool eth;
+        uint256 visits = DEFAULT_VISITS;
+        uint256 sends = DEFAULT_SENDS;
+        uint256 minUsd8 = DEFAULT_MIN_SEND_USD8;
+        try IPairPriceSource(factory_).payoutLimits() returns (uint16 v, uint16 n, uint64 m) {
+            if (v != 0 && n != 0) {
+                visits = v > MAX_VISITS ? MAX_VISITS : v;
+                sends = n > visits ? visits : n;
+            }
+            if (m != 0) minUsd8 = m;
+        } catch {}
         uint256 minSend = 1e14;
         try IPairPriceSource(factory_).weth() returns (address w) { eth = w == pairAsset_; } catch {}
         try IPairPriceSource(factory_).pairUsdPrice(pairAsset_) returns (uint256 usd8) {
-            if (usd8 > 0) minSend = (MIN_SEND_USD8 * 1e18) / usd8;
+            if (usd8 > 0) minSend = (minUsd8 * 1e18) / usd8;
         } catch {}
+        autoVisits = visits;
+        autoSends = sends;
         paysEth = eth;
         minAutoSend = minSend;
         minRotationBalance = supply_ / 100_000;
@@ -339,9 +361,10 @@ contract StockPadToken is ERC20, ReentrancyGuard {
         uint256 len = _holders.length;
         if (len == 0) return;
         uint256 i = _cursor;
-        uint256 visits = len < AUTO_VISITS ? len : AUTO_VISITS;
+        uint256 visits = len < autoVisits ? len : autoVisits;
+        uint256 maxSends = autoSends;
         uint256 sent;
-        for (uint256 v; v < visits && sent < AUTO_SENDS; ++v) {
+        for (uint256 v; v < visits && sent < maxSends; ++v) {
             len = _holders.length;
             if (len == 0) break;
             if (i >= len) i = 0;

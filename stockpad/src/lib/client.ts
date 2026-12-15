@@ -3,7 +3,7 @@ import type { Candle, CandleInterval, HolderRecord, TokenSummary, TradeRecord } 
 import { INTERVAL_SECONDS } from "@launchpad/sdk";
 
 import { factoryAbi, hookAbi, routerAbi, tokenAbi } from "./abis";
-import { ADDRESSES, AUTO_SEND, chain, env } from "./env";
+import { ADDRESSES, AUTO_SEND, chain, env, INK } from "./env";
 import { hasEthRoute, routeFor, stockByAddress, WETH } from "./stocks";
 
 export const publicClient = createPublicClient({
@@ -65,6 +65,8 @@ async function scanLogs(filter: LogFilter, from: bigint, to: bigint): Promise<an
   return out.flat();
 }
 
+/** Gas added on top of a swap's estimate: on Ink a swap may pay up to 25 holders, on Ethereum 3. */
+const SWAP_GAS_ROOM = INK ? 2_500_000n : 350_000n;
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as Address;
 const multicall3Abi = parseAbi(["struct Call3 { address target; bool allowFailure; bytes callData; }", "struct Result { bool success; bytes returnData; }", "function aggregate3(Call3[] calldata calls) payable returns (Result[] memory returnData)"]);
 const stateViewAbi = parseAbi(["function getSlot0(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)"]);
@@ -764,7 +766,7 @@ export class StockPadClient {
     if (!AUTO_SEND) return undefined;
     try {
       const estimate = await this.pc.estimateContractGas({ address: ADDRESSES.router, abi: routerAbi, account: this.me(), ...call } as any);
-      return estimate + 350_000n;
+      return estimate + SWAP_GAS_ROOM;
     } catch {
       return undefined;
     }

@@ -21,6 +21,10 @@ const ETH_USD_FEED = "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419"; // Chainlink 
 const TAX_BPS = 200; // 2% of the pair side on every swap
 const CREATOR_BPS = 0;
 const HOLDER_BPS = 7500; // the rest (25%) is the platform's
+// Rotation per swap: holders looked at, holders paid, smallest reward in USD (8 decimals).
+// The factory at 0x8837403438E0b741d23ae042A46d6dFeaA807eA7 was deployed before these
+// were settings; its coins use the same values, built in.
+const PAYOUT_LIMITS = [8, 3, 10_000_000];
 // beforeSwap | afterSwap | beforeSwapReturnDelta | afterSwapReturnDelta
 const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;
@@ -116,7 +120,7 @@ const A = {
   // 2. Coin deployer, then the factory (this wallet owns it until renounce; admin is immutable).
   if (!dep.contracts.tokenDeployer) { dep.contracts.tokenDeployer = await deploy("StockPadTokenDeployer", A.TokenDeployer); save(); }
   if (!dep.contracts.factory) {
-    dep.contracts.factory = await deploy("StockPadFactory", A.Factory, [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS]);
+    dep.contracts.factory = await deploy("StockPadFactory", A.Factory, [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...PAYOUT_LIMITS]);
     dep.deployBlock = await provider.getBlockNumber(); dep.deployedAt = new Date().toISOString(); save();
   }
   const factory = at(A.Factory, dep.contracts.factory);
