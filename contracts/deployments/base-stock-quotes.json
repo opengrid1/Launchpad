@@ -1,0 +1,5 @@
+{
+ "builtAt": "2026-12-15",
+ "note": "Pair assets for the Base stockpad factory besides ETH. Empty: at the last scan no tokenized stock on Base had a real pool (the tokens trading under stock tickers there are unrelated coins). The admin can approve a stock later with setQuoteAsset.",
+ "quotes": []
+}
