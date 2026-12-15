@@ -583,6 +583,55 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     expect((await ethers.provider.getBalance(sniper.address)) - s0).to.be.closeTo(dh, 1000n);
   });
 
+  it("the fee is the same share of a trade however the swap is worded: an exact-output buy cannot halve the launch fee", async () => {
+    const [admin, creator, sniper, later] = await ethers.getSigners();
+    const { factory } = await deployAll(admin);
+    const tr = await (await ethers.getContractFactory("TestRouter")).deploy(POOL_MANAGER);
+    const trAddr = await tr.getAddress();
+    const weth = new ethers.Contract(WETH, [...ERC20, "function deposit() payable"], ethers.provider);
+    for (const w of [sniper, later]) {
+      await (await (weth.connect(w) as any).deposit({ value: ethers.parseEther("20") })).wait();
+      await (await (weth.connect(w) as any).approve(trAddr, ethers.MaxUint256)).wait();
+    }
+    const coin = await launch(factory, creator, WETH);
+    const coinAddr = await coin.getAddress();
+    const pk = await factory.poolKeyOf(coinAddr);
+    const key = { currency0: pk.currency0, currency1: pk.currency1, fee: pk.fee, tickSpacing: pk.tickSpacing, hooks: pk.hooks };
+    const buyDir = pk.currency0.toLowerCase() === WETH.toLowerCase(); // WETH in
+    const fees = async () => (await coin.totalPlatformFees()) + (await coin.totalHolderRewards()) + (await coin.totalCreatorFees());
+
+    // Two seconds after launch the fee is 99% less 2/20 of the way down to 2%: 89.3%.
+    await network.provider.send("evm_setNextBlockTimestamp", [Number(await coin.launchTime()) + 2]);
+    let w0 = await weth.balanceOf(sniper.address), f0 = await fees();
+    await (await tr.connect(sniper).swapExactOut(key, buyDir, SUPPLY / 100n, sniper.address)).wait();
+    let paid = w0 - (await weth.balanceOf(sniper.address)), fee = (await fees()) - f0;
+    expect(await coin.balanceOf(sniper.address)).to.equal(SUPPLY / 100n);
+    expect((fee * 10_000n) / paid).to.be.closeTo(8930n, 1n);
+
+    // The same wording at the base rate: 2% of what the buyer pays.
+    await pastSnipe();
+    w0 = await weth.balanceOf(later.address); f0 = await fees();
+    await (await tr.connect(later).swapExactOut(key, buyDir, SUPPLY / 1000n, later.address)).wait();
+    paid = w0 - (await weth.balanceOf(later.address)); fee = (await fees()) - f0;
+    expect((fee * 10_000n) / paid).to.be.closeTo(200n, 1n);
+
+    // An exact-output sell: the seller receives exactly what they asked for, and the fee is 2% of what the pool paid out.
+    await (await coin.connect(later).approve(trAddr, ethers.MaxUint256)).wait();
+    const want = ethers.parseEther("0.0001");
+    w0 = await weth.balanceOf(later.address); f0 = await fees();
+    await (await tr.connect(later).swapExactOut(key, !buyDir, want, later.address)).wait();
+    fee = (await fees()) - f0;
+    // `later` is also a holder and is paid their share of this fee in ETH, not WETH, so the WETH received is exactly the ask.
+    expect((await weth.balanceOf(later.address)) - w0).to.equal(want);
+    expect((fee * 10_000n) / (want + fee)).to.be.closeTo(200n, 1n);
+
+    // Exact-input wording at the base rate, for comparison: also 2% of what is paid.
+    w0 = await weth.balanceOf(later.address); f0 = await fees();
+    await (await tr.connect(later).swapExactIn(key, buyDir, ethers.parseEther("0.01"), later.address)).wait();
+    fee = (await fees()) - f0;
+    expect(fee).to.be.closeTo(ethers.parseEther("0.0002"), 10n);
+  });
+
   it("a trade the pool cannot fill completely is refused, so nothing is left behind in the router", async () => {
     const [admin, creator] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);

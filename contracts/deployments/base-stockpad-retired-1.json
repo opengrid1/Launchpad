@@ -31,5 +31,9 @@
     "sends": 15,
     "minSendUsd8": 5000000
   },
-  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap"
+  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+  "retired": {
+    "at": "2026-12-15",
+    "reason": "Replaced the same day: the coin could in theory have a transfer blocked by its own reward payout (wrapped-ETH unwrap), and had per-wallet launch caps. Only a test coin (Inu, 0x8E4A250b6346A86756874AaD81DC394c872845F1) was launched on it."
+  }
 }

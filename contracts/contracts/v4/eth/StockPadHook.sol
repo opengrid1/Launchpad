@@ -162,6 +162,16 @@ contract StockPadHook is BaseHook, IUnlockCallback {
         total = uint16(base + span - (span * elapsed) / SNIPE_SECONDS);
     }
 
+    /// @dev The fee is `total` bps of what the trader pays (a buy) or of what
+    ///      the pool pays out (a sell), however the swap is worded. An
+    ///      exact-input swap names that gross amount, so the fee is a plain
+    ///      share of it. An exact-output swap names the net amount and the fee
+    ///      is added on top, so it is grossed up: net * total / (BPS - total).
+    ///      `total` is at most SNIPE_START_BPS, so the divisor is at least 100.
+    function _feeOf(uint256 amount, uint16 total, bool exactOutput) internal pure returns (uint256) {
+        return exactOutput ? (amount * total) / (BPS - total) : (amount * total) / BPS;
+    }
+
     // ---------------------------------------------------------------------
     // Specified side is the pair: return the fee from beforeSwap.
     // ---------------------------------------------------------------------
@@ -177,7 +187,7 @@ contract StockPadHook is BaseHook, IUnlockCallback {
         if (!_specifiedIsPair(c, params)) return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(0, 0), 0);
         (uint16 total,) = feeBpsNow(key.toId(), sender);
         uint256 amount = params.amountSpecified < 0 ? uint256(-params.amountSpecified) : uint256(params.amountSpecified);
-        uint256 fee = (amount * total) / BPS;
+        uint256 fee = _feeOf(amount, total, params.amountSpecified > 0);
         return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(int128(int256(fee)), 0), 0);
     }
 
@@ -201,11 +211,11 @@ contract StockPadHook is BaseHook, IUnlockCallback {
         if (_specifiedIsPair(c, params)) {
             // Already returned from beforeSwap as a specified delta; realise it.
             uint256 amount = params.amountSpecified < 0 ? uint256(-params.amountSpecified) : uint256(params.amountSpecified);
-            fee = (amount * total) / BPS;
+            fee = _feeOf(amount, total, params.amountSpecified > 0);
         } else {
             int128 unspecified = c.pairIsCurrency0 ? delta.amount0() : delta.amount1();
             uint256 amount = unspecified < 0 ? uint256(uint128(-unspecified)) : uint256(uint128(unspecified));
-            fee = (amount * total) / BPS;
+            fee = _feeOf(amount, total, params.amountSpecified > 0);
             ret = int128(int256(fee));
         }
         if (fee == 0) return (BaseHook.afterSwap.selector, ret);
