@@ -640,7 +640,8 @@ export class StockPadClient {
   }
 
   private holderEntries(bal: Map<string, bigint>): [string, bigint][] {
-    const skip = new Set([ADDRESSES.poolManager.toLowerCase(), ZERO.toLowerCase()]);
+    // Not holders: the pool, and the launchpad's own contracts (the factory keeps a few wei of rounding dust).
+    const skip = new Set([ADDRESSES.poolManager, ADDRESSES.factory, ADDRESSES.hook, ADDRESSES.router, ZERO].map((a) => a.toLowerCase()));
     return [...bal.entries()].filter(([a, b]) => b > 0n && !skip.has(a)).sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0));
   }
 
@@ -865,8 +866,18 @@ export class StockPadClient {
   /** Push rewards to many holders in one transaction via Multicall3 (claimFor is permissionless). */
   async pushRewards(token: Address, holders: Address[]): Promise<Hex> {
     const wc = this.wallet();
-    const calls = holders.map((h) => ({ target: token, allowFailure: true, callData: encodeFunctionData({ abi: tokenAbi, functionName: "claimFor", args: [h] }) }));
-    return wc.writeContract({ address: MULTICALL3, abi: multicall3Abi, functionName: "aggregate3", args: [calls], chain: wc.chain, account: wc.account! });
+    const calls = (allowFailure: boolean) => holders.map((h) => ({ target: token, allowFailure, callData: encodeFunctionData({ abi: tokenAbi, functionName: "claimFor", args: [h] }) }));
+    // One holder's failure must not undo the rest, so failures are allowed. A
+    // wallet's own gas estimate for such a call comes out too low (it settles
+    // for an amount at which the claims run out of gas and "fail" quietly), so
+    // the gas is measured with failures not allowed, or budgeted per holder.
+    let gas: bigint;
+    try {
+      gas = ((await this.pc.estimateContractGas({ address: MULTICALL3, abi: multicall3Abi, functionName: "aggregate3", args: [calls(false)], account: wc.account! })) * 13n) / 10n + 50_000n;
+    } catch {
+      gas = 150_000n + 160_000n * BigInt(holders.length);
+    }
+    return wc.writeContract({ address: MULTICALL3, abi: multicall3Abi, functionName: "aggregate3", args: [calls(true)], gas, chain: wc.chain, account: wc.account! });
   }
 
   /** Live fee bps for a coin right now (base plus any anti-snipe surcharge). */

@@ -1,0 +1,42 @@
+{
+  "contracts": {
+    "hookDeployer": "0x76a5c24892Af055b69C4Ad814a49BF55fB5B37Fe",
+    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000002268",
+    "hook": "0x21a9a02AEFf3Aea23f040b3B6aE24d3c6A9380cC",
+    "tokenDeployer": "0x4148a52125D603bC7d03E805e4bBe742B4BD4ac4",
+    "factory": "0xdd6Cb8BDE4A9CfEA30b2f42B4526b30937835573",
+    "router": "0x9c8D76175F7887DDd4440f7E46e20Ce49514E844"
+  },
+  "quotes": [],
+  "deployBlock": 70815456,
+  "deployedAt": "2026-12-15T16:51:06.926Z",
+  "chainId": 8453,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "deployer": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
+  "ethUsd8": "138449670000",
+  "uniswap": {
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "swapRouter02": "0x2626664c2603336E57B271c5C0b26F421741e481"
+  },
+  "fees": {
+    "taxBps": 200,
+    "creatorBps": 0,
+    "holderBps": 7500,
+    "platformBps": 2500
+  },
+  "payoutLimits": {
+    "visits": 40,
+    "sends": 15,
+    "minSendUsd8": 5000000
+  },
+  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+  "sourcify": "Source published on Sourcify (exact match) for the factory, hook, router and coin deployer; each coin is published with scripts/verify-sourcify.cjs StockPadToken <address>.",
+  "testCoin": {
+    "address": "0x3EDaF9439235Ff0c05a33788830EABec4B04aA65",
+    "name": "Inu",
+    "symbol": "INU",
+    "note": "Test launch, not official. One buy and one sell made through the router on mainnet."
+  }
+}

@@ -19,8 +19,9 @@ export const NEXT = INK || BASE;
 const GEN = BASE
   ? {
       // Stonkyard on Base, deployed 2026-12-15 (contracts/deployments/base-stockpad.json).
-      factory: "0x978E15d10D531c7a3849c1D9c4125Ad915171a14", hook: "0xD54c56A05397dFa27d5a43d3C659158631B140cC", router: "0xf665Da4b3ba746D9BAb389479b29450f4912B83B",
-      startBlock: "70800055", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
+      // It replaced a first deployment of the same day (base-stockpad-retired-1.json).
+      factory: "0xdd6Cb8BDE4A9CfEA30b2f42B4526b30937835573", hook: "0x21a9a02AEFf3Aea23f040b3B6aE24d3c6A9380cC", router: "0x9c8D76175F7887DDd4440f7E46e20Ce49514E844",
+      startBlock: "70815436", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
       pinned: [] as string[],
       hidden: [] as string[],
     }
