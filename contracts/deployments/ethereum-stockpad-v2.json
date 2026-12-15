@@ -1132,15 +1132,30 @@
     "platformBps": 2500
   },
   "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+  "retired": [
+    {
+      "address": "0xf6d1d6eA14E005c4C2af92eEb96A0Df567c5C70B",
+      "name": "Stonkreum",
+      "symbol": "STONKREUM",
+      "pair": "ETH",
+      "creator": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
+      "poolId": "0x932712fac3401af2a6c7007a20ce3d90576bd0deba0a063bff63cde1ddd551d9",
+      "block": 26635407,
+      "tx": "0xdadcd5d3339848ad2a285a7dbc773baddf044c5d66df114a04db9b421868e392",
+      "firstBuyEth": "0.0",
+      "retiredAt": "2026-12-15T11:55:14.756Z",
+      "reason": "launched as Stonkreum; the name should be Stonkreum.fun"
+    }
+  ],
   "official": {
-    "address": "0xf6d1d6eA14E005c4C2af92eEb96A0Df567c5C70B",
-    "name": "Stonkreum",
+    "address": "0x0D268119411ddB668F70003D6Db2B05C5E4f4bBC",
+    "name": "Stonkreum.fun",
     "symbol": "STONKREUM",
     "pair": "ETH",
-    "creator": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
-    "poolId": "0x932712fac3401af2a6c7007a20ce3d90576bd0deba0a063bff63cde1ddd551d9",
-    "block": 26635407,
-    "tx": "0xdadcd5d3339848ad2a285a7dbc773baddf044c5d66df114a04db9b421868e392",
+    "creator": "0x1cd461C7bDbb223997c3C9c051C007F7571525Fa",
+    "poolId": "0xe8c23c539c923c28e4a99c28912af517aff740309afb031bbe1234f7ceb9ab8a",
+    "block": 26635539,
+    "tx": "0x92205e715060088d4e2b3271607fbbeaa6e99b5547a17437f3a8ec7633a86a1d",
     "firstBuyEth": "0.0"
   }
 }
