@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.26;
+
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+
+/// @dev Test-only: a holder that refuses native ETH.
+contract RefusesEth {
+    receive() external payable {
+        revert("no eth");
+    }
+}
+
+/// @dev Test-only: a holder whose receive() burns far more gas than a reward send forwards.
+contract BurnsGas {
+    uint256 public n;
+
+    receive() external payable {
+        for (uint256 i; i < 200; ++i) n += i;
+    }
+}
+
+/// @dev Test-only: an 18-decimal pair asset whose issuer can block wallets,
+///      the way a tokenized stock can.
+contract BlockableStock is ERC20 {
+    mapping(address => bool) public blocked;
+
+    constructor() ERC20("Blockable Stock", "BLK") {
+        _mint(msg.sender, 1_000_000e18);
+    }
+
+    function setBlocked(address who, bool value) external {
+        blocked[who] = value;
+    }
+
+    function _update(address from, address to, uint256 value) internal override {
+        require(!blocked[to], "blocked");
+        super._update(from, to, value);
+    }
+}

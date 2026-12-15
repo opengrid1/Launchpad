@@ -1,0 +1,191 @@
+/* eslint-disable no-console */
+// Deploys the second Stonkreum stockpad on Ethereum mainnet: 2% trade fee,
+// 75% to holders (sent to their wallets by the coin itself), 25% platform,
+// no creator share. Hook (CREATE2 at a flag-encoding address), coin deployer,
+// factory, router; wires them; approves every priced pair asset from
+// deployments/ethereum-stock-quotes.json; renounces factory ownership so only
+// the immutable ADMIN keeps control; optionally sends the deployer's unspent
+// ETH to SWEEP_TO.
+//
+// Plain ethers, resumable: every step is recorded in DEPLOY_FILE and skipped
+// when already done. Build first with the size config:
+//   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
+//   RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad-v2-eth.cjs
+const fs = require("fs"), path = require("path");
+const { ethers } = require("ethers");
+
+const POOL_MANAGER = "0x000000000004444c5dc75cB358380D2e3dE08A90";
+const WETH = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
+const ROUTER02 = "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45";
+const ETH_USD_FEED = "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419"; // Chainlink ETH/USD
+const TAX_BPS = 200; // 2% of the pair side on every swap
+const CREATOR_BPS = 0;
+const HOLDER_BPS = 7500; // the rest (25%) is the platform's
+// beforeSwap | afterSwap | beforeSwapReturnDelta | afterSwapReturnDelta
+const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
+const FLAG_MASK = (1n << 14n) - 1n;
+const BATCH = Number(process.env.BATCH ?? 20);
+
+const art = (rel, name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${name}.sol`, `${name}.json`), "utf8"));
+const A = {
+  HookDeployer: art("v4/test", "HookDeployer"),
+  Hook: art("v4/eth", "StockPadHook"),
+  TokenDeployer: art("v4/eth", "StockPadTokenDeployer"),
+  Factory: art("v4/eth", "StockPadFactory"),
+  Router: art("v4/eth", "StockPadRouter"),
+};
+
+(async () => {
+  const { RPC_URL, PRIVATE_KEY, ADMIN } = process.env;
+  if (!RPC_URL || !PRIVATE_KEY || !ADMIN) throw new Error("RPC_URL, PRIVATE_KEY and ADMIN are required");
+  const provider = new ethers.JsonRpcProvider(RPC_URL, undefined, { staticNetwork: true, batchMaxCount: 1 });
+  const net = await provider.getNetwork();
+  const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
+  const admin = ethers.getAddress(ADMIN);
+  const depFile = process.env.DEPLOY_FILE ?? path.join(__dirname, "..", "deployments", "ethereum-stockpad-v2.json");
+  const dep = fs.existsSync(depFile) ? JSON.parse(fs.readFileSync(depFile, "utf8")) : { contracts: {}, quotes: [] };
+  dep.contracts ??= {}; dep.quotes ??= [];
+  const save = () => fs.writeFileSync(depFile, JSON.stringify(dep, null, 2));
+  const startBal = await provider.getBalance(wallet.address);
+  console.log("chain", net.chainId.toString(), "deployer", wallet.address, "balance", ethers.formatEther(startBal), "admin", admin);
+
+  let nonce = await provider.getTransactionCount(wallet.address, "pending");
+  let gasUsed = 0n, gasCost = 0n;
+  async function fees() {
+    const f = await provider.getFeeData();
+    const tip = f.maxPriorityFeePerGas ?? 100_000_000n;
+    const base = (await provider.getBlock("latest")).baseFeePerGas ?? f.gasPrice ?? 1_000_000_000n;
+    return { maxPriorityFeePerGas: tip, maxFeePerGas: base * 2n + tip };
+  }
+  /** Send transactions with consecutive nonces, then wait for all of them. */
+  async function sendAll(list) {
+    const fee = await fees();
+    const sent = [];
+    for (const { what, tx } of list) {
+      const gasLimit = tx.gasLimit ?? ((await provider.estimateGas({ ...tx, from: wallet.address })) * 12n) / 10n;
+      const res = await wallet.sendTransaction({ ...tx, ...fee, gasLimit, nonce: nonce++, type: 2 });
+      sent.push({ what, res });
+    }
+    const out = [];
+    for (const { what, res } of sent) {
+      const rc = await res.wait(1, 600_000);
+      if (!rc || rc.status !== 1) throw new Error(`${what} failed: ${res.hash}`);
+      gasUsed += rc.gasUsed; gasCost += rc.gasUsed * rc.gasPrice;
+      out.push(rc);
+    }
+    return out;
+  }
+  const send = async (what, tx) => { const [rc] = await sendAll([{ what, tx }]); console.log(" ", what, rc.hash, "gas", rc.gasUsed.toString()); return rc; };
+  const deploy = async (what, a, args = []) => {
+    const f = new ethers.ContractFactory(a.abi, a.bytecode, wallet);
+    const rc = await send(`deploy ${what}`, await f.getDeployTransaction(...args));
+    if ((await provider.getCode(rc.contractAddress)).length <= 2) throw new Error(`${what}: no code`);
+    return rc.contractAddress;
+  };
+  const at = (a, addr) => new ethers.Contract(addr, a.abi, wallet);
+  const data = (c, fn, args) => ({ to: c.target, data: c.interface.encodeFunctionData(fn, args) });
+
+  const feed = new ethers.Contract(ETH_USD_FEED, ["function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)"], provider);
+  const price = process.env.ETH_USD8 ? BigInt(process.env.ETH_USD8) : BigInt((await feed.latestRoundData())[1]);
+  console.log("ETH usd8", price.toString());
+
+  // 1. Hook at a flag-encoding address. Its constructor records tx.origin (this wallet) as the one allowed to wire the factory.
+  if (!dep.contracts.hook) {
+    if (!dep.contracts.hookDeployer) { dep.contracts.hookDeployer = await deploy("HookDeployer", A.HookDeployer); save(); }
+    const c2 = at(A.HookDeployer, dep.contracts.hookDeployer);
+    const init = ethers.concat([A.Hook.bytecode, ethers.AbiCoder.defaultAbiCoder().encode(["address", "address"], [POOL_MANAGER, admin])]);
+    const hash = ethers.keccak256(init);
+    let hookAddr = "", salt = "";
+    for (let i = 0n; i < 5_000_000n; i++) {
+      const s = ethers.zeroPadValue(ethers.toBeHex(i), 32);
+      const a = ethers.getCreate2Address(dep.contracts.hookDeployer, s, hash);
+      if ((BigInt(a) & FLAG_MASK) === HOOK_FLAGS) { hookAddr = a; salt = s; break; }
+    }
+    if (!hookAddr) throw new Error("no hook salt");
+    await send("deploy hook", data(c2, "deploy", [salt, init]));
+    if ((await provider.getCode(hookAddr)).length <= 2) throw new Error("hook: no code");
+    dep.contracts.hookSalt = salt; dep.contracts.hook = hookAddr; save();
+  }
+  const hook = at(A.Hook, dep.contracts.hook);
+  if ((await hook.deployer()) !== wallet.address && (await hook.factory()) === ethers.ZeroAddress) throw new Error("hook was not deployed by this wallet");
+  console.log("hook", dep.contracts.hook);
+
+  // 2. Coin deployer, then the factory (this wallet owns it until renounce; admin is immutable).
+  if (!dep.contracts.tokenDeployer) { dep.contracts.tokenDeployer = await deploy("StockPadTokenDeployer", A.TokenDeployer); save(); }
+  if (!dep.contracts.factory) {
+    dep.contracts.factory = await deploy("StockPadFactory", A.Factory, [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS]);
+    dep.deployBlock = await provider.getBlockNumber(); dep.deployedAt = new Date().toISOString(); save();
+  }
+  const factory = at(A.Factory, dep.contracts.factory);
+  const tokenDeployer = at(A.TokenDeployer, dep.contracts.tokenDeployer);
+  console.log("tokenDeployer", dep.contracts.tokenDeployer, "factory", dep.contracts.factory);
+  if ((await tokenDeployer.factory()) === ethers.ZeroAddress) await send("tokenDeployer.setFactory", data(tokenDeployer, "setFactory", [dep.contracts.factory]));
+  if ((await hook.factory()) === ethers.ZeroAddress) await send("hook.setFactory", data(hook, "setFactory", [dep.contracts.factory]));
+  if ((await tokenDeployer.factory()) !== dep.contracts.factory || (await hook.factory()) !== dep.contracts.factory) throw new Error("wiring does not point at the factory");
+
+  // 3. Router (ETH routing + fee conversion), wired as the factory's converter.
+  if (!dep.contracts.router) { dep.contracts.router = await deploy("StockPadRouter", A.Router, [POOL_MANAGER, dep.contracts.factory, WETH, ROUTER02]); save(); }
+  console.log("router", dep.contracts.router);
+  if ((await factory.converter()) === ethers.ZeroAddress) await send("factory.setConverter", data(factory, "setConverter", [dep.contracts.router]));
+  if ((await factory.converter()) !== dep.contracts.router) throw new Error("converter is not the router");
+
+  // 4. Pair assets. WETH follows the Chainlink ETH/USD feed; stocks get the listed USD price.
+  const stillOwner = (await factory.owner()) === wallet.address;
+  if (process.env.QUOTES !== "0" && stillOwner) {
+    if (((await factory.quoteAssets(WETH)).feed).toLowerCase() !== ETH_USD_FEED.toLowerCase()) await send("WETH priced by Chainlink", data(factory, "setQuoteAsset", [WETH, true, price, ETH_USD_FEED]));
+    const quotes = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", "ethereum-stock-quotes.json"), "utf8")).quotes;
+    const todo = [];
+    for (const q of quotes) {
+      if (!(q.usd > 0)) continue;
+      if ((await factory.quoteAssets(q.address)).approved) continue;
+      todo.push(q);
+    }
+    console.log("pair assets to approve:", todo.length, "of", quotes.length);
+    for (let i = 0; i < todo.length; i += BATCH) {
+      const part = todo.slice(i, i + BATCH);
+      // A stock the factory refuses (not 18 decimals, no contract) is skipped, not fatal.
+      const ok = [];
+      for (const q of part) {
+        const tx = data(factory, "setQuoteAsset", [q.address, true, BigInt(Math.round(q.usd * 1e8)), ethers.ZeroAddress]);
+        try { await provider.estimateGas({ ...tx, from: wallet.address }); ok.push({ q, tx }); } catch (e) { console.log("  ! skipped", q.symbol, String(e.shortMessage ?? e.message).slice(0, 100)); }
+      }
+      await sendAll(ok.map(({ q, tx }) => ({ what: `approve ${q.symbol}`, tx: { ...tx, gasLimit: 200_000n } })));
+      console.log(`  approved ${Math.min(i + BATCH, todo.length)}/${todo.length}`);
+    }
+    dep.quotes = [];
+    for (const q of quotes) {
+      const qa = await factory.quoteAssets(q.address);
+      if (qa.approved) dep.quotes.push({ symbol: q.symbol, address: q.address, usd: q.usd, usd8: qa.usdPrice8.toString() });
+    }
+    save();
+    console.log("approved on chain:", dep.quotes.length, "stocks; quoteCount", (await factory.quoteCount()).toString());
+  }
+
+  // 5. Renounce: only the immutable admin keeps control.
+  if (process.env.RENOUNCE !== "0" && (await factory.owner()) === wallet.address) {
+    await send("renounceOwnership", data(factory, "renounceOwnership", []));
+  }
+  console.log("factory owner", await factory.owner(), "admin", await factory.admin(), "feeRecipient", await factory.feeRecipient());
+
+  Object.assign(dep, {
+    chainId: Number(net.chainId), admin, feeRecipient: await factory.feeRecipient(), deployer: wallet.address, ethUsd8: price.toString(),
+    uniswap: { poolManager: POOL_MANAGER, weth: WETH, swapRouter02: ROUTER02 },
+    fees: { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
+    rewards: "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+  });
+  save();
+
+  // 6. Hand back what was not spent.
+  if (process.env.SWEEP_TO) {
+    const to = ethers.getAddress(process.env.SWEEP_TO);
+    const bal = await provider.getBalance(wallet.address);
+    const fee = await fees();
+    const cost = 21_000n * fee.maxFeePerGas;
+    if (bal > cost) {
+      const res = await wallet.sendTransaction({ to, value: bal - cost, gasLimit: 21_000n, ...fee, nonce: nonce++, type: 2 });
+      await res.wait(1, 600_000);
+      console.log("swept", ethers.formatEther(bal - cost), "ETH to", to, res.hash);
+    }
+  }
+  console.log("gas used", gasUsed.toString(), "cost", ethers.formatEther(gasCost), "ETH; wrote", depFile);
+})().catch((e) => { console.error(e); process.exit(1); });

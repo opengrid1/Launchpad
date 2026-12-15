@@ -16,6 +16,17 @@ interface IFeeRecipientSource {
     function feeRecipient() external view returns (address);
 }
 
+interface IPairPriceSource {
+    function weth() external view returns (address);
+    /// @dev USD per whole pair token, 8 decimals.
+    function pairUsdPrice(address pair) external view returns (uint256);
+}
+
+interface IWrappedEther {
+    function deposit() external payable;
+    function withdraw(uint256 amount) external;
+}
+
 interface IStockPadHook {
     /// @dev Deliver fees the hook still holds for `token` as V4 claims.
     function flush(address token) external returns (uint256);
@@ -27,9 +38,16 @@ interface IStockPadHook {
 ///         pays a fee in the PAIR asset (ETH or a tokenized stock); the pool
 ///         hook hands that fee to this contract and calls {accrue}, which
 ///         credits creator / holders / platform on the spot (MasterChef
-///         accumulator). No harvest step. Rewards are paid in the pair asset;
-///         the creator and holders may also take theirs as native ETH through
-///         the launchpad router.
+///         accumulator). No harvest step.
+///
+///         Holder rewards are sent to the holder's wallet without a claim:
+///         whenever a holder's own balance moves (buy, sell, transfer) what
+///         they have earned is paid in the same transaction, and every swap
+///         also pays the next few holders in rotation. An ETH-paired coin
+///         pays native ETH; a stock-paired coin pays the stock. A payment
+///         that cannot be made on the spot (the pool hook still holds the
+///         fee, or the wallet cannot receive it) stays claimable, and the
+///         claim functions remain for that.
 ///
 ///         Anti-snipe: in the launch block only the creator may receive coins
 ///         from the pool; for the next PROTECT_BLOCKS every wallet is capped at
@@ -41,6 +59,19 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     uint256 private constant ACC_PRECISION = 1e24;
     uint16 internal constant BPS = 10_000;
 
+    /// @notice Rotation limits per swap: holders looked at, and holders paid.
+    uint256 public constant AUTO_VISITS = 8;
+    uint256 public constant AUTO_SENDS = 3;
+    /// @notice Gas forwarded with a native ETH reward; a wallet that needs
+    ///         more receives wrapped ETH instead.
+    uint256 public constant ETH_SEND_GAS = 10_000;
+    /// @dev A reward is sent once it is worth this much (USD, 8 decimals),
+    ///      priced when the coin is launched.
+    uint256 private constant MIN_SEND_USD8 = 10_000_000; // $0.10
+    /// @dev Marks a wallet whose payment failed: left out of the rotation
+    ///      until it claims by hand.
+    uint256 private constant ROTATION_OFF = type(uint256).max;
+
     /// @notice Wallet credited as the coin's creator (immutable attribution).
     address public immutable creator;
     /// @notice The coin's pair asset. Fees and rewards are paid in this.
@@ -51,6 +82,15 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     uint16 public immutable creatorBps;
     uint16 public immutable holderBps;
     address private immutable _factory;
+    /// @notice True when the pair is wrapped ETH: rewards go out as native ETH.
+    bool public immutable paysEth;
+    /// @notice Smallest reward the rotation sends, in the pair asset.
+    uint256 public immutable minAutoSend;
+    /// @notice A wallet is in the rotation while it holds at least this much
+    ///         (0.001% of supply), which bounds the list and keeps dust
+    ///         wallets from slowing it down. Smaller holders are still paid
+    ///         on their own moves and can claim.
+    uint256 public immutable minRotationBalance;
 
     /// @notice The pool hook that skims fees; set once by the factory.
     address public hook;
@@ -65,6 +105,12 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     mapping(address => uint256) public claimable;
     /// @notice Addresses that do not earn rewards (pool, factory, hook...).
     mapping(address => bool) public excluded;
+
+    /// @dev Wallets in the payment rotation, and each one's position + 1
+    ///      (0: not listed, ROTATION_OFF: left out after a failed payment).
+    address[] private _holders;
+    mapping(address => uint256) private _holderSlot;
+    uint256 private _cursor;
 
     /// @notice Lifetime pair-asset credited to holders / creator / platform.
     uint256 public totalHolderRewards;
@@ -86,6 +132,8 @@ contract StockPadToken is ERC20, ReentrancyGuard {
 
     event FeesAccrued(uint256 holderAmount, uint256 creatorAmount, uint256 platformAmount);
     event RewardsClaimed(address indexed holder, uint256 amount, bool asEth);
+    /// @notice A reward sent to a holder without a claim.
+    event RewardsSent(address indexed holder, uint256 amount, bool asEth);
     event CreatorFeesClaimed(address indexed creator, uint256 amount, bool asEth);
     event PlatformFeesClaimed(address indexed recipient, uint256 amount);
     event ExcludedSet(address indexed account, bool excluded);
@@ -125,7 +173,27 @@ contract StockPadToken is ERC20, ReentrancyGuard {
         excluded[factory_] = true;
         excluded[poolManager_] = true;
 
+        bool eth;
+        uint256 minSend = 1e14;
+        try IPairPriceSource(factory_).weth() returns (address w) { eth = w == pairAsset_; } catch {}
+        try IPairPriceSource(factory_).pairUsdPrice(pairAsset_) returns (uint256 usd8) {
+            if (usd8 > 0) minSend = (MIN_SEND_USD8 * 1e18) / usd8;
+        } catch {}
+        paysEth = eth;
+        minAutoSend = minSend;
+        minRotationBalance = supply_ / 100_000;
+
         _mint(factory_, supply_);
+    }
+
+    /// @dev Native ETH arrives only from unwrapping the pair (wrapped ETH).
+    receive() external payable {
+        require(msg.sender == pairAsset);
+    }
+
+    /// @notice Wallets currently in the payment rotation.
+    function holderCount() external view returns (uint256) {
+        return _holders.length;
     }
 
     function metadataURI() external view returns (string memory) {
@@ -176,7 +244,10 @@ contract StockPadToken is ERC20, ReentrancyGuard {
                 accRewardPerShare += (holderFee * ACC_PRECISION) / supply;
                 totalHolderRewards += holderFee;
             } else {
-                creatorFee += holderFee;
+                // Nobody holds yet: the share goes to the creator, or to the
+                // platform on a coin with no creator share.
+                if (creatorBps == 0) platformFee += holderFee;
+                else creatorFee += holderFee;
                 holderFee = 0;
             }
         }
@@ -185,6 +256,7 @@ contract StockPadToken is ERC20, ReentrancyGuard {
         totalCreatorFees += creatorFee;
         totalPlatformFees += platformFee;
         emit FeesAccrued(holderFee, creatorFee, platformFee);
+        _payRotation();
     }
 
     // ------------------------------------------------------------------
@@ -252,6 +324,108 @@ contract StockPadToken is ERC20, ReentrancyGuard {
         claimable[holder] = 0;
         _payout(holder, amount, asEth, minEthOut, route);
         emit RewardsClaimed(holder, amount, asEth);
+        // A claim by hand puts a wallet that had been left out back in the rotation.
+        if (_holderSlot[holder] == ROTATION_OFF) _holderSlot[holder] = 0;
+        _syncHolder(holder);
+    }
+
+    // ------------------------------------------------------------------
+    // Automatic payment
+    // ------------------------------------------------------------------
+
+    /// @dev Pay the next holders in rotation what they have earned. Runs on
+    ///      every swap, inside the pool hook's call, so it never reverts and
+    ///      never asks the hook for fees it still holds: a holder who cannot
+    ///      be paid right now is simply met again on a later swap.
+    function _payRotation() private {
+        uint256 len = _holders.length;
+        if (len == 0) return;
+        uint256 i = _cursor;
+        uint256 visits = len < AUTO_VISITS ? len : AUTO_VISITS;
+        uint256 sent;
+        for (uint256 v; v < visits && sent < AUTO_SENDS; ++v) {
+            len = _holders.length;
+            if (len == 0) break;
+            if (i >= len) i = 0;
+            address h = _holders[i];
+            uint256 due = pendingRewards(h);
+            if (due != 0 && (due >= minAutoSend || balanceOf(h) == 0) && IERC20(pairAsset).balanceOf(address(this)) >= due) {
+                _settle(h);
+                if (_send(h, due)) ++sent;
+                _syncHolder(h);
+                // Dropped from the list: another wallet now sits at this position.
+                if (_holderSlot[h] == 0 || _holderSlot[h] == ROTATION_OFF) continue;
+            }
+            ++i;
+        }
+        _cursor = i;
+    }
+
+    /// @dev Pay `account` on a move of its own balance. Small amounts wait
+    ///      for the rotation unless the wallet has just emptied.
+    function _payOnMove(address account) private {
+        uint256 due = claimable[account];
+        if (due != 0 && (due >= minAutoSend || balanceOf(account) == 0) && IERC20(pairAsset).balanceOf(address(this)) >= due) {
+            _send(account, due);
+        }
+        _syncHolder(account);
+    }
+
+    /// @dev Send `amount` of settled rewards to `to`: native ETH for an
+    ///      ETH-paired coin (wrapped ETH if the wallet does not take it),
+    ///      else the pair asset. Never reverts; on failure the amount stays
+    ///      claimable and the wallet leaves the rotation until it claims.
+    function _send(address to, uint256 amount) private returns (bool ok) {
+        claimable[to] = 0;
+        if (paysEth) {
+            IWrappedEther(pairAsset).withdraw(amount);
+            (ok,) = to.call{value: amount, gas: ETH_SEND_GAS}("");
+            if (ok) {
+                emit RewardsSent(to, amount, true);
+                return true;
+            }
+            IWrappedEther(pairAsset).deposit{value: amount}();
+        }
+        bytes memory ret;
+        (ok, ret) = pairAsset.call(abi.encodeCall(IERC20.transfer, (to, amount)));
+        ok = ok && (ret.length == 0 || (ret.length >= 32 && uint256(bytes32(ret)) == 1));
+        if (ok) {
+            emit RewardsSent(to, amount, false);
+            // A wallet that had been left out and can be paid again rejoins.
+            if (_holderSlot[to] == ROTATION_OFF) _holderSlot[to] = 0;
+        } else {
+            claimable[to] = amount;
+            _dropHolder(to);
+            _holderSlot[to] = ROTATION_OFF;
+        }
+    }
+
+    /// @dev Keep the rotation list in step with `account`.
+    function _syncHolder(address account) private {
+        uint256 slot = _holderSlot[account];
+        if (slot == ROTATION_OFF) return;
+        uint256 bal = balanceOf(account);
+        // Listed while it holds enough, or has left while still owed a reward.
+        bool wanted = account != address(0) && !excluded[account] && (bal >= minRotationBalance || (bal == 0 && claimable[account] != 0));
+        if (wanted && slot == 0) {
+            _holders.push(account);
+            _holderSlot[account] = _holders.length;
+        } else if (!wanted && slot != 0) {
+            _dropHolder(account);
+        }
+    }
+
+    function _dropHolder(address account) private {
+        uint256 slot = _holderSlot[account];
+        if (slot == 0 || slot == ROTATION_OFF) return;
+        uint256 last = _holders.length;
+        if (slot != last) {
+            address moved = _holders[last - 1];
+            _holders[slot - 1] = moved;
+            _holderSlot[moved] = slot;
+        }
+        _holders.pop();
+        _holderSlot[account] = 0;
     }
 
     /// @dev Fees are credited the moment a swap happens, but the hook may still
@@ -297,6 +471,7 @@ contract StockPadToken is ERC20, ReentrancyGuard {
         }
         excluded[account] = value;
         emit ExcludedSet(account, value);
+        _syncHolder(account);
     }
 
     function _update(address from, address to, uint256 value) internal override {
@@ -332,5 +507,9 @@ contract StockPadToken is ERC20, ReentrancyGuard {
 
         if (fromEligible) _resetDebt(from);
         if (toEligible) _resetDebt(to);
+
+        // Rewards go out with the holder's own move, once the books are settled.
+        if (fromEligible) _payOnMove(from);
+        if (toEligible && to != from) _payOnMove(to);
     }
 }
