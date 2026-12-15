@@ -1131,5 +1131,16 @@
     "holderBps": 7500,
     "platformBps": 2500
   },
-  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap"
+  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+  "official": {
+    "address": "0xf6d1d6eA14E005c4C2af92eEb96A0Df567c5C70B",
+    "name": "Stonkreum",
+    "symbol": "STONKREUM",
+    "pair": "ETH",
+    "creator": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
+    "poolId": "0x932712fac3401af2a6c7007a20ce3d90576bd0deba0a063bff63cde1ddd551d9",
+    "block": 26635407,
+    "tx": "0xdadcd5d3339848ad2a285a7dbc773baddf044c5d66df114a04db9b421868e392",
+    "firstBuyEth": "0.0"
+  }
 }

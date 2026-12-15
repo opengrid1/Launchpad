@@ -18,7 +18,7 @@ const GEN = LEGACY
   : {
       factory: "0x8837403438E0b741d23ae042A46d6dFeaA807eA7", hook: "0x78aeC30a4cC8985A3f27256667295910941040CC", router: "0xcC97514d3cA7F88E7a3d3BA24775b0BCAD4BCB82",
       startBlock: "26635262", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
-      pinned: [] as string[],
+      pinned: ["0xf6d1d6ea14e005c4c2af92eeb96a0df567c5c70b"], // the official STONKREUM, launched 2026-12-15
     };
 
 export const env = {
