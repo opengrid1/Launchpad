@@ -17,3 +17,7 @@ contracts/deployments/localnet.json
 .vercel/
 .vercel
 .env*
+
+# hardhat.config.size.ts build output
+artifacts-size/
+cache-size/
