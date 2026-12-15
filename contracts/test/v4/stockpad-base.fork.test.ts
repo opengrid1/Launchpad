@@ -11,7 +11,7 @@ const ROUTER02 = "0x2626664c2603336E57B271c5C0b26F421741e481";
 const NO_ROUTE = "0x";
 const ETH_USD_8 = 1_390n * 10n ** 8n;
 const TAX_BPS = 200;
-const LIMITS: [number, number, bigint] = [40, 15, 2_000_000n]; // Base: 40 looked at, 15 paid, from $0.02
+const LIMITS: [number, number, bigint] = [40, 15, 5_000_000n]; // Base: 40 looked at, 15 paid, from $0.05
 
 const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;

@@ -33,8 +33,9 @@ const CHAINS = {
     weth: "0x4200000000000000000000000000000000000006",
     swapRouter02: "0x2626664c2603336E57B271c5C0b26F421741e481",
     ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70", // Chainlink ETH/USD
-    // Gas is cheap but not free: up to 15 holders paid per swap, from $0.02.
-    payoutLimits: [40, 15, 2_000_000],
+    // Gas is cheap but not free: up to 15 holders paid per swap, from $0.05, so a
+    // payout stays worth more than the gas it adds to a swap even if Base gas rises 50x.
+    payoutLimits: [40, 15, 5_000_000],
     quotes: "base-stock-quotes.json",
     record: "base-stockpad.json",
     tipGwei: "0.002",

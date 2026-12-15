@@ -24,7 +24,7 @@ export default function Docs() {
           <div><dt>Trade fee</dt><dd>{FEES.taxPct}%</dd></div>
           <div><dt>To holders</dt><dd>{FEES.holderPct}%</dd></div>
           <div><dt>To the platform</dt><dd>{FEES.platformPct}%</dd></div>
-          <div><dt>Paid in</dt><dd>{hasStocks ? "ETH, or the stock for a stock pair" : "ETH"}</dd></div>
+          <div><dt>Paid in</dt><dd>{hasStocks ? "ETH, or the stock for a stock pair" : "ETH"}. Smart-contract wallets receive wrapped ETH (WETH)</dd></div>
           <div><dt>When</dt><dd>On your own trades and transfers, and in turn on every swap (up to {env.paidPerSwap} holders per swap)</dd></div>
           <div><dt>Smallest payout</dt><dd>About ${env.minSendUsd.toFixed(2)}; less waits until it adds up</dd></div>
           <div><dt>First 20 seconds</dt><dd>Fee starts at 99% and falls to {FEES.taxPct}%; 3% of supply per wallet for three blocks</dd></div>

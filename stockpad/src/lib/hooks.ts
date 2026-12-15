@@ -116,6 +116,9 @@ export function friendlyError(err: unknown): string {
   if (/user rejected|denied|rejected the request/i.test(raw)) return "Cancelled in wallet.";
   if (/insufficient funds/i.test(raw)) return "Not enough ETH for that.";
   if (/Slippage/i.test(raw)) return "Price moved. Try again.";
+  // The router refuses a trade the pool cannot take in full (new routers only).
+  if (/PartialFill|0xd964f528/i.test(raw)) return "The pool cannot take that much right now. Try a smaller amount.";
+  if (/NoOutput|0x5a7cfa65/i.test(raw)) return "That amount is too small to trade.";
   if (/No wallet connected/i.test(raw)) return "Connect a wallet first.";
   if (/LaunchGuard/.test(raw)) return "Launch block: only the creator can buy in the first block.";
   if (/BuyCap|HoldCap/.test(raw)) return "Launch window: max 3% of supply per wallet for the first three blocks.";

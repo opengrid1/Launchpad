@@ -52,7 +52,7 @@ const NET = BASE
       poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b", stateView: "0xA3c0c9b65baD0b08107Aa264b0f3dB444b867A71",
       weth: "0x4200000000000000000000000000000000000006", ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
       /** Holders paid per swap by the coin, and the smallest amount it sends. */
-      paidPerSwap: 15, minSendUsd: 0.02,
+      paidPerSwap: 15, minSendUsd: 0.05,
     }
   : INK
   ? {

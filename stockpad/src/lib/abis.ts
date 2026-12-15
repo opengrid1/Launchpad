@@ -2033,6 +2033,16 @@ export const routerAbi = [
  },
  {
   "inputs": [],
+  "name": "PartialFill",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "NoOutput",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "Slippage",
   "type": "error"
  },
