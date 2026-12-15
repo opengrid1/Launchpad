@@ -8,7 +8,7 @@ const INK = !!process.env.VITE_INK;
 const BASE = !!process.env.VITE_BASE;
 const B = BASE
   ? {
-      skin: "yard", title: "Stonkyard", theme: "#05070D", url: "https://stonkyard.vercel.app", dir: "public-yard",
+      skin: "yard", title: "Stonkyard", theme: "#05070D", url: "https://www.stonkyard.trade", dir: "public-yard",
       fonts: "family=Geist:wght@400;450;500;550;600&family=Geist+Mono:wght@400;500&family=Sora:wght@600;700;800",
       description: "Launch a coin on Base in one transaction. Every trade pays a 2% fee and 75% of it is sent straight to holders' wallets in ETH.",
       share: "Hold the coin. Get paid on every trade. On Base.",

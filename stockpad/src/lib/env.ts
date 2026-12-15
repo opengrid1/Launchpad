@@ -131,7 +131,7 @@ export const BRAND = BASE
   ? {
       name: "Stonkyard",
       tagline: "Hold the coin. Get paid on every trade.",
-      url: "https://stonkyard.vercel.app",
+      url: "https://www.stonkyard.trade",
       x: "https://x.com/stonkyard_trade",
       xSuspended: false,
       description: "Launch a coin on Base in one transaction. Every trade pays a 2% fee and 75% of it is sent straight to holders' wallets in ETH.",
