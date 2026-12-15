@@ -52,10 +52,9 @@ interface IStockPadHook {
 ///         fee, or the wallet cannot receive it) stays claimable, and the
 ///         claim functions remain for that.
 ///
-///         Anti-snipe: in the launch block only the creator may receive coins
-///         from the pool; for the next PROTECT_BLOCKS every wallet is capped at
-///         MAX_BUY_BPS bought and MAX_HOLD_BPS held. The hook adds a decaying
-///         fee on top for the first seconds.
+///         Anti-snipe is the pool hook's decaying fee in the first seconds
+///         after launch; the coin itself never refuses a transfer. No call it
+///         makes while paying rewards can make a transfer or a swap fail.
 contract StockPadToken is ERC20, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -129,12 +128,8 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     uint256 public platformFees;
 
     // Anti-snipe launch protection.
-    uint256 public constant PROTECT_BLOCKS = 3;
-    uint16 public constant MAX_HOLD_BPS = 300; // 3% of supply
-    uint16 public constant MAX_BUY_BPS = 300;
     uint256 public launchBlock;
     uint256 public launchTime;
-    mapping(address => uint256) private _boughtInWindow;
 
     string private _metadataURI;
 
@@ -151,9 +146,6 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     error OnlyHook();
     error OnlyCreator();
     error AlreadyInit();
-    error LaunchGuard();
-    error BuyCap();
-    error HoldCap();
     error NoConverter();
 
     constructor(
@@ -370,7 +362,7 @@ contract StockPadToken is ERC20, ReentrancyGuard {
             if (i >= len) i = 0;
             address h = _holders[i];
             uint256 due = pendingRewards(h);
-            if (due != 0 && (due >= minAutoSend || balanceOf(h) == 0) && IERC20(pairAsset).balanceOf(address(this)) >= due) {
+            if (due != 0 && (due >= minAutoSend || balanceOf(h) == 0) && _held() >= due) {
                 _settle(h);
                 if (_send(h, due)) ++sent;
                 _syncHolder(h);
@@ -386,7 +378,7 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     ///      for the rotation unless the wallet has just emptied.
     function _payOnMove(address account) private {
         uint256 due = claimable[account];
-        if (due != 0 && (due >= minAutoSend || balanceOf(account) == 0) && IERC20(pairAsset).balanceOf(address(this)) >= due) {
+        if (due != 0 && (due >= minAutoSend || balanceOf(account) == 0) && _held() >= due) {
             _send(account, due);
         }
         _syncHolder(account);
@@ -401,14 +393,28 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     ///      whole swap revert. An account without code runs nothing.
     ///      Never reverts; on failure the amount stays claimable and the
     ///      wallet leaves the rotation until it is paid or claims.
+    /// @dev The pair asset held here; zero if it cannot be read, so a payout is skipped rather than failed.
+    function _held() private view returns (uint256 amount) {
+        (bool ok, bytes memory ret) = pairAsset.staticcall(abi.encodeCall(IERC20.balanceOf, (address(this))));
+        if (ok && ret.length >= 32) amount = abi.decode(ret, (uint256));
+    }
+
     function _send(address to, uint256 amount) private returns (bool ok) {
         claimable[to] = 0;
         bool asEth;
         if (paysEth && to.code.length == 0) {
-            IWrappedEther(pairAsset).withdraw(amount);
-            (ok,) = to.call{value: amount, gas: 0}("");
-            if (ok) asEth = true;
-            else IWrappedEther(pairAsset).deposit{value: amount}();
+            // Every step is a call whose failure is handled here: nothing in a
+            // payout can undo the transfer or the swap it rides on.
+            (bool unwrapped,) = pairAsset.call(abi.encodeCall(IWrappedEther.withdraw, (amount)));
+            if (unwrapped) {
+                (ok,) = to.call{value: amount, gas: 0}("");
+                if (ok) {
+                    asEth = true;
+                } else {
+                    (bool rewrapped,) = pairAsset.call{value: amount}(abi.encodeCall(IWrappedEther.deposit, ()));
+                    rewrapped;
+                }
+            }
         }
         if (!ok) {
             bytes memory ret;
@@ -501,25 +507,6 @@ contract StockPadToken is ERC20, ReentrancyGuard {
     }
 
     function _update(address from, address to, uint256 value) internal override {
-        // Anti-snipe: throttle buys (coins leaving the PoolManager) during the
-        // launch window. Sells and system transfers are unaffected.
-        // Coins reach a buyer straight from the PoolManager, or through the
-        // launchpad router (PoolManager -> router -> buyer); both count.
-        if ((from == poolManager || (from == converter && from != address(0))) && !excluded[to] && value > 0) {
-            uint256 lb = launchBlock;
-            if (lb != 0 && block.number < lb + PROTECT_BLOCKS) {
-                if (block.number == lb) {
-                    if (to != creator) revert LaunchGuard();
-                } else {
-                    uint256 supply = totalSupply();
-                    uint256 bought = _boughtInWindow[to] + value;
-                    if (bought > (supply * MAX_BUY_BPS) / BPS) revert BuyCap();
-                    if (balanceOf(to) + value > (supply * MAX_HOLD_BPS) / BPS) revert HoldCap();
-                    _boughtInWindow[to] = bought;
-                }
-            }
-        }
-
         bool fromEligible = from != address(0) && !excluded[from];
         bool toEligible = to != address(0) && !excluded[to];
 

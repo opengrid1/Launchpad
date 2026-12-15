@@ -55,3 +55,41 @@ contract SettlesOnReceive {
         ok;
     }
 }
+
+/// @dev Wrapped ether that can be told to misbehave: `withdraw` reverts, or
+///      `balanceOf` reverts for one account. Used to show that no reward
+///      payout can make a coin's transfer or swap fail.
+contract FlakyWeth is ERC20 {
+    bool public withdrawBroken;
+    address public balanceBrokenFor;
+
+    constructor() ERC20("Wrapped Ether", "WETH") {}
+
+    function setWithdrawBroken(bool value) external {
+        withdrawBroken = value;
+    }
+
+    function setBalanceBrokenFor(address who) external {
+        balanceBrokenFor = who;
+    }
+
+    receive() external payable {
+        _mint(msg.sender, msg.value);
+    }
+
+    function deposit() external payable {
+        _mint(msg.sender, msg.value);
+    }
+
+    function withdraw(uint256 amount) external {
+        require(!withdrawBroken, "withdraw broken");
+        _burn(msg.sender, amount);
+        (bool ok,) = msg.sender.call{value: amount}("");
+        require(ok, "eth send");
+    }
+
+    function balanceOf(address account) public view override returns (uint256) {
+        require(account != balanceBrokenFor || account == address(0), "balance broken");
+        return super.balanceOf(account);
+    }
+}

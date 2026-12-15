@@ -30,7 +30,7 @@ const FLAG_MASK = (1n << 14n) - 1n;
 const ERC20 = ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)"];
 
 /** `limits`: holders looked at and paid per swap and the smallest reward in USD (8 decimals); the default is Ethereum's. */
-async function deployAll(admin: any, limits: [number, number, bigint] = [8, 3, 10_000_000n]) {
+async function deployAll(admin: any, limits: [number, number, bigint] = [8, 3, 10_000_000n], weth: string = WETH) {
   const c2 = await (await ethers.getContractFactory("HookDeployer")).deploy();
   await c2.waitForDeployment();
   const c2Addr = await c2.getAddress();
@@ -50,12 +50,12 @@ async function deployAll(admin: any, limits: [number, number, bigint] = [8, 3, 1
   const tokenDeployer = await (await ethers.getContractFactory("StockPadTokenDeployer")).deploy();
   await tokenDeployer.waitForDeployment();
   const factory = await (await ethers.getContractFactory("StockPadFactory")).deploy(
-    admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), WETH, ETH_USD_8, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...limits,
+    admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), weth, ETH_USD_8, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...limits,
   );
   await factory.waitForDeployment();
   await (await tokenDeployer.setFactory(await factory.getAddress())).wait();
   await (await hook.connect(admin).setFactory(await factory.getAddress())).wait();
-  const router = await (await ethers.getContractFactory("StockPadRouter")).deploy(POOL_MANAGER, await factory.getAddress(), WETH, ROUTER02);
+  const router = await (await ethers.getContractFactory("StockPadRouter")).deploy(POOL_MANAGER, await factory.getAddress(), weth, ROUTER02);
   await router.waitForDeployment();
   await (await factory.connect(admin).setConverter(await router.getAddress())).wait();
   await (await factory.connect(admin).setQuoteAsset(NVDA, true, NVDA_USD_8, ethers.ZeroAddress)).wait();
@@ -312,6 +312,64 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     await expect(trader.sendTransaction({ to: coinAddr, value: 1n })).to.be.reverted;
   });
 
+  it("a misbehaving wrapped-ETH token cannot block a transfer or a swap: the payout falls back or waits", async () => {
+    const [admin, creator, trader, friend] = await ethers.getSigners();
+    const flaky = await (await ethers.getContractFactory("FlakyWeth")).deploy();
+    await flaky.waitForDeployment();
+    const flakyAddr = await flaky.getAddress();
+    const { factory, router } = await deployAll(admin, [8, 3, 10_000_000n], flakyAddr);
+    const coin = await launch(factory, creator, flakyAddr, ethers.parseEther("0.05"));
+    const coinAddr = await coin.getAddress();
+    expect(await coin.paysEth()).to.equal(true);
+    await pastSnipe();
+
+    // Working normally: the holder is paid in ETH.
+    let rc = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.05") })).wait();
+    let sent = await sentIn(coin, rc);
+    expect(sent.find((x) => x.holder === creator.address)!.asEth).to.equal(true);
+
+    // Unwrapping breaks: swaps still go through and the holder gets the wrapped token instead.
+    await (await flaky.setWithdrawBroken(true)).wait();
+    const w0 = await flaky.balanceOf(creator.address);
+    rc = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.05") })).wait();
+    sent = await sentIn(coin, rc);
+    const toCreator = sent.find((x) => x.holder === creator.address)!;
+    expect(toCreator.asEth).to.equal(false);
+    expect((await flaky.balanceOf(creator.address)) - w0).to.equal(toCreator.amount);
+
+    // The wallet that empties itself while unwrapping is broken: the transfer is not blocked.
+    rc = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.0001") })).wait(); // leaves the creator a small amount owed
+    const bag = await coin.balanceOf(creator.address);
+    await (await coin.connect(creator).transfer(friend.address, bag)).wait();
+    expect(await coin.balanceOf(creator.address)).to.equal(0n);
+    expect(await coin.balanceOf(friend.address)).to.equal(bag);
+
+    // The coin cannot even read its balance: payouts are skipped, transfers and swaps are not.
+    await (await flaky.setBalanceBrokenFor(coinAddr)).wait();
+    rc = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.05") })).wait();
+    expect((await sentIn(coin, rc)).length).to.equal(0);
+    expect(await coin.pendingRewards(friend.address)).to.be.gt(0n);
+    await (await coin.connect(friend).transfer(creator.address, bag)).wait();
+    expect(await coin.balanceOf(friend.address)).to.equal(0n);
+    const all = await coin.balanceOf(trader.address);
+    await (await coin.connect(trader).approve(await router.getAddress(), all)).wait();
+    // Sold for the wrapped token itself: the router cannot unwrap either while that is broken.
+    await (await router.connect(trader).sellForPair(coinAddr, all / 2n, 0)).wait();
+    expect(await coin.balanceOf(trader.address)).to.equal(all - all / 2n);
+
+    // Back to normal: what waited is paid, in ETH again.
+    await (await flaky.setBalanceBrokenFor(ethers.ZeroAddress)).wait();
+    await (await flaky.setWithdrawBroken(false)).wait();
+    const owed = await coin.pendingRewards(friend.address);
+    expect(owed).to.be.gt(0n);
+    const f0 = await ethers.provider.getBalance(friend.address);
+    rc = await (await router.connect(trader).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("0.05") })).wait();
+    sent = await sentIn(coin, rc);
+    const toFriend = sent.find((x) => x.holder === friend.address)!;
+    expect(toFriend.asEth).to.equal(true);
+    expect((await ethers.provider.getBalance(friend.address)) - f0).to.equal(toFriend.amount);
+  });
+
   it("a holder contract cannot break trading: its code never runs when rewards are paid inside a swap", async () => {
     const [admin, creator, trader] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);
@@ -487,11 +545,10 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     expect((await sentIn(coin, rc2)).find((x) => x.holder === blockedOne.address)).to.not.equal(undefined);
   });
 
-  it("anti-snipe: 99% fee decaying over 20s goes to the platform; per-wallet caps in the first blocks; launch block is creator-only", async () => {
+  it("anti-snipe: 99% fee decaying over 20s goes to the platform; the coin itself never refuses a buy, however early or large", async () => {
     const [admin, creator, sniper, other] = await ethers.getSigners();
     const { factory, router, hook } = await deployAll(admin);
     await network.provider.send("evm_setAutomine", [false]);
-    // Launch and a sniper buy in the same block: the sniper is rejected.
     const tx1 = await factory.connect(creator).launch({ name: "Snipe", symbol: "SN", metadataURI: "", pair: WETH }, ethers.zeroPadValue("0x01", 32), NO_ROUTE);
     await network.provider.send("evm_mine", []);
     await tx1.wait();
@@ -507,8 +564,9 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     expect(await coin.platformFees()).to.equal(fee);
     expect(await coin.creatorFees()).to.equal(0n);
 
-    // Still inside the block window: a wallet cannot take more than 3% of supply.
-    await expect(router.connect(other).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("5") })).to.be.reverted;
+    // Still seconds after launch: a large buy is not refused (no per-wallet cap), it just pays the high fee.
+    await (await router.connect(sniper).buy(coinAddr, NO_ROUTE, 0, { value: ethers.parseEther("5") })).wait();
+    expect(await coin.balanceOf(sniper.address)).to.be.gt((SUPPLY * 3n) / 100n);
 
     // After the window the fee is back to the base 2%: 75% of it is sent to the one holder, 25% stays for the platform.
     await pastSnipe();
