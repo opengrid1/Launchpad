@@ -525,6 +525,29 @@ describe("stockpad on Ethereum mainnet (fork)", function () {
     expect((await ethers.provider.getBalance(sniper.address)) - s0).to.be.closeTo(dh, 1000n);
   });
 
+  it("a trade the pool cannot fill completely is refused, so nothing is left behind in the router", async () => {
+    const [admin, creator] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const coin = await launch(factory, creator, WETH, ethers.parseEther("0.1"));
+    const coinAddr = await coin.getAddress();
+    const routerAddr = await router.getAddress();
+    await pastSnipe();
+
+    // Half the launch liquidity is pulled: the pool can now take back only part of the creator's bag.
+    await (await factory.connect(admin).collect(coinAddr, 5000, admin.address)).wait();
+    const bag = await coin.balanceOf(creator.address);
+    await (await coin.connect(creator).approve(routerAddr, bag)).wait();
+    await expect(router.connect(creator).sell(coinAddr, bag, NO_ROUTE, 0)).to.be.revertedWithCustomError(router, "PartialFill");
+    expect(await coin.balanceOf(creator.address)).to.equal(bag);
+
+    // A size the pool can take goes through in full and the router keeps nothing.
+    await (await router.connect(creator).sell(coinAddr, bag / 4n, NO_ROUTE, 0)).wait();
+    expect(await coin.balanceOf(creator.address)).to.equal(bag - bag / 4n);
+    expect(await coin.balanceOf(routerAddr)).to.equal(0n);
+    const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
+    expect(await weth.balanceOf(routerAddr)).to.equal(0n);
+  });
+
   it("admin: pause, pair curation with a Chainlink feed, admin-only liquidity recovery, ownership renounce keeps the admin", async () => {
     const [admin, creator, stranger] = await ethers.getSigners();
     const { factory, hook } = await deployAll(admin);

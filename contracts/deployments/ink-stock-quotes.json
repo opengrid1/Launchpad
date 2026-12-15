@@ -1,0 +1,126 @@
+{
+ "builtAt": "2026-12-15",
+ "note": "USD per whole token for the Ink stockpad factory: wrapped xStocks with a real pool or holder base on Ink, priced from their Ink pool where one exists, else the share price. `via` is how ETH reaches the stock on Ink (see stockpad/src/lib/stocks-ink.ts).",
+ "quotes": [
+  {
+   "symbol": "WSPYX",
+   "name": "SP500",
+   "address": "0xe7e553cd128f0011777323a0b44a7b96ea1cb540",
+   "usd": 706.99,
+   "poolLiqUsd": 1917916,
+   "via": "USDG"
+  },
+  {
+   "symbol": "WQQQX",
+   "name": "Nasdaq",
+   "address": "0x4c1ae29c159838fc1b224636e28e086eb69101f7",
+   "usd": 638.34,
+   "poolLiqUsd": 519510,
+   "via": "USDG"
+  },
+  {
+   "symbol": "wMSTRx",
+   "name": "MicroStrategy",
+   "address": "0x30987adf0b11dc698438a99ba04ec3a1ab2c7eab",
+   "usd": 58.32,
+   "poolLiqUsd": 259881,
+   "via": "SPY"
+  },
+  {
+   "symbol": "wSPCXx",
+   "name": "SpaceX",
+   "address": "0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072",
+   "usd": 145.76,
+   "poolLiqUsd": 196082,
+   "via": "SPY"
+  },
+  {
+   "symbol": "wANTx",
+   "name": "Anthropic",
+   "address": "0xabec6aeab037b77c09a2a99264f9c81a35b02649",
+   "usd": 123.88,
+   "poolLiqUsd": 193559,
+   "via": "SPY"
+  },
+  {
+   "symbol": "wNFLXx",
+   "name": "Netflix",
+   "address": "0x7d87fd6a379714194a797c0bbb8b40c30d250856",
+   "usd": 593.97,
+   "poolLiqUsd": 192371,
+   "via": "SPY"
+  },
+  {
+   "symbol": "wPLTRx",
+   "name": "Palantir",
+   "address": "0x4a2df09536f62341c9f946427d16414c04e21342",
+   "usd": 177.42,
+   "poolLiqUsd": 192315,
+   "via": "SPY"
+  },
+  {
+   "symbol": "wNVDAx",
+   "name": "NVIDIA",
+   "address": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
+   "usd": 124.06,
+   "poolLiqUsd": 187127,
+   "via": "SPY"
+  },
+  {
+   "symbol": "wTSLAx",
+   "name": "Tesla",
+   "address": "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171",
+   "usd": 369.51,
+   "poolLiqUsd": 178626,
+   "via": "SPY"
+  },
+  {
+   "symbol": "wAAPLx",
+   "name": "Apple",
+   "address": "0x943bf64d566c32a2bcd41ac92fb63c111cc9de8f",
+   "usd": 333.83,
+   "poolLiqUsd": 52236,
+   "via": null
+  },
+  {
+   "symbol": "wRDDTx",
+   "name": "Reddit",
+   "address": "0x9ed51b856159c7cf26c1ece673abd248f21bcc9e",
+   "usd": 90.7,
+   "poolLiqUsd": 21208,
+   "via": null
+  },
+  {
+   "symbol": "wGMEx",
+   "name": "Gamestop",
+   "address": "0x459d3ae62b86cc6125e06260dddfd3afed24a877",
+   "usd": 21.81,
+   "poolLiqUsd": 20379,
+   "via": null
+  },
+  {
+   "symbol": "wMCDx",
+   "name": "McDonald's",
+   "address": "0xc6639026a3a862cd4fcbae3f67cb2d25a2959d37",
+   "usd": 295.52,
+   "poolLiqUsd": 7497,
+   "via": null
+  },
+  {
+   "symbol": "wGOOGLx",
+   "name": "Alphabet",
+   "address": "0xf8c5308f80e459bb53d9ebe689854d9cbb2caa6f",
+   "usd": 266.59,
+   "poolLiqUsd": 0,
+   "via": null
+  },
+  {
+   "symbol": "wMETAx",
+   "name": "Meta",
+   "address": "0xe840946ffebcd66b7c4e95095effafadfa0d0e56",
+   "usd": 659.14,
+   "poolLiqUsd": 0,
+   "via": null
+  }
+ ]
+}

@@ -69,6 +69,8 @@ contract StockPadRouter is IUnlockCallback, ReentrancyGuard {
     error Slippage();
     error ZeroAmount();
     error BadRoute();
+    error PartialFill();
+    error NoOutput();
 
     /// @dev Longest Uniswap V4 leg a route may have.
     uint256 internal constant MAX_V4_HOPS = 6;
@@ -285,10 +287,15 @@ contract StockPadRouter is IUnlockCallback, ReentrancyGuard {
             }),
             ""
         );
+        (int128 dIn, int128 dOut) = a.zeroForOne ? (delta.amount0(), delta.amount1()) : (delta.amount1(), delta.amount0());
+        // The pool must take the whole input and hand something back. A pool
+        // that fills only part of the trade, or a hook that leaves the swapper
+        // owing the output side, would otherwise strand tokens in this contract.
+        if (dIn >= 0 || uint256(uint128(-dIn)) != a.amountIn) revert PartialFill();
+        if (dOut <= 0) revert NoOutput();
         _resolve(a.key.currency0, delta.amount0());
         _resolve(a.key.currency1, delta.amount1());
-        uint256 out = a.zeroForOne ? uint256(uint128(delta.amount1())) : uint256(uint128(delta.amount0()));
-        return abi.encode(out);
+        return abi.encode(uint256(uint128(dOut)));
     }
 
     function _resolve(Currency currency, int128 amount) internal {

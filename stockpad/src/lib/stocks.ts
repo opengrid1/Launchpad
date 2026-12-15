@@ -1,6 +1,6 @@
 import { encodeAbiParameters, encodePacked, type Address, type Hex } from "viem";
 
-import { INK_STOCKS, INK_WETH } from "./stocks-ink";
+import { INK_STOCKS, INK_WETH, inkRouteFor } from "./stocks-ink";
 
 // Ondo tokenized stocks on Ethereum mainnet, all 184 verified on-chain, ranked
 // by real DEX liquidity. `route` is the ETH to stock path the router walks:
@@ -236,6 +236,7 @@ const ZERO_KEY = { currency0: ZERO, currency1: ZERO, fee: 0, tickSpacing: 0, hoo
 /** The router's encoded route for a pair: abi.encode(bytes v3Path, PoolKey v4Key).
  *  Empty for WETH. Null when the stock has no usable pool (pay in the stock). */
 export function routeFor(pair: Address): Hex | null {
+  if (ON_INK) return inkRouteFor(pair);
   if (pair.toLowerCase() === WETH) return "0x";
   const s = stockByAddress(pair);
   if (!s?.route) return null;
