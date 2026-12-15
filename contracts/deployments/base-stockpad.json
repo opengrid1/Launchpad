@@ -38,5 +38,16 @@
     "name": "Inu",
     "symbol": "INU",
     "note": "Test launch, not official. One buy and one sell made through the router on mainnet."
+  },
+  "official": {
+    "address": "0x6Eeb6C965143AE5b4f03A23A22930513484d9F3D",
+    "name": "Stonkyard.trade",
+    "symbol": "STONKYARD",
+    "pair": "ETH",
+    "creator": "0x1cd461C7bDbb223997c3C9c051C007F7571525Fa",
+    "poolId": "0xfba412807b614c121eba6ff2f53a3084ba13d0e2e792aa3256820aba4c0122c4",
+    "block": 70820655,
+    "tx": "0x92f04012ab47578b1b29469a3e1ff95a755131ef8729b9fe45574220e067f2a7",
+    "firstBuyEth": "0.0"
   }
 }
