@@ -33,7 +33,8 @@ function Coin({ t }: { t: Token }) {
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
   const chg = t.priceChange24hPct;
   const links = [t.metadata?.website && { l: "Website", u: t.metadata.website }, t.metadata?.twitter && { l: "X", u: t.metadata.twitter }, t.metadata?.telegram && { l: "Telegram", u: t.metadata.telegram }].filter(Boolean) as { l: string; u: string }[];
-  const paid = t.rewards ? t.rewards.holders + t.rewards.creator + t.rewards.platform : 0n;
+  // What holders have been paid; the platform's share is not part of it.
+  const paid = t.rewards ? t.rewards.holders : 0n;
   const ticket = (initial?: "buy" | "sell") => <TradePanel token={t.address} symbol={t.symbol} priceWei={BigInt(t.priceWei || "0")} pair={pair} ethUsd={ethUsd} initial={initial} />;
 
   return (

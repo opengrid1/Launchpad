@@ -10,7 +10,8 @@ import { ago, num, pct, usd, wei } from "../lib/format";
 import { useCandles, useQuotes, useTokens, type Token } from "../lib/hooks";
 
 type Col = "new" | "mcap" | "chg" | "vol" | "holders" | "paid";
-const paidUsd = (t: Token) => (t.rewards ? wei(t.rewards.holders + t.rewards.creator + t.rewards.platform) * t.pair.usd : 0);
+/** What a coin has paid its holders, in USD (the platform's share is not counted). */
+const paidUsd = (t: Token) => (t.rewards ? wei(t.rewards.holders) * t.pair.usd : 0);
 const value = (t: Token, c: Col): number =>
   c === "mcap" ? Number(t.marketCapUsd) : c === "chg" ? t.priceChange24hPct ?? -1e9 : c === "vol" ? wei(t.volume24hWei) * t.pair.usd : c === "holders" ? t.holderCount ?? 0 : c === "paid" ? paidUsd(t) : t.createdAt;
 export const pairLabel = (t: Token) => (t.pair.isNative ? "ETH" : t.pair.symbol.replace(/^w/i, "").replace(/x$/i, "").toUpperCase());
