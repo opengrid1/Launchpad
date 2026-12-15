@@ -78,7 +78,7 @@ export const BRAND = {
   name: "STONKREUM",
   tagline: "Coins paired with real stocks.",
   url: "https://www.stonkreum.fun",
-  x: "", // the X account (@stonkreum) is suspended: no X link, and a notice on every page
+  x: "https://x.com/stonkreum", // empty while the account is unavailable: no X link, and a notice on every page instead
   description: "Launch a coin on Ethereum paired with ETH or any of 184 tokenized stocks. Trade it in plain ETH. Every swap pays the holders, straight to their wallets.",
 };
 

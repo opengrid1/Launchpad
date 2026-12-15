@@ -44,7 +44,7 @@ export default function App() {
         </div>
       </header>
 
-      <div className="notice"><b>Our X account is suspended.</b> stonkreum.fun is the only official Stonkreum website for now. Any other account or site using the Stonkreum name is not us.</div>
+      {!BRAND.x && <div className="notice"><b>Our X account is suspended.</b> stonkreum.fun is the only official Stonkreum website for now. Any other account or site using the Stonkreum name is not us.</div>}
       {LEGACY
         ? <div className="notice"><b>First-generation coins.</b> These trade at the original 4% fee and their rewards are claimed here. New coins launch on <a className="acc" href="/">the current Stonkreum</a>: 2% fee, 75% sent straight to holders.</div>
         : <div className="notice gen">Coins from the first factory (launched before the 2% fee) still trade and pay out at <a className="acc" href="/v1/">stonkreum.fun/v1</a>.</div>}
