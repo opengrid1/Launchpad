@@ -4,10 +4,10 @@
 // the first official coin). An optional first buy is made in the launch
 // transaction; the coins it buys are then sent to COINS_TO, and the ETH that
 // is left goes to SWEEP_TO.
-//   RPC_URL=... PRIVATE_KEY=... [FIRST_BUY_ETH=0.05 COINS_TO=0x...] [SWEEP_TO=0x...] node scripts/launch-official-v2-eth.cjs
+//   RPC_URL=... PRIVATE_KEY=... [COIN_NAME=Stonkreum.fun] [RELAUNCH=1] [FIRST_BUY_ETH=0.05 COINS_TO=0x...] [SWEEP_TO=0x...] node scripts/launch-official-v2-eth.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
-const NAME = "Stonkreum", SYMBOL = "STONKREUM";
+const NAME = process.env.COIN_NAME ?? "Stonkreum.fun", SYMBOL = "STONKREUM";
 const FIRST_OFFICIAL = "0x89587D36065CB81b49b783bd3CD3C210C4ccd210";
 const art = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", "v4", "eth", `${n}.sol`, `${n}.json`), "utf8")).abi;
 
@@ -22,7 +22,9 @@ const art = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifa
   const firstBuy = ethers.parseEther(process.env.FIRST_BUY_ETH ?? "0");
   const coinsTo = process.env.COINS_TO ? ethers.getAddress(process.env.COINS_TO) : null;
   if (firstBuy > 0n && !coinsTo) throw new Error("COINS_TO is required with a first buy");
-  if (dep.official) throw new Error(`already launched: ${dep.official.address}`);
+  // A relaunch (RELAUNCH=1) retires the recorded official coin; without it a second launch is refused.
+  if (dep.official && process.env.RELAUNCH !== "1") throw new Error(`already launched: ${dep.official.address}`);
+  if (dep.official) { (dep.retired ??= []).push({ ...dep.official, retiredAt: new Date().toISOString(), reason: process.env.RELAUNCH_REASON ?? "relaunched" }); delete dep.official; }
 
   // Same seal and links as the first official coin; the description says how this one pays.
   const old = JSON.parse(await new ethers.Contract(FIRST_OFFICIAL, ["function metadataURI() view returns (string)"], provider).metadataURI());

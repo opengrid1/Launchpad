@@ -14,11 +14,14 @@ const GEN = LEGACY
       factory: "0x88e21f36829f692FA1fF29fcC8Cc5E61afE77922", hook: "0xAAC2F4D64bD4157c34a19801006D4551342E00cc", router: "0x0258Edc01480A836600B0d878B9b52f9431dC5F3",
       startBlock: "25915149", fees: { taxPct: 4, creatorPct: 50, holderPct: 30, platformPct: 20 },
       pinned: ["0x338e86edd9bb813dd79959008a07395d4be31bbb"],
+      hidden: [] as string[],
     }
   : {
       factory: "0x8837403438E0b741d23ae042A46d6dFeaA807eA7", hook: "0x78aeC30a4cC8985A3f27256667295910941040CC", router: "0xcC97514d3cA7F88E7a3d3BA24775b0BCAD4BCB82",
       startBlock: "26635262", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
-      pinned: ["0xf6d1d6ea14e005c4c2af92eeb96a0df567c5c70b"], // the official STONKREUM, launched 2026-12-15
+      pinned: [] as string[],
+      // "Stonkreum" of 2026-12-15, launched under the wrong name: kept off the feed until its replacement is out.
+      hidden: ["0xf6d1d6ea14e005c4c2af92eeb96a0df567c5c70b"],
     };
 
 export const env = {
@@ -95,5 +98,5 @@ export const PINNED_TOKENS: string[] = GEN.pinned;
 export const isPinned = (address: string) => PINNED_TOKENS.includes(address.toLowerCase());
 
 /** Coins kept off the public feed (tests). Pages still open by URL. */
-export const HIDDEN_TOKENS = new Set<string>([]);
+export const HIDDEN_TOKENS = new Set<string>(GEN.hidden);
 export const isHidden = (address: string) => HIDDEN_TOKENS.has(address.toLowerCase());
