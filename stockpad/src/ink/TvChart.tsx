@@ -3,6 +3,7 @@ import { ColorType, createChart, CrosshairMode, LineStyle, type IChartApi, type 
 import type { Candle } from "@launchpad/sdk";
 
 import { money } from "../components/Chart";
+import { THEME } from "../lib/env";
 import { usd } from "../lib/format";
 
 const SUPPLY = 1_000_000_000;
@@ -29,21 +30,21 @@ export function TvChart({ candles, pairUsd, mode, kind, fitKey }: { candles: Can
     if (!box.current) return;
     const chart = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#746E86", fontFamily: "'Geist Mono', ui-monospace, monospace", fontSize: 11 },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: THEME.ink3, fontFamily: "'Geist Mono', ui-monospace, monospace", fontSize: 11 },
       grid: { vertLines: { visible: false }, horzLines: { color: "rgba(255,255,255,0.045)", style: LineStyle.Solid } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.24 }, entireTextOnly: true },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 3, barSpacing: 10, minBarSpacing: 3, fixLeftEdge: true },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "rgba(184,162,255,0.4)", width: 1, style: LineStyle.Dashed, labelBackgroundColor: "#27223A" },
-        horzLine: { color: "rgba(184,162,255,0.4)", width: 1, style: LineStyle.Dashed, labelBackgroundColor: "#27223A" },
+        vertLine: { color: `rgba(${THEME.accInkRgb},0.4)`, width: 1, style: LineStyle.Dashed, labelBackgroundColor: THEME.line2 },
+        horzLine: { color: `rgba(${THEME.accInkRgb},0.4)`, width: 1, style: LineStyle.Dashed, labelBackgroundColor: THEME.line2 },
       },
       localization: { priceFormatter: money },
       handleScale: { axisPressedMouseMove: { time: true, price: false } },
     });
     const priceFormat = { type: "custom" as const, formatter: money, minMove: 1e-12 };
-    const area = chart.addAreaSeries({ lineColor: "#B8A2FF", lineWidth: 2, topColor: "rgba(124,77,255,0.34)", bottomColor: "rgba(124,77,255,0)", priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 4, crosshairMarkerBorderColor: "#07060B", crosshairMarkerBackgroundColor: "#B8A2FF", priceFormat });
-    const candle = chart.addCandlestickSeries({ upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, borderVisible: false, priceLineColor: "rgba(184,162,255,0.5)", priceLineStyle: LineStyle.Dotted, priceFormat });
+    const area = chart.addAreaSeries({ lineColor: THEME.accInk, lineWidth: 2, topColor: `rgba(${THEME.accRgb},0.34)`, bottomColor: `rgba(${THEME.accRgb},0)`, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 4, crosshairMarkerBorderColor: THEME.bg, crosshairMarkerBackgroundColor: THEME.accInk, priceFormat });
+    const candle = chart.addCandlestickSeries({ upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, borderVisible: false, priceLineColor: `rgba(${THEME.accInkRgb},0.5)`, priceLineStyle: LineStyle.Dotted, priceFormat });
     const vol = chart.addHistogramSeries({ priceScaleId: "", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     vol.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
     chart.subscribeCrosshairMove((p) => setHover(p.time != null ? lookup.current.get(p.time as number) ?? null : null));

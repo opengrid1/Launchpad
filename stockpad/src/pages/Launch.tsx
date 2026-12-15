@@ -7,7 +7,7 @@ import { useAccount } from "wagmi";
 import { Art } from "../components/Art";
 import { PairPicker } from "../components/PairPicker";
 import { client } from "../lib/client";
-import { AUTO_SEND, DEPLOYED, env, FEES } from "../lib/env";
+import { AUTO_SEND, DEPLOYED, env, FEES, NEXT } from "../lib/env";
 import { usd } from "../lib/format";
 import { friendlyError, runTx, setToast, useEthUsd, useQuotes } from "../lib/hooks";
 import { WETH } from "../lib/stocks";
@@ -75,13 +75,15 @@ export default function Launch() {
     } finally { setBusy(false); }
   };
 
+  /** A chain with no stock to pair with: the coin pairs with ETH and the picker is left out. */
+  const onlyEth = pairs.filter((p) => p.approved).length <= 1;
   const cta = !isConnected ? "Connect wallet" : busy ? "Launching…" : `Launch ${symbol}`;
   if (!DEPLOYED) return <main className="page"><section className="hero"><h1>Not live <em>yet</em>.</h1><p className="sub">The factory is not on {env.chainName} yet.</p></section></main>;
 
   return (
     <main className="page">
       <section className="hero" style={{ paddingTop: 10 }}>
-        <h1>Launch a coin paired with a <em>stock</em>.</h1>
+        {onlyEth ? <h1>Launch a coin on <em>{env.chainName}</em>.</h1> : <h1>Launch a coin paired with a <em>stock</em>.</h1>}
       </section>
 
       <div className="launch">
@@ -101,7 +103,7 @@ export default function Launch() {
             <div className="field"><label>X</label><input value={f.twitter} onChange={set("twitter")} placeholder="@handle" /></div>
           </div>
           <div className="field"><label>Telegram</label><input value={f.telegram} onChange={set("telegram")} placeholder="@group" /></div>
-          <div className="field">
+          {!onlyEth && <div className="field">
             <label>Pair: ETH or {Math.max(0, pairs.length - 1)} stocks</label>
             <PairPicker
               pairs={pairs}
@@ -113,7 +115,7 @@ export default function Launch() {
                   ? `The pool holds ${pairSym}. Buyers still pay plain ETH; the router swaps through ${pairSym}'s pool. Your fees arrive in ${pairSym}, claimable as ETH.`
                   : `${pairSym} has no on-chain pool right now: buyers must already hold ${pairSym}, and no ETH first buy is possible. Pick a stock marked "tradeable in ETH" for the easiest launch.`}
             />
-          </div>
+          </div>}
           <div className="field">
             <label>First buy in ETH (optional)</label>
             <input inputMode="decimal" value={f.devBuy} onChange={set("devBuy")} placeholder="0" disabled={!canDevBuy} />
@@ -139,7 +141,7 @@ export default function Launch() {
               <dt>Trade fee</dt><dd>{FEES.taxPct}%</dd>
               {FEES.creatorPct > 0 && <><dt>Your share</dt><dd>{FEES.creatorPct}%, forever</dd></>}
               <dt>Holders' share</dt><dd>{FEES.holderPct}%, {AUTO_SEND ? "sent to their wallets" : "per trade"}</dd>
-              <dt>Liquidity</dt><dd>Locked in the pool</dd>
+              <dt>Liquidity</dt><dd>{NEXT ? "Held by the launchpad" : "Locked in the pool"}</dd>
             </dl>
           </div>
         </aside>

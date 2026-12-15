@@ -30,7 +30,9 @@ export interface Stock {
 
 /** VITE_INK=1 builds for Ink: its wrapped ether and its stock list (stocks-ink.ts). */
 const ON_INK = !!import.meta.env.VITE_INK;
-export const WETH: Address = ON_INK ? INK_WETH : "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
+/** VITE_BASE=1 builds for Base: coins pair with ETH; no tokenized stock has a real pool there yet. */
+const ON_BASE = !!import.meta.env.VITE_BASE;
+export const WETH: Address = ON_INK || ON_BASE ? INK_WETH : "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 export const USDC: Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 export const USDT: Address = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const STABLE: Record<string, Address> = { USDC, USDT, WETH };
@@ -224,7 +226,7 @@ const ETHEREUM_STOCKS: Stock[] = [
   { symbol: "ULon", ticker: "UL", name: "Unilever", address: "0x1598f7d25d0b0e1261eab9bd2ad7924291eb26bb", usd: 64.2, liqUsd: 0, vol24Usd: 0 },
 ];
 
-export const STOCKS: Stock[] = ON_INK ? INK_STOCKS : ETHEREUM_STOCKS;
+export const STOCKS: Stock[] = ON_BASE ? [] : ON_INK ? INK_STOCKS : ETHEREUM_STOCKS;
 
 export const stockByAddress = (addr?: string): Stock | undefined =>
   addr ? STOCKS.find((s) => s.address === addr.toLowerCase()) : undefined;
@@ -236,6 +238,7 @@ const ZERO_KEY = { currency0: ZERO, currency1: ZERO, fee: 0, tickSpacing: 0, hoo
 /** The router's encoded route for a pair: abi.encode(bytes v3Path, PoolKey v4Key).
  *  Empty for WETH. Null when the stock has no usable pool (pay in the stock). */
 export function routeFor(pair: Address): Hex | null {
+  if (ON_BASE) return pair.toLowerCase() === WETH ? "0x" : null;
   if (ON_INK) return inkRouteFor(pair);
   if (pair.toLowerCase() === WETH) return "0x";
   const s = stockByAddress(pair);

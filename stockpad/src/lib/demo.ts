@@ -18,11 +18,19 @@ const ethPair: PairInfo = { address: WETH, symbol: "ETH", name: "Ether", decimal
 const stockPair = (sym: string): PairInfo => {
   // By symbol, else by ticker (the stock list differs per chain), else the deepest stock.
   const s = STOCKS.find((x) => x.symbol === sym) ?? STOCKS.find((x) => x.ticker === sym.replace(/on$/, "")) ?? STOCKS[0];
+  if (!s) return ethPair; // a chain with no stocks: every sample coin pairs with ETH
   return { address: s.address, symbol: s.symbol, name: s.name, decimals: 18, usd: s.usd, isNative: false, ethRoute: hasEthRoute(s.address) };
 };
 
 interface Seed { name: string; symbol: string; pair: PairInfo; mcap: number; chg: number; holders: number; ageH: number; vol: number; desc: string; logo?: string; seed: number }
-const SEEDS: Seed[] = [
+const SEEDS: Seed[] = STOCKS.length === 0 ? [
+  { name: "Blue Bull", symbol: "BBULL", pair: ethPair, mcap: 132_000, chg: 14.2, holders: 640, ageH: 72, vol: 84_000, desc: "The bull that pays you to hold it.", seed: 5 },
+  { name: "Moon Cat", symbol: "MCAT", pair: ethPair, mcap: 48_200, chg: 38.4, holders: 212, ageH: 5, vol: 61_400, desc: "Nine lives, one chart.", seed: 3 },
+  { name: "Based Dad", symbol: "BDAD", pair: ethPair, mcap: 21_900, chg: -12.1, holders: 88, ageH: 19, vol: 18_700, desc: "Buying the dip since 2019.", seed: 7 },
+  { name: "Yard Dog", symbol: "YDOG", pair: ethPair, mcap: 15_600, chg: 21.0, holders: 120, ageH: 30, vol: 12_200, desc: "Guards the bags.", seed: 13 },
+  { name: "Gas Money", symbol: "GAS", pair: ethPair, mcap: 9_400, chg: 6.8, holders: 41, ageH: 2, vol: 5_100, desc: "Every trade pays for the next one.", seed: 11 },
+  { name: "Fresh Mint", symbol: "MINT", pair: ethPair, mcap: 3_100, chg: null as unknown as number, holders: 3, ageH: 0.2, vol: 300, desc: "Just launched.", seed: 9 },
+] : [
   { name: "Nvidia Enjoyer", symbol: "NVJ", pair: stockPair("NVDAon"), mcap: 48_200, chg: 38.4, holders: 212, ageH: 5, vol: 61_400, desc: "Jensen said the supercycle is not over. We agree. Paired with NVDAon so every fee lands in NVIDIA.", seed: 3 },
   { name: "Tesla Dad", symbol: "TDAD", pair: stockPair("TSLAon"), mcap: 21_900, chg: -12.1, holders: 88, ageH: 19, vol: 18_700, desc: "Buying the dip since 2019.", seed: 7 },
   { name: "Moon Cat", symbol: "MCAT", pair: ethPair, mcap: 9_400, chg: 6.8, holders: 41, ageH: 2, vol: 5_100, desc: "The cat that pays you to hold it.", seed: 11 },

@@ -1,29 +1,44 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-// VITE_INK=1 builds Inkreum (the launchpad on Ink): its own icons and share
-// image (public-ink/), page title, fonts and theme.
+// VITE_BASE=1 builds Stonkyard (the launchpad on Base) and VITE_INK=1 builds
+// Inkreum (on Ink). Both use the second design: their own icons and share
+// image (public-yard/, public-ink/), page title, fonts and theme.
 const INK = !!process.env.VITE_INK;
+const BASE = !!process.env.VITE_BASE;
+const B = BASE
+  ? {
+      skin: "yard", title: "Stonkyard", theme: "#05070D", url: "https://stonkyard.vercel.app", dir: "public-yard",
+      fonts: "family=Geist:wght@400;450;500;550;600&family=Geist+Mono:wght@400;500&family=Sora:wght@600;700;800",
+      description: "Launch a coin on Base in one transaction. Every trade pays a 2% fee and 75% of it is sent straight to holders' wallets in ETH.",
+      share: "Hold the coin. Get paid on every trade. On Base.",
+    }
+  : {
+      skin: "", title: "Inkreum", theme: "#0B0618", url: "https://www.inkreum.fun", dir: "public-ink",
+      fonts: "family=Geist:wght@400;450;500;550;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Unbounded:wght@800",
+      description: "Launch a coin on Ink paired with ETH or a tokenized stock. Trade it in plain ETH. Every swap pays the holders, straight to their wallets.",
+      share: "Coins paired with real stocks, on Ink.",
+    };
 
-const inkHtml: Plugin = {
-  name: "inkreum-html",
+const brandHtml: Plugin = {
+  name: "brand-html",
   transformIndexHtml(html) {
-    if (!INK) return html;
+    if (!INK && !BASE) return html;
     return html
-      .replace("<html lang=\"en\">", "<html lang=\"en\" data-brand=\"ink\">")
+      .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}>`)
       .replace(/<meta name="color-scheme" content="[^"]*" \/>/, "<meta name=\"color-scheme\" content=\"dark\" />")
-      .replace(/<meta name="theme-color" content="[^"]*" \/>/, "<meta name=\"theme-color\" content=\"#0B0618\" />")
-      .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]*" \/>/, "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;550;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Unbounded:wght@800&display=swap\" />")
-      .replace(/<title>[^<]*<\/title>/, "<title>Inkreum</title>")
-      .replace(/(<meta name="description" content=")[^"]*/, "$1Launch a coin on Ink paired with ETH or a tokenized stock. Trade it in plain ETH. Every swap pays the holders, straight to their wallets.")
-      .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*/g, "$1Inkreum")
-      .replace(/(<meta (?:property="og:description"|name="twitter:description") content=")[^"]*/g, "$1Coins paired with real stocks, on Ink.")
-      .replace(/https:\/\/www\.stonkreum\.fun/g, "https://www.inkreum.fun");
+      .replace(/<meta name="theme-color" content="[^"]*" \/>/, `<meta name="theme-color" content="${B.theme}" />`)
+      .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]*" \/>/, `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${B.fonts}&display=swap" />`)
+      .replace(/<title>[^<]*<\/title>/, `<title>${B.title}</title>`)
+      .replace(/(<meta name="description" content=")[^"]*/, `$1${B.description}`)
+      .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*/g, `$1${B.title}`)
+      .replace(/(<meta (?:property="og:description"|name="twitter:description") content=")[^"]*/g, `$1${B.share}`)
+      .replace(/https:\/\/www\.stonkreum\.fun/g, B.url);
   },
 };
 
 export default defineConfig({
-  plugins: [react(), inkHtml],
-  publicDir: INK ? "public-ink" : "public",
+  plugins: [react(), brandHtml],
+  publicDir: INK || BASE ? B.dir : "public",
   build: { target: "es2022", sourcemap: false },
 });

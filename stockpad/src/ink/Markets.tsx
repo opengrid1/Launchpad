@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Art } from "../components/Art";
+import { Bull } from "../components/Bull";
 import { InkCandles } from "../components/InkCandles";
-import { DEPLOYED, env, isHidden, isPinned } from "../lib/env";
+import { BASE, DEPLOYED, env, FEES, isHidden, isPinned, THEME } from "../lib/env";
+import { STOCKS } from "../lib/stocks";
 import { ago, num, pct, usd, wei } from "../lib/format";
 import { useCandles, useQuotes, useTokens, type Token } from "../lib/hooks";
 
@@ -12,6 +14,8 @@ const paidUsd = (t: Token) => (t.rewards ? wei(t.rewards.holders + t.rewards.cre
 const value = (t: Token, c: Col): number =>
   c === "mcap" ? Number(t.marketCapUsd) : c === "chg" ? t.priceChange24hPct ?? -1e9 : c === "vol" ? wei(t.volume24hWei) * t.pair.usd : c === "holders" ? t.holderCount ?? 0 : c === "paid" ? paidUsd(t) : t.createdAt;
 export const pairLabel = (t: Token) => (t.pair.isNative ? "ETH" : t.pair.symbol.replace(/^w/i, "").replace(/x$/i, "").toUpperCase());
+/** Whether this chain has stocks to pair with; without them the stock filters and counts are left out. */
+const HAS_STOCKS = STOCKS.length > 0;
 export const Check = () => <span className="ix-check" title="Official"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.4 5 8.8l4.5-5.4" /></svg></span>;
 
 /** The coin shown large at the top: the official one, else the biggest. Its line is the real hourly price. */
@@ -35,8 +39,8 @@ function Spotlight({ t }: { t: Token }) {
       </div>
       <div className="ix-spot-px"><b>{usd(t.marketCapUsd, { compact: true })}</b>{c != null && <span className={c >= 0 ? "up" : "down"}>{pct(c)}</span>}</div>
       <svg className="ix-spot-line" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="ix-spot-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7C4DFF" stopOpacity=".38" /><stop offset="1" stopColor="#7C4DFF" stopOpacity="0" /></linearGradient></defs>
-        {path ? <><path d={path.area} fill="url(#ix-spot-fill)" /><path d={path.line} fill="none" stroke="#B8A2FF" strokeWidth="1.6" vectorEffect="non-scaling-stroke" /></> : <path d="M0 96 L400 96" stroke="#27223A" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
+        <defs><linearGradient id="ix-spot-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={THEME.acc} stopOpacity=".38" /><stop offset="1" stopColor={THEME.acc} stopOpacity="0" /></linearGradient></defs>
+        {path ? <><path d={path.area} fill="url(#ix-spot-fill)" /><path d={path.line} fill="none" stroke={THEME.accInk} strokeWidth="1.6" vectorEffect="non-scaling-stroke" /></> : <path d="M0 96 L400 96" stroke={THEME.line2} strokeWidth="1" vectorEffect="non-scaling-stroke" />}
       </svg>
       <dl className="ix-spot-meta">
         <div><dt>Volume</dt><dd>{usd(wei(t.volume24hWei) * t.pair.usd, { compact: true })}</dd></div>
@@ -47,7 +51,7 @@ function Spotlight({ t }: { t: Token }) {
   );
 }
 
-/** Inkreum's home. */
+/** The second design's home. */
 export default function Markets() {
   const { data: all, isLoading } = useTokens();
   const { data: quotes } = useQuotes();
@@ -67,7 +71,7 @@ export default function Markets() {
   }, [tokens, only, col, desc]);
   const totals = useMemo(() => {
     const t = tokens ?? [];
-    return { n: t.length, vol: t.reduce((s, x) => s + wei(x.volume24hWei) * x.pair.usd, 0), paid: t.reduce((s, x) => s + paidUsd(x), 0) };
+    return { n: t.length, vol: t.reduce((s, x) => s + wei(x.volume24hWei) * x.pair.usd, 0), paid: t.reduce((s, x) => s + paidUsd(x), 0), holders: t.reduce((s, x) => s + (x.holderCount ?? 0), 0) };
   }, [tokens]);
   const stocks = quotes ? quotes.filter((x) => x.approved && !x.isNative).length : 0;
   const spot = useMemo(() => (tokens ?? []).find((t) => isPinned(t.address)) ?? (tokens ?? []).slice().sort((a, b) => Number(b.marketCapUsd) - Number(a.marketCapUsd))[0], [tokens]);
@@ -79,18 +83,18 @@ export default function Markets() {
     <main className="ix-page">
       <section className="ix-hero">
         <div className="ix-hero-say">
-          <h1>Memecoins, paired with <em>real stocks.</em></h1>
-          <p>Every trade pays holders in ETH.</p>
+          {HAS_STOCKS ? <h1>Memecoins, paired with <em>real stocks.</em></h1> : <h1>Hold the coin. <em>Get paid on every trade.</em></h1>}
+          <p>{HAS_STOCKS ? "Every trade pays holders in ETH." : `${FEES.holderPct}% of every trade fee goes straight to holders' wallets, in ETH.`}</p>
           <div className="ix-hero-cta"><Link to="/launch" className="btn acc">Launch a coin</Link><Link to="/docs" className="ix-link">How it works <span aria-hidden="true">→</span></Link></div>
         </div>
-        {spot ? <Spotlight t={spot} /> : <InkCandles className="ix-hero-art" />}
+        {spot ? <Spotlight t={spot} /> : BASE ? <Bull tone className="ix-hero-bull" /> : <InkCandles className="ix-hero-art" />}
       </section>
 
       <section className="ix-totals" aria-label="Totals">
         <div><b>{num(totals.n, 0)}</b><span>Coins</span></div>
         <div><b>{usd(totals.vol, { compact: true })}</b><span>Volume 24h</span></div>
         <div><b>{usd(totals.paid, { compact: true })}</b><span>Paid to holders</span></div>
-        <div><b>{stocks > 0 ? num(stocks, 0) : "—"}</b><span>Stocks</span></div>
+        {HAS_STOCKS ? <div><b>{stocks > 0 ? num(stocks, 0) : "—"}</b><span>Stocks</span></div> : <div><b>{num(totals.holders, 0)}</b><span>Holders</span></div>}
       </section>
 
       <section className="ix-board">
@@ -98,11 +102,13 @@ export default function Markets() {
           <>
             <div className="ix-board-top">
               <h2>Coins</h2>
-              <div className="ix-tabs" role="tablist">
-                {([["all", "All"], ["stock", "Stocks"], ["eth", "ETH"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={only === k} className={only === k ? "on" : ""} onClick={() => setOnly(k)}>{l}</button>)}
-              </div>
+              {HAS_STOCKS && (
+                <div className="ix-tabs" role="tablist">
+                  {([["all", "All"], ["stock", "Stocks"], ["eth", "ETH"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={only === k} className={only === k ? "on" : ""} onClick={() => setOnly(k)}>{l}</button>)}
+                </div>
+              )}
             </div>
-            <div className="ix-table">
+            <div className={"ix-table" + (HAS_STOCKS ? "" : " nopair")}>
               <div className="ix-row ix-head">
                 <button className={"ix-th" + (col === "new" ? " on" : "")} onClick={() => sortBy("new")}>Coin<i>{col === "new" ? (desc ? "↓" : "↑") : ""}</i></button>
                 <span className="ix-th ix-c-pair">Pair</span>

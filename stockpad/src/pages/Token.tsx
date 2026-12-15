@@ -9,7 +9,7 @@ import { Chart } from "../components/Chart";
 import { Art } from "../components/Art";
 import { Copy } from "../components/Copy";
 import { client, type PairInfo } from "../lib/client";
-import { AUTO_SEND, env, FEE_SPLIT, FEES, INK, isPinned } from "../lib/env";
+import { AUTO_SEND, env, FEE_SPLIT, FEES, NEXT, isPinned } from "../lib/env";
 import { ago, cnum, dateShort, hype, num, pct, short, usd, wei } from "../lib/format";
 import { runTx, useBalances, useCandles, useEthUsd, useFeeNow, useHolders, useRewards, useToken, useTrades, type Token } from "../lib/hooks";
 import { ensureWallet, openWalletModal } from "../lib/wallet";
@@ -188,7 +188,7 @@ export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "b
       {surcharge && <div className="warn">Anti-snipe: the fee is {(feeBps / 100).toFixed(0)}% right now and drops back to {FEES.taxPct}% within 20 seconds of launch.</div>}
       {over && <div className="warn">More than you have.</div>}
       <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over)} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? `Buy ${symbol}` : `Sell ${symbol}`}</button>
-      <p className="note">{INK
+      <p className="note">{NEXT
         ? `${pair.isNative || payEth ? "" : `You pay and receive ${pair.symbol}. `}Slippage 5%.`
         : `${pair.isNative ? "" : payEth ? `Priced in ${pair.symbol}. You pay and receive ETH; the router goes through ${pair.symbol}'s pool. ` : `Priced in ${pair.symbol}, which has no ETH route on-chain: you pay and receive ${pair.symbol}. `}Slippage 5%. Settles on Uniswap V4.`}</p>
     </>
@@ -205,7 +205,7 @@ export function Rewards({ token, pair }: { token: Address; pair: PairInfo }) {
   const claim = (label: string, fn: () => Promise<`0x${string}`>) => async () => { await ensureWallet(); await runTx(label, fn, async () => { await qc.invalidateQueries({ queryKey: ["rewards", token.toLowerCase()] }); await qc.invalidateQueries({ queryKey: ["bal"] }); }); };
   return (
     <div className="panel pay">
-      <div className="between"><div><div className="caps">{INK ? "Unsent rewards" : AUTO_SEND ? "Rewards on the way" : "Your rewards"}</div><div className="v">{hype(wei(data.pending), 5)} <span className="dim" style={{ fontSize: 14, fontWeight: 600 }}>{unit}</span></div></div><span className="faint" style={{ fontSize: 12 }}>{me ? `${num(wei(data.balance))} held` : "connect to see"}</span></div>
+      <div className="between"><div><div className="caps">{NEXT ? "Unsent rewards" : AUTO_SEND ? "Rewards on the way" : "Your rewards"}</div><div className="v">{hype(wei(data.pending), 5)} <span className="dim" style={{ fontSize: 14, fontWeight: 600 }}>{unit}</span></div></div><span className="faint" style={{ fontSize: 12 }}>{me ? `${num(wei(data.balance))} held` : "connect to see"}</span></div>
       {data.pending > 0n && <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}><button className="btn acc sm" onClick={claim("Claim rewards", () => client.claimRewards(token, false))}>Claim {pair.isNative ? "ETH" : unit}</button>{canEth && <button className="btn sm" onClick={claim("Claim as ETH", () => client.claimRewards(token, true))}>Claim as ETH</button>}</div>}
       {data.isCreator && FEES.creatorPct > 0 && (
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
@@ -213,7 +213,7 @@ export function Rewards({ token, pair }: { token: Address; pair: PairInfo }) {
           {data.creatorFees > 0n && <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}><button className="btn acc sm" onClick={claim("Claim creator fees", () => client.claimCreatorFees(token, false))}>Claim {pair.isNative ? "ETH" : unit}</button>{canEth && <button className="btn sm" onClick={claim("Claim creator fees as ETH", () => client.claimCreatorFees(token, true))}>Claim as ETH</button>}</div>}
         </div>
       )}
-      {!INK && <p className="note">{AUTO_SEND
+      {!NEXT && <p className="note">{AUTO_SEND
         ? `${FEES.holderPct}% of every fee is sent to holders' wallets in ${pair.isNative ? "ETH" : unit}: with your own buys, sells and transfers, and to a few holders in turn on every swap. Nothing to claim. An amount under about $0.10 waits here until it adds up.`
         : `${FEES.holderPct}% of every fee goes to holders the moment a trade happens, in ${unit}. Nothing to harvest.`}{data.platformFees > 0n ? ` Platform share waiting: ${hype(wei(data.platformFees), 5)} ${unit}.` : ""}</p>}
     </div>
@@ -286,7 +286,7 @@ export function Holders({ address, creator }: { address: Address; creator: Addre
 /** How this coin pays its holders. Inkreum shows the terms as a short list; elsewhere, in plain words. */
 export function RewardsExplainer({ symbol, pair, paidToHolders }: { symbol: string; pair: PairInfo; paidToHolders?: bigint }) {
   const unit = pair.isNative ? "ETH" : pair.symbol;
-  if (INK) return (
+  if (NEXT) return (
     <div className="panel">
       <div className="panel-h"><span>Rewards</span><Link to="/docs" className="acc" style={{ fontSize: 13 }}>Details</Link></div>
       <dl className="ik-spec">

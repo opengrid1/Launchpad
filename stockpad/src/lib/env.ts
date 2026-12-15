@@ -3,7 +3,7 @@ import { defineChain } from "viem";
 /** Ethereum mainnet stockpad: coins on Uniswap V4 paired with ETH or Ondo stocks. */
 // Keyed endpoint (VITE_ALCHEMY_KEY at build time) goes first for every read;
 // the public endpoints stay as fallbacks.
-const alchemy = import.meta.env.VITE_ALCHEMY_KEY && !import.meta.env.VITE_INK ? [`https://eth-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
+const alchemy = import.meta.env.VITE_ALCHEMY_KEY && !import.meta.env.VITE_INK && !import.meta.env.VITE_BASE ? [`https://eth-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
 
 /** The first Stonkreum factory (September 2026: 4% fee, 50/30/20, rewards
  *  claimed). VITE_LEGACY=1 builds the site for it, served under /v1/; the
@@ -12,9 +12,13 @@ export const LEGACY = !!import.meta.env.VITE_LEGACY;
 /** VITE_INK=1 builds Inkreum: the same launchpad on Ink, paired with ETH or
  *  wrapped xStocks, under its own name and look. */
 export const INK = !!import.meta.env.VITE_INK;
-const GEN = INK
+/** VITE_BASE=1 builds Stonkyard: the launchpad on Base, coins paired with ETH. */
+export const BASE = !!import.meta.env.VITE_BASE;
+/** Builds that use the second design (src/ink): Stonkyard and Inkreum. */
+export const NEXT = INK || BASE;
+const GEN = NEXT
   ? {
-      // Filled in when the factory is on Ink.
+      // Filled in when the factory is deployed on that chain.
       factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
       startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
       pinned: [] as string[],
@@ -35,36 +39,55 @@ const GEN = INK
       hidden: ["0xf6d1d6ea14e005c4c2af92eeb96a0df567c5c70b"],
     };
 
+const ETHEREUM_RPCS = [...alchemy, "https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth", "https://1rpc.io/eth"];
 const INK_RPCS = ["https://rpc-gel.inkonchain.com", "https://rpc-qnd.inkonchain.com"];
+const BASE_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"];
+
+/** What differs from chain to chain. `logRpcs` serve the wide eth_getLogs
+ *  ranges the trade and launch scans need, which many free endpoints refuse. */
+const NET = BASE
+  ? {
+      chainId: 8453, chainName: "Base", stockIssuer: "", rpcs: BASE_RPCS, logRpcs: ["https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"],
+      explorerUrl: "https://basescan.org", explorerName: "BaseScan", dexscreenerChain: "base", secondsPerBlock: 2,
+      poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b", stateView: "0xA3c0c9b65baD0b08107Aa264b0f3dB444b867A71",
+      weth: "0x4200000000000000000000000000000000000006", ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
+      /** Holders paid per swap by the coin, and the smallest amount it sends. */
+      paidPerSwap: 15, minSendUsd: 0.02,
+    }
+  : INK
+  ? {
+      chainId: 57073, chainName: "Ink", stockIssuer: "xStocks", rpcs: INK_RPCS, logRpcs: INK_RPCS,
+      explorerUrl: "https://explorer.inkonchain.com", explorerName: "Ink Explorer", dexscreenerChain: "ink", secondsPerBlock: 1,
+      poolManager: "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32", stateView: "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990",
+      weth: "0x4200000000000000000000000000000000000006", ethUsdFeed: "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5",
+      paidPerSwap: 25, minSendUsd: 0.01,
+    }
+  : {
+      chainId: 1, chainName: "Ethereum", stockIssuer: "Ondo", rpcs: ETHEREUM_RPCS, logRpcs: [...alchemy, "https://gateway.tenderly.co/public/mainnet", "https://eth.drpc.org"],
+      explorerUrl: "https://etherscan.io", explorerName: "Etherscan", dexscreenerChain: "ethereum", secondsPerBlock: 12,
+      poolManager: "0x000000000004444c5dc75cB358380D2e3dE08A90", stateView: "0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227",
+      weth: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", ethUsdFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+      paidPerSwap: 3, minSendUsd: 0.1,
+    };
 
 export const env = {
-  chainId: INK ? 57073 : 1,
-  chainName: INK ? "Ink" : "Ethereum",
+  chainId: NET.chainId,
+  chainName: NET.chainName,
   nativeSymbol: "ETH",
-  /** Who issues the stock tokens on this chain, for the wording. */
-  stockIssuer: INK ? "xStocks" : "Ondo",
+  /** Who issues the stock tokens on this chain, for the wording ("" where there are none). */
+  stockIssuer: NET.stockIssuer,
   // VITE_RPC_OVERRIDE points every read at one endpoint (local relay in dev/CI).
-  rpcUrls: import.meta.env.VITE_RPC_OVERRIDE ? [String(import.meta.env.VITE_RPC_OVERRIDE)] : INK ? INK_RPCS : [
-    ...alchemy,
-    "https://ethereum-rpc.publicnode.com",
-    "https://eth.llamarpc.com",
-    "https://rpc.ankr.com/eth",
-    "https://1rpc.io/eth",
-  ],
-  // Log scans (trades, launches) need wide eth_getLogs ranges, which the free
-  // public RPCs above refuse; these endpoints serve them.
-  logRpcUrls: import.meta.env.VITE_LOG_RPC ? [String(import.meta.env.VITE_LOG_RPC)] : import.meta.env.VITE_RPC_OVERRIDE ? [String(import.meta.env.VITE_RPC_OVERRIDE)] : INK ? INK_RPCS : [
-    ...alchemy,
-    "https://gateway.tenderly.co/public/mainnet",
-    "https://eth.drpc.org",
-  ],
-  explorerUrl: INK ? "https://explorer.inkonchain.com" : "https://etherscan.io",
-  explorerName: INK ? "Ink Explorer" : "Etherscan",
+  rpcUrls: import.meta.env.VITE_RPC_OVERRIDE ? [String(import.meta.env.VITE_RPC_OVERRIDE)] : NET.rpcs,
+  logRpcUrls: import.meta.env.VITE_LOG_RPC ? [String(import.meta.env.VITE_LOG_RPC)] : import.meta.env.VITE_RPC_OVERRIDE ? [String(import.meta.env.VITE_RPC_OVERRIDE)] : NET.logRpcs,
+  explorerUrl: NET.explorerUrl,
+  explorerName: NET.explorerName,
   walletConnectProjectId: "e1bda672d5deb56579fe084dddfb9174",
   /** Factory deploy block, the lower bound for log scans. */
   startBlock: BigInt(import.meta.env.VITE_START_BLOCK ?? GEN.startBlock),
-  dexscreenerChain: INK ? "ink" : "ethereum",
-  secondsPerBlock: INK ? 1 : 12,
+  dexscreenerChain: NET.dexscreenerChain,
+  secondsPerBlock: NET.secondsPerBlock,
+  paidPerSwap: NET.paidPerSwap,
+  minSendUsd: NET.minSendUsd,
 };
 
 const addr = (key: string, fallback: string) => String(import.meta.env[key] ?? fallback) as `0x${string}`;
@@ -74,10 +97,10 @@ export const ADDRESSES = {
   factory: addr("VITE_FACTORY", GEN.factory),
   hook: addr("VITE_HOOK", GEN.hook),
   router: addr("VITE_ROUTER", GEN.router),
-  poolManager: addr("VITE_POOL_MANAGER", INK ? "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32" : "0x000000000004444c5dc75cB358380D2e3dE08A90"),
-  stateView: addr("VITE_STATE_VIEW", INK ? "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990" : "0x7fFE42C4a5DEeA5b0feC41C94C136Cf115597227"),
-  weth: addr("VITE_WETH", INK ? "0x4200000000000000000000000000000000000006" : "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"),
-  ethUsdFeed: addr("VITE_ETH_USD_FEED", INK ? "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5" : "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419"),
+  poolManager: addr("VITE_POOL_MANAGER", NET.poolManager),
+  stateView: addr("VITE_STATE_VIEW", NET.stateView),
+  weth: addr("VITE_WETH", NET.weth),
+  ethUsdFeed: addr("VITE_ETH_USD_FEED", NET.ethUsdFeed),
 };
 
 /** Preview build with sample coins (VITE_DEMO=1): reads come from src/lib/demo.ts, writes are refused. */
@@ -93,7 +116,16 @@ export const chain = defineChain({
   contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
 });
 
-export const BRAND = INK
+export const BRAND = BASE
+  ? {
+      name: "Stonkyard",
+      tagline: "Hold the coin. Get paid on every trade.",
+      url: "https://stonkyard.vercel.app",
+      x: "", // set once the Stonkyard account exists
+      xSuspended: false,
+      description: "Launch a coin on Base in one transaction. Every trade pays a 2% fee and 75% of it is sent straight to holders' wallets in ETH.",
+    }
+  : INK
   ? {
       name: "Inkreum",
       tagline: "Coins paired with real stocks.",
@@ -115,7 +147,7 @@ export const BRAND = INK
 /** Fee model as deployed: a share of the pair side on every swap, split creator / holders / platform. */
 export const FEES = GEN.fees;
 /** The coins send holders their share themselves (second factory); otherwise it is claimed. */
-export const AUTO_SEND = INK || !LEGACY;
+export const AUTO_SEND = NEXT || !LEGACY;
 /** "creator / holders / platform" without the parts that are zero. */
 export const FEE_SPLIT = [FEES.creatorPct && `${FEES.creatorPct}% creator`, `${FEES.holderPct}% holders`, `${FEES.platformPct}% platform`].filter(Boolean).join(" · ");
 
@@ -127,3 +159,8 @@ export const isPinned = (address: string) => PINNED_TOKENS.includes(address.toLo
 /** Coins kept off the public feed (tests). Pages still open by URL. */
 export const HIDDEN_TOKENS = new Set<string>(GEN.hidden);
 export const isHidden = (address: string) => HIDDEN_TOKENS.has(address.toLowerCase());
+
+/** Colours the charts draw with (canvas and SVG cannot read the stylesheet's variables). */
+export const THEME = BASE
+  ? { acc: "#1F5BFF", accRgb: "31,91,255", accInk: "#8FB0FF", accInkRgb: "143,176,255", bg: "#05070D", line2: "#1F2A42", ink3: "#6B7690" }
+  : { acc: "#7C4DFF", accRgb: "124,77,255", accInk: "#B8A2FF", accInkRgb: "184,162,255", bg: "#07060B", line2: "#27223A", ink3: "#746E86" };

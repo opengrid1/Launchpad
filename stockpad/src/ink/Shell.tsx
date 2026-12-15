@@ -3,7 +3,8 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAccount } from "wagmi";
 
 import { Art } from "../components/Art";
-import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, isHidden } from "../lib/env";
+import { Bull } from "../components/Bull";
+import { ADDRESSES, BASE, BRAND, DEMO, DEPLOYED, env, isHidden } from "../lib/env";
 import { short, usd } from "../lib/format";
 import { useIsAdmin, useQuotes, useTokens } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
@@ -60,7 +61,7 @@ function CoinSearch() {
   );
 }
 
-/** Inkreum's frame: a rail on the left, a slim bar with search on top, a dock on phones. */
+/** The second design's frame (Stonkyard, Inkreum): a rail on the left, a slim bar with search on top, a dock on phones. */
 export function Shell({ children }: { children: ReactNode }) {
   const { address, isConnected } = useAccount();
   const admin = useIsAdmin();
@@ -69,7 +70,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const stocks = STOCKS.slice(0, 8).map((s) => ({ ticker: s.ticker, name: s.name, usd: live.get(s.address) || s.usd }));
   const links: [string, string, ReactNode][] = [["/", "Markets", I.markets], ["/launch", "Launch", I.launch], ["/me", "Portfolio", I.portfolio], ["/docs", "Docs", I.docs]];
   if (admin) links.push(["/admin", "Admin", I.admin]);
-  const logo = <>ink<em>reum</em></>;
+  const logo = BASE ? <span className="ix-wm"><Bull />Stonkyard</span> : <>ink<em>reum</em></>;
   // A coin's page is for trading: the rail and the dock step aside, a back link takes their place.
   const { pathname } = useLocation();
   const trading = pathname.startsWith("/t/");
@@ -81,10 +82,12 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav className="ix-nav">
           {links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "on" : "")}>{icon}<span>{label}</span></NavLink>)}
         </nav>
-        <div className="ix-stocks">
-          <div className="ix-label">Stocks</div>
-          {stocks.map((s) => <div key={s.ticker} className="ix-stock" title={s.name}><b>{s.ticker}</b><span>{usd(s.usd)}</span></div>)}
-        </div>
+        {stocks.length > 0 ? (
+          <div className="ix-stocks">
+            <div className="ix-label">Stocks</div>
+            {stocks.map((s) => <div key={s.ticker} className="ix-stock" title={s.name}><b>{s.ticker}</b><span>{usd(s.usd)}</span></div>)}
+          </div>
+        ) : <div className="ix-stocks" />}
         <div className="ix-rail-foot">
           {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer">X</a>}
           {DEPLOYED && !DEMO && <a href={`${env.explorerUrl}/address/${ADDRESSES.factory}`} target="_blank" rel="noreferrer">Contract</a>}

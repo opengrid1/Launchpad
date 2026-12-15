@@ -1,13 +1,15 @@
 import { Copy } from "../components/Copy";
 import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, FEES } from "../lib/env";
 import { useQuotes } from "../lib/hooks";
+import { STOCKS } from "../lib/stocks";
 
-/** Inkreum's docs: what happens, what it costs, where the contracts are. */
+/** The second design's docs: what happens, what it costs, where the contracts are. */
 export default function Docs() {
   const { data: quotes } = useQuotes();
   const stocks = quotes?.filter((q) => q.approved && !q.isNative).length ?? 0;
+  const hasStocks = STOCKS.length > 0;
   const steps: [string, string][] = [
-    ["Launch", "One transaction creates a 1B supply coin and its Uniswap V4 pool, paired with ETH or a stock."],
+    ["Launch", `One transaction creates a 1B supply coin and its Uniswap V4 pool, paired with ${hasStocks ? "ETH or a stock" : "ETH"}.`],
     ["Trade", `Every buy and sell pays ${FEES.taxPct}%, taken inside the pool.`],
     ["Earn", `${FEES.holderPct}% of that fee goes to holders, sent to their wallets as trades happen.`],
   ];
@@ -22,11 +24,12 @@ export default function Docs() {
           <div><dt>Trade fee</dt><dd>{FEES.taxPct}%</dd></div>
           <div><dt>To holders</dt><dd>{FEES.holderPct}%</dd></div>
           <div><dt>To the platform</dt><dd>{FEES.platformPct}%</dd></div>
-          <div><dt>Paid in</dt><dd>ETH, or the stock for a stock pair</dd></div>
-          <div><dt>When</dt><dd>On your own trades and transfers, and in turn on every swap</dd></div>
-          <div><dt>Smallest payout</dt><dd>About $0.10; less waits until it adds up</dd></div>
+          <div><dt>Paid in</dt><dd>{hasStocks ? "ETH, or the stock for a stock pair" : "ETH"}</dd></div>
+          <div><dt>When</dt><dd>On your own trades and transfers, and in turn on every swap (up to {env.paidPerSwap} holders per swap)</dd></div>
+          <div><dt>Smallest payout</dt><dd>About ${env.minSendUsd.toFixed(2)}; less waits until it adds up</dd></div>
           <div><dt>First 20 seconds</dt><dd>Fee starts at 99% and falls to {FEES.taxPct}%; 3% of supply per wallet for three blocks</dd></div>
-          <div><dt>Stocks</dt><dd>{stocks > 0 ? `${stocks} to pair with` : "Listed at launch"}</dd></div>
+          {hasStocks && <div><dt>Stocks</dt><dd>{stocks > 0 ? `${stocks} to pair with` : "Listed at launch"}</dd></div>}
+          <div><dt>Liquidity</dt><dd>Held by the launchpad contract, not by the creator</dd></div>
         </dl>
       </section>
 
