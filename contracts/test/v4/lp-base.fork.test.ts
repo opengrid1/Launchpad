@@ -284,6 +284,9 @@ describe("Eqty LP coins (Base fork)", function () {
     expect((await hook.positionValue(2)).liquidity).to.equal(posBefore.liquidity);
     expect((await hook.positionValue(2)).reward).to.equal(posBefore.reward);
     await expectSolvent(hook, positions);
+    // after a collect the coin takes no new positions; exits, claims and sells go on
+    expect((await hook.coins(addr)).closed).to.equal(true);
+    await expect(hook.connect(alice).buy(addr, alice.address, 0, far(), { value: E("0.01") })).to.be.revertedWithCustomError(hook, "CoinClosed");
     await (await hook.connect(admin).collect(addr, 10000, fee.address)).wait();
     expect((await hook.coins(addr)).launchLiquidity).to.equal(0n);
     await (await hook.connect(alice).exit(2, true, 0, 0, far())).wait();

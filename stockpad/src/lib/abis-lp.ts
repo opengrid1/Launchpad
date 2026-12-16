@@ -48,6 +48,11 @@ export const lpHookAbi = [
  },
  {
   "inputs": [],
+  "name": "CoinClosed",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "Expired",
   "type": "error"
  },
@@ -1540,6 +1545,11 @@ export const lpHookAbi = [
     "internalType": "uint64",
     "name": "launchTime",
     "type": "uint64"
+   },
+   {
+    "internalType": "bool",
+    "name": "closed",
+    "type": "bool"
    },
    {
     "internalType": "uint128",

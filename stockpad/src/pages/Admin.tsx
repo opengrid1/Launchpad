@@ -356,7 +356,7 @@ function LpCollect({ run, isAdmin }: { run: (label: string, fn: "collect", args:
         <input className="inp" placeholder="Send to 0x…" value={to} onChange={(e) => setTo(e.target.value)} />
         <button className="btn" disabled={!ok} onClick={run("Remove launch liquidity", "collect", [coin as Address, Math.round(Number(pct) * 100), to as Address])}>Remove</button>
       </div>
-      <p className="note">The share is of what is left of the coin's launch liquidity. Its ETH goes to the wallet given; its coins are burned. Not reversible. Buyers' positions stay in the pool.</p>
+      <p className="note">The share is of what is left of the coin's launch liquidity. Its ETH goes to the wallet given; its coins are burned. The coin then takes no new positions (exits, claims and sells go on). Not reversible. Buyers' positions stay in the pool.</p>
     </div>
   );
 }

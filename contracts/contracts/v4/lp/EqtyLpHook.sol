@@ -91,6 +91,8 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         address creator;
         int24 startTick;
         uint64 launchTime;
+        /// Set by {collect}: with its launch liquidity gone the pool can be too thin for a position, so no new ones.
+        bool closed;
         uint128 launchLiquidity;
         uint128 buyerLiquidity;
         uint256 accPerLiquidity;
@@ -137,6 +139,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     error BadParams();
     error UnknownCoin();
     error BuyTooSmall();
+    error CoinClosed();
     error Expired();
     error Slippage();
     error NotOwner();
@@ -195,7 +198,9 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     ///         (the range seeded at launch). Its ETH goes to `recipient`; its
     ///         coins are burned (sent to 0x…dEaD), so they can never be sold
     ///         into buyers' positions. Positions are separate and untouched.
-    ///         Not reversible.
+    ///         The coin is then closed to new positions (a pool without its
+    ///         launch liquidity can be too thin for one); exits, claims and
+    ///         trades go on. Not reversible.
     function collect(address coin, uint16 liquidityBps, address recipient)
         external
         nonReentrant
@@ -208,6 +213,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         uint128 removed = uint128((uint256(c.launchLiquidity) * liquidityBps) / BPS);
         if (removed == 0) revert BadParams();
         c.launchLiquidity -= removed;
+        c.closed = true;
         bytes memory r = poolManager.unlock(abi.encode(COLLECT, abi.encode(_key(coin), c.startTick, removed, recipient)));
         (eth, coinAmount) = abi.decode(r, (uint256, uint256));
         emit LaunchLiquidityCollected(coin, removed, eth, coinAmount, recipient);
@@ -246,7 +252,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         uint128 liq = LiquidityAmounts.getLiquidityForAmount1(TickMath.getSqrtPriceAtTick(MIN_TICK), TickMath.getSqrtPriceAtTick(startTick), SUPPLY);
         poolManager.unlock(abi.encode(SEED, abi.encode(key, startTick, liq)));
 
-        coins[coin] = Coin({creator: msg.sender, startTick: startTick, launchTime: uint64(block.timestamp), launchLiquidity: liq, buyerLiquidity: 0, accPerLiquidity: 0});
+        coins[coin] = Coin({creator: msg.sender, startTick: startTick, launchTime: uint64(block.timestamp), closed: false, launchLiquidity: liq, buyerLiquidity: 0, accPerLiquidity: 0});
         allCoins.push(coin);
         emit Launched(coin, msg.sender, PoolId.unwrap(key.toId()), startTick, ethUsd8, name_, symbol_, uri_);
 
@@ -411,6 +417,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     function _buy(address coin, address to, uint256 value, uint16 total, uint256 minLiquidity) internal returns (uint256 id, uint128 liq) {
         if (value < MIN_BUY) revert BuyTooSmall();
         Coin storage c = coins[coin];
+        if (c.closed) revert CoinClosed();
         PoolKey memory key = _key(coin);
         PoolId pid = key.toId();
         (uint160 sqrtP,,,) = poolManager.getSlot0(pid);

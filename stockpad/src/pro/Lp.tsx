@@ -22,7 +22,7 @@ export function useLpPositionsOfCoin(coin?: Address) {
 export const posUsd = (p: LpPosition, priceEth: number, ethUsd: number) => (wei(p.eth) + wei(p.coins) * priceEth) * ethUsd;
 
 /** Buy a position with ETH, or sell coins (from an exit) for ETH. */
-export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy", empty = false }: { coin: Address; symbol: string; priceEth: number; ethUsd: number; initial?: "buy" | "sell"; empty?: boolean }) {
+export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy", empty = false, closed = false }: { coin: Address; symbol: string; priceEth: number; ethUsd: number; initial?: "buy" | "sell"; empty?: boolean; closed?: boolean }) {
   const { address: me, isConnected } = useAccount();
   const qc = useQueryClient();
   const [side, setSide] = useState<"buy" | "sell">(initial);
@@ -86,10 +86,11 @@ export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy", empt
       </dl>
       {surcharge && <div className="warn">Anti-snipe: the fee is {(feeBps / 100).toFixed(0)}% right now and drops to 3% within 20 seconds of launch.</div>}
       {over && <div className="warn">More than you have.</div>}
-      {empty && side === "buy" && <div className="warn">This pool has no liquidity left, so it cannot be bought right now.</div>}
+      {closed && side === "buy" && <div className="warn">The launch liquidity of this coin was removed, so it takes no new positions. Positions can still exit and claim, and the coin can still be sold.</div>}
+      {!closed && empty && side === "buy" && <div className="warn">This pool has no liquidity left, so it cannot be bought right now.</div>}
       {tooSmall && <div className="warn">The smallest position is 0.0001 ETH.</div>}
       {side === "sell" && bal && bal.token === 0n && <div className="warn">You hold no {symbol}. Coins come back to you when you exit a position with "ETH + coins".</div>}
-      <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over || tooSmall || (empty && side === "buy"))} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? "Buy position" : `Sell ${symbol}`}</button>
+      <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over || tooSmall || ((empty || closed) && side === "buy"))} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? "Buy position" : `Sell ${symbol}`}</button>
       <p className="note">{side === "buy" ? `About half buys ${symbol}, and both halves go into the pool as your position. As the price rises it turns into more ETH; as it falls, into more ${symbol}.` : "Slippage 2%."}</p>
     </>
   );

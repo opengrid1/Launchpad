@@ -133,6 +133,7 @@ export interface CoinFees {
 /** Every LP coin: 3% of the ETH side of each trade, a third of it (1% of the trade) to the coin's positions, the rest to the platform. */
 export const LP_FEES: CoinFees = { taxPct: 3, creatorPct: 0, holderPct: 0, burnPct: 0, lpPct: 0, platformPct: 66.67, maxTxPct: 0, antiMev: false, lpCoin: true, positionsPct: 33.33 };
 const LP_TICK_SPACING = 60;
+const DEAD = "0x000000000000000000000000000000000000dEaD" as Address;
 const LP_MIN_TICK = -887_220;
 const LP_MAX_TICK = 887_220;
 
@@ -154,6 +155,8 @@ export type StockToken = TokenSummary & {
   rewards?: { holders: bigint; creator: bigint; platform: bigint };
   /** What actually sits in the pool right now: pair asset and coin, in wei. */
   reserves?: { pair: bigint; token: bigint };
+  /** LP coin whose launch liquidity the admin removed: it takes no new positions. */
+  lpClosed?: boolean;
 };
 
 export interface RewardsView {
@@ -342,7 +345,7 @@ export class StockPadClient {
           { address: coin, abi: lpCoinAbi, functionName: "name" },
           { address: coin, abi: lpCoinAbi, functionName: "symbol" },
           { address: coin, abi: lpCoinAbi, functionName: "metadataURI" },
-        ] })) as [readonly [Address, number, bigint, bigint, bigint, bigint], string, string, string];
+        ] })) as [readonly [Address, number, bigint, boolean, bigint, bigint, bigint], string, string, string];
         let metadata: Record<string, unknown> = {};
         try { metadata = JSON.parse(uri); } catch { metadata = { description: uri }; }
         this.cores.set(coin, {
@@ -646,10 +649,17 @@ export class StockPadClient {
     // (the coin leg is converted at the spot price, the way Dexscreener reports it).
     let liquidityWei = 0n;
     let reserves: StockToken["reserves"];
+    let lpClosed: boolean | undefined;
+    let lpBurned = 0n;
     if (core.lp) {
       // The launch liquidity (from the lowest tick up to the launch tick) and every position (full range).
       try {
-        const c = (await this.pc.readContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "coins", args: [core.address] })) as readonly [Address, number, bigint, bigint, bigint, bigint];
+        const [c, burned] = (await Promise.all([
+          this.pc.readContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "coins", args: [core.address] }),
+          this.pc.readContract({ address: core.address, abi: lpCoinAbi, functionName: "balanceOf", args: [DEAD] }).catch(() => 0n),
+        ])) as [readonly [Address, number, bigint, boolean, bigint, bigint, bigint], bigint];
+        lpClosed = c[3];
+        lpBurned = burned;
         if (sqrtP > 0n) {
           const sp = Number(sqrtP) / 2 ** 96;
           const leg = (L: number, lo: number, hi: number) => {
@@ -658,8 +668,8 @@ export class StockPadClient {
             if (sp >= sb) return [0, L * (sb - sa)];
             return [(L * (sb - sp)) / (sp * sb), L * (sp - sa)];
           };
-          const [e1, k1] = leg(Number(c[3]), LP_MIN_TICK, Number(c[1]));
-          const [e2, k2] = leg(Number(c[4]), LP_MIN_TICK, LP_MAX_TICK);
+          const [e1, k1] = leg(Number(c[4]), LP_MIN_TICK, Number(c[1]));
+          const [e2, k2] = leg(Number(c[5]), LP_MIN_TICK, LP_MAX_TICK);
           const eth = e1 + e2, coins = k1 + k2;
           liquidityWei = BigInt(Math.max(0, Math.round(eth + coins * pricePair)));
           reserves = { pair: BigInt(Math.max(0, Math.round(eth))), token: BigInt(Math.max(0, Math.round(coins))) };
@@ -706,10 +716,10 @@ export class StockPadClient {
     return {
       address: core.address, name: core.name, symbol: core.symbol, creator: core.creator, pool: ADDRESSES.poolManager, feeTier: core.taxBps,
       createdAt: core.createdAt, featured: false, metadata: core.metadata as any, totalSupply: TOTAL_SUPPLY.toString(),
-      priceWei: priceWei.toString(), priceUsd: String(priceUsd), marketCapUsd: String(mcap), liquidityWei: liquidityWei.toString(),
+      priceWei: priceWei.toString(), priceUsd: String(priceUsd), marketCapUsd: String(lpBurned > 0n ? priceUsd * (1e9 - Number(lpBurned) / 1e18) : mcap), liquidityWei: liquidityWei.toString(),
       volume24hWei: vol24.toString(), volumeTotalWei: volTotal.toString(), txCount24h: day.length, holderCount,
       limitsActive: false, remainingToGraduationUsd: "0", priceChange24hPct: change,
-      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves, fees: core.fees, burn, lpAdded,
+      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves, fees: core.fees, burn: burn ?? (lpBurned > 0n ? { spent: 0n, coins: lpBurned } : undefined), lpAdded, lpClosed,
     };
   }
 
