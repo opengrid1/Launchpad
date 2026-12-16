@@ -54,8 +54,8 @@ export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy" }: { 
     if (!isConnected) return openWalletModal();
     await ensureWallet();
     const ok = side === "buy"
-      ? await runTx(`Buy ${symbol} position`, () => client.lpBuy(coin, amountWei, liq ? (liq * 95n) / 100n : 0n))
-      : await runTx(`Sell ${symbol}`, () => client.lpSell(coin, amountWei, sellOut ? (sellOut * 90n) / 100n : 0n));
+      ? await runTx(`Buy ${symbol} position`, () => client.lpBuy(coin, amountWei))
+      : await runTx(`Sell ${symbol}`, () => client.lpSell(coin, amountWei));
     if (ok) { setAmt(""); qc.invalidateQueries(); }
   };
   return (
@@ -89,7 +89,7 @@ export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy" }: { 
       {tooSmall && <div className="warn">The smallest position is 0.0001 ETH.</div>}
       {side === "sell" && bal && bal.token === 0n && <div className="warn">You hold no {symbol}. Coins come back to you when you exit a position with "ETH + coins".</div>}
       <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over || tooSmall)} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? "Buy position" : `Sell ${symbol}`}</button>
-      <p className="note">{side === "buy" ? `About half buys ${symbol}, and both halves go into the pool as your position. As the price rises it turns into more ETH; as it falls, into more ${symbol}.` : "Slippage 10%."}</p>
+      <p className="note">{side === "buy" ? `About half buys ${symbol}, and both halves go into the pool as your position. As the price rises it turns into more ETH; as it falls, into more ${symbol}.` : "Slippage 2%."}</p>
     </>
   );
 }

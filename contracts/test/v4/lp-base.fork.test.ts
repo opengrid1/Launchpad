@@ -287,4 +287,51 @@ describe("Eqty LP coins (Base fork)", function () {
     await (await hook.connect(creator).exit(1, false, 0, 0, far())).wait();
     await expectSolvent(hook, positions);
   });
+
+  it("rewards never exceed what was credited: many buys, claims, outside sells; fees collected; every exit still pays", async () => {
+    const signers = await ethers.getSigners();
+    const [admin, fee, creator] = signers;
+    const users = signers.slice(3, 11);
+    const { hook, positions, router } = await deployAll(admin, fee);
+    const { coin } = await launch(hook, creator, E("0.003"));
+    const addr = await coin.getAddress();
+    await after(21);
+    const k = await hook.poolKeyOf(addr);
+    const key = [k[0], k[1], k[2], k[3], k[4]];
+    // odd sizes so rounding bites
+    for (let round = 0; round < 3; round++) {
+      for (let i = 0; i < users.length; i++) {
+        const u = users[i];
+        await (await hook.connect(u).buy(addr, u.address, 0, far(), { value: E("0.0013") + BigInt(i * 7777 + round * 131) })).wait();
+        await (await router.connect(u).swapExactIn(key, true, E("0.0007") + BigInt(i * 333), u.address, { value: E("0.001") })).wait();
+        const bal = await coin.balanceOf(u.address);
+        if (bal > 0n) {
+          await (await coin.connect(u).approve(await router.getAddress(), bal)).wait();
+          await (await router.connect(u).swapExactIn(key, false, bal / 3n + 17n, u.address)).wait();
+        }
+        const ids = await positions.idsOf(u.address);
+        if (ids.length && (i + round) % 2 === 0) await (await hook.connect(u).claim(ids[0])).wait();
+      }
+      await expectSolvent(hook, positions);
+    }
+    await (await hook.collectPlatformFees()).wait();
+    expect(await ethBal(await hook.getAddress())).to.be.gte(await pendingSum(hook, positions));
+    for (const u of [creator, ...users]) for (const id of await positions.idsOf(u.address)) await (await hook.connect(u).exit(id, true, 0, 0, far())).wait();
+    console.log("      after every exit the hook keeps", (await ethBal(await hook.getAddress())).toString(), "wei of rounding");
+  });
+
+  it("exit to ETH never gets stuck: with the launch liquidity removed, unsold coins come back as coins", async () => {
+    const [admin, fee, creator] = await ethers.getSigners();
+    const { hook, positions } = await deployAll(admin, fee);
+    const { coin } = await launch(hook, creator, E("0.05"));
+    const addr = await coin.getAddress();
+    await after(21);
+    await (await hook.connect(admin).collect(addr, 10000, admin.address)).wait();
+    // the creator's position is the only liquidity left: its own coins cannot all be sold into nothing
+    const e0 = await ethBal(creator.address), c0 = await coin.balanceOf(creator.address);
+    const rc = await (await hook.connect(creator).exit(1, true, 0, 0, far())).wait();
+    console.log("      sole position exit to ETH: got", ethers.formatEther((await ethBal(creator.address)) - e0 + gasOf(rc)), "ETH +", ethers.formatUnits((await coin.balanceOf(creator.address)) - c0, 18), "coins back");
+    expect((await ethBal(creator.address)) - e0 + gasOf(rc)).to.be.gt(0n);
+    await expectSolvent(hook, positions);
+  });
 });

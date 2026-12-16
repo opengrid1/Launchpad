@@ -1092,10 +1092,13 @@ export class StockPadClient {
     } catch { return null; }
   }
 
-  /** Buy an LP position with `value` ETH; refused if it would get less than `minLiquidity`. */
-  async lpBuy(coin: Address, value: bigint, minLiquidity: bigint): Promise<Hex> {
+  /** Buy an LP position with `value` ETH. The buy is simulated first and sent
+   *  with a 1% floor on the liquidity, so a sandwich makes it fail instead of costing the buyer. */
+  async lpBuy(coin: Address, value: bigint): Promise<Hex> {
     const wc = this.wallet();
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "buy", args: [coin, this.me(), minLiquidity, this.deadline()], value, chain: wc.chain, account: wc.account! });
+    const sim = await this.lpPreviewBuy(coin, value);
+    if (!sim) throw new Error("Could not quote this buy. Try again in a moment.");
+    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "buy", args: [coin, this.me(), (sim * 99n) / 100n, this.deadline()], value, chain: wc.chain, account: wc.account! });
   }
 
   /** Coins out to ETH at the spot price, less the 3% fee (a sell moves the price, so the fill is a little lower). */
@@ -1105,17 +1108,22 @@ export class StockPadClient {
     return (amount * Q96 * Q96 / (sqrtP * sqrtP)) * 97n / 100n;
   }
 
-  /** Sell coins for ETH through the LP hook (approves it first when needed). */
-  async lpSell(coin: Address, amount: bigint, minEthOut: bigint): Promise<Hex> {
+  /** Sell coins for ETH through the LP hook (approves it first when needed); simulated, then sent with a 2% floor. */
+  async lpSell(coin: Address, amount: bigint): Promise<Hex> {
     const wc = this.wallet();
     await this.ensureAllowance(coin, ADDRESSES.lpHook, amount);
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "sell", args: [coin, amount, minEthOut, this.me(), this.deadline()], chain: wc.chain, account: wc.account! });
+    const { result } = await this.pc.simulateContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "sell", args: [coin, amount, 0n, this.me(), this.deadline()], account: this.me() });
+    const floor = ((result as bigint) * 98n) / 100n;
+    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "sell", args: [coin, amount, floor, this.me(), this.deadline()], chain: wc.chain, account: wc.account! });
   }
 
-  /** Close a position: its ETH and coins (or all of it as ETH) and its rewards go to the owner. */
+  /** Close a position: its ETH and coins (or all of it as ETH) and its rewards go to the owner.
+   *  Simulated first and sent with a 2% floor on what comes out, so a sandwich makes it fail. */
   async lpExit(id: bigint, toEth: boolean): Promise<Hex> {
     const wc = this.wallet();
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "exit", args: [id, toEth, 0n, 0n, this.deadline()], chain: wc.chain, account: wc.account! });
+    const { result } = await this.pc.simulateContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "exit", args: [id, toEth, 0n, 0n, this.deadline()], account: this.me() });
+    const [eth, coins] = result as readonly [bigint, bigint, bigint];
+    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "exit", args: [id, toEth, (eth * 98n) / 100n, (coins * 98n) / 100n, this.deadline()], chain: wc.chain, account: wc.account! });
   }
 
   async lpClaim(id: bigint): Promise<Hex> {

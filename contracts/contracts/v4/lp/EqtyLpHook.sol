@@ -33,10 +33,10 @@ interface IEthUsdFeed {
 ///
 ///         Launch: a plain ERC-20 with a fixed supply is created and all of it
 ///         is seeded one-sided into the pool from the launch price down to the
-///         lowest tick. That launch liquidity belongs to this contract and no
-///         function removes it.
+///         lowest tick. That launch liquidity is held by this contract; only
+///         the admin can remove it ({collect}).
 ///
-///         Buy (only through {buy}): part of the ETH buys the coin in the pool
+///         Buy through {buy}: part of the ETH buys the coin in the pool
 ///         and the rest is paired with the coins bought as full-range
 ///         liquidity. The split is worked out on chain so that almost nothing
 ///         is left over; leftover ETH is refunded and leftover coins (dust) go
@@ -322,7 +322,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         Position storage p = positionOf[id];
         Coin storage c = coins[p.coin];
         amount = _pending(p, c);
-        p.debt = Math.mulDiv(p.liquidity, c.accPerLiquidity, ACC);
+        p.debt = Math.mulDiv(p.liquidity, c.accPerLiquidity, ACC, Math.Rounding.Ceil);
         if (amount != 0) _pay(msg.sender, amount);
         emit Claimed(id, msg.sender, amount);
     }
@@ -385,9 +385,12 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         return PoolKey({currency0: Currency.wrap(address(0)), currency1: Currency.wrap(coin), fee: 0, tickSpacing: TICK_SPACING, hooks: IHooks(address(this))});
     }
 
+    /// @dev Earned is rounded down and the entry point (debt) up, so the
+    ///      positions of a coin are never owed more than was credited to them.
     function _pending(Position memory p, Coin storage c) internal view returns (uint256) {
         if (p.liquidity == 0) return 0;
-        return Math.mulDiv(p.liquidity, c.accPerLiquidity, ACC) - p.debt;
+        uint256 earned = Math.mulDiv(p.liquidity, c.accPerLiquidity, ACC);
+        return earned > p.debt ? earned - p.debt : 0;
     }
 
     /// @dev Split a trade fee: LP_FEE_BPS of the trade (a third of the base fee)
@@ -417,7 +420,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         uint256 ethSpent;
         (liq, ethSpent) = abi.decode(r, (uint128, uint256));
         if (liq == 0 || liq < minLiquidity) revert Slippage();
-        positionOf[id] = Position({coin: coin, liquidity: liq, debt: Math.mulDiv(liq, c.accPerLiquidity, ACC)});
+        positionOf[id] = Position({coin: coin, liquidity: liq, debt: Math.mulDiv(liq, c.accPerLiquidity, ACC, Math.Rounding.Ceil)});
         c.buyerLiquidity += liq;
         uint256 refund = value - fee - ethSpent;
         if (refund != 0) _pay(msg.sender, refund);
@@ -549,15 +552,21 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
             return abi.encode(ethOut, coinsOut, uint256(0));
         }
         uint256 sold;
+        uint256 unsold;
         if (coinsOut != 0) {
             BalanceDelta sd = poolManager.swap(
                 key, SwapParams({zeroForOne: false, amountSpecified: -int256(coinsOut), sqrtPriceLimitX96: TickMath.MAX_SQRT_PRICE - 1}), ""
             );
-            if (-int256(sd.amount1()) != int256(coinsOut)) revert BadParams();
+            // A pool too thin to take every coin (its launch liquidity removed) sells what it can;
+            // the rest goes back to the owner as coins.
+            uint256 spent = uint256(uint128(-sd.amount1()));
+            if (spent > coinsOut) revert BadParams();
+            unsold = coinsOut - spent;
+            if (unsold != 0) poolManager.take(key.currency1, owner, unsold);
             sold = uint256(uint128(sd.amount0()));
-            poolManager.take(key.currency0, address(this), sold);
+            if (sold != 0) poolManager.take(key.currency0, address(this), sold);
         }
-        return abi.encode(ethOut, uint256(0), sold);
+        return abi.encode(ethOut, unsold, sold);
     }
 
     /// @dev Swap `amountIn` coins this contract holds for ETH, taken here.
@@ -610,7 +619,8 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     ///      not a position. When the swap names the ETH amount (exact-input
     ///      buy, exact-output sell) the fee is returned here as a specified
     ///      delta: a share of the ETH paid in, or grossed up on top of the ETH
-    ///      paid out. Otherwise afterSwap charges it.
+    ///      paid out. Otherwise afterSwap charges it. A swap that names the ETH
+    ///      and stops early at its own price limit still pays on the amount named.
     function _beforeSwap(address, PoolKey calldata key, SwapParams calldata params, bytes calldata)
         internal
         view
