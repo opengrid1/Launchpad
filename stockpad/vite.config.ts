@@ -12,7 +12,7 @@ const PAD_NAME = process.env.VITE_PAD_NAME ?? "Eqty";
 const B = PADBASE
   ? {
       skin: "pro", title: PAD_NAME, theme: "#09090B", url: "https://eqty-plum.vercel.app", dir: "public-pad",
-      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@700;800",
+      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@700;800&family=Unbounded:wght@700",
       description: "Launch a coin on Base in one transaction and choose what every trade's fee does: pay holders, buy back and burn, or deepen the pool.",
       share: "Meme coins paired with real stocks and Bitcoin, on Base.",
     }

@@ -10,9 +10,9 @@ import { STOCKS } from "../lib/stocks";
 import { openWalletModal } from "../lib/wallet";
 import "./pro.css";
 
-/** Eqty's mark: a squared e on a white tile. */
+/** Eqty's logo: E Q T Y on four tiles, the Y in lime. */
 const EqtyMark = () => (
-  <svg viewBox="0 0 100 100" className="k-mark" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#FAFAFA" /><g transform="translate(50 50) scale(0.74) translate(-50 -50)"><path d="M26 52 V28 H74 V52 H26 V73 H74" fill="none" stroke="#0A0A0A" strokeWidth="13" strokeLinejoin="miter" strokeLinecap="square" /></g></svg>
+  <span className="k-tiles" aria-label="eqty">{["E", "Q", "T", "Y"].map((c) => <i key={c}>{c}</i>)}</span>
 );
 
 /** Inkreum's mark: a drop of ink. */
@@ -36,7 +36,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="k">
       <header className="k-top">
-        <Link to="/" className="k-logo"><Mark /><span>{BRAND.name.toLowerCase()}</span></Link>
+        <Link to="/" className="k-logo"><Mark />{!PADBASE && <span>{BRAND.name.toLowerCase()}</span>}</Link>
         <nav className="k-links">
           {links.map(({ to, label }) => <NavLink key={to} to={to} end={to === "/"} className={cls}>{label}</NavLink>)}
           {isConnected && <NavLink to="/me" className={cls}>Portfolio</NavLink>}
