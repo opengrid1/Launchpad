@@ -1,0 +1,119 @@
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowRight, ChartLineUp, Clock, Copy as CopyIcon, Crown, CurrencyEth, Lightning, RocketLaunch, SealCheck, Sparkle, SquaresFour } from "@phosphor-icons/react";
+
+import { DEPLOYED, env, isHidden, isPinned } from "../lib/env";
+import { ago, cnum, num, pct, usd, wei } from "../lib/format";
+import { useTokens, type Token } from "../lib/hooks";
+import { Cover } from "./Cover";
+import { MECHS, MechChips, type MechKey } from "./mech";
+
+const SHOWN: MechKey[] = ["holders", "burn", "lp", "mev"];
+export const pairName = (t: Token) => (t.pair.isNative ? "ETH" : t.pair.symbol.replace(/^w/i, "").replace(/x$/i, "").toUpperCase());
+export const PairDot = ({ t }: { t: Token }) => (t.pair.isNative ? <i className="k-pd eth"><CurrencyEth weight="fill" /></i> : <i className="k-pd">{pairName(t)[0]}</i>);
+const volUsd = (t: Token) => wei(t.volume24hWei) * t.pair.usd;
+
+/** One coin on the grid: its artwork first, then what it is worth and what it does. */
+export function CoinCard({ t }: { t: Token }) {
+  const c = t.priceChange24hPct;
+  return (
+    <Link to={`/t/${t.address}`} className="k-card">
+      <div className="k-card-art">
+        <Cover src={t.metadata?.logo} name={t.name} symbol={t.symbol} />
+        {isPinned(t.address) && <span className="k-badge"><SealCheck weight="fill" />Official</span>}
+        <span className="k-fee">{t.fees.taxPct}% fee</span>
+      </div>
+      <div className="k-card-b">
+        <div className="k-card-n"><b>{t.name}</b>{isPinned(t.address) && <SealCheck weight="fill" />}</div>
+        <div className="k-card-t">${t.symbol}<CopyIcon weight="fill" /></div>
+        <div className="k-card-p">Paired with <PairDot t={t} /><b>{pairName(t)}</b></div>
+        <div className="k-card-two">
+          <div><span>Market cap</span><b>{usd(t.marketCapUsd, { compact: true })}</b><em className={c == null ? "new" : c >= 0 ? "up" : "down"}>{c == null ? ago(t.createdAt) : pct(c)}</em></div>
+          <div><span>Volume 24h</span><b>{usd(volUsd(t), { compact: true })}</b><em>{num(t.holderCount, 0)} holders</em></div>
+        </div>
+        <MechChips fees={t.fees} max={4} />
+      </div>
+    </Link>
+  );
+}
+
+type Sort = "top" | "new" | "vol";
+
+/** Inkreum's home: what the launchpad does, then every coin as a card. */
+export default function Explore() {
+  const { data: all, isLoading } = useTokens();
+  const tokens = useMemo(() => all?.filter((t) => !isHidden(t.address)), [all]);
+  const [params, setParams] = useSearchParams();
+  const filter = params.get("m") ?? "all";
+  const setFilter = (m: string) => setParams(m === "all" ? {} : { m }, { replace: true });
+  const [sort, setSort] = useState<Sort>("top");
+
+  const list = useMemo(() => {
+    let l = (tokens ?? []).slice();
+    if (filter === "stocks") l = l.filter((t) => !t.pair.isNative);
+    else if (filter === "new") l = l.filter((t) => Date.now() / 1000 - t.createdAt < 86_400);
+    else if (filter in MECHS) l = l.filter((t) => MECHS[filter as MechKey].has(t.fees));
+    l.sort((a, b) => (sort === "new" ? b.createdAt - a.createdAt : sort === "vol" ? volUsd(b) - volUsd(a) : Number(b.marketCapUsd) - Number(a.marketCapUsd)));
+    l.sort((a, b) => Number(isPinned(b.address)) - Number(isPinned(a.address)));
+    return l;
+  }, [tokens, filter, sort]);
+  const totals = useMemo(() => {
+    const t = tokens ?? [];
+    return {
+      n: t.length, vol: t.reduce((s, x) => s + volUsd(x), 0),
+      paid: t.reduce((s, x) => s + (x.rewards ? wei(x.rewards.holders) * x.pair.usd : 0), 0),
+      burned: t.reduce((s, x) => s + (x.burn ? wei(x.burn.coins) : 0), 0),
+      lp: t.reduce((s, x) => s + (x.lpAdded ? wei(x.lpAdded) * x.pair.usd : 0), 0),
+    };
+  }, [tokens]);
+  const count = (k: MechKey) => (tokens ?? []).filter((t) => MECHS[k].has(t.fees)).length;
+
+  return (
+    <main className="k-page">
+      <section className="k-hero">
+        <div>
+          <span className="k-live"><b />Live on {env.chainName}</span>
+          <h1>Launch a coin that pays its holders in <span>real stocks.</span></h1>
+          <p>Pick the fee and what it does: pay holders, buy back and burn, deepen the pool. One transaction, fixed for good.</p>
+          <div className="k-cta"><Link to="/launch" className="k-btn p lg"><RocketLaunch weight="fill" />Launch a coin</Link><Link to="/docs" className="k-btn lg">How it works<ArrowRight weight="bold" /></Link></div>
+        </div>
+        <div className="k-mechs">
+          {SHOWN.map((k) => { const m = MECHS[k]; return (
+            <Link to={`/?m=${k}`} key={k} className="k-mech" style={{ ["--c" as string]: m.color }}>
+              <i><m.Icon weight="fill" /></i>
+              <div><b>{m.title}</b><span>{m.say}</span><em>{count(k)} {count(k) === 1 ? "coin" : "coins"}</em></div>
+            </Link>
+          ); })}
+        </div>
+      </section>
+
+      <section className="k-strip" aria-label="Totals">
+        <span>Coins<b>{num(totals.n, 0)}</b></span>
+        <span>Volume 24h<b>{usd(totals.vol, { compact: true })}</b></span>
+        <span>Paid to holders<b>{usd(totals.paid, { compact: true })}</b></span>
+        <span>Burned<b>{cnum(totals.burned)} coins</b></span>
+        <span>Added to liquidity<b>{usd(totals.lp, { compact: true })}</b></span>
+      </section>
+
+      <section>
+        <div className="k-bar">
+          <div className="k-tabs">
+            <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}><SquaresFour weight="fill" />All</button>
+            {SHOWN.map((k) => { const m = MECHS[k]; return <button key={k} className={filter === k ? "on" : ""} style={{ ["--c" as string]: m.color }} onClick={() => setFilter(k)}><m.Icon weight="fill" />{m.label}</button>; })}
+            <button className={filter === "stocks" ? "on" : ""} style={{ ["--c" as string]: "#FACC15" }} onClick={() => setFilter("stocks")}><ChartLineUp weight="fill" />Stock pairs</button>
+            <button className={filter === "new" ? "on" : ""} style={{ ["--c" as string]: "#F472B6" }} onClick={() => setFilter("new")}><Sparkle weight="fill" />New</button>
+          </div>
+          <div className="k-seg">
+            <button className={sort === "top" ? "on" : ""} onClick={() => setSort("top")}><Crown weight="fill" />Top</button>
+            <button className={sort === "new" ? "on" : ""} onClick={() => setSort("new")}><Clock weight="fill" />Newest</button>
+            <button className={sort === "vol" ? "on" : ""} onClick={() => setSort("vol")}><Lightning weight="fill" />Volume</button>
+          </div>
+        </div>
+        {!DEPLOYED ? <div className="k-empty">Launching on {env.chainName} soon.</div>
+          : isLoading && !tokens ? <div className="k-grid">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="k-card skel" />)}</div>
+          : list.length === 0 ? <div className="k-empty">{filter === "all" ? "No coins yet. Be the first to launch one." : "No coin matches this filter yet."}</div>
+          : <div className="k-grid">{list.map((t) => <CoinCard key={t.address} t={t} />)}</div>}
+      </section>
+    </main>
+  );
+}

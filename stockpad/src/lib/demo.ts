@@ -37,11 +37,22 @@ const SEEDS: Seed[] = STOCKS.length === 0 ? [
   { name: "Index Fund Andy", symbol: "ANDY", pair: stockPair("SPYon"), mcap: 132_000, chg: 4.2, holders: 640, ageH: 72, vol: 44_000, desc: "Boring on purpose. Fees paid in SPY, forever.", seed: 5 },
   { name: "Apple Bottom", symbol: "APLB", pair: stockPair("AAPLon"), mcap: 3_100, chg: null as unknown as number, holders: 3, ageH: 0.2, vol: 300, desc: "Just launched.", seed: 9 },
   { name: "Silver Surfer", symbol: "SURF", pair: stockPair("SLVon"), mcap: 15_600, chg: 21.0, holders: 120, ageH: 30, vol: 12_200, desc: "Precious metal, precious memes.", seed: 13 },
+  { name: "Froggo", symbol: "FROG", pair: ethPair, mcap: 6_600, chg: 12.9, holders: 37, ageH: 9, vol: 940, desc: "Sits on the lily pad, collects the fees.", seed: 17 },
+  { name: "Diamond Paws", symbol: "PAWS", pair: ethPair, mcap: 5_700, chg: -3.8, holders: 22, ageH: 14, vol: 610, desc: "Never sells. Cannot open the wallet.", seed: 19 },
+  { name: "Noodle", symbol: "RAMEN", pair: stockPair("QQQon"), mcap: 5_100, chg: 0.4, holders: 12, ageH: 26, vol: 220, desc: "Instant gains, add hot water.", seed: 23 },
+  { name: "Space Ape", symbol: "APE", pair: ethPair, mcap: 5_000, chg: 7.4, holders: 9, ageH: 40, vol: 180, desc: "Banana-backed.", seed: 29 },
 ];
+
+/** Sample artwork for the preview: a picture on a coloured ground, as an image a creator might upload. */
+const emojiArt = (emoji: string, a: string, b: string) =>
+  "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><radialGradient id="g" cx="25%" cy="15%" r="120%"><stop offset="0" stop-color="${a}"/><stop offset=".78" stop-color="${b}"/></radialGradient></defs><rect width="256" height="256" fill="url(#g)"/><text x="128" y="172" text-anchor="middle" font-size="128">${emoji}</text></svg>`);
+const INK_ART: [string, string, string][] = [["🧑‍💻", "#16A34A", "#052E16"], ["🚗", "#DC2626", "#450A0A"], ["🐱", "#F59E0B", "#451A03"], ["📈", "#0EA5E9", "#082F49"], ["🍏", "#65A30D", "#1A2E05"], ["🏄", "#4F46E5", "#1E1B4B"], ["🐸", "#059669", "#022C22"], ["🐾", "#DB2777", "#500724"], ["🍜", "#EA580C", "#431407"], ["🦍", "#7C3AED", "#2E1065"]];
+
+if (import.meta.env.VITE_INK) SEEDS.forEach((s, i) => { const [e, a, b] = INK_ART[i % INK_ART.length]; s.logo = emojiArt(e, a, b); });
 
 /** Sample fee choices: on the second contract set every coin has its own. */
 // [fee, creator, holders, burn, liquidity, max swap % of supply, anti-MEV]
-const DEMO_SPLITS: [number, number, number, number, number, number, boolean][] = [[2, 20, 20, 20, 20, 0, true], [1, 80, 0, 0, 0, 0, false], [3, 0, 0, 40, 40, 1, true], [2, 10, 70, 0, 0, 1, false], [2, 0, 0, 80, 0, 0, false], [1, 20, 60, 0, 0, 2, true]];
+const DEMO_SPLITS: [number, number, number, number, number, number, boolean][] = [[2, 20, 20, 20, 20, 0, true], [1, 80, 0, 0, 0, 0, false], [3, 0, 0, 40, 40, 1, true], [2, 10, 70, 0, 0, 1, false], [2, 0, 0, 80, 0, 0, false], [1, 20, 60, 0, 0, 2, true], [3, 0, 40, 20, 20, 0, true], [2, 0, 60, 20, 0, 0, false], [1, 80, 0, 0, 0, 0, false], [2, 10, 50, 0, 20, 1, true]];
 const demoFees = (i: number) => {
   if (!import.meta.env.VITE_INK) return { ...FEES, burnPct: 0, lpPct: 0, maxTxPct: 0, antiMev: false };
   const [taxPct, creatorPct, holderPct, burnPct, lpPct, maxTxPct, antiMev] = DEMO_SPLITS[i % DEMO_SPLITS.length];

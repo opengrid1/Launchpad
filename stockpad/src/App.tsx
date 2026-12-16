@@ -3,12 +3,20 @@ import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAccount } from "wagmi";
 
 import { Icon } from "./components/Icon";
-import { BRAND, DEMO, env, NEXT, LEGACY } from "./lib/env";
+import { BRAND, DEMO, env, INK, NEXT, LEGACY } from "./lib/env";
 import { short, usd } from "./lib/format";
 import { useConfig, useIsAdmin, useToast } from "./lib/hooks";
 import { openWalletModal } from "./lib/wallet";
 import Home from "./pages/Home";
 import { Shell } from "./ink/Shell";
+import { Shell as ProShell } from "./pro/Shell";
+import Explore from "./pro/Explore";
+import ProCoin from "./pro/Coin";
+import Mechanics from "./pro/Mechanics";
+import Stats from "./pro/Stats";
+import Stocks from "./pro/Stocks";
+import ProLaunch from "./pro/Launch";
+import ProDocs from "./pro/Docs";
 import Markets from "./ink/Markets";
 import InkCoin from "./ink/Coin";
 import InkDocs from "./ink/Docs";
@@ -27,6 +35,32 @@ export default function App() {
   const path = loc.pathname.replace(/\/+$/, "") || "/";
   useEffect(() => { window.scrollTo({ top: 0 }); }, [path]);
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
+
+  if (INK) return (
+    <>
+      <ProShell>
+        <Routes>
+          <Route path="/" element={<Explore />} />
+          <Route path="/t/:address" element={<ProCoin />} />
+          <Route path="/launch" element={<ProLaunch />} />
+          <Route path="/me" element={<Me />} />
+          <Route path="/mechanics" element={<Mechanics />} />
+          <Route path="/stocks" element={<Stocks />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/docs" element={<ProDocs />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<Explore />} />
+        </Routes>
+      </ProShell>
+      {toast && (
+        <div className={"toast " + (toast.kind === "err" ? "err" : toast.kind === "ok" ? "ok" : "")}>
+          {toast.kind === "busy" && <span className="spin" />}
+          <span>{toast.text}</span>
+          {toast.hash && <a href={`${env.explorerUrl}/tx/${toast.hash}`} target="_blank" rel="noreferrer">View tx</a>}
+        </div>
+      )}
+    </>
+  );
 
   if (NEXT) return (
     <>
