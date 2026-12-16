@@ -8,13 +8,13 @@ const INK = !!process.env.VITE_INK;
 const BASE = !!process.env.VITE_BASE;
 // VITE_PADBASE=1 builds the new launchpad on Base (not Stonkyard): third design, Base blue.
 const PADBASE = !!process.env.VITE_PADBASE;
-const PAD_NAME = process.env.VITE_PAD_NAME ?? "Tidepool";
+const PAD_NAME = process.env.VITE_PAD_NAME ?? "Eqty";
 const B = PADBASE
   ? {
-      skin: "pro", title: PAD_NAME, theme: "#09090B", url: "", dir: "public-pad",
+      skin: "pro", title: PAD_NAME, theme: "#09090B", url: "https://eqty-plum.vercel.app", dir: "public-pad",
       fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600",
       description: "Launch a coin on Base in one transaction and choose what every trade's fee does: pay holders, buy back and burn, or deepen the pool.",
-      share: "Launch a coin on Base. Choose what its fee does.",
+      share: "Meme coins paired with real stocks and Bitcoin, on Base.",
     }
   : BASE
   ? {

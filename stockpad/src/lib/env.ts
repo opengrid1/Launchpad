@@ -150,12 +150,12 @@ export const chain = defineChain({
 });
 
 /** The new Base launchpad's name: one place to change it (VITE_PAD_NAME overrides). */
-const PAD_NAME = String(import.meta.env.VITE_PAD_NAME ?? "Tidepool");
+const PAD_NAME = String(import.meta.env.VITE_PAD_NAME ?? "Eqty");
 export const BRAND = PADBASE
   ? {
       name: PAD_NAME,
-      tagline: "Launch a coin and choose what its fee does.",
-      url: "",
+      tagline: "Meme coins paired with real stocks, on Base.",
+      url: "https://eqty-plum.vercel.app",
       x: "", // set once the account exists
       xSuspended: false,
       description: "Launch a coin on Base in one transaction and choose what every trade's fee does: pay holders, buy back and burn, or deepen the pool.",

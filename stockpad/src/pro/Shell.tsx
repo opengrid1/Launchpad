@@ -3,17 +3,23 @@ import { Link, NavLink } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, RocketLaunch, SlidersHorizontal, Wallet, XLogo } from "@phosphor-icons/react";
 
-import { ADDRESSES, BRAND, DEMO, DEPLOYED, env } from "../lib/env";
+import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, PADBASE } from "../lib/env";
 import { short } from "../lib/format";
 import { useIsAdmin } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
 import { openWalletModal } from "../lib/wallet";
 import "./pro.css";
 
+/** Eqty's mark: an E whose arms rise like bars. */
+const EqtyMark = () => (
+  <svg viewBox="0 0 32 32" className="k-mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)" /><path d="M8 7.5h16.5a1.6 1.6 0 0 1 0 3.2H11.2v3.6h9.8a1.6 1.6 0 0 1 0 3.2h-9.8v3.6h6.3a1.6 1.6 0 0 1 0 3.2H8Z" fill="var(--on-acc, #0A0A0A)" /></svg>
+);
+
 /** Inkreum's mark: a drop of ink. */
-export const Mark = () => (
+const InkMark = () => (
   <svg viewBox="0 0 32 32" className="k-mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)" /><path d="M16 6.5c3.6 4.3 6.2 7.7 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.300 2.600-6.7 6.2-11Z" fill="var(--on-acc, #0A0A0A)" /><circle cx="13.7" cy="18.3" r="1.5" fill="var(--acc)" /></svg>
 );
+export const Mark = () => (PADBASE ? <EqtyMark /> : <InkMark />);
 
 /** Inkreum's frame: a top bar with the sections and search, a dock on phones, a footer. */
 export function Shell({ children }: { children: ReactNode }) {
