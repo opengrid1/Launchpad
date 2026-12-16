@@ -48,12 +48,13 @@ const CHAINS = {
   // creator picks its fee (1 to 3%) and what it does; the platform keeps 20%. ETH pairs only.
   basepad: {
     chainId: 8453,
+    // cbBTC (Chainlink-priced) and Coinbase's tokenized stocks with a pool on Base; routes in stockpad/src/lib/stocks-base.ts.
     poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b",
     weth: "0x4200000000000000000000000000000000000006",
     swapRouter02: "0x2626664c2603336E57B271c5C0b26F421741e481",
     ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70", // Chainlink ETH/USD
     payoutLimits: [40, 15, 5_000_000],
-    quotes: "base-stock-quotes.json",
+    quotes: "basepad-quotes.json",
     set: "pad2",
     platformBps: 2000,
     record: "base-pad2.json",
@@ -78,7 +79,7 @@ const A = {
   Hook: PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
   TokenDeployer: PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
   Factory: PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
-  Router: art("v4/eth", "StockPadRouter"), // the same router serves both sets
+  Router: PAD2 ? art("v4/pad2", "PadV2Router") : art("v4/eth", "StockPadRouter"), // pad2: v3, Aerodrome and v4 legs
 };
 
 (async () => {
@@ -174,7 +175,7 @@ const A = {
   console.log("tokenDeployer", dep.contracts.tokenDeployer, "factory", dep.contracts.factory);
 
   // 3. Router (ETH routing + fee conversion), set as the factory's converter before anything can be launched.
-  if (!dep.contracts.router) { dep.contracts.router = await deploy("StockPadRouter", A.Router, [POOL_MANAGER, dep.contracts.factory, WETH, ROUTER02]); save(); }
+  if (!dep.contracts.router) { dep.contracts.router = await deploy(PAD2 ? "PadV2Router" : "StockPadRouter", A.Router, [POOL_MANAGER, dep.contracts.factory, WETH, ROUTER02]); save(); }
   console.log("router", dep.contracts.router);
   if ((await factory.converter()) === ethers.ZeroAddress) await send("factory.setConverter", data(factory, "setConverter", [dep.contracts.router]));
   if ((await factory.converter()) !== dep.contracts.router) throw new Error("converter is not the router");
@@ -200,7 +201,8 @@ const A = {
       // A stock the factory refuses (not 18 decimals, no contract) is skipped, not fatal.
       const ok = [];
       for (const q of part) {
-        const tx = data(factory, "setQuoteAsset", [q.address, true, BigInt(Math.round(q.usd * 1e8)), ethers.ZeroAddress]);
+        // A Chainlink feed (8 decimals) when the asset has one, else the listed price.
+        const tx = data(factory, "setQuoteAsset", [q.address, true, BigInt(Math.round(q.usd * 1e8)), q.feed ?? ethers.ZeroAddress]);
         try { await provider.estimateGas({ ...tx, from: wallet.address }); ok.push({ q, tx }); } catch (e) { console.log("  ! skipped", q.symbol, String(e.shortMessage ?? e.message).slice(0, 100)); }
       }
       await sendAll(ok.map(({ q, tx }) => ({ what: `approve ${q.symbol}`, tx: { ...tx, gasLimit: 200_000n } })));

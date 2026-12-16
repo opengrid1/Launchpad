@@ -1,0 +1,791 @@
+{
+ "builtAt": "2026-12-16",
+ "note": "Pair assets for the new Base launchpad besides ETH: cbBTC (Chainlink cbBTC/USD) and Coinbase tokenized stocks (B20, 8 decimals) that have a pool on Base, with the route ETH takes to reach each (v3: Uniswap V3 path from WETH; cl: Aerodrome Slipstream pools; v4: Uniswap V4 pool keys). Prices from DexScreener at build time.",
+ "quotes": [
+  {
+   "symbol": "cbBTC",
+   "name": "Coinbase Wrapped BTC",
+   "kind": "crypto",
+   "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+   "decimals": 8,
+   "usd": 44470.47,
+   "feed": "0x07DA0E54543a844a80ABE69c8A12F22B3aA59f9D",
+   "poolLiqUsd": 20830282,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
+    ],
+    "cl": [],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "NVDAc",
+   "name": "NVDAc",
+   "kind": "stock",
+   "address": "0xb20000000000000000000078ee7ce2fe4908108c",
+   "decimals": 8,
+   "usd": 121.15,
+   "poolLiqUsd": 4071538,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "GOOGLc",
+   "name": "Alphabet Inc.",
+   "kind": "stock",
+   "address": "0xb2000000000000000000002d0ba3164cc74f58b7",
+   "decimals": 8,
+   "usd": 264.3,
+   "poolLiqUsd": 1797784,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "METAc",
+   "name": "METAc",
+   "kind": "stock",
+   "address": "0xb2000000000000000000008bc8786b856e61707c",
+   "decimals": 8,
+   "usd": 663.84,
+   "poolLiqUsd": 1237443,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "SNDKc",
+   "name": "Sandisk Corporation",
+   "kind": "stock",
+   "address": "0xb200000000000000000000397293cb8cda9a10c5",
+   "decimals": 8,
+   "usd": 675.91,
+   "poolLiqUsd": 1041430,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x2836e062a3fe75943a7F4A552E2365b98E414E75"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "MSFTc",
+   "name": "MSFTc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000ab99cfa739e253872b",
+   "decimals": 8,
+   "usd": 425.33,
+   "poolLiqUsd": 355902,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "AAPLc",
+   "name": "AAPLc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000c2e324d24d7eecd1fb",
+   "decimals": 8,
+   "usd": 329.14,
+   "poolLiqUsd": 329737,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "ORCLc",
+   "name": "Oracle Corporation",
+   "kind": "stock",
+   "address": "0xb200000000000000000000347afba223d7b6b63c",
+   "decimals": 8,
+   "usd": 109.8,
+   "poolLiqUsd": 320510,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x62B5452E80E50B047dcF6dd3Fb6a1D266C678eB5"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "HIMSc",
+   "name": "Hims & Hers Health, Inc.",
+   "kind": "stock",
+   "address": "0xb20000000000000000000043a599976181bcf336",
+   "decimals": 8,
+   "usd": 12.18,
+   "poolLiqUsd": 226929,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x41D7793FAa4Ca181B6f021423fF3F9015C00b2ff"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "MCDc",
+   "name": "MCDc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000d2f4cf2f7debb244bb",
+   "decimals": 8,
+   "usd": 283.1,
+   "poolLiqUsd": 222908,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x743f16eE460aB7401321e7F35c3FD187Eff7d711"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "BEc",
+   "name": "Bloom Energy Corporation",
+   "kind": "stock",
+   "address": "0xb20000000000000000000016f9dfe862feba122b",
+   "decimals": 8,
+   "usd": 183.43,
+   "poolLiqUsd": 219407,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xDe2BfE5409aD9e825cdB3562A06EDaFb9d753DFc"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "ANTc",
+   "name": "Anthropic, PBC",
+   "kind": "stock",
+   "address": "0xb20000000000000000000016e38fd364d271ba28",
+   "decimals": 8,
+   "usd": 133.99,
+   "poolLiqUsd": 102167,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb20000000000000000000016e38fd364d271ba28",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "SKHYc",
+   "name": "SK hynix Inc.",
+   "kind": "stock",
+   "address": "0xb200000000000000000000187f7071d6e321a7d2",
+   "decimals": 8,
+   "usd": 122.13,
+   "poolLiqUsd": 83474,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xEBC746A47ebb274de1dbDC9a465E6C5C2301C5DA"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "MSTRc",
+   "name": "Strategy Inc.",
+   "kind": "stock",
+   "address": "0xb2000000000000000000004884b426556b92883d",
+   "decimals": 8,
+   "usd": 56.033,
+   "poolLiqUsd": 75004,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0xb2000000000000000000004884b426556b92883d",
+      "currency1": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+      "fee": 9000,
+      "tickSpacing": 90,
+      "hooks": "0x0000000000000000000000000000000000000000"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "TSLAc",
+   "name": "Tesla Inc.",
+   "kind": "stock",
+   "address": "0xb2000000000000000000001e800a7f5189430cd0",
+   "decimals": 8,
+   "usd": 372.27,
+   "poolLiqUsd": 46234,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb2000000000000000000001e800a7f5189430cd0",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "MUc",
+   "name": "MUc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000fd2f87532b90095211",
+   "decimals": 8,
+   "usd": 766.21,
+   "poolLiqUsd": 25582,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb200000000000000000000fd2f87532b90095211",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "AMDc",
+   "name": "Advanced Micro Devices, Inc.",
+   "kind": "stock",
+   "address": "0xb2000000000000000000000d8ce462e99ee7a47b",
+   "decimals": 8,
+   "usd": 428.44,
+   "poolLiqUsd": 22477,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb2000000000000000000000d8ce462e99ee7a47b",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "AMZNc",
+   "name": "AMZNc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000d9192b6b456483c2e8",
+   "decimals": 8,
+   "usd": 251.72,
+   "poolLiqUsd": 17478,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+     10000,
+     "0xb200000000000000000000d9192b6b456483c2e8"
+    ],
+    "cl": [],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "HOODc",
+   "name": "HOODc",
+   "kind": "stock",
+   "address": "0xb2000000000000000000006f944897540579d3f2",
+   "decimals": 8,
+   "usd": 64.3,
+   "poolLiqUsd": 13368,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+     10000,
+     "0xb2000000000000000000006f944897540579d3f2"
+    ],
+    "cl": [],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "PLTRc",
+   "name": "PLTRc",
+   "kind": "stock",
+   "address": "0xb2000000000000000000007d16372840df4dabbe",
+   "decimals": 8,
+   "usd": 180.012,
+   "poolLiqUsd": 10711,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb2000000000000000000007d16372840df4dabbe",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "AVGOc",
+   "name": "AVGOc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000fc737aea6196ab5a4c",
+   "decimals": 8,
+   "usd": 355.25,
+   "poolLiqUsd": 10690,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb200000000000000000000fc737aea6196ab5a4c",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "LLYc",
+   "name": "LLYc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000f1a0f91e34892e4718",
+   "decimals": 8,
+   "usd": 1351.2,
+   "poolLiqUsd": 10199,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb200000000000000000000f1a0f91e34892e4718",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "INTCc",
+   "name": "Intel Corporation",
+   "kind": "stock",
+   "address": "0xb2000000000000000000004aff16039ba04bdfbc",
+   "decimals": 8,
+   "usd": 52.49,
+   "poolLiqUsd": 10153,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb2000000000000000000004aff16039ba04bdfbc",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "NFLXc",
+   "name": "Netflix Inc",
+   "kind": "stock",
+   "address": "0xb20000000000000000000058b8c947e44011dfe6",
+   "decimals": 8,
+   "usd": 58.66,
+   "poolLiqUsd": 9829,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb20000000000000000000058b8c947e44011dfe6",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "CRCLc",
+   "name": "Circle Internet Group Inc.",
+   "kind": "stock",
+   "address": "0xb20000000000000000000019f6e7c675b73c2e4d",
+   "decimals": 8,
+   "usd": 40.75,
+   "poolLiqUsd": 9050,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [],
+    "v4": [
+     {
+      "currency0": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "currency1": "0xb20000000000000000000019f6e7c675b73c2e4d",
+      "fee": 8388608,
+      "tickSpacing": 10,
+      "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
+     }
+    ]
+   }
+  },
+  {
+   "symbol": "KOc",
+   "name": "KOc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000ffef181db6dc5ed6a3",
+   "decimals": 8,
+   "usd": 93.55,
+   "poolLiqUsd": 5814,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x59C7a81E752fCa11b89E29Fa98E56A6f2eAD5fb3"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "SNOWc",
+   "name": "Snowflake Inc.",
+   "kind": "stock",
+   "address": "0xb2000000000000000000004acdc9a922fcfbcc7f",
+   "decimals": 8,
+   "usd": 284.25,
+   "poolLiqUsd": 307,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x20812d6c78D972EeA8DF85319eC721DB1e67B31F"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "BRK.Bc",
+   "name": "Berkshire Hathaway Inc. Class B",
+   "kind": "stock",
+   "address": "0xb20000000000000000000024170488e788cbbcb4",
+   "decimals": 8,
+   "usd": 554.8,
+   "poolLiqUsd": 306,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xBc5682De77d729397739982a577b7963eF2f6556"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "UBERc",
+   "name": "UBERc",
+   "kind": "stock",
+   "address": "0xb200000000000000000000cae20cb1446462e24c",
+   "decimals": 8,
+   "usd": 57.98,
+   "poolLiqUsd": 290,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x10658504d00D3D65610c0FD72a81B6926109117A"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "ADBEc",
+   "name": "Adobe Inc.",
+   "kind": "stock",
+   "address": "0xb20000000000000000000034533ed3961f222cd4",
+   "decimals": 8,
+   "usd": 198.82,
+   "poolLiqUsd": 284,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x80997E422e1d03f8d41Fe831A306df674128050d"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "PYPLc",
+   "name": "PayPal Holdings, Inc.",
+   "kind": "stock",
+   "address": "0xb200000000000000000000450ad3abe5d4846c6e",
+   "decimals": 8,
+   "usd": 53.4,
+   "poolLiqUsd": 175,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x0FBF759614b9B6BBC5B17896f57689F6111D70A6"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "SANc",
+   "name": "Banco Santander, S.A.",
+   "kind": "stock",
+   "address": "0xb20000000000000000000017bb66e9301e913a99",
+   "decimals": 8,
+   "usd": 10.14,
+   "poolLiqUsd": 116,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x0e451C6E66AF9593D820e1447310E6C1e19E8848"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "NOKc",
+   "name": "Nokia Corporation",
+   "kind": "stock",
+   "address": "0xb2000000000000000000005ac674f707e357409c",
+   "decimals": 8,
+   "usd": 7.43,
+   "poolLiqUsd": 89,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x37607D455d791470ab53Bb48b929730A226E166f"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "NIOc",
+   "name": "NIO Inc.",
+   "kind": "stock",
+   "address": "0xb2000000000000000000002d2b5dc53c61f1ba06",
+   "decimals": 8,
+   "usd": 2.17,
+   "poolLiqUsd": 74,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x806c856EF7d5559A02554E32463E5fC485908C57"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "ARMc",
+   "name": "Arm Holdings plc",
+   "kind": "stock",
+   "address": "0xb20000000000000000000026215d755356e5043f",
+   "decimals": 8,
+   "usd": 172.11,
+   "poolLiqUsd": 60,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xE8E05F76c989Cb94984F75C2D19fcfCe14AcE181"
+    ],
+    "v4": []
+   }
+  },
+  {
+   "symbol": "GMEc",
+   "name": "GMEc",
+   "kind": "stock",
+   "address": "0xb2000000000000000000007790ed6e48e06ed935",
+   "decimals": 8,
+   "usd": 20.63,
+   "poolLiqUsd": 24,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0xe1199A8B3cC490e2538AdBD24c4853f78Cbcaa07"
+    ],
+    "v4": []
+   }
+  }
+ ]
+}

@@ -222,10 +222,17 @@ contract PadV2Token is ERC20, ReentrancyGuard {
             }
             if (m != 0) minUsd8 = m;
         } catch {}
-        uint256 minSend = 1e14;
+        // One whole pair token in raw units (WETH 18 decimals, cbBTC and stocks 8).
+        uint256 unit = 1e18;
+        (bool okDec, bytes memory dec) = pairAsset_.staticcall(abi.encodeWithSignature("decimals()"));
+        if (okDec && dec.length >= 32) {
+            uint256 d = abi.decode(dec, (uint256));
+            if (d >= 6 && d <= 18) unit = 10 ** d;
+        }
+        uint256 minSend = unit / 10_000;
         try IPairPriceSource(factory_).weth() returns (address w) { eth = w == pairAsset_; } catch {}
         try IPairPriceSource(factory_).pairUsdPrice(pairAsset_) returns (uint256 usd8) {
-            if (usd8 > 0) minSend = (minUsd8 * 1e18) / usd8;
+            if (usd8 > 0) minSend = (minUsd8 * unit) / usd8;
         } catch {}
         autoVisits = visits;
         autoSends = sends;

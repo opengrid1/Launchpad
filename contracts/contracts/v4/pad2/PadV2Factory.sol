@@ -232,11 +232,15 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
 
     /// @notice Approve, re-price, or retire a pair asset. `usdPrice8` is USD
     ///         per whole token (8 dp); `feed` an optional 8-decimal Chainlink USD feed.
-    ///         Pair assets must have 18 decimals (all Ondo stocks and WETH do).
+    ///         Pair assets may have 6 to 18 decimals (WETH 18, cbBTC and
+    ///         Coinbase's tokenized stocks 8).
     function setQuoteAsset(address pair, bool approved, uint64 usdPrice8, address feed) external onlyAdminOrOwner {
         if (pair == address(0)) revert ZeroAddress();
         if (approved && usdPrice8 == 0 && feed == address(0)) revert InvalidParams();
-        if (pair != weth && approved && IERC20Metadata(pair).decimals() != 18) revert InvalidParams();
+        if (pair != weth && approved) {
+            uint8 d = IERC20Metadata(pair).decimals();
+            if (d < 6 || d > 18) revert InvalidParams();
+        }
         if (feed != address(0) && IAggregatorV3(feed).decimals() != 8) revert InvalidParams();
         if (pair == weth && !approved) revert InvalidParams();
         if (!quoteAssets[pair].approved && quoteAssets[pair].usdPrice8 == 0 && quoteAssets[pair].feed == address(0)) quoteList.push(pair);
@@ -295,8 +299,8 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
         ex[0] = address(poolManager);
         t.initHook(address(hook), converter, ex);
 
-        uint256 priceQ = _priceQ(pairUsd8);
-        (uint160 sqrtPriceX96, int24 tickLower, int24 tickUpper) = _initialPosition(tokenIsCurrency0, priceQ);
+        uint256 pairUnit = 10 ** (pair == weth ? 18 : uint256(IERC20Metadata(pair).decimals()));
+        (uint160 sqrtPriceX96, int24 tickLower, int24 tickUpper) = _initialPosition(tokenIsCurrency0, _launchSqrtPrice(tokenIsCurrency0, pairUsd8, pairUnit));
         poolManager.initialize(key, sqrtPriceX96);
 
         uint128 liquidity = tokenIsCurrency0
@@ -385,7 +389,7 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
     }
 
     // ---------------------------------------------------------------------
-    // Pricing (pairs are 18 decimals)
+    // Pricing (pairs of 6 to 18 decimals; the coin has 18)
     // ---------------------------------------------------------------------
 
     /// @notice USD per whole pair token, 8 dp: the Chainlink feed when set and
@@ -401,21 +405,31 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
         return q.usdPrice8;
     }
 
-    function _priceQ(uint256 pairUsd8) internal pure returns (uint256 priceQ) {
-        // pair-wei per whole coin: $3,000 / 1e9 coins / pairUsd, scaled 1e18.
-        priceQ = Math.mulDiv(INITIAL_MARKET_CAP_USD_8, 1e18, TOTAL_SUPPLY_WHOLE * pairUsd8);
-        if (priceQ == 0) revert InvalidParams();
+    /// @dev The pool's starting sqrt price for a $3,000 market cap. In raw
+    ///      units the price is (pair per coin) = cap * pairUnit /
+    ///      (supply * pairUsd * 1e18); its sqrt is taken in Q96. The ratio is
+    ///      formed with full-width mulDiv so an 8-decimal pair worth $100,000
+    ///      (cbBTC) is as exact as an 18-decimal one.
+    function _launchSqrtPrice(bool tokenIsCurrency0, uint256 pairUsd8, uint256 pairUnit) internal pure returns (uint160) {
+        uint256 num = INITIAL_MARKET_CAP_USD_8 * pairUnit;
+        uint256 den = TOTAL_SUPPLY_WHOLE * pairUsd8 * 1e18;
+        return tokenIsCurrency0 ? _sqrtRatioX96(num, den) : _sqrtRatioX96(den, num);
     }
 
-    function _initialPosition(bool tokenIsCurrency0, uint256 priceQ)
+    /// @dev sqrt(a / b) in Q96. Uses a/b * 2^192 when that fits in 256 bits,
+    ///      else sqrt(a/b * 2^96) * 2^48.
+    function _sqrtRatioX96(uint256 a, uint256 b) internal pure returns (uint160 r) {
+        uint256 q96 = Math.mulDiv(a, 1 << 96, b);
+        uint256 x = q96 < (1 << 160) ? Math.sqrt(Math.mulDiv(a, 1 << 192, b)) : Math.sqrt(q96) << 48;
+        if (x <= TickMath.MIN_SQRT_PRICE || x >= TickMath.MAX_SQRT_PRICE) revert InvalidParams();
+        r = uint160(x);
+    }
+
+    function _initialPosition(bool tokenIsCurrency0, uint160 target)
         internal
         pure
         returns (uint160 sqrtPriceX96, int24 tickLower, int24 tickUpper)
     {
-        uint160 target = tokenIsCurrency0
-            ? uint160(Math.sqrt(Math.mulDiv(priceQ, 1 << 192, 1e18)))
-            : uint160(Math.sqrt(Math.mulDiv(1e18, 1 << 192, priceQ)));
-
         int24 tick = TickMath.getTickAtSqrtPrice(target);
         int24 aligned = (tick / TICK_SPACING) * TICK_SPACING;
         if (tick < 0 && tick % TICK_SPACING != 0) aligned -= TICK_SPACING;
