@@ -50,10 +50,10 @@ interface IAggregatorV3 {
 ///         at launch and fixed from then on; the platform's share is fixed
 ///         for the whole factory.
 ///
-///         The launch position is held by this contract, not by the creator.
-///         The immutable `admin` can remove it with {collect}. Ownership is
-///         renounced after deploy; the admin keeps pause, pair curation, the
-///         fee recipient and liquidity recovery.
+///         The launch position is held by this contract, not by the creator,
+///         and no function removes it: a coin's liquidity is locked in its
+///         pool for good. Ownership is renounced after deploy; the immutable
+///         admin keeps pause, pair curation and the fee recipient.
 contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
     using SafeERC20 for IERC20;
     using PoolIdLibrary for PoolKey;
@@ -151,7 +151,6 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
     event FeeRecipientSet(address indexed recipient);
     event ConverterSet(address indexed converter);
     event OwnershipRenounced();
-    event Collected(address indexed token, uint128 liquidity, uint256 tokenAmount, uint256 pairAmount, address indexed to);
 
     error LaunchesPaused();
     error InvalidParams();
@@ -319,31 +318,26 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
     }
 
     // ---------------------------------------------------------------------
-    // PoolManager callbacks: seed liquidity (0), dev buy (1), admin collect (2)
+    // PoolManager callbacks: seed liquidity (0), dev buy (1)
     // ---------------------------------------------------------------------
 
     function unlockCallback(bytes calldata data) external override returns (bytes memory) {
         if (msg.sender != address(poolManager)) revert NotAdmin();
         (uint8 action, bytes memory payload) = abi.decode(data, (uint8, bytes));
 
-        if (action != 1) {
-            // 0: seed the launch position; 2: admin pulls part of it out.
-            (PoolKey memory key, int24 tickLower, int24 tickUpper, uint128 liquidity, address to, bool tokenIsCurrency0) =
+        if (action == 0) {
+            // Seed the launch position (it is never removed).
+            (PoolKey memory key, int24 tickLower, int24 tickUpper, uint128 liquidity,, bool tokenIsCurrency0) =
                 abi.decode(payload, (PoolKey, int24, int24, uint128, address, bool));
-            int256 ld = int256(uint256(liquidity));
             (BalanceDelta delta,) = poolManager.modifyLiquidity(
-                key, ModifyLiquidityParams({tickLower: tickLower, tickUpper: tickUpper, liquidityDelta: action == 0 ? ld : -ld, salt: bytes32(0)}), ""
+                key, ModifyLiquidityParams({tickLower: tickLower, tickUpper: tickUpper, liquidityDelta: int256(uint256(liquidity)), salt: bytes32(0)}), ""
             );
-            if (action == 0) {
-                if ((tokenIsCurrency0 ? delta.amount1() : delta.amount0()) < 0) revert InvalidParams();
-                _pay(key.currency0, delta.amount0());
-                _pay(key.currency1, delta.amount1());
-                return "";
-            }
-            uint256 a0 = _takePositive(key.currency0, delta.amount0(), to);
-            uint256 a1 = _takePositive(key.currency1, delta.amount1(), to);
-            return abi.encode(tokenIsCurrency0 ? a0 : a1, tokenIsCurrency0 ? a1 : a0);
+            if ((tokenIsCurrency0 ? delta.amount1() : delta.amount0()) < 0) revert InvalidParams();
+            _pay(key.currency0, delta.amount0());
+            _pay(key.currency1, delta.amount1());
+            return "";
         }
+        if (action != 1) revert InvalidParams();
 
         // Dev buy: spend the pair the factory holds, coins go to the creator.
         (PoolKey memory key, bool tokenIsCurrency0, uint256 pairIn, address to) = abi.decode(payload, (PoolKey, bool, uint256, address));
@@ -445,30 +439,6 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
             tickLower = minTick;
             tickUpper = aligned + TICK_SPACING;
         }
-    }
-
-    // ---------------------------------------------------------------------
-    // Liquidity (admin)
-    // ---------------------------------------------------------------------
-
-    /// @notice Admin-only: pull `liquidityBps` of a coin's launch position
-    ///         (coins and pair) out of the pool to `recipient`. Not reversible.
-    function collect(address token, uint16 liquidityBps, address recipient)
-        external
-        onlyAdmin
-        nonReentrant
-        returns (uint256 tokenAmount, uint256 pairAmount)
-    {
-        if (liquidityBps == 0 || liquidityBps > 10_000 || recipient == address(0)) revert InvalidParams();
-        Position storage pos = positions[token];
-        uint128 held = pos.liquidity;
-        uint128 removed = uint128((uint256(held) * liquidityBps) / 10_000);
-        if (removed == 0) revert InvalidParams();
-        pos.liquidity = held - removed;
-        (PoolKey memory key, bool tokenIsCurrency0) = _key(token, listings[token].pair);
-        bytes memory res = poolManager.unlock(abi.encode(uint8(2), abi.encode(key, pos.tickLower, pos.tickUpper, removed, recipient, tokenIsCurrency0)));
-        (tokenAmount, pairAmount) = abi.decode(res, (uint256, uint256));
-        emit Collected(token, removed, tokenAmount, pairAmount, recipient);
     }
 
     // ---------------------------------------------------------------------
