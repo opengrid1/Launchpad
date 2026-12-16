@@ -480,3 +480,7 @@ html[data-skin="pro"] .k-trend h2{display:flex;align-items:center;gap:8px;font:6
 .k-tcard-n{position:absolute;top:8px;right:10px;font:600 11px var(--mono);color:var(--ink4)}
 @media (max-width:1100px){.k-trend-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){.k-trend{padding:18px 0 16px}.k-trend-row{display:flex;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none;scroll-snap-type:x mandatory}.k-trend-row::-webkit-scrollbar{display:none}.k-tcard{flex:0 0 78%;scroll-snap-align:start}}
+/* the wallet button is tinted with the accent, not plain */
+.k-wallet{background:rgba(var(--acc-rgb),.12);border-color:rgba(var(--acc-rgb),.35);color:var(--acc2)}
+.k-wallet:hover{background:rgba(var(--acc-rgb),.2);border-color:rgba(var(--acc-rgb),.55)}
+.k-wallet.on{color:var(--ink)}

@@ -1,0 +1,38 @@
+{
+ "contracts": {
+  "hookDeployer": "0x326D6ffC8c1272caa57aa5638482ba3aDfdD43a9",
+  "hookSalt": "0x00000000000000000000000000000000000000000000000000000000000000fc",
+  "hook": "0xCa46c7C41f8E12c6437b33DfEd8E2A895Aca80cC",
+  "tokenDeployer": "0x7bBa16331863b2e89c60C92597F9D999195467a1",
+  "factory": "0xe0DD1EFe6E82eBd03Ed38FC87119403405E75611",
+  "router": "0x615c3580451A545F74bdf8883C0B189e723d5C87"
+ },
+ "quotes": [],
+ "deployBlock": 71085964,
+ "deployedAt": "2026-12-16T07:52:48.410Z",
+ "chainId": 8453,
+ "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+ "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+ "deployer": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
+ "ethUsd8": "139330561117",
+ "uniswap": {
+  "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+  "weth": "0x4200000000000000000000000000000000000006",
+  "swapRouter02": "0x2626664c2603336E57B271c5C0b26F421741e481"
+ },
+ "fees": {
+  "platformBps": 2000,
+  "perCoin": "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator"
+ },
+ "payoutLimits": {
+  "visits": 40,
+  "sends": 15,
+  "minSendUsd8": 5000000
+ },
+ "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+ "startBlock": 71085890,
+ "deployedBlocks": {
+  "hook": 71085898,
+  "factory": 71085944
+ }
+}

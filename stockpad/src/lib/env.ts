@@ -35,9 +35,18 @@ const GEN = BASE
       // Stonkyard.trade, the first official coin, replaced by the one above.
       hidden: ["0x3edaf9439235ff0c05a33788830eabec4b04aa65", "0x6eeb6c965143ae5b4f03a23a22930513484d9f3d"],
     }
+  : PADBASE
+  ? {
+      // The new Base launchpad, deployed 2026-12-16 (contracts/deployments/base-pad2.json).
+      // Every coin has its own fee and division of it; only the platform's 20% is the same for all.
+      factory: "0xe0DD1EFe6E82eBd03Ed38FC87119403405E75611", hook: "0xCa46c7C41f8E12c6437b33DfEd8E2A895Aca80cC", router: "0x615c3580451A545F74bdf8883C0B189e723d5C87",
+      startBlock: "71085890", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
+      pinned: [] as string[],
+      hidden: [] as string[],
+    }
   : PRO
   ? {
-      // Not deployed yet. On this contract set every coin has its own fee
+      // Not deployed on Ink. On this contract set every coin has its own fee
       // and division of it; only the platform's share is the same for all.
       factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
       startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
