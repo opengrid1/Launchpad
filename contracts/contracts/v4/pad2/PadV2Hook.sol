@@ -105,6 +105,9 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     ///         waiting for the PoolManager to hold the pair. Delivered by the
     ///         next swap or by {flush}.
     mapping(address => uint256) public owed;
+    /// @notice Coins a buyback bought but could not take out and burn yet,
+    ///         held here as V4 claims. The next buyback that can, burns them.
+    mapping(address => uint256) public unburned;
 
     event PoolRegistered(address indexed token, address indexed pair, PoolId indexed id, Mods mods);
     event Deepened(address indexed token, uint256 pairAdded, uint128 liquidity);
@@ -294,20 +297,39 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     ///      burn what comes out. The PoolManager does not call a hook for a
     ///      swap the hook itself makes, so this swap pays no fee and cannot
     ///      loop. Returns what was really spent (less than `amount` if the
-    ///      pool could not take it all) and the coins burned.
+    ///      pool could not take it all) and the coins burned in this call
+    ///      (which may include coins an earlier buyback had to leave as a claim).
     function _buyback(PoolKey calldata key, PoolConfig storage c, uint256 amount) internal returns (uint256 spent, uint256 burned) {
         bool zeroForOne = c.pairIsCurrency0;
-        BalanceDelta d = poolManager.swap(
-            key,
-            SwapParams({zeroForOne: zeroForOne, amountSpecified: -int256(amount), sqrtPriceLimitX96: zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1}),
-            ""
-        );
+        uint160 limit = zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1;
+        // A pool with nothing left to buy has its price at the limit already,
+        // and a swap from there would revert. Then nothing is bought and the
+        // share stays with the rest of the fee.
+        (uint160 px,,,) = StateLibrary.getSlot0(poolManager, key.toId());
+        if (zeroForOne ? px <= limit : px >= limit) return (0, 0);
+        BalanceDelta d = poolManager.swap(key, SwapParams({zeroForOne: zeroForOne, amountSpecified: -int256(amount), sqrtPriceLimitX96: limit}), "");
         (int128 dPair, int128 dCoin) = zeroForOne ? (d.amount0(), d.amount1()) : (d.amount1(), d.amount0());
         if (dPair < 0) spent = uint256(uint128(-dPair));
         if (dCoin > 0) {
-            burned = uint256(uint128(dCoin));
-            poolManager.take(zeroForOne ? key.currency1 : key.currency0, address(this), burned);
-            IPadV2Coin(c.token).burn(burned);
+            // The PoolManager may not hold the coins yet: on a sell the seller's
+            // coins arrive after the swap, and once the launch position is gone
+            // there may be nothing else. Then the coins are kept as a claim
+            // and burned by a later buyback, so the trade is never held up.
+            Currency coin = zeroForOne ? key.currency1 : key.currency0;
+            uint256 bought = uint256(uint128(dCoin));
+            uint256 held = unburned[c.token];
+            if (IERC20Minimal(c.token).balanceOf(address(poolManager)) >= held + bought) {
+                if (held != 0) {
+                    unburned[c.token] = 0;
+                    poolManager.burn(address(this), coin.toId(), held);
+                }
+                burned = held + bought;
+                poolManager.take(coin, address(this), burned);
+                IPadV2Coin(c.token).burn(burned);
+            } else {
+                poolManager.mint(address(this), coin.toId(), bought);
+                unburned[c.token] = held + bought;
+            }
         }
         if (spent != 0 || burned != 0) emit BoughtBack(c.token, spent, burned);
     }

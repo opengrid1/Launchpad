@@ -245,6 +245,39 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     await (await router.connect(alice).sell(coinAddr, await coin.balanceOf(alice.address), NO_ROUTE, 0)).wait();
   });
 
+  it("buyback: once the admin has removed the launch position, sells still go through and the coins are burned later", async () => {
+    const [admin, creator, alice, bob] = await ethers.getSigners();
+    const { factory, router, hook } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 3, [0, 20, 20], E("0.05"), NO_ROUTE, { lp: 40 });
+    const coinAddr = await coin.getAddress(), routerAddr = await router.getAddress();
+    await pastSnipe();
+    // Buys leave bands of hook liquidity under the price; then the admin takes the whole launch position.
+    for (const w of [alice, bob, alice, bob]) await (await router.connect(w).buy(coinAddr, NO_ROUTE, 0, { value: E("0.4") })).wait();
+    for (const w of [alice, bob]) await (await coin.connect(w).approve(routerAddr, ethers.MaxUint256)).wait();
+    await (await factory.connect(admin).collect(coinAddr, 10000, admin.address)).wait();
+    const inManager = await coin.balanceOf(POOL_MANAGER);
+    console.log("      coins left in the PoolManager after the collect:", ethers.formatEther(inManager));
+    // Sells run into the hook's bands. The buyback of each cannot always be taken out at once.
+    const supply0 = await coin.totalSupply(), burned0 = await coin.totalBurned();
+    let held = 0n;
+    for (let i = 0; i < 6; i++) {
+      for (const w of [alice, bob]) {
+        const bal = await coin.balanceOf(w.address);
+        await (await router.connect(w).sell(coinAddr, bal / 4000n, NO_ROUTE, 0)).wait(); // small: only the thin bands are left to sell into
+        const u = await hook.unburned(coinAddr);
+        if (u > held) held = u;
+      }
+    }
+    // A buy bigger than what is left in the pool is refused by the router for not filling, not by the hook.
+    await expect(router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.5") })).to.be.revertedWithCustomError(router, "PartialFill");
+    // Whatever had to wait is burned by a later buyback: nothing stays unburned for good.
+    await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.00002") })).wait();
+    expect(await hook.unburned(coinAddr)).to.equal(0n);
+    expect(await coin.totalSupply()).to.be.lt(supply0);
+    expect(supply0 - (await coin.totalSupply())).to.equal((await coin.totalBurned()) - burned0);
+    console.log("      most coins waiting to be burned at one time:", ethers.formatEther(held));
+  });
+
   it("Max Tx: a swap above the coin's cap is refused in either direction, smaller ones go through", async () => {
     const [admin, creator, alice] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);
