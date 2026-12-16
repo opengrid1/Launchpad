@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle, MinusCircle } from "@phosphor-icons/react";
+import { CheckCircle, MinusCircle, Warning } from "@phosphor-icons/react";
 
 import { env, isHidden } from "../lib/env";
 import { usd } from "../lib/format";
 import { useQuotes, useTokens } from "../lib/hooks";
+import { STOCKS, stockByAddress } from "../lib/stocks";
 
 /** The stocks a coin can be paired with, and how many coins already are. */
 export default function Stocks() {
@@ -16,19 +17,19 @@ export default function Stocks() {
   return (
     <main className="k-page k-narrow">
       <header className="k-phead">
-        <h1>Stocks</h1>
-        <p>Pair a coin with one of these tokenized stocks on {env.chainName}. Its pool is priced in the stock, and holder rewards are paid in it. A stock-paired coin is not the stock itself.</p>
+        <h1>{STOCKS.some((s) => s.kind === "crypto") ? "Stocks and Bitcoin" : "Stocks"}</h1>
+        <p>Pair a coin with {STOCKS.some((s) => s.kind === "crypto") ? "Bitcoin or " : ""}one of these tokenized stocks on {env.chainName}. Its pool is priced in that asset, and holder rewards are paid in it. A paired coin is not the asset itself.</p>
       </header>
       <div className="k-panel k-stocks">
         <div className="k-srow h"><span>Stock</span><span>Price</span><span>Pool</span><span>Buy with ETH</span><span>Coins</span><span /></div>
         {isLoading && !quotes ? <div className="k-none">Loading</div> : stocks.length === 0 ? <div className="k-none">No stocks listed yet.</div> : stocks.map((q) => (
           <div className="k-srow" key={q.address}>
-            <span className="nm"><i>{q.symbol.replace(/^w/i, "").replace(/x$/i, "").slice(0, 4).toUpperCase()}</i><b>{q.name}</b></span>
+            <span className="nm"><i>{(stockByAddress(q.address)?.ticker ?? q.symbol.replace(/^w/i, "").replace(/x$/i, "")).slice(0, 5)}</i><b>{q.name}</b></span>
             <span className="num">{usd(q.usd)}</span>
             <span className="num dim">{q.liqUsd > 0 ? usd(q.liqUsd, { compact: true }) : "—"}</span>
-            <span className={q.ethRoute ? "yes" : "no"}>{q.ethRoute ? <><CheckCircle weight="fill" />Yes</> : <><MinusCircle weight="fill" />Needs the stock</>}</span>
+            <span className={q.ethRoute ? (q.liqUsd > 0 && q.liqUsd < 5000 ? "thin" : "yes") : "no"}>{!q.ethRoute ? <><MinusCircle weight="fill" />Needs the stock</> : q.liqUsd > 0 && q.liqUsd < 5000 ? <><Warning weight="fill" />Thin pool</> : <><CheckCircle weight="fill" />Yes</>}</span>
             <span className="num">{paired(q.address)}</span>
-            <span><Link to="/launch" className="k-btn sm">Pair a coin</Link></span>
+            <span><Link to={`/launch?pair=${q.address}`} className="k-btn sm">Pair a coin</Link></span>
           </div>
         ))}
       </div>

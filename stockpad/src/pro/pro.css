@@ -296,6 +296,7 @@ html[data-skin="pro"] .k-fixed h2{font:600 16px var(--body);color:var(--ink)}
 .k-srow .num{font-family:var(--mono)}.k-srow .dim{color:var(--ink3)}
 .k-srow .yes,.k-srow .no{display:inline-flex;align-items:center;gap:6px;color:var(--up);font-size:13px}
 .k-srow .no{color:var(--ink3)}
+.k-srow .thin{display:inline-flex;align-items:center;gap:6px;color:#FACC15;font-size:13px}
 .k-btn.sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:8px}
 .k-stocks .k-none{padding:40px 0}
 @media (max-width:900px){.k-mgrid,.k-cols{grid-template-columns:1fr}.k-nums,.k-next{grid-template-columns:repeat(2,minmax(0,1fr))}.k-nums b{font-size:20px}.k-fixed dl div{grid-template-columns:1fr;gap:4px}.k-srow{grid-template-columns:minmax(0,1fr) 84px 70px}.k-srow span:nth-child(3),.k-srow span:nth-child(4),.k-srow span:nth-child(6){display:none}.k-phead{padding:26px 0 18px}html[data-skin="pro"] .k-phead h1{font-size:30px}.k-usage a{grid-template-columns:140px minmax(0,1fr) 26px}}

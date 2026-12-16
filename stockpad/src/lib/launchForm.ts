@@ -20,7 +20,11 @@ export function useLaunchForm() {
   const { isConnected, address: me } = useAccount();
   const { data: ethUsd = 0 } = useEthUsd();
   const { data: quotes } = useQuotes();
-  const [pairAddr, setPairAddr] = useState<Address>(WETH);
+  // "/launch?pair=0x..." opens the form with that asset picked (the Stocks page links here).
+  const [pairAddr, setPairAddr] = useState<Address>(() => {
+    const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("pair") : null;
+    return (q && /^0x[0-9a-fA-F]{40}$/.test(q) ? q.toLowerCase() : WETH) as Address;
+  });
   const fileRef = useRef<HTMLInputElement>(null);
   const [f, setF] = useState({ name: "", symbol: "", description: "", website: "", twitter: "", telegram: "", devBuy: "" });
   const [logo, setLogo] = useState("");

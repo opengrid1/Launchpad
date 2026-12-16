@@ -4,7 +4,10 @@ import { INTERVAL_SECONDS } from "@launchpad/sdk";
 
 import { factoryAbi, hookAbi, PAD2, pad2, routerAbi, tokenAbi } from "./contracts";
 import { ADDRESSES, AUTO_SEND, chain, env, FEES } from "./env";
-import { hasEthRoute, routeFor, stockByAddress, WETH } from "./stocks";
+import { hasEthRoute, pairDecimals, routeFor, stockByAddress, WETH } from "./stocks";
+
+/** Pair amounts are shown at 18 decimals everywhere; an 8-decimal pair (cbBTC, Coinbase stocks) is scaled up when read. */
+const pairScale = (pair: string): bigint => 10n ** BigInt(18 - pairDecimals(pair));
 
 export const publicClient = createPublicClient({
   chain,
@@ -309,10 +312,11 @@ export class StockPadClient {
 
   // -- pricing ------------------------------------------------------------
 
-  /** Pair-wei per whole coin from a pool sqrtPriceX96. */
-  private priceFromSqrt(sqrtP: bigint, tokenIsCurrency0: boolean): bigint {
+  /** Pair-wei (at 18 decimals) per whole coin from a pool sqrtPriceX96. */
+  private priceFromSqrt(sqrtP: bigint, tokenIsCurrency0: boolean, pair: string): bigint {
     if (sqrtP === 0n) return 0n;
-    return tokenIsCurrency0 ? (sqrtP * sqrtP * 10n ** 18n) / (Q96 * Q96) : (Q96 * Q96 * 10n ** 18n) / (sqrtP * sqrtP);
+    const k = 10n ** 18n * pairScale(pair);
+    return tokenIsCurrency0 ? (sqrtP * sqrtP * k) / (Q96 * Q96) : (Q96 * Q96 * k) / (sqrtP * sqrtP);
   }
 
   private async slot0(poolId: Hex): Promise<bigint> {
@@ -446,13 +450,13 @@ export class StockPadClient {
       const core = byPool.get(String(log.args.id).toLowerCase());
       if (!core) continue;
       const a0 = log.args.amount0 as bigint, a1 = log.args.amount1 as bigint;
-      const pairDelta = core.tokenIsCurrency0 ? a1 : a0;
+      const pairDelta = (core.tokenIsCurrency0 ? a1 : a0) * pairScale(core.pair);
       const tokenDelta = core.tokenIsCurrency0 ? a0 : a1;
       fresh.push({
         id: `${log.transactionHash}-${log.logIndex}`, token: core.address, trader: String(log.args.sender).toLowerCase() as Address,
         isBuy: tokenDelta > 0n, nativeAmountWei: abs(pairDelta).toString(), tokenAmount: abs(tokenDelta).toString(),
         feeWei: ((abs(pairDelta) * BigInt(core.taxBps)) / 10_000n).toString(),
-        priceWei: this.priceFromSqrt(log.args.sqrtPriceX96 as bigint, core.tokenIsCurrency0).toString(),
+        priceWei: this.priceFromSqrt(log.args.sqrtPriceX96 as bigint, core.tokenIsCurrency0, core.pair).toString(),
         blockNumber: Number(log.blockNumber), txHash: log.transactionHash, timestamp: log.blockTimestamp ? Number(BigInt(log.blockTimestamp)) : 0,
       });
     }
@@ -558,7 +562,7 @@ export class StockPadClient {
     const [sqrtP, pair] = await Promise.all([this.slot0(core.poolId), this.pairInfo(core.pair)]);
     // Volume, change and holders read the shared history as it stands; before the first scan lands they are blank.
     const trades = this.trades.get(core.address) ?? [];
-    const priceWei = sqrtP > 0n ? this.priceFromSqrt(sqrtP, core.tokenIsCurrency0) : trades.length ? BigInt(trades[trades.length - 1].priceWei) : 0n;
+    const priceWei = sqrtP > 0n ? this.priceFromSqrt(sqrtP, core.tokenIsCurrency0, core.pair) : trades.length ? BigInt(trades[trades.length - 1].priceWei) : 0n;
     const pricePair = Number(priceWei) / 1e18;
     const priceUsd = pricePair * pair.usd;
     const mcap = priceUsd * 1e9;
@@ -585,7 +589,7 @@ export class StockPadClient {
         if (sp <= sa) amount0 = (L * (sb - sa)) / (sa * sb);
         else if (sp >= sb) amount1 = L * (sb - sa);
         else { amount0 = (L * (sb - sp)) / (sp * sb); amount1 = L * (sp - sa); }
-        const pairUnits = core.tokenIsCurrency0 ? amount1 : amount0;
+        const pairUnits = (core.tokenIsCurrency0 ? amount1 : amount0) * Number(pairScale(core.pair));
         const tokenUnits = core.tokenIsCurrency0 ? amount0 : amount1;
         liquidityWei = BigInt(Math.max(0, Math.round(pairUnits + tokenUnits * pricePair)));
         reserves = { pair: BigInt(Math.max(0, Math.round(pairUnits))), token: BigInt(Math.max(0, Math.round(tokenUnits))) };
@@ -599,15 +603,17 @@ export class StockPadClient {
         { address: core.address, abi: tokenAbi, functionName: "totalCreatorFees" },
         { address: core.address, abi: tokenAbi, functionName: "totalPlatformFees" },
       ] })) as [bigint, bigint, bigint];
-      rewards = { holders: h, creator: c, platform: p };
+      const k = pairScale(core.pair);
+      rewards = { holders: h * k, creator: c * k, platform: p * k };
     } catch { /* optional */ }
     let burn: StockToken["burn"];
     let lpAdded: bigint | undefined;
     if (PAD2 && (core.fees.burnPct > 0 || core.fees.lpPct > 0)) {
       try {
         const [spent, coins, lp] = (await this.pc.multicall({ allowFailure: false, contracts: (["totalBurnSpent", "totalBurned", "totalLpAdded"] as const).map((functionName) => ({ address: core.address, abi: pad2.tokenAbi, functionName })) })) as [bigint, bigint, bigint];
-        if (core.fees.burnPct > 0) burn = { spent, coins };
-        if (core.fees.lpPct > 0) lpAdded = lp;
+        const k = pairScale(core.pair);
+        if (core.fees.burnPct > 0) burn = { spent: spent * k, coins };
+        if (core.fees.lpPct > 0) lpAdded = lp * k;
       } catch { /* optional */ }
     }
 
@@ -722,7 +728,9 @@ export class StockPadClient {
       { address: token, abi: tokenAbi, functionName: "creator" },
       { address: token, abi: tokenAbi, functionName: "balanceOf", args: [who] },
     ] })) as [bigint, bigint, bigint, bigint, bigint, bigint, Address, bigint];
-    return { pending, creatorFees, platformFees, totalHolder: th, totalCreator: tc, totalPlatform: tp, isCreator: !!account && creator.toLowerCase() === account.toLowerCase(), balance };
+    await this.loadCores();
+    const k = pairScale(this.cores.get(token.toLowerCase())?.pair ?? WETH);
+    return { pending: pending * k, creatorFees: creatorFees * k, platformFees: platformFees * k, totalHolder: th * k, totalCreator: tc * k, totalPlatform: tp * k, isCreator: !!account && creator.toLowerCase() === account.toLowerCase(), balance };
   }
 
   private async routeOf(token: Address): Promise<{ pair: Address; route: Hex | null }> {
@@ -762,7 +770,9 @@ export class StockPadClient {
   async platformWaiting(tokens: Address[]): Promise<Map<string, bigint>> {
     if (tokens.length === 0) return new Map();
     const res = await this.pc.multicall({ allowFailure: true, contracts: tokens.map((t) => ({ address: t, abi: tokenAbi, functionName: "platformFees" as const })) });
-    return new Map(tokens.map((t, i) => [t.toLowerCase(), res[i].status === "success" ? (res[i].result as bigint) : 0n]));
+    await this.loadCores();
+    const k = (t: Address) => pairScale(this.cores.get(t.toLowerCase())?.pair ?? WETH);
+    return new Map(tokens.map((t, i) => [t.toLowerCase(), res[i].status === "success" ? (res[i].result as bigint) * k(t) : 0n]));
   }
 
   // -- trading ------------------------------------------------------------
@@ -914,7 +924,9 @@ export class StockPadClient {
     for (let i = 0; i < holders.length; i += 200) {
       const chunk = holders.slice(i, i + 200);
       const res = (await this.pc.multicall({ allowFailure: true, contracts: chunk.map((h) => ({ address: token, abi: tokenAbi, functionName: "pendingRewards", args: [h.address] })) })) as { status: string; result?: bigint }[];
-      res.forEach((r, j) => { if (r.status === "success" && (r.result ?? 0n) > 0n) out.push({ address: chunk[j].address, pending: r.result! }); });
+      await this.loadCores();
+      const k = pairScale(this.cores.get(token.toLowerCase())?.pair ?? WETH);
+      res.forEach((r, j) => { if (r.status === "success" && (r.result ?? 0n) > 0n) out.push({ address: chunk[j].address, pending: r.result! * k }); });
     }
     return out.sort((a, b) => (b.pending > a.pending ? 1 : b.pending < a.pending ? -1 : 0));
   }
