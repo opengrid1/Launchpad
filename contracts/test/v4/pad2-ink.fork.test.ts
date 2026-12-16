@@ -325,12 +325,52 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     const flashGot = (await weth.balanceOf(flashAddr)) + (await coin.pendingRewards(flashAddr)) - before.flash;
     expect(flashGot).to.equal(0n);
     const realGot = (await owed()) - before.owed + (await paid(alice.address)) - before.alice + (await paid(bob.address)) - before.bob;
-    // Wallets that really hold the coin share it, the trader included for the coins it bought and kept.
+    // The coins the trader bought arrived in that block too, so they earn nothing of its fee either:
+    // all of it goes to the wallets that held before the trade.
+    expect(await coin.pendingRewards(trader.address)).to.equal(0n);
     console.log("      holders' share of the trade:", ethers.formatEther(share), "to wallets holding the coin:", ethers.formatEther(realGot), "of which the trader, for the coins it bought:", ethers.formatEther(await coin.pendingRewards(trader.address)), "to the borrowing contract:", ethers.formatEther(flashGot));
     expect(realGot).to.be.closeTo(share, share / 1000n + 10n);
     // Until something moves in this block the share is still held, and already shows as owed.
     expect(await coin.heldForHolders()).to.equal(share);
+    // Once it moves, what was shown is what is paid.
+    const shown = [await coin.pendingRewards(alice.address), await coin.pendingRewards(bob.address)];
+    await (await coin.connect(trader).transfer(bob.address, 1n)).wait();
+    expect(await coin.heldForHolders()).to.equal(0n);
+    expect(await coin.pendingRewards(trader.address)).to.equal(0n);
+    expect((await coin.pendingRewards(alice.address)) + (await coin.pendingRewards(bob.address)) + (await paid(bob.address)) - before.bob - (await paid(alice.address)) + before.alice).to.be.gte(shown[0] + shown[1] - 2n);
     void hook;
+  });
+
+  it("holder rewards: when nobody held through the block, the share goes to the creator, not to whoever moves coins first", async () => {
+    const [admin, creator, , bob, trader] = await ethers.getSigners();
+    const { factory } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 3, [10, 70, 0]); // no first buy: nobody holds
+    const coinAddr = await coin.getAddress();
+    await pastSnipe();
+    const k = await factory.poolKeyOf(coinAddr);
+    const poolKey = { currency0: k[0], currency1: k[1], fee: k[2], tickSpacing: k[3], hooks: k[4] };
+    const pairIs0 = BigInt(poolKey.currency0) === BigInt(WETH);
+    const flash = await (await ethers.getContractFactory("FlashHolder")).deploy(POOL_MANAGER);
+    await flash.waitForDeployment();
+    const flashAddr = await flash.getAddress();
+    const weth = new ethers.Contract(WETH, [...ERC20, "function deposit() payable"], trader);
+    await (await weth.deposit({ value: E("1") })).wait();
+    await (await weth.approve(flashAddr, ethers.MaxUint256)).wait();
+    // The first buyer holds borrowed coins during its buy, so the coin sees holders when the fee comes in.
+    const c0 = await coin.creatorFees(), h0 = await coin.totalHolderRewards();
+    await (await flash.connect(trader).buy(poolKey, pairIs0, E("0.2"), (await coin.balanceOf(POOL_MANAGER)) / 2n)).wait();
+    const share = await coin.heldForHolders();
+    expect(share).to.be.gt(0n);
+    await network.provider.send("evm_mine", []);
+    expect(await coin.pendingRewards(trader.address)).to.equal(0n);
+    expect(await coin.pendingRewards(flashAddr)).to.equal(0n);
+    // Whoever moves coins first in a later block releases it, and gets none of it.
+    await (await coin.connect(trader).transfer(bob.address, 1n)).wait();
+    expect(await coin.heldForHolders()).to.equal(0n);
+    expect((await coin.creatorFees()) - c0).to.be.gte(share);
+    expect(await coin.totalHolderRewards()).to.equal(h0);
+    for (const w of [trader.address, bob.address, flashAddr]) expect(await coin.pendingRewards(w)).to.equal(0n);
+    expect(await weth.balanceOf(flashAddr)).to.equal(0n);
   });
 
   it("Max Tx: a swap above the coin's cap is refused in either direction, smaller ones go through", async () => {

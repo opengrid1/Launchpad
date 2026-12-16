@@ -124,6 +124,17 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     ///         PoolManager and put back) never earn any of it.
     uint256 public heldForHolders;
     uint64 public heldBlock;
+    /// @dev Coins that arrived in a block earn nothing of the fees taken in that
+    ///      block: a wallet's weight for block N is its balance at the end of N
+    ///      less what it received in N (net of what it sent), the smaller of its
+    ///      balances before and after N. `_freshSupply` is that inflow summed over
+    ///      wallets for `_freshBlock`; `_releasedAcc[N]` is what releasing block N
+    ///      added to accRewardPerShare, taken back from each wallet's new coins.
+    struct Inflow { uint64 blk; int192 net; }
+    mapping(address => Inflow) private _inflow;
+    uint64 private _freshBlock;
+    uint192 private _freshSupply;
+    mapping(uint64 => uint256) private _releasedAcc;
     /// @notice Supply eligible for rewards (excludes pool/system holders).
     uint256 public eligibleSupply;
     mapping(address => uint256) private rewardDebt;
@@ -324,9 +335,19 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     function pendingRewards(address holder) public view returns (uint256) {
         if (excluded[holder]) return claimable[holder];
         uint256 acc = accRewardPerShare;
-        if (heldForHolders != 0 && block.number > heldBlock && eligibleSupply != 0) acc += (heldForHolders * ACC_PRECISION) / eligibleSupply;
+        uint256 pendingAcc; // what releasing the held share would add, if it is due
+        if (heldForHolders != 0 && block.number > heldBlock) {
+            uint256 weight = eligibleSupply - (_freshBlock == heldBlock ? _freshSupply : 0);
+            if (weight != 0) pendingAcc = (heldForHolders * ACC_PRECISION) / weight;
+            acc += pendingAcc;
+        }
         uint256 accrued = (balanceOf(holder) * acc) / ACC_PRECISION;
         uint256 debt = rewardDebt[holder];
+        Inflow memory f = _inflow[holder];
+        if (f.blk != 0 && f.blk < block.number && f.net > 0) {
+            uint256 d = (f.blk == heldBlock && heldForHolders != 0) ? pendingAcc : _releasedAcc[f.blk];
+            debt += _cut(uint256(int256(f.net)), d);
+        }
         return claimable[holder] + (accrued > debt ? accrued - debt : 0);
     }
 
@@ -533,16 +554,60 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     function _release() private {
         uint256 amount = heldForHolders;
         if (amount == 0 || block.number <= heldBlock) return;
-        uint256 supply = eligibleSupply;
-        if (supply == 0) return; // kept until someone holds again
         heldForHolders = 0;
-        accRewardPerShare += (amount * ACC_PRECISION) / supply;
+        uint256 weight = eligibleSupply - (_freshBlock == heldBlock ? _freshSupply : 0);
+        if (weight == 0) {
+            // Nobody held through that block: the share goes where it goes when
+            // nobody holds at all, to the creator, or to the platform on a coin
+            // with no creator share.
+            totalHolderRewards -= amount;
+            if (creatorBps == 0) {
+                platformFees += amount;
+                totalPlatformFees += amount;
+            } else {
+                creatorFees += amount;
+                totalCreatorFees += amount;
+            }
+            return;
+        }
+        uint256 d = (amount * ACC_PRECISION) / weight;
+        accRewardPerShare += d;
+        _releasedAcc[heldBlock] = d;
+    }
+
+    /// @dev What `amount` of new coins would have earned from `d`, rounded up.
+    function _cut(uint256 amount, uint256 d) private pure returns (uint256) {
+        return (amount * d + ACC_PRECISION - 1) / ACC_PRECISION;
+    }
+
+    /// @dev Record that `account` received (`delta` > 0) or sent coins in this block.
+    function _flow(address account, int256 delta) private {
+        uint64 b = uint64(block.number);
+        Inflow memory f = _inflow[account];
+        if (f.blk != b) {
+            f.blk = b;
+            f.net = 0;
+        }
+        int256 before = f.net;
+        int256 next = before + delta;
+        f.net = int192(next);
+        _inflow[account] = f;
+        uint256 fresh = _freshBlock == b ? _freshSupply : 0;
+        fresh = fresh + (next > 0 ? uint256(next) : 0) - (before > 0 ? uint256(before) : 0);
+        _freshBlock = b;
+        _freshSupply = uint192(fresh);
     }
 
     function _settle(address account) private {
         if (account == address(0) || excluded[account]) return;
         uint256 accrued = (balanceOf(account) * accRewardPerShare) / ACC_PRECISION;
         uint256 debt = rewardDebt[account];
+        Inflow memory f = _inflow[account];
+        if (f.blk != 0 && f.blk < block.number) {
+            // That block has been released by now: its new coins earned nothing of it.
+            if (f.net > 0) debt += _cut(uint256(int256(f.net)), _releasedAcc[f.blk]);
+            delete _inflow[account];
+        }
         if (accrued > debt) claimable[account] += accrued - debt;
         rewardDebt[account] = accrued;
     }
@@ -579,6 +644,8 @@ contract PadV2Token is ERC20, ReentrancyGuard {
 
         if (fromEligible && !toEligible) eligibleSupply -= value;
         else if (!fromEligible && toEligible) eligibleSupply += value;
+        if (fromEligible) _flow(from, -int256(value));
+        if (toEligible) _flow(to, int256(value));
 
         if (fromEligible) _resetDebt(from);
         if (toEligible) _resetDebt(to);
