@@ -1134,6 +1134,28 @@ export class StockPadClient {
     return this.pc.estimateContractGas({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "launch", args: [p.name, p.symbol, p.metadataURI, 0n], value: p.devBuyWei ?? 0n, account: from });
   }
 
+  /** The LP hook's settings and what it holds, for the admin page. */
+  async lpConfig(): Promise<{ admin: Address; feeRecipient: Address; paused: boolean; platformFees: bigint; fallbackUsd: number; ethUsd: number; coins: number; positions: number; balance: bigint }> {
+    const h = { address: ADDRESSES.lpHook, abi: lpHookAbi as any };
+    const r = (await this.pc.multicall({ allowFailure: true, contracts: [
+      { ...h, functionName: "admin" }, { ...h, functionName: "feeRecipient" }, { ...h, functionName: "launchesPaused" }, { ...h, functionName: "platformFees" },
+      { ...h, functionName: "ethUsdFallback8" }, { ...h, functionName: "ethUsdPrice" }, { ...h, functionName: "coinCount" },
+      { address: ADDRESSES.lpPositions, abi: lpPositionsAbi as any, functionName: "nextId" },
+    ] as any })) as { status: string; result?: unknown }[];
+    const v = (i: number, d: unknown) => (r[i].status === "success" ? r[i].result : d);
+    return {
+      admin: v(0, ZERO) as Address, feeRecipient: v(1, ZERO) as Address, paused: !!v(2, false), platformFees: v(3, 0n) as bigint,
+      fallbackUsd: Number(v(4, 0n)) / 1e8, ethUsd: Number(v(5, 0n)) / 1e8, coins: Number(v(6, 0n)), positions: Math.max(0, Number(v(7, 1n)) - 1),
+      balance: await this.pc.getBalance({ address: ADDRESSES.lpHook }),
+    };
+  }
+
+  /** Admin-only LP hook settings; collectPlatformFees anyone may call (it pays the fee recipient). */
+  async lpAdminCall(fn: "setLaunchesPaused" | "setFeeRecipient" | "setEthUsdFallback" | "collectPlatformFees", args: unknown[] = []): Promise<Hex> {
+    const wc = this.wallet();
+    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi as any, functionName: fn, args: args as any, chain: wc.chain, account: wc.account! });
+  }
+
   /** Live fee bps for a coin right now (base plus any anti-snipe surcharge). */
   async feeNow(token: Address): Promise<{ total: number; base: number }> {
     await this.loadCores();
