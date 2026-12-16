@@ -97,6 +97,8 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     mapping(PoolId => PoolConfig) internal _config;
     /// @dev Anti-MEV: the block and side (1 buy, 2 sell) of each wallet's last swap in a pool.
     mapping(PoolId => mapping(address => uint256)) internal _lastSwap;
+    /// @dev Deepen LP: counts a pool's liquidity adds; each one is its own position.
+    mapping(PoolId => uint256) internal _lpAdds;
     /// @notice Pair asset of each coin registered here.
     mapping(address => address) public pairOf;
     /// @notice Fees credited to a coin but still held here as V4 claims,
@@ -314,8 +316,16 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     ///      next to the current price, on the side that holds only the pair
     ///      (bids under the price). The position belongs to this hook, which
     ///      has no way to remove it. Returns what was really added.
+    ///
+    ///      Every add is a new position (its own salt). Adding to an existing
+    ///      one would also collect whatever fees it had earned, including
+    ///      anything a stranger donated to the pool, and hand this hook a
+    ///      credit it does not settle, which would revert the trader's swap.
+    ///      A new position has earned nothing, so the result is the amount
+    ///      put in and nothing else.
     function _deepen(PoolKey calldata key, PoolConfig storage c, uint256 amount) internal returns (uint256 used) {
-        (, int24 tick,,) = StateLibrary.getSlot0(poolManager, key.toId());
+        PoolId id = key.toId();
+        (, int24 tick,,) = StateLibrary.getSlot0(poolManager, id);
         int24 sp = key.tickSpacing;
         int24 floorTick = (tick / sp) * sp;
         if (tick < 0 && tick % sp != 0) floorTick -= sp;
@@ -335,7 +345,7 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
         uint160 b = TickMath.getSqrtPriceAtTick(upper);
         uint128 liq = c.pairIsCurrency0 ? LiquidityAmounts.getLiquidityForAmount0(a, b, amount) : LiquidityAmounts.getLiquidityForAmount1(a, b, amount);
         if (liq == 0) return 0;
-        (BalanceDelta d,) = poolManager.modifyLiquidity(key, ModifyLiquidityParams({tickLower: lower, tickUpper: upper, liquidityDelta: int256(uint256(liq)), salt: bytes32(0)}), "");
+        (BalanceDelta d,) = poolManager.modifyLiquidity(key, ModifyLiquidityParams({tickLower: lower, tickUpper: upper, liquidityDelta: int256(uint256(liq)), salt: bytes32(++_lpAdds[id])}), "");
         int128 dPair = c.pairIsCurrency0 ? d.amount0() : d.amount1();
         if (dPair < 0) used = uint256(uint128(-dPair));
         emit Deepened(c.token, used, liq);

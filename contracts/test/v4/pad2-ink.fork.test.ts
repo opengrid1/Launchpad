@@ -199,6 +199,52 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     expect((await ethers.provider.getBalance(alice.address)) + rs!.gasUsed * rs!.gasPrice - e0).to.be.gt(0n);
   });
 
+  it("Deepen LP: a stranger donating to the pool cannot make the coin's swaps fail", async () => {
+    const [admin, creator, alice, griefer] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 3, [0, 40, 0], E("0.05"), NO_ROUTE, { lp: 40 });
+    const coinAddr = await coin.getAddress(), routerAddr = await router.getAddress();
+    await pastSnipe();
+    const weth = new ethers.Contract(WETH, [...ERC20, "function deposit() payable"], ethers.provider);
+    const donor = await (await ethers.getContractFactory("PoolDonor")).deploy(POOL_MANAGER);
+    const donorAddr = await donor.getAddress();
+    const pk = await factory.poolKeyOf(coinAddr);
+    const key = { currency0: pk.currency0, currency1: pk.currency1, fee: pk.fee, tickSpacing: pk.tickSpacing, hooks: pk.hooks };
+    const coinIs0 = pk.currency0.toLowerCase() === coinAddr.toLowerCase();
+    const view = new ethers.Contract("0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990", ["function getSlot0(bytes32) view returns (uint160,int24,uint24,uint24)"], ethers.provider);
+    const poolId = (await factory.listings(coinAddr)).poolId;
+    /** The 60-tick slot the price is in, counted in the direction the price rises with buys. */
+    const slot = async () => { const t = Number((await view.getSlot0(poolId))[1]); return (coinIs0 ? 1 : -1) * Math.floor(t / 60); };
+
+    // 1. A buy leaves a band of hook liquidity right under the price it ends at.
+    await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.3") })).wait();
+    const home = await slot();
+    await (await router.connect(griefer).buy(coinAddr, NO_ROUTE, 0, { value: E("0.0002") })).wait();
+    // 2. Small sells walk the price down, into that band.
+    await (await coin.connect(alice).approve(routerAddr, ethers.MaxUint256)).wait();
+    const piece = (await coin.balanceOf(alice.address)) / 400n;
+    let guard = 0;
+    while ((await slot()) > home - 3 && guard++ < 200) await (await router.connect(alice).sell(coinAddr, piece, NO_ROUTE, 0)).wait();
+    expect(await slot()).to.be.lte(home - 3);
+    expect(await slot()).to.be.gt(home - 9); // still inside the ten-slot band
+    // 3. The griefer donates a speck of the coin, and some of the pair, to the liquidity in range.
+    await (await coin.connect(griefer).approve(donorAddr, ethers.MaxUint256)).wait();
+    await (await (weth.connect(griefer) as any).deposit({ value: E("0.01") })).wait();
+    await (await (weth.connect(griefer) as any).approve(donorAddr, ethers.MaxUint256)).wait();
+    await (await donor.connect(griefer).donate(key, coinIs0 ? E("0.001") : 0n, coinIs0 ? 0n : E("0.001"))).wait();
+    await (await donor.connect(griefer).donate(key, coinIs0 ? 0n : E("0.002"), coinIs0 ? E("0.002") : 0n)).wait();
+    // 4. Small buys bring the price back up through every slot, including the one the first band was made in.
+    //    Each of them adds liquidity where it lands. All of them must go through.
+    const seen = new Set<number>();
+    guard = 0;
+    while ((await slot()) <= home + 1 && guard++ < 400) {
+      await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.0004") })).wait();
+      seen.add(await slot());
+    }
+    expect(seen.has(home), "a buy landed in the slot of the first band").to.equal(true);
+    await (await router.connect(alice).sell(coinAddr, await coin.balanceOf(alice.address), NO_ROUTE, 0)).wait();
+  });
+
   it("Max Tx: a swap above the coin's cap is refused in either direction, smaller ones go through", async () => {
     const [admin, creator, alice] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);

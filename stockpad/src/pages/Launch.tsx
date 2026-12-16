@@ -159,7 +159,7 @@ export default function Launch() {
               <label style={{ marginTop: 20 }}>Protection</label>
               <div className="mech-opt">
                 <button type="button" className={"mech-switch" + (mech.antiMev ? " on" : "")} role="switch" aria-checked={mech.antiMev} onClick={() => setMech({ ...mech, antiMev: !mech.antiMev })}><i /></button>
-                <div><b>Anti-MEV</b><span>A wallet cannot buy and sell this coin in the same block, which is how sandwich bots work.</span></div>
+                <div><b>Anti-MEV</b><span>One wallet cannot buy and sell this coin in the same block. It stops simple sandwich bots; a bot that uses two wallets can still get around it.</span></div>
               </div>
               <div className="mech-opt col">
                 <div><b>Largest swap</b><span>Caps every buy and sell at a share of the supply. Bigger trades have to be split.</span></div>
