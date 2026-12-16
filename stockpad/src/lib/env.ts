@@ -158,7 +158,7 @@ export const BRAND = PADBASE
       name: PAD_NAME,
       tagline: "Meme coins paired with real stocks, on Base.",
       url: "https://eqty-plum.vercel.app",
-      x: "", // set once the account exists
+      x: "https://x.com/eqtydotfun",
       xSuspended: false,
       description: "Launch a coin on Base in one transaction and choose what every trade's fee does: pay holders, buy back and burn, or deepen the pool.",
     }

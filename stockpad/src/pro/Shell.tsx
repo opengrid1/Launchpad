@@ -43,6 +43,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {admin && <NavLink to="/admin" className={cls}>Admin</NavLink>}
         </nav>
         <div className="k-top-r">
+          {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" className="k-btn k-top-x" aria-label="X" title="X"><XLogo weight="fill" /></a>}
           <Link to="/launch" className="k-btn p k-top-launch"><RocketLaunch weight="fill" />Launch</Link>
           <button className={"k-btn k-wallet" + (isConnected ? " on" : "")} onClick={() => openWalletModal()}>{isConnected && address ? <><i />{short(address)}</> : "Connect"}</button>
         </div>

@@ -493,3 +493,6 @@ html[data-pad="eqty"] .k-logo{font-family:Manrope,var(--body);font-weight:700;le
 .k-tiles{display:grid;grid-template-columns:repeat(2,17px);gap:2px}
 .k-tiles i{display:grid;place-items:center;width:17px;height:17px;border-radius:4px;background:#FAFAFA;color:#0A0A0A;font:700 10.5px/1 Unbounded,var(--body);font-style:normal;padding-top:1px}
 .k-tiles i:last-child{background:var(--acc)}
+
+.k-top-x{width:36px;padding:0;font-size:16px;color:var(--ink2)}
+.k-top-x:hover{color:var(--ink)}
