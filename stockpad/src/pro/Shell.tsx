@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAccount } from "wagmi";
-import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, MagnifyingGlass, Plus, SlidersHorizontal, Wallet, XLogo } from "@phosphor-icons/react";
+import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, MagnifyingGlass, RocketLaunch, SlidersHorizontal, Wallet, X, XLogo } from "@phosphor-icons/react";
 
 import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, isHidden } from "../lib/env";
 import { short, usd } from "../lib/format";
@@ -16,7 +16,7 @@ export const Mark = () => (
 );
 
 /** Find a coin from anywhere: name, ticker or address. "/" focuses it. */
-function Search() {
+function Search({ onClose }: { onClose?: () => void }) {
   const { data: all } = useTokens();
   const nav = useNavigate();
   const ref = useRef<HTMLInputElement>(null);
@@ -35,13 +35,15 @@ function Search() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const go = (address: string) => { setQ(""); setOpen(false); ref.current?.blur(); nav(`/t/${address}`); };
+  const go = (address: string) => { setQ(""); setOpen(false); ref.current?.blur(); onClose?.(); nav(`/t/${address}`); };
+  useEffect(() => { if (onClose) ref.current?.focus(); }, [onClose]);
   return (
     <div className="k-search">
       <MagnifyingGlass weight="bold" />
       <input ref={ref} value={q} placeholder="Search coins" aria-label="Search coins" onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) go(hits[0].address); if (e.key === "Escape") { setQ(""); ref.current?.blur(); } }} />
       <kbd>/</kbd>
+      {onClose && <button type="button" className="k-search-x" aria-label="Close search" onMouseDown={(e) => { e.preventDefault(); setQ(""); onClose(); }}><X weight="bold" /></button>}
       {open && q.trim() && (
         <div className="k-search-pop">
           {hits.length === 0 ? <div className="k-search-none">No coin matches</div> : hits.map((t) => (
@@ -69,19 +71,21 @@ export function Shell({ children }: { children: ReactNode }) {
     { to: "/docs", label: "Docs", Icon: BookOpen },
   ];
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
+  const [finding, setFinding] = useState(false);
   return (
     <div className="k">
-      <header className="k-top">
-        <Link to="/" className="k-logo"><Mark />{BRAND.name.toLowerCase()}</Link>
+      <header className={"k-top" + (finding ? " finding" : "")}>
+        <Link to="/" className="k-logo"><Mark /><span>{BRAND.name.toLowerCase()}</span></Link>
         <nav className="k-links">
-          {links.map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === "/"} className={cls}><Icon weight="fill" />{label}</NavLink>)}
-          {isConnected && <NavLink to="/me" className={cls}><Briefcase weight="fill" />Portfolio</NavLink>}
-          {admin && <NavLink to="/admin" className={cls}><SlidersHorizontal weight="fill" />Admin</NavLink>}
+          {links.map(({ to, label }) => <NavLink key={to} to={to} end={to === "/"} className={cls}>{label}</NavLink>)}
+          {isConnected && <NavLink to="/me" className={cls}>Portfolio</NavLink>}
+          {admin && <NavLink to="/admin" className={cls}>Admin</NavLink>}
         </nav>
         <div className="k-top-r">
-          <Search />
-          <Link to="/launch" className="k-btn p k-top-launch"><Plus weight="bold" />Launch coin</Link>
-          <button className="k-btn" onClick={() => openWalletModal()}><Wallet weight="fill" />{isConnected && address ? short(address) : "Connect"}</button>
+          {finding ? <Search onClose={() => setFinding(false)} /> : <Search />}
+          <button type="button" className="k-icon k-find" aria-label="Search coins" onClick={() => setFinding(true)}><MagnifyingGlass weight="bold" /></button>
+          <Link to="/launch" className="k-btn p k-top-launch"><RocketLaunch weight="fill" />Launch</Link>
+          <button className={"k-btn k-wallet" + (isConnected ? " on" : "")} onClick={() => openWalletModal()}>{isConnected && address ? <><i />{short(address)}</> : "Connect"}</button>
         </div>
       </header>
       <div className="k-body">{children}</div>
@@ -96,7 +100,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {DEMO && <em>Preview with sample coins</em>}
       </footer>
       <nav className="k-dock">
-        {[links[0], links[1], { to: "/launch", label: "Launch", Icon: Plus }, links[3], { to: "/me", label: "Portfolio", Icon: Briefcase }].map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === "/"} className={cls}><Icon weight={to === "/launch" ? "bold" : "fill"} /><span>{label}</span></NavLink>)}
+        {[links[0], links[1], { to: "/launch", label: "Launch", Icon: RocketLaunch }, links[3], { to: "/me", label: "Portfolio", Icon: Briefcase }].map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === "/"} className={cls}><Icon weight="fill" /><span>{label}</span></NavLink>)}
       </nav>
     </div>
   );
