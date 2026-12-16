@@ -78,7 +78,7 @@ const A = { HookDeployer: art("v4/test", "HookDeployer"), Hook: art("v4/lp", "Eq
     save();
   }
   const hook = new ethers.Contract(dep.contracts.hook, A.Hook.abi, wallet);
-  if ((await hook.deployer()) !== wallet.address) throw new Error("hook was not deployed by this wallet");
+  if ((await hook.deployer()) !== wallet.address && (await hook.positions()) === ethers.ZeroAddress) throw new Error("hook was not deployed by this wallet");
 
   // 2. Position NFTs and the coin deployer, both bound to the hook; then wire.
   if (!dep.contracts.positions) { dep.contracts.positions = await deploy("positions", A.Positions, [dep.contracts.hook]); save(); }

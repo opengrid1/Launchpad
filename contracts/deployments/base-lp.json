@@ -1,0 +1,37 @@
+{
+  "contracts": {
+    "hookDeployer": "0x9Ff8F17a7647E0Ca48FA4Ed1c08798704dbDb42D",
+    "hook": "0xa6e8AcC771977E016782542bF112B8082F3068cc",
+    "hookSalt": "0x00000000000000000000000000000000000000000000000000000000000013c7",
+    "positions": "0xfdA33f384e18D7cC55F24Fe28CA5aF750b279A30",
+    "coinDeployer": "0xf1d656d464cE8a9AAc91EC9C5557024F3D89d548"
+  },
+  "txs": {
+    "hook": "0x5200a3af10ed633eb02bdb0f49e445ddaba252a0f20b02ad4f850bfe8ebb37dd",
+    "positions": "0x80c808c4c54c06f0aadbffabb6802dc0b98548e192d084307ec712074d1d3e2f",
+    "coinDeployer": "0x60c8b70dce2a7d9d7a0f9359208dcd9b664a5653eda7f2a039eb38f37b60cbb5",
+    "wire": "0x5a7a3260255b5999efbeacf9d69c0762468f3a11723fceb210173a5a9351a5d7"
+  },
+  "hookArgs": {
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "ethUsdFeed": "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
+    "ethUsdFallback8": "137215000000"
+  },
+  "startBlock": 71186658,
+  "chainId": 8453,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "deployer": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
+  "deployedAt": "2026-12-16T13:28:45.363Z",
+  "fees": "3% of the ETH side of every trade: 1% to the coin's LP positions, 2% to the platform (anti-snipe surcharge in the first 20 s to the platform)",
+  "testCoin": {
+    "name": "Eqty LP Inu",
+    "symbol": "LPINU",
+    "address": "0xe4f40dCed26a21FaEaff985bb9BAEB7C9c46DC57",
+    "block": 71186778,
+    "tx": "0x500bbe33f23fdf01e4ee8dd54c62c04c6f4e689f6266a542b451ed97d1171d5a",
+    "note": "test launch, hidden from the feed"
+  }
+}

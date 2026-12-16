@@ -1,0 +1,19 @@
+{
+  "contracts": {
+    "hookDeployer": "0x9Ff8F17a7647E0Ca48FA4Ed1c08798704dbDb42D",
+    "hook": "0xC03A97b0Caa6926932880Fdf00b163Ed10bcE8CC",
+    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000003196"
+  },
+  "txs": {
+    "hook": "0x2d7fa91640e2131083bee9c8bd365ca107b9eb18100c77c5db13d08011e9acfb"
+  },
+  "hookArgs": {
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "ethUsdFeed": "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
+    "ethUsdFallback8": "137433769681"
+  },
+  "startBlock": 71186094,
+  "note": "Retired before use: its deployer was recorded as the CREATE2 helper, so only the admin could wire it. Never wired; no coins."
+}

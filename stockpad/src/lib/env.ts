@@ -45,10 +45,11 @@ const GEN = BASE
       factory: "0x145C7C0894ab9f911074D00B76bce7AF5D12da52", hook: "0x6BED2BD016356Fbdd9942B545e2F5E9d01aB00cc", router: "0x5D3cE27456855BDE60D6F305d0cdaC43044d0647",
       startBlock: "71122602", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
       pinned: [] as string[],
-      // Eqty Inu: the test launch paired with ETH, kept off the feed; its page still opens.
-      hidden: ["0x6259b74f706b920ca89849b9bdc22ed04197521b"],
-      // LP coins (contracts/v4/lp): buying gives a liquidity position. Not deployed yet.
-      lp: { hook: "0x0000000000000000000000000000000000000000", positions: "0x0000000000000000000000000000000000000000", startBlock: "0" },
+      // Kept off the feed (pages still open): Eqty Inu (test launch, ETH pair) and Eqty LP Inu (LP coin test launch).
+      hidden: ["0x6259b74f706b920ca89849b9bdc22ed04197521b", "0xe4f40dced26a21faeaff985bb9baeb7c9c46dc57"],
+      // LP coins (contracts/v4/lp, deployments/base-lp.json, deployed 2026-12-16): buying gives a
+      // liquidity position. Source on BaseScan and Sourcify.
+      lp: { hook: "0xa6e8AcC771977E016782542bF112B8082F3068cc", positions: "0xfdA33f384e18D7cC55F24Fe28CA5aF750b279A30", startBlock: "71186658" },
     }
   : PRO
   ? {

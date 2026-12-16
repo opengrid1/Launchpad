@@ -151,7 +151,8 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     constructor(IPoolManager pm, address admin_, address feeRecipient_, address ethUsdFeed_, uint64 ethUsdFallback8_) BaseHook(pm) {
         if (admin_ == address(0) || feeRecipient_ == address(0)) revert ZeroAddress();
         admin = admin_;
-        deployer = msg.sender;
+        // The wallet that sent the deploy (the hook is created through a CREATE2 deployer, so not msg.sender).
+        deployer = tx.origin;
         feeRecipient = feeRecipient_;
         ethUsdFeed = ethUsdFeed_;
         ethUsdFallback8 = ethUsdFallback8_;
