@@ -46,7 +46,7 @@ const GEN = BASE
       startBlock: "71122602", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
       pinned: ["0x23e65ee4e92ad534c70dabed789e8c55aa43bbe0"] as string[], // eqty.fun (EQTY), the official coin, launched 2026-12-16
       // Eqty Inu: the test launch paired with ETH, kept off the feed; its page still opens.
-      hidden: ["0x6259b74f706b920ca89849b9bdc22ed04197521b"],
+      hidden: ["0x5162b336f96d328bc15979c9d9054b23e560c224", "0xe0bded349713df40013f028ec41bb5e58b643c7e", "0xcaf2c900a9007589ccfa02710ad1e7616256b829", "0x6259b74f706b920ca89849b9bdc22ed04197521b"],
     }
   : PRO
   ? {
