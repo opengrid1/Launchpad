@@ -6,7 +6,7 @@ import { useAccount } from "wagmi";
 
 import { client } from "./client";
 import { PAD2 } from "./contracts";
-import { FEES, LP_ON } from "./env";
+import { FEES } from "./env";
 import { friendlyError, runTx, setToast, useEthUsd, useQuotes } from "./hooks";
 import { WETH } from "./stocks";
 import { ensureWallet, openWalletModal } from "./wallet";
@@ -29,9 +29,6 @@ export function useLaunchForm() {
   const [f, setF] = useState({ name: "", symbol: "", description: "", website: "", twitter: "", telegram: "", devBuy: "" });
   const [logo, setLogo] = useState("");
   const [busy, setBusy] = useState(false);
-  // "holders": the creator picks the fee and what it does. "lp": an LP coin (buying gives a liquidity position).
-  const [kind, setKind] = useState<"holders" | "lp">(() => (LP_ON && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("type") === "lp" ? "lp" : "holders"));
-  const lpMode = LP_ON && kind === "lp";
   // Second contract set: the creator picks the trade fee, divides what is left after the
   // platform's share, and may switch on the two protections. All of it is fixed at launch.
   const SHARE = 100 - FEES.platformPct;
@@ -77,7 +74,7 @@ export function useLaunchForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isConnected) return openWalletModal();
-    if (!pair && !lpMode) return;
+    if (!pair) return;
     setBusy(true);
     try {
       await ensureWallet();
@@ -87,19 +84,7 @@ export function useLaunchForm() {
       if (f.telegram.trim()) meta.telegram = /^https?:/i.test(f.telegram.trim()) ? f.telegram.trim() : `https://t.me/${f.telegram.trim().replace(/^@/, "")}`;
       if (logo) meta.logo = logo;
       const devWei = dev ? parseEther(dev as `${number}`) : 0n;
-      if (lpMode) {
-        const lp = { name: f.name.trim(), symbol, metadataURI: JSON.stringify(meta), devBuyWei: devWei };
-        try { await client.lpEstimateLaunch(lp, me!); } catch (err) { setToast({ kind: "err", text: friendlyError(err) }); return; }
-        let made: `0x${string}` | null = null;
-        const done = await runTx(`Launch ${symbol}`, () => client.lpLaunch(lp), async () => {
-          await qc.invalidateQueries({ queryKey: ["tokens"] });
-          const list = await client.getTokens({ limit: 5 });
-          made = (list.find((t) => t.creator.toLowerCase() === me!.toLowerCase() && t.symbol === symbol)?.address ?? null) as `0x${string}` | null;
-        });
-        if (done && made) nav(`/t/${made}`);
-        return;
-      }
-      const p = { name: f.name.trim(), symbol, metadataURI: JSON.stringify(meta), pair: pair!.address, devBuyWei: devWei, fees: PAD2 ? { taxBps: mech.tax * 100, creatorBps: mech.creator * 100, holderBps: mech.holders * 100, burnBps: mech.burn * 100, lpBps: mech.lp * 100, maxTxBps: Math.round(mech.maxTx * 100), antiMev: mech.antiMev } : undefined };
+      const p = { name: f.name.trim(), symbol, metadataURI: JSON.stringify(meta), pair: pair.address, devBuyWei: devWei, fees: PAD2 ? { taxBps: mech.tax * 100, creatorBps: mech.creator * 100, holderBps: mech.holders * 100, burnBps: mech.burn * 100, lpBps: mech.lp * 100, maxTxBps: Math.round(mech.maxTx * 100), antiMev: mech.antiMev } : undefined };
       try { await client.estimateLaunch(p, me!); } catch (err) { setToast({ kind: "err", text: friendlyError(err) }); return; }
       let created: `0x${string}` | null = null;
       const ok = await runTx(`Launch ${symbol}`, () => client.createToken(p), async () => {
@@ -115,5 +100,5 @@ export function useLaunchForm() {
   const onlyEth = pairs.filter((p) => p.approved).length <= 1;
   const cta = !isConnected ? "Connect wallet" : busy ? "Launching…" : `Launch ${symbol}`;
   return { f, setF, set, logo, setLogo, onFile, fileRef, busy, mech, setMech, PRESETS, SHARE, SHARES, samePreset, assigned, splitOk, sample, setSample,
-    symbol, pairs, pair, pairSym, isEth, canDevBuy, dev, submit, onlyEth, cta, ethUsd, setPairAddr, isConnected, kind, setKind, lpMode };
+    symbol, pairs, pair, pairSym, isEth, canDevBuy, dev, submit, onlyEth, cta, ethUsd, setPairAddr, isConnected };
 }

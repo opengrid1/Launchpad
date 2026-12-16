@@ -4,10 +4,9 @@ import { useAccount } from "wagmi";
 
 import { Art } from "../components/Art";
 import { client, publicClient } from "../lib/client";
-import { FEES, LP_ON, PRO } from "../lib/env";
-import { LpPortfolio } from "../pro/Lp";
+import { FEES } from "../lib/env";
 import { hype, num, short, usd, wei } from "../lib/format";
-import { runTx, useEthUsd, useTokens } from "../lib/hooks";
+import { runTx, useTokens } from "../lib/hooks";
 import { ensureWallet, openWalletModal } from "../lib/wallet";
 
 const BAL_ABI = [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] }] as const;
@@ -16,7 +15,6 @@ export default function Me() {
   const { address: me, isConnected } = useAccount();
   const { data: tokens } = useTokens();
   const qc = useQueryClient();
-  const { data: ethUsd = 0 } = useEthUsd();
   const { data } = useQuery({
     queryKey: ["me", me, tokens?.length],
     enabled: !!me && !!tokens,
@@ -76,8 +74,6 @@ export default function Me() {
           </>
         )}
       </section>
-
-      {PRO && LP_ON && <LpPortfolio me={me} tokens={tokens ?? []} ethUsd={ethUsd} />}
 
       <section className="sec">
         <div className="sec-h"><h2>Launched by you</h2></div>

@@ -493,26 +493,3 @@ html[data-pad="eqty"] .k-logo{font-family:Manrope,var(--body);font-weight:700;le
 .k-tiles{display:grid;grid-template-columns:repeat(2,17px);gap:2px}
 .k-tiles i{display:grid;place-items:center;width:17px;height:17px;border-radius:4px;background:#FAFAFA;color:#0A0A0A;font:700 10.5px/1 Unbounded,var(--body);font-style:normal;padding-top:1px}
 .k-tiles i:last-child{background:var(--acc)}
-
-/* LP coins: coin type picker on Launch, and the wallet's positions on a coin page */
-.k-kind{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
-.k-kind button{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--tile);color:var(--ink2);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
-.k-kind button:hover{border-color:var(--line3)}
-.k-kind button svg{flex:none;font-size:20px;margin-top:2px;color:var(--ink3)}
-.k-kind button b{display:block;color:var(--ink);font-size:14.5px;font-weight:600}
-.k-kind button span{display:block;margin-top:3px;font-size:13px;line-height:1.4}
-.k-kind button.on{border-color:var(--acc-line);background:var(--acc-soft)}
-.k-kind button.on svg{color:var(--acc)}
-@media (max-width:640px){.k-kind{grid-template-columns:1fr}}
-.k-lpmine{padding:16px;margin-top:12px}
-.k-lpmine-h{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.k-lpmine-h span{display:block;font-size:12px;color:var(--ink3)}
-.k-lpmine-h b{font:600 18px var(--body);color:var(--ink)}
-.k-lpmine-h b.up{color:var(--acc2)}
-.k-lppos{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-.k-lppos-l b{font:600 13.5px var(--mono);color:var(--ink)}
-.k-lppos-l span{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
-.k-lppos-l em{display:block;font-style:normal;font-size:12.5px;color:var(--ink3);margin-top:2px}
-.k-lppos-r{display:flex;gap:6px;flex-wrap:wrap}
-.k-btn:disabled{opacity:.45;cursor:not-allowed}
-.k-lpmine .k-fine{margin:10px 0 0;font-size:12px;color:var(--ink3)}

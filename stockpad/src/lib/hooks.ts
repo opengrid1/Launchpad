@@ -123,9 +123,6 @@ export function friendlyError(err: unknown): string {
   if (/LaunchGuard/.test(raw)) return "Launch block: only the creator can buy in the first block.";
   if (/BuyCap|HoldCap/.test(raw)) return "Launch window: max 3% of supply per wallet for the first three blocks.";
   if (/LaunchesPaused/.test(raw)) return "Launches are paused right now.";
-  if (/LaunchesArePaused/.test(raw)) return "Launches are paused right now.";
-  if (/CoinClosed/.test(raw)) return "This coin takes no new positions: its launch liquidity was removed.";
-  if (/BuyTooSmall/.test(raw)) return "The smallest position is 0.0001 ETH.";
   if (/QuoteNotApproved/.test(raw)) return "That pair is not approved.";
   if (/BadRoute/.test(raw)) return "No route for this pair. Pay in the stock instead.";
   if (/NotAdmin/.test(raw)) return "Admin only.";

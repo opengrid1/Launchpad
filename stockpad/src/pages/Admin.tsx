@@ -7,7 +7,7 @@ import { useAccount } from "wagmi";
 import { Art } from "../components/Art";
 import { Copy } from "../components/Copy";
 import { client, type QuoteView } from "../lib/client";
-import { ADDRESSES, env, FEES, isHidden, LP_ON } from "../lib/env";
+import { ADDRESSES, env, FEES, isHidden } from "../lib/env";
 import { hype, num, short, usd, wei } from "../lib/format";
 import { runTx, useConfig, useIsAdmin, useQuotes, useTokens, type Token } from "../lib/hooks";
 import { ensureWallet, openWalletModal } from "../lib/wallet";
@@ -65,7 +65,6 @@ export default function Admin() {
       <section className="sec">
         <Fees tokens={tokens} call={call} />
       </section>
-      {LP_ON && <LpAdmin me={me!} />}
       <section className="sec">
         <div className="sec-h"><h2>Pair assets</h2></div>
         <Quotes call={call} />
@@ -284,79 +283,3 @@ function Fees({ tokens, call }: { tokens?: Token[]; call: (label: string, fn: Fn
 }
 
 const cfgPlatformPct = FEES.platformPct;
-
-/** LP coins: their own hook, with its own pause switch, fee recipient and platform fees. */
-function LpAdmin({ me }: { me: Address }) {
-  const qc = useQueryClient();
-  const { data: c } = useQuery({ queryKey: ["lpConfig"], queryFn: () => client.lpConfig(), refetchInterval: 30_000 });
-  const [to, setTo] = useState("");
-  const [px, setPx] = useState("");
-  const isAdmin = !!c && c.admin.toLowerCase() === me.toLowerCase();
-  const run = (label: string, fn: Parameters<typeof client.lpAdminCall>[0], args: unknown[] = []) => async () => {
-    await ensureWallet();
-    await runTx(label, () => client.lpAdminCall(fn, args), async () => { await qc.invalidateQueries({ queryKey: ["lpConfig"] }); });
-  };
-  return (
-    <section className="sec">
-      <div className="sec-h"><h2>LP coins</h2><span className={"tag " + (isAdmin ? "up" : "")}>{isAdmin ? "admin" : "read only"}</span></div>
-      <div className="panel"><dl className="kv">
-        <dt>LP hook</dt><dd><Copy value={ADDRESSES.lpHook} full /></dd>
-        <dt>Position NFTs</dt><dd><Copy value={ADDRESSES.lpPositions} full /></dd>
-        <dt>Admin</dt><dd>{c ? <Copy value={c.admin} full /> : "…"}</dd>
-        <dt>Fee recipient</dt><dd>{c ? <Copy value={c.feeRecipient} full /> : "…"}</dd>
-        <dt>Launches</dt><dd>{c ? (c.paused ? <span className="down">Paused</span> : <span className="up">Open</span>) : "…"}</dd>
-        <dt>Coins / positions</dt><dd>{c ? `${num(c.coins, 0)} / ${num(c.positions, 0)}` : "…"}</dd>
-        <dt>ETH price</dt><dd>{c ? `${usd(c.ethUsd)} (fallback ${usd(c.fallbackUsd)})` : "…"}</dd>
-        <dt>Platform fees waiting</dt><dd>{c ? `${hype(wei(c.platformFees), 6)} ETH` : "…"}</dd>
-        <dt>Held by the hook</dt><dd>{c ? `${hype(wei(c.balance), 6)} ETH (platform fees + positions' unclaimed rewards)` : "…"}</dd>
-      </dl></div>
-      <div className="steps two" style={{ marginTop: 12 }}>
-        <div className="step">
-          <div className="step-h"><h3>Platform fees</h3></div>
-          <button className="btn acc" disabled={!c || c.platformFees === 0n} onClick={run("Collect LP platform fees", "collectPlatformFees")}>Send {c ? hype(wei(c.platformFees), 6) : "…"} ETH to the fee recipient</button>
-          <p className="note">The platform's 2% of every LP coin trade. Anyone can send it; it always goes to the fee recipient.</p>
-        </div>
-        <div className="step">
-          <div className="step-h"><h3>Launches</h3></div>
-          {c?.paused ? <button className="btn acc" disabled={!isAdmin} onClick={run("Resume LP launches", "setLaunchesPaused", [false])}>Resume LP launches</button> : <button className="btn" disabled={!isAdmin} onClick={run("Pause LP launches", "setLaunchesPaused", [true])}>Pause LP launches</button>}
-          <p className="note">Blocks new LP coins only. Buying, selling, exits and claims keep running.</p>
-        </div>
-        <div className="step">
-          <div className="step-h"><h3>Fee recipient</h3></div>
-          <div className="row"><input className="inp" placeholder={c?.feeRecipient ?? "0x…"} value={to} onChange={(e) => setTo(e.target.value)} /><button className="btn" disabled={!isAdmin || !/^0x[0-9a-fA-F]{40}$/.test(to)} onClick={run("Set LP fee recipient", "setFeeRecipient", [to as Address])}>Set</button></div>
-          <p className="note">Where the LP platform fees go.</p>
-        </div>
-        <div className="step">
-          <div className="step-h"><h3>Fallback ETH price</h3></div>
-          <div className="row"><input className="inp" inputMode="decimal" placeholder={c ? String(c.fallbackUsd) : "USD"} value={px} onChange={(e) => setPx(e.target.value.replace(/[^0-9.]/g, ""))} /><button className="btn" disabled={!isAdmin || !(Number(px) > 0)} onClick={run("Set fallback ETH price", "setEthUsdFallback", [BigInt(Math.round(Number(px) * 1e8))])}>Set</button></div>
-          <p className="note">Only used if Chainlink's ETH price is stale; it sets new coins' starting price ($3,000 cap).</p>
-        </div>
-      </div>
-      <LpCollect run={run} isAdmin={isAdmin} />
-      <p className="note">The admin can remove a coin's launch liquidity, not buyers' positions or their rewards: there is no function for that.</p>
-    </section>
-  );
-}
-
-/** Pull part or all of an LP coin's launch liquidity to a wallet. */
-function LpCollect({ run, isAdmin }: { run: (label: string, fn: "collect", args: unknown[]) => () => Promise<void>; isAdmin: boolean }) {
-  const { data: tokens } = useTokens();
-  const lp = (tokens ?? []).filter((t) => t.fees.lpCoin);
-  const [coin, setCoin] = useState("");
-  const [pct, setPct] = useState("100");
-  const [to, setTo] = useState("");
-  const ok = isAdmin && /^0x[0-9a-fA-F]{40}$/.test(coin) && /^0x[0-9a-fA-F]{40}$/.test(to) && Number(pct) > 0 && Number(pct) <= 100;
-  return (
-    <div className="panel" style={{ marginTop: 12, padding: 18 }}>
-      <h3 style={{ margin: "0 0 10px" }}>Remove launch liquidity</h3>
-      <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
-        <select className="inp" value={coin} onChange={(e) => setCoin(e.target.value)}><option value="">LP coin…</option>{lp.map((t) => <option key={t.address} value={t.address}>{t.name} ({t.symbol})</option>)}</select>
-        <input className="inp" style={{ width: 90 }} inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Percent" />
-        <span className="faint">%</span>
-        <input className="inp" placeholder="Send to 0x…" value={to} onChange={(e) => setTo(e.target.value)} />
-        <button className="btn" disabled={!ok} onClick={run("Remove launch liquidity", "collect", [coin as Address, Math.round(Number(pct) * 100), to as Address])}>Remove</button>
-      </div>
-      <p className="note">The share is of what is left of the coin's launch liquidity. Its ETH goes to the wallet given; its coins are burned. The coin then takes no new positions (exits, claims and sells go on). Not reversible. Buyers' positions stay in the pool.</p>
-    </div>
-  );
-}

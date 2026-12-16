@@ -1,19 +1,13 @@
-import { Drop, Fire, HandCoins, Ruler, ShieldCheck, Stack, User, type Icon } from "@phosphor-icons/react";
+import { Drop, Fire, HandCoins, Ruler, ShieldCheck, User, type Icon } from "@phosphor-icons/react";
 
 import type { CoinFees } from "../lib/client";
 import { STOCKS } from "../lib/stocks";
 
-export type MechKey = "lppos" | "holders" | "burn" | "lp" | "creator" | "mev" | "max";
+export type MechKey = "holders" | "burn" | "lp" | "creator" | "mev" | "max";
 
 /** The mechanics a creator can give a coin: what each is called, how it reads
  *  on a card, and whether a coin has it. */
 export const MECHS: Record<MechKey, { label: string; title: string; color: string; Icon: Icon; say: string; how: string; has: (f: CoinFees) => boolean; detail: (f: CoinFees) => string }> = {
-  lppos: {
-    label: "LP coin", title: "LP positions", color: "#22D3EE", Icon: Stack,
-    say: "Buying gives you a liquidity position that earns 1% of every trade.",
-    how: "About half of what you pay buys the coin; both go into the pool as your position (an NFT). It earns 1% of every buy and sell in ETH, and you exit any time.",
-    has: (f) => !!f.lpCoin, detail: () => "1% of every trade",
-  },
   holders: {
     label: "Pays holders", title: "Pays holders", color: "#34D399", Icon: HandCoins,
     say: STOCKS.length > 0 ? "A share of every fee is sent to holders, in ETH or in the paired stock." : "A share of every fee is sent to holders' wallets in ETH.",

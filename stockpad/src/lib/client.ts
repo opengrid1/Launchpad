@@ -1,10 +1,9 @@
-import { createPublicClient, encodeAbiParameters, encodeFunctionData, fallback, http, keccak256, parseAbi, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
+import { createPublicClient, encodeFunctionData, fallback, http, parseAbi, type Address, type Hex, type PublicClient, type WalletClient } from "viem";
 import type { Candle, CandleInterval, HolderRecord, TokenSummary, TradeRecord } from "@launchpad/sdk";
 import { INTERVAL_SECONDS } from "@launchpad/sdk";
 
 import { factoryAbi, hookAbi, PAD2, pad2, routerAbi, tokenAbi } from "./contracts";
-import { ADDRESSES, AUTO_SEND, chain, env, FEES, LP_ON, LP_START_BLOCK } from "./env";
-import { lpCoinAbi, lpHookAbi, lpPositionsAbi } from "./abis-lp";
+import { ADDRESSES, AUTO_SEND, chain, env, FEES } from "./env";
 import { hasEthRoute, pairDecimals, routeFor, stockByAddress, WETH } from "./stocks";
 
 /** Pair amounts are shown at 18 decimals everywhere; an 8-decimal pair (cbBTC, Coinbase stocks) is scaled up when read. */
@@ -125,20 +124,7 @@ export interface CoinFees {
   maxTxPct: number;
   /** One wallet cannot buy and sell in the same block. */
   antiMev: boolean;
-  /** An LP coin: buying gives a liquidity position, which earns `positionsPct` of the fee. */
-  lpCoin?: boolean;
-  positionsPct?: number;
 }
-
-/** Every LP coin: 3% of the ETH side of each trade, a third of it (1% of the trade) to the coin's positions, the rest to the platform. */
-export const LP_FEES: CoinFees = { taxPct: 3, creatorPct: 0, holderPct: 0, burnPct: 0, lpPct: 0, platformPct: 66.67, maxTxPct: 0, antiMev: false, lpCoin: true, positionsPct: 33.33 };
-const LP_TICK_SPACING = 60;
-const DEAD = "0x000000000000000000000000000000000000dEaD" as Address;
-const LP_MIN_TICK = -887_220;
-const LP_MAX_TICK = 887_220;
-
-/** One LP position: its NFT id, owner, what it holds at the current price, and its unclaimed rewards (ETH wei). */
-export interface LpPosition { id: bigint; coin: Address; owner: Address; liquidity: bigint; eth: bigint; coins: bigint; reward: bigint }
 /** What a creator chooses at launch on the second contract set, in bps. */
 export interface LaunchFees { taxBps: number; creatorBps: number; holderBps: number; burnBps: number; lpBps: number; maxTxBps: number; antiMev: boolean }
 
@@ -155,8 +141,6 @@ export type StockToken = TokenSummary & {
   rewards?: { holders: bigint; creator: bigint; platform: bigint };
   /** What actually sits in the pool right now: pair asset and coin, in wei. */
   reserves?: { pair: bigint; token: bigint };
-  /** LP coin whose launch liquidity the admin removed: it takes no new positions. */
-  lpClosed?: boolean;
 };
 
 export interface RewardsView {
@@ -198,8 +182,6 @@ interface Core {
   metadata: Record<string, unknown>;
   tokenIsCurrency0: boolean;
   fees: CoinFees;
-  /** An LP coin (contracts/v4/lp), on the LP hook. */
-  lp?: boolean;
 }
 
 /** Backend-free client for the mainnet stockpad: reads coins, prices, trades
@@ -260,8 +242,7 @@ export class StockPadClient {
     const latest = await this.pc.getBlockNumber().catch(() => 0n);
     if (latest === 0n || (this.coresUpTo !== 0n && latest <= this.coresUpTo)) return [...this.cores.values()];
     const total = Number(await this.pc.readContract({ address: ADDRESSES.factory, abi: factoryAbi, functionName: "totalTokens" }).catch(() => 0n));
-    const padCount = [...this.cores.values()].filter((c) => !c.lp).length;
-    if (total > padCount) {
+    if (total > this.cores.size) {
       const addrs = (await this.pc.multicall({
         allowFailure: false,
         contracts: Array.from({ length: total }, (_, i) => ({ address: ADDRESSES.factory, abi: factoryAbi, functionName: "allTokens", args: [BigInt(i)] })),
@@ -317,58 +298,8 @@ export class StockPadClient {
       // A coin whose read failed is retried on the next call rather than at the next new block.
       if (read.some((r) => !r)) return [...this.cores.values()];
     }
-    if (!(await this.loadLpCores(latest))) return [...this.cores.values()];
     this.coresUpTo = latest;
     return [...this.cores.values()];
-  }
-
-  /** LP coins from the LP hook. False when a read failed (retried on the next call). */
-  private async loadLpCores(latest: bigint): Promise<boolean> {
-    if (!LP_ON) return true;
-    const n = Number(await this.pc.readContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "coinCount" }).catch(() => -1n));
-    if (n < 0) return false;
-    const have = [...this.cores.values()].filter((c) => c.lp).length;
-    if (n <= have) return true;
-    const calls = Array.from({ length: n }, (_, i) => ({ address: ADDRESSES.lpHook, abi: lpHookAbi as any, functionName: "allCoins", args: [BigInt(i)] }));
-    const addrs = (await this.pc.multicall({ allowFailure: false, contracts: calls as any })) as unknown as Address[];
-    const fresh = addrs.map((a) => a.toLowerCase() as Address).filter((a) => !this.cores.has(a));
-    if (fresh.length === 0) return true;
-    const blocks = new Map<string, bigint>();
-    await scanLogs({ address: ADDRESSES.lpHook, event: lpHookAbi.find((f) => f.type === "event" && f.name === "Launched") }, LP_START_BLOCK, latest)
-      .then((logs) => { for (const l of logs) blocks.set(String(l.args.coin).toLowerCase(), l.blockNumber as bigint); })
-      .catch(() => undefined);
-    let ok = true;
-    await Promise.all(fresh.map(async (coin) => {
-      try {
-        const [c, name, symbol, uri] = (await this.pc.multicall({ allowFailure: false, contracts: [
-          { address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "coins", args: [coin] },
-          { address: coin, abi: lpCoinAbi, functionName: "name" },
-          { address: coin, abi: lpCoinAbi, functionName: "symbol" },
-          { address: coin, abi: lpCoinAbi, functionName: "metadataURI" },
-        ] })) as [readonly [Address, number, bigint, boolean, bigint, bigint, bigint], string, string, string];
-        let metadata: Record<string, unknown> = {};
-        try { metadata = JSON.parse(uri); } catch { metadata = { description: uri }; }
-        this.cores.set(coin, {
-          address: coin, creator: c[0].toLowerCase() as Address, pair: WETH.toLowerCase() as Address, taxBps: 300, poolId: this.lpPoolId(coin),
-          launchBlock: blocks.get(coin) ?? LP_START_BLOCK, createdAt: Number(c[2]), name, symbol, metadata, tokenIsCurrency0: false, fees: LP_FEES, lp: true,
-        });
-      } catch { ok = false; }
-    }));
-    return ok;
-  }
-
-  /** An LP coin's pool: native ETH and the coin, no pool fee, spacing 60, the LP hook. */
-  lpPoolId(coin: Address): Hex {
-    return keccak256(encodeAbiParameters(
-      [{ type: "address" }, { type: "address" }, { type: "uint24" }, { type: "int24" }, { type: "address" }],
-      [ZERO, coin, 0, LP_TICK_SPACING, ADDRESSES.lpHook],
-    ));
-  }
-
-  /** True for an LP coin. */
-  async isLp(token: Address): Promise<boolean> {
-    await this.loadCores();
-    return !!this.cores.get(token.toLowerCase())?.lp;
   }
 
   private async blockTs(block: bigint, latest: bigint): Promise<number> {
@@ -649,34 +580,7 @@ export class StockPadClient {
     // (the coin leg is converted at the spot price, the way Dexscreener reports it).
     let liquidityWei = 0n;
     let reserves: StockToken["reserves"];
-    let lpClosed: boolean | undefined;
-    let lpBurned = 0n;
-    if (core.lp) {
-      // The launch liquidity (from the lowest tick up to the launch tick) and every position (full range).
-      try {
-        const [c, burned] = (await Promise.all([
-          this.pc.readContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "coins", args: [core.address] }),
-          this.pc.readContract({ address: core.address, abi: lpCoinAbi, functionName: "balanceOf", args: [DEAD] }).catch(() => 0n),
-        ])) as [readonly [Address, number, bigint, boolean, bigint, bigint, bigint], bigint];
-        lpClosed = c[3];
-        lpBurned = burned;
-        if (sqrtP > 0n) {
-          const sp = Number(sqrtP) / 2 ** 96;
-          const leg = (L: number, lo: number, hi: number) => {
-            const sa = Math.sqrt(1.0001 ** lo), sb = Math.sqrt(1.0001 ** hi);
-            if (sp <= sa) return [(L * (sb - sa)) / (sa * sb), 0];
-            if (sp >= sb) return [0, L * (sb - sa)];
-            return [(L * (sb - sp)) / (sp * sb), L * (sp - sa)];
-          };
-          const [e1, k1] = leg(Number(c[4]), LP_MIN_TICK, Number(c[1]));
-          const [e2, k2] = leg(Number(c[5]), LP_MIN_TICK, LP_MAX_TICK);
-          const eth = e1 + e2, coins = k1 + k2;
-          liquidityWei = BigInt(Math.max(0, Math.round(eth + coins * pricePair)));
-          reserves = { pair: BigInt(Math.max(0, Math.round(eth))), token: BigInt(Math.max(0, Math.round(coins))) };
-        }
-      } catch { /* dash */ }
-    }
-    if (!core.lp) try {
+    try {
       const pos = (await this.pc.readContract({ address: ADDRESSES.factory, abi: factoryAbi, functionName: "positions", args: [core.address] })) as readonly [number, number, bigint];
       const L = Number(pos[2]);
       if (L > 0 && sqrtP > 0n) {
@@ -693,7 +597,7 @@ export class StockPadClient {
     } catch { /* dash */ }
 
     let rewards: StockToken["rewards"];
-    if (!core.lp) try {
+    try {
       const [h, c, p] = (await this.pc.multicall({ allowFailure: false, contracts: [
         { address: core.address, abi: tokenAbi, functionName: "totalHolderRewards" },
         { address: core.address, abi: tokenAbi, functionName: "totalCreatorFees" },
@@ -716,10 +620,10 @@ export class StockPadClient {
     return {
       address: core.address, name: core.name, symbol: core.symbol, creator: core.creator, pool: ADDRESSES.poolManager, feeTier: core.taxBps,
       createdAt: core.createdAt, featured: false, metadata: core.metadata as any, totalSupply: TOTAL_SUPPLY.toString(),
-      priceWei: priceWei.toString(), priceUsd: String(priceUsd), marketCapUsd: String(lpBurned > 0n ? priceUsd * (1e9 - Number(lpBurned) / 1e18) : mcap), liquidityWei: liquidityWei.toString(),
+      priceWei: priceWei.toString(), priceUsd: String(priceUsd), marketCapUsd: String(mcap), liquidityWei: liquidityWei.toString(),
       volume24hWei: vol24.toString(), volumeTotalWei: volTotal.toString(), txCount24h: day.length, holderCount,
       limitsActive: false, remainingToGraduationUsd: "0", priceChange24hPct: change,
-      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves, fees: core.fees, burn: burn ?? (lpBurned > 0n ? { spent: 0n, coins: lpBurned } : undefined), lpAdded, lpClosed,
+      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves, fees: core.fees, burn, lpAdded,
     };
   }
 
@@ -787,7 +691,7 @@ export class StockPadClient {
 
   private holderEntries(bal: Map<string, bigint>): [string, bigint][] {
     // Not holders: the pool, and the launchpad's own contracts (the factory keeps a few wei of rounding dust).
-    const skip = new Set([ADDRESSES.poolManager, ADDRESSES.factory, ADDRESSES.hook, ADDRESSES.router, ADDRESSES.lpHook, ZERO].map((a) => a.toLowerCase()));
+    const skip = new Set([ADDRESSES.poolManager, ADDRESSES.factory, ADDRESSES.hook, ADDRESSES.router, ZERO].map((a) => a.toLowerCase()));
     return [...bal.entries()].filter(([a, b]) => b > 0n && !skip.has(a)).sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0));
   }
 
@@ -1044,145 +948,11 @@ export class StockPadClient {
     return wc.writeContract({ address: MULTICALL3, abi: multicall3Abi, functionName: "aggregate3", args: [calls(true)], gas, chain: wc.chain, account: wc.account! });
   }
 
-  // -- LP coins -------------------------------------------------------------
-
-  private deadline(): bigint {
-    return BigInt(Math.floor(Date.now() / 1000) + 20 * 60);
-  }
-
-  /** Positions by id: what each holds now and its unclaimed rewards. */
-  private async lpRead(ids: bigint[]): Promise<LpPosition[]> {
-    if (ids.length === 0) return [];
-    const out: LpPosition[] = [];
-    for (let i = 0; i < ids.length; i += 150) {
-      const part = ids.slice(i, i + 150);
-      const calls = part.flatMap((id) => [
-        { address: ADDRESSES.lpHook, abi: lpHookAbi as any, functionName: "positionValue", args: [id] },
-        { address: ADDRESSES.lpPositions, abi: lpPositionsAbi as any, functionName: "ownerOf", args: [id] },
-      ]);
-      const res = (await this.pc.multicall({ allowFailure: true, contracts: calls as any })) as { status: string; result?: unknown }[];
-      part.forEach((id, j) => {
-        const v = res[2 * j], o = res[2 * j + 1];
-        if (v.status !== "success" || o.status !== "success") return;
-        const [coin, liquidity, eth, coins, reward] = v.result as readonly [Address, bigint, bigint, bigint, bigint];
-        if (liquidity === 0n) return;
-        out.push({ id, coin: coin.toLowerCase() as Address, owner: (o.result as Address).toLowerCase() as Address, liquidity, eth, coins, reward });
-      });
-    }
-    return out;
-  }
-
-  /** The LP positions a wallet holds, across every LP coin. */
-  async lpPositionsOf(account: Address): Promise<LpPosition[]> {
-    if (!LP_ON) return [];
-    const ids = (await this.pc.readContract({ address: ADDRESSES.lpPositions, abi: lpPositionsAbi, functionName: "idsOf", args: [account] })) as readonly bigint[];
-    return this.lpRead([...ids]);
-  }
-
-  /** Every open position in one LP coin, largest first (the newest 600 positions overall are searched). */
-  async lpPositionsOfCoin(coin: Address): Promise<LpPosition[]> {
-    if (!LP_ON) return [];
-    const next = (await this.pc.readContract({ address: ADDRESSES.lpPositions, abi: lpPositionsAbi, functionName: "nextId" })) as bigint;
-    const from = next > 601n ? next - 600n : 1n;
-    const all: bigint[] = [];
-    for (let id = from; id < next; id++) all.push(id);
-    const rows = (await this.pc.multicall({ allowFailure: true, contracts: all.map((id) => ({ address: ADDRESSES.lpHook, abi: lpHookAbi as any, functionName: "positionOf", args: [id] })) as any })) as { status: string; result?: unknown }[];
-    const mine = all.filter((_, i) => rows[i].status === "success" && String((rows[i].result as readonly [Address, bigint, bigint])[0]).toLowerCase() === coin.toLowerCase() && (rows[i].result as readonly [Address, bigint, bigint])[1] > 0n);
-    const list = await this.lpRead(mine);
-    return list.sort((a, b) => (b.liquidity > a.liquidity ? 1 : b.liquidity < a.liquidity ? -1 : 0));
-  }
-
-  /** Simulate a position buy: the liquidity it would get, or null when it would fail. */
-  async lpPreviewBuy(coin: Address, value: bigint): Promise<bigint | null> {
-    const me = this.wc?.account?.address as Address | undefined;
-    if (!me || value <= 0n) return null;
-    try {
-      const { result } = await this.pc.simulateContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "buy", args: [coin, me, 0n, this.deadline()], value, account: me });
-      return (result as readonly [bigint, bigint])[1];
-    } catch { return null; }
-  }
-
-  /** Buy an LP position with `value` ETH. The buy is simulated first and sent
-   *  with a 1% floor on the liquidity, so a sandwich makes it fail instead of costing the buyer. */
-  async lpBuy(coin: Address, value: bigint): Promise<Hex> {
-    const wc = this.wallet();
-    const sim = await this.lpPreviewBuy(coin, value);
-    if (!sim) throw new Error("Could not quote this buy. Try again in a moment.");
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "buy", args: [coin, this.me(), (sim * 99n) / 100n, this.deadline()], value, chain: wc.chain, account: wc.account! });
-  }
-
-  /** Coins out to ETH at the spot price, less the 3% fee (a sell moves the price, so the fill is a little lower). */
-  async lpQuoteSell(coin: Address, amount: bigint): Promise<bigint> {
-    const sqrtP = await this.slot0(this.lpPoolId(coin));
-    if (sqrtP === 0n) return 0n;
-    return (amount * Q96 * Q96 / (sqrtP * sqrtP)) * 97n / 100n;
-  }
-
-  /** Sell coins for ETH through the LP hook (approves it first when needed); simulated, then sent with a 2% floor. */
-  async lpSell(coin: Address, amount: bigint): Promise<Hex> {
-    const wc = this.wallet();
-    await this.ensureAllowance(coin, ADDRESSES.lpHook, amount);
-    const { result } = await this.pc.simulateContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "sell", args: [coin, amount, 0n, this.me(), this.deadline()], account: this.me() });
-    const floor = ((result as bigint) * 98n) / 100n;
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "sell", args: [coin, amount, floor, this.me(), this.deadline()], chain: wc.chain, account: wc.account! });
-  }
-
-  /** Close a position: its ETH and coins (or all of it as ETH) and its rewards go to the owner.
-   *  Simulated first and sent with a 2% floor on what comes out, so a sandwich makes it fail. */
-  async lpExit(id: bigint, toEth: boolean): Promise<Hex> {
-    const wc = this.wallet();
-    const { result } = await this.pc.simulateContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "exit", args: [id, toEth, 0n, 0n, this.deadline()], account: this.me() });
-    const [eth, coins] = result as readonly [bigint, bigint, bigint];
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "exit", args: [id, toEth, (eth * 98n) / 100n, (coins * 98n) / 100n, this.deadline()], chain: wc.chain, account: wc.account! });
-  }
-
-  async lpClaim(id: bigint): Promise<Hex> {
-    const wc = this.wallet();
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "claim", args: [id], chain: wc.chain, account: wc.account! });
-  }
-
-  /** Launch an LP coin; ETH sent is the creator's first position. */
-  async lpLaunch(p: { name: string; symbol: string; metadataURI: string; devBuyWei?: bigint }): Promise<Hex> {
-    const wc = this.wallet();
-    const value = p.devBuyWei ?? 0n;
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "launch", args: [p.name, p.symbol, p.metadataURI, 0n], value: value > 0n ? value : undefined, chain: wc.chain, account: wc.account! });
-  }
-
-  async lpEstimateLaunch(p: { name: string; symbol: string; metadataURI: string; devBuyWei?: bigint }, from: Address): Promise<bigint> {
-    return this.pc.estimateContractGas({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "launch", args: [p.name, p.symbol, p.metadataURI, 0n], value: p.devBuyWei ?? 0n, account: from });
-  }
-
-  /** The LP hook's settings and what it holds, for the admin page. */
-  async lpConfig(): Promise<{ admin: Address; feeRecipient: Address; paused: boolean; platformFees: bigint; fallbackUsd: number; ethUsd: number; coins: number; positions: number; balance: bigint }> {
-    const h = { address: ADDRESSES.lpHook, abi: lpHookAbi as any };
-    const r = (await this.pc.multicall({ allowFailure: true, contracts: [
-      { ...h, functionName: "admin" }, { ...h, functionName: "feeRecipient" }, { ...h, functionName: "launchesPaused" }, { ...h, functionName: "platformFees" },
-      { ...h, functionName: "ethUsdFallback8" }, { ...h, functionName: "ethUsdPrice" }, { ...h, functionName: "coinCount" },
-      { address: ADDRESSES.lpPositions, abi: lpPositionsAbi as any, functionName: "nextId" },
-    ] as any })) as { status: string; result?: unknown }[];
-    const v = (i: number, d: unknown) => (r[i].status === "success" ? r[i].result : d);
-    return {
-      admin: v(0, ZERO) as Address, feeRecipient: v(1, ZERO) as Address, paused: !!v(2, false), platformFees: v(3, 0n) as bigint,
-      fallbackUsd: Number(v(4, 0n)) / 1e8, ethUsd: Number(v(5, 0n)) / 1e8, coins: Number(v(6, 0n)), positions: Math.max(0, Number(v(7, 1n)) - 1),
-      balance: await this.pc.getBalance({ address: ADDRESSES.lpHook }),
-    };
-  }
-
-  /** Admin-only LP hook settings; collectPlatformFees anyone may call (it pays the fee recipient). */
-  async lpAdminCall(fn: "setLaunchesPaused" | "setFeeRecipient" | "setEthUsdFallback" | "collectPlatformFees" | "collect", args: unknown[] = []): Promise<Hex> {
-    const wc = this.wallet();
-    return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi as any, functionName: fn, args: args as any, chain: wc.chain, account: wc.account! });
-  }
-
   /** Live fee bps for a coin right now (base plus any anti-snipe surcharge). */
   async feeNow(token: Address): Promise<{ total: number; base: number }> {
     await this.loadCores();
     const core = this.cores.get(token.toLowerCase());
     if (!core) return { total: 0, base: 0 };
-    if (core.lp) {
-      const [t, b] = (await this.pc.readContract({ address: ADDRESSES.lpHook, abi: lpHookAbi, functionName: "feeBpsNow", args: [core.address] })) as readonly [number, number];
-      return { total: Number(t), base: Number(b) };
-    }
     const [total, base] = (await this.pc.readContract({ address: ADDRESSES.hook, abi: hookAbi, functionName: "feeBpsNow", args: [core.poolId, ADDRESSES.router] })) as readonly [number, number];
     return { total: Number(total), base: Number(base) };
   }
