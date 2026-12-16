@@ -1133,6 +1133,11 @@ export const tokenAbi = [
   "type": "error"
  },
  {
+  "inputs": [],
+  "name": "BadAccrue",
+  "type": "error"
+ },
+ {
   "inputs": [
    {
     "internalType": "address",
@@ -1579,9 +1584,9 @@ export const tokenAbi = [
   "name": "autoSends",
   "outputs": [
    {
-    "internalType": "uint256",
+    "internalType": "uint16",
     "name": "",
-    "type": "uint256"
+    "type": "uint16"
    }
   ],
   "stateMutability": "view",
@@ -1592,9 +1597,9 @@ export const tokenAbi = [
   "name": "autoVisits",
   "outputs": [
    {
-    "internalType": "uint256",
+    "internalType": "uint16",
     "name": "",
-    "type": "uint256"
+    "type": "uint16"
    }
   ],
   "stateMutability": "view",
@@ -2004,9 +2009,9 @@ export const tokenAbi = [
   "name": "minAutoSend",
   "outputs": [
    {
-    "internalType": "uint256",
+    "internalType": "uint128",
     "name": "",
-    "type": "uint256"
+    "type": "uint128"
    }
   ],
   "stateMutability": "view",
@@ -2017,9 +2022,9 @@ export const tokenAbi = [
   "name": "minRotationBalance",
   "outputs": [
    {
-    "internalType": "uint256",
+    "internalType": "uint128",
     "name": "",
-    "type": "uint256"
+    "type": "uint128"
    }
   ],
   "stateMutability": "view",
@@ -2322,6 +2327,11 @@ export const hookAbi = [
  },
  {
   "inputs": [],
+  "name": "BadMods",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "HookNotImplemented",
   "type": "error"
  },
@@ -2538,6 +2548,58 @@ export const hookAbi = [
   ],
   "name": "PoolRegistered",
   "type": "event"
+ },
+ {
+  "inputs": [],
+  "name": "MAX_MAX_TX_BPS",
+  "outputs": [
+   {
+    "internalType": "uint16",
+    "name": "",
+    "type": "uint16"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "MAX_TAX_BPS",
+  "outputs": [
+   {
+    "internalType": "uint16",
+    "name": "",
+    "type": "uint16"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "MIN_MAX_TX_BPS",
+  "outputs": [
+   {
+    "internalType": "uint16",
+    "name": "",
+    "type": "uint16"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "MIN_TAX_BPS",
+  "outputs": [
+   {
+    "internalType": "uint16",
+    "name": "",
+    "type": "uint16"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
  },
  {
   "inputs": [],
