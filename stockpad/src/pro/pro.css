@@ -3,9 +3,9 @@ html[data-brand][data-skin="pro"]{
   --bg:#09090B; --bg2:#0D0D10; --tile:#101013; --tile2:#17171B; --tile3:#232329;
   --line:#1C1C21; --line2:#1F1F25; --line3:#2E2E36;
   --ink:#FAFAFA; --ink2:#A1A1AA; --ink3:#71717A; --ink4:#52525B;
-  --acc:#0052FF; --acc2:#5B8CFF; --acc-soft:#0B1530; --acc-line:#1E3F99; --acc-ink:#5B8CFF;
-  --acc-rgb:0,82,255; --bg-rgb:9,9,11; --tile-rgb:16,16,19; --tile3-rgb:35,35,41; --deep-rgb:0,0,0;
-  --btn1:#0052FF; --btn2:#0052FF; --btn1h:#1F66FF; --btn2h:#1F66FF;
+  --acc:#C6F432; --acc2:#D4FF5C; --acc-soft:#1A2207; --acc-line:#55701A; --acc-ink:#D4FF5C; --on-acc:#0A0A0A;
+  --acc-rgb:198,244,50; --bg-rgb:9,9,11; --tile-rgb:16,16,19; --tile3-rgb:35,35,41; --deep-rgb:0,0,0;
+  --btn1:#C6F432; --btn2:#C6F432; --btn1h:#D4FF5C; --btn2h:#D4FF5C;
   --up:#34D399; --down:#F87171;
   --display:"Geist",system-ui,sans-serif; --serif:"Geist",system-ui,sans-serif; --wordmark:"Geist",system-ui,sans-serif;
   --r:16px; --r2:12px; --r3:9px;
@@ -30,8 +30,8 @@ html[data-skin="pro"] .page .hero h1{font-size:40px;font-weight:700;letter-spaci
 .k-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:10px;font:600 13.5px var(--body);border:1px solid var(--line3);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
 .k-btn:hover{background:var(--tile2)}
 .k-btn svg{font-size:15px}
-.k-btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
-.k-btn.p:hover{background:#1F66FF;border-color:#1F66FF}
+.k-btn.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.k-btn.p:hover{background:#D4FF5C;border-color:#D4FF5C}
 .k-btn.lg{height:46px;padding:0 20px;font-size:15px;border-radius:12px}
 .k-wallet{min-width:96px}
 .k-wallet i{width:7px;height:7px;border-radius:50%;background:var(--up)}
@@ -167,7 +167,7 @@ html[data-skin="pro"] .k-find input{flex:1;min-width:0;height:auto;padding:0;bac
   .k-dock a{display:grid;place-items:center;align-content:center;gap:3px;color:var(--ink3);font-size:10.5px;font-weight:500}
   .k-dock a svg{font-size:20px}
   .k-dock a.on{color:var(--ink)}
-  .k-dock a:nth-child(3) svg{width:38px;height:38px;padding:9px;border-radius:12px;background:var(--acc);color:#fff;box-shadow:0 6px 18px -6px rgba(var(--acc-rgb),.7)}
+  .k-dock a:nth-child(3) svg{width:38px;height:38px;padding:9px;border-radius:12px;background:var(--acc);color:var(--on-acc);box-shadow:0 6px 18px -6px rgba(var(--acc-rgb),.7)}
   .k-dock a:nth-child(3) span{display:none}
 }
 html[data-skin="pro"] .k-hero h1{font-weight:700;letter-spacing:-.045em}
@@ -367,6 +367,7 @@ input.k-range:focus-visible{box-shadow:0 0 0 3px rgba(var(--acc-rgb),.4)}
 .k-switch{position:relative;width:44px;height:26px;border-radius:999px;border:0;background:var(--tile3);cursor:pointer;transition:background .15s;padding:0}
 .k-switch b{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
 .k-switch.on{background:var(--acc)}
+.k-switch.on b{background:var(--on-acc)}
 .k-switch.on b{transform:translateX(18px)}
 .k-go{width:100%;height:52px;font-size:16px;margin-top:4px}
 .k-go:disabled{opacity:.45;cursor:not-allowed}
@@ -457,3 +458,5 @@ html[data-skin="pro"] .k-launch .pp-trigger{border-radius:10px;background:var(--
   .k-mech em{margin-top:2px;font-size:11px}
   .k-strip{gap:8px 20px;font-size:12.5px}
 }
+/* text on the lime accent is dark */
+html[data-brand][data-skin="pro"] .big:not(.up):not(.down):not(.ink),html[data-brand][data-skin="pro"] .btn.acc{color:var(--on-acc)}

@@ -203,7 +203,7 @@ export const isHidden = (address: string) => HIDDEN_TOKENS.has(address.toLowerCa
 
 /** Colours the charts draw with (canvas and SVG cannot read the stylesheet's variables). */
 export const THEME = PADBASE
-  ? { acc: "#0052FF", accRgb: "0,82,255", accInk: "#5B8CFF", accInkRgb: "91,140,255", bg: "#09090B", line2: "#1F1F25", ink3: "#71717A" }
+  ? { acc: "#C6F432", accRgb: "198,244,50", accInk: "#D4FF5C", accInkRgb: "212,255,92", bg: "#09090B", line2: "#1F1F25", ink3: "#71717A" }
   : BASE
   ? { acc: "#1F5BFF", accRgb: "31,91,255", accInk: "#8FB0FF", accInkRgb: "143,176,255", bg: "#05070D", line2: "#1F2A42", ink3: "#6B7690" }
   : { acc: "#7C4DFF", accRgb: "124,77,255", accInk: "#B8A2FF", accInkRgb: "184,162,255", bg: "#07060B", line2: "#27223A", ink3: "#746E86" };

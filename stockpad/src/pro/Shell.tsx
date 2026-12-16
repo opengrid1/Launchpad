@@ -12,7 +12,7 @@ import "./pro.css";
 
 /** Inkreum's mark: a drop of ink. */
 export const Mark = () => (
-  <svg viewBox="0 0 32 32" className="k-mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)" /><path d="M16 6.5c3.6 4.3 6.2 7.7 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.300 2.600-6.7 6.2-11Z" fill="#fff" /><circle cx="13.7" cy="18.3" r="1.5" fill="var(--acc)" /></svg>
+  <svg viewBox="0 0 32 32" className="k-mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)" /><path d="M16 6.5c3.6 4.3 6.2 7.7 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.300 2.600-6.7 6.2-11Z" fill="var(--on-acc, #0A0A0A)" /><circle cx="13.7" cy="18.3" r="1.5" fill="var(--acc)" /></svg>
 );
 
 /** Inkreum's frame: a top bar with the sections and search, a dock on phones, a footer. */
