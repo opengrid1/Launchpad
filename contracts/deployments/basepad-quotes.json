@@ -717,6 +717,28 @@
     "v4": []
    },
    "fillAt03Eth": 100
+  },
+  {
+   "symbol": "IQQc",
+   "name": "iShares Nasdaq 100 ETF",
+   "kind": "stock",
+   "address": "0xb20000000000000000000054e32549296d805cb2",
+   "decimals": 8,
+   "usd": 21.36,
+   "poolLiqUsd": 209712,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     500,
+     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+    ],
+    "cl": [
+     "0x6a8d692bbb4f5985cc22dcb6d2ba0a6a50f555d9"
+    ],
+    "v4": []
+   },
+   "fillAt03Eth": 100,
+   "note": "added 2026-12-16; needs the admin's setQuoteAsset approval"
   }
  ]
 }
