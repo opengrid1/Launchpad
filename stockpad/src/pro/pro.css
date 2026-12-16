@@ -68,9 +68,9 @@ html[data-skin="pro"] .page .hero h1{font-size:40px;font-weight:700;letter-spaci
 .k-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:40px;align-items:center;padding:44px 0 36px}
 .k-live{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 11px;border-radius:999px;background:var(--tile);border:1px solid var(--line2);color:var(--ink2);font-size:12.5px;font-weight:500}
 .k-live b{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
-.k-hero h1{font-family:var(--display);font-size:clamp(38px,4.3vw,60px);line-height:1.03;letter-spacing:-.045em;font-weight:700;margin:18px 0 16px;max-width:640px}
+.k-hero h1{font-family:var(--display);font-size:clamp(52px,6.4vw,92px);line-height:.98;letter-spacing:-.045em;font-weight:700;margin:0 0 16px;max-width:640px}
 .k-hero h1 span{color:var(--acc2)}
-.k-hero p{font-size:17px;line-height:1.5;color:var(--ink2);max-width:520px}
+.k-hero p{font-size:18px;line-height:1.5;color:var(--ink2);max-width:520px}
 .k-cta{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
 .k-mechs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .k-mech{display:flex;gap:13px;padding:16px;border-radius:16px;background:var(--tile);border:1px solid var(--line2);transition:border-color .15s,transform .15s}
@@ -154,7 +154,7 @@ html[data-skin="pro"] .k-find input{flex:1;min-width:0;height:auto;padding:0;bac
   .k-top.finding .k-search-pop{left:-1px;right:-1px;min-width:0}
   .k-page{padding:0 14px 110px}
   .k-mechs{grid-template-columns:1fr}
-  .k-hero h1{font-size:36px}
+  .k-hero h1{font-size:52px}
   .k-hero p{font-size:15.5px}
   .k-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .k-card-two b{font-size:14px}

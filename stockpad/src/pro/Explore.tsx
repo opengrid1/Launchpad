@@ -81,9 +81,8 @@ export default function Explore() {
     <main className="k-page">
       <section className="k-hero">
         <div>
-          <span className="k-live"><b />Live on {env.chainName}</span>
-          <h1>{STOCKS.length > 0 ? <>Launch a coin that pays its holders in <span>real stocks.</span></> : <>Launch a coin that pays its holders on <span>every trade.</span></>}</h1>
-          <p>Pick the fee and what it does: pay holders, buy back and burn, deepen the pool. One transaction, fixed for good.</p>
+          <h1>{STOCKS.length > 0 ? <>Coins that pay in <span>real stocks.</span></> : <>Every trade <span>pays.</span></>}</h1>
+          <p>Launch a coin and choose where its fee goes.</p>
           <div className="k-cta"><Link to="/launch" className="k-btn p lg"><RocketLaunch weight="fill" />Launch a coin</Link><Link to="/docs" className="k-btn lg">How it works<ArrowRight weight="bold" /></Link></div>
         </div>
         <div className="k-mechs">
