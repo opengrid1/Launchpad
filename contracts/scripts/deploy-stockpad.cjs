@@ -10,7 +10,7 @@
 // created without it. Plain ethers, resumable: every step is recorded in
 // DEPLOY_FILE and skipped when already done. Build first with the size config:
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
-//   CHAIN=ink|base RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
+//   CHAIN=ink|base|basepad RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
@@ -42,6 +42,21 @@ const CHAINS = {
     payoutLimits: [40, 15, 5_000_000],
     quotes: "base-stock-quotes.json",
     record: "base-stockpad.json",
+    tipGwei: "0.002",
+  },
+  // The new Base launchpad (not Stonkyard): the second contract set, where each coin's
+  // creator picks its fee (1 to 3%) and what it does; the platform keeps 20%. ETH pairs only.
+  basepad: {
+    chainId: 8453,
+    poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    weth: "0x4200000000000000000000000000000000000006",
+    swapRouter02: "0x2626664c2603336E57B271c5C0b26F421741e481",
+    ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70", // Chainlink ETH/USD
+    payoutLimits: [40, 15, 5_000_000],
+    quotes: "base-stock-quotes.json",
+    set: "pad2",
+    platformBps: 2000,
+    record: "base-pad2.json",
     tipGwei: "0.002",
   },
 };
