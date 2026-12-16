@@ -37,10 +37,12 @@ const GEN = BASE
     }
   : PADBASE
   ? {
-      // The new Base launchpad, deployed 2026-12-16 (contracts/deployments/base-pad2.json).
+      // The new Base launchpad, deployed 2026-12-16 (contracts/deployments/base-pad2.json): pairs
+      // with ETH, cbBTC and 30 Coinbase stocks; router with Uniswap V3, Aerodrome and V4 legs. It
+      // replaced a first deployment of the same day that had no coins (base-pad2-retired-1.json).
       // Every coin has its own fee and division of it; only the platform's 20% is the same for all.
-      factory: "0xe0DD1EFe6E82eBd03Ed38FC87119403405E75611", hook: "0xCa46c7C41f8E12c6437b33DfEd8E2A895Aca80cC", router: "0x615c3580451A545F74bdf8883C0B189e723d5C87",
-      startBlock: "71085890", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
+      factory: "0xc6360Eaf4C374c1920f922f03CF957Bf2C426592", hook: "0xbEEd141620dd96F1C1d349126Dc869A742c700Cc", router: "0xB9642A97B50137DA778267bf36092aC0f745e6D3",
+      startBlock: "71095070", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
       pinned: [] as string[],
       hidden: [] as string[],
     }

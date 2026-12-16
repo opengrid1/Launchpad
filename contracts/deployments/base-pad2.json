@@ -1,20 +1,207 @@
 {
  "contracts": {
-  "hookDeployer": "0x326D6ffC8c1272caa57aa5638482ba3aDfdD43a9",
-  "hookSalt": "0x00000000000000000000000000000000000000000000000000000000000000fc",
-  "hook": "0xCa46c7C41f8E12c6437b33DfEd8E2A895Aca80cC",
-  "tokenDeployer": "0x7bBa16331863b2e89c60C92597F9D999195467a1",
-  "factory": "0xe0DD1EFe6E82eBd03Ed38FC87119403405E75611",
-  "router": "0x615c3580451A545F74bdf8883C0B189e723d5C87"
+  "hookDeployer": "0x23812B4C9BeF2665f7aA64B2Dfc068804d2b79de",
+  "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000000319",
+  "hook": "0xbEEd141620dd96F1C1d349126Dc869A742c700Cc",
+  "tokenDeployer": "0x8E449C32D0C770Ea89F398609e45109AcE25282F",
+  "factory": "0xc6360Eaf4C374c1920f922f03CF957Bf2C426592",
+  "router": "0xB9642A97B50137DA778267bf36092aC0f745e6D3"
  },
- "quotes": [],
- "deployBlock": 71085964,
- "deployedAt": "2026-12-16T07:52:48.410Z",
+ "quotes": [
+  {
+   "symbol": "cbBTC",
+   "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+   "usd": 44470.47,
+   "usd8": "4447047000000"
+  },
+  {
+   "symbol": "NVDAc",
+   "address": "0xb20000000000000000000078ee7ce2fe4908108c",
+   "usd": 121.15,
+   "usd8": "12115000000"
+  },
+  {
+   "symbol": "GOOGLc",
+   "address": "0xb2000000000000000000002d0ba3164cc74f58b7",
+   "usd": 264.3,
+   "usd8": "26430000000"
+  },
+  {
+   "symbol": "METAc",
+   "address": "0xb2000000000000000000008bc8786b856e61707c",
+   "usd": 663.84,
+   "usd8": "66384000000"
+  },
+  {
+   "symbol": "SNDKc",
+   "address": "0xb200000000000000000000397293cb8cda9a10c5",
+   "usd": 675.91,
+   "usd8": "67591000000"
+  },
+  {
+   "symbol": "MSFTc",
+   "address": "0xb200000000000000000000ab99cfa739e253872b",
+   "usd": 425.33,
+   "usd8": "42533000000"
+  },
+  {
+   "symbol": "AAPLc",
+   "address": "0xb200000000000000000000c2e324d24d7eecd1fb",
+   "usd": 329.14,
+   "usd8": "32914000000"
+  },
+  {
+   "symbol": "ORCLc",
+   "address": "0xb200000000000000000000347afba223d7b6b63c",
+   "usd": 109.8,
+   "usd8": "10980000000"
+  },
+  {
+   "symbol": "HIMSc",
+   "address": "0xb20000000000000000000043a599976181bcf336",
+   "usd": 12.18,
+   "usd8": "1218000000"
+  },
+  {
+   "symbol": "MCDc",
+   "address": "0xb200000000000000000000d2f4cf2f7debb244bb",
+   "usd": 283.1,
+   "usd8": "28310000000"
+  },
+  {
+   "symbol": "BEc",
+   "address": "0xb20000000000000000000016f9dfe862feba122b",
+   "usd": 183.43,
+   "usd8": "18343000000"
+  },
+  {
+   "symbol": "ANTc",
+   "address": "0xb20000000000000000000016e38fd364d271ba28",
+   "usd": 133.99,
+   "usd8": "13399000000"
+  },
+  {
+   "symbol": "SKHYc",
+   "address": "0xb200000000000000000000187f7071d6e321a7d2",
+   "usd": 122.13,
+   "usd8": "12213000000"
+  },
+  {
+   "symbol": "MSTRc",
+   "address": "0xb2000000000000000000004884b426556b92883d",
+   "usd": 56.033,
+   "usd8": "5603300000"
+  },
+  {
+   "symbol": "TSLAc",
+   "address": "0xb2000000000000000000001e800a7f5189430cd0",
+   "usd": 372.27,
+   "usd8": "37227000000"
+  },
+  {
+   "symbol": "MUc",
+   "address": "0xb200000000000000000000fd2f87532b90095211",
+   "usd": 766.21,
+   "usd8": "76621000000"
+  },
+  {
+   "symbol": "AMDc",
+   "address": "0xb2000000000000000000000d8ce462e99ee7a47b",
+   "usd": 428.44,
+   "usd8": "42844000000"
+  },
+  {
+   "symbol": "AMZNc",
+   "address": "0xb200000000000000000000d9192b6b456483c2e8",
+   "usd": 251.72,
+   "usd8": "25172000000"
+  },
+  {
+   "symbol": "HOODc",
+   "address": "0xb2000000000000000000006f944897540579d3f2",
+   "usd": 64.3,
+   "usd8": "6430000000"
+  },
+  {
+   "symbol": "PLTRc",
+   "address": "0xb2000000000000000000007d16372840df4dabbe",
+   "usd": 180.012,
+   "usd8": "18001200000"
+  },
+  {
+   "symbol": "AVGOc",
+   "address": "0xb200000000000000000000fc737aea6196ab5a4c",
+   "usd": 355.25,
+   "usd8": "35525000000"
+  },
+  {
+   "symbol": "LLYc",
+   "address": "0xb200000000000000000000f1a0f91e34892e4718",
+   "usd": 1351.2,
+   "usd8": "135120000000"
+  },
+  {
+   "symbol": "INTCc",
+   "address": "0xb2000000000000000000004aff16039ba04bdfbc",
+   "usd": 52.49,
+   "usd8": "5249000000"
+  },
+  {
+   "symbol": "NFLXc",
+   "address": "0xb20000000000000000000058b8c947e44011dfe6",
+   "usd": 58.66,
+   "usd8": "5866000000"
+  },
+  {
+   "symbol": "CRCLc",
+   "address": "0xb20000000000000000000019f6e7c675b73c2e4d",
+   "usd": 40.75,
+   "usd8": "4075000000"
+  },
+  {
+   "symbol": "KOc",
+   "address": "0xb200000000000000000000ffef181db6dc5ed6a3",
+   "usd": 93.55,
+   "usd8": "9355000000"
+  },
+  {
+   "symbol": "SNOWc",
+   "address": "0xb2000000000000000000004acdc9a922fcfbcc7f",
+   "usd": 284.25,
+   "usd8": "28425000000"
+  },
+  {
+   "symbol": "BRK.Bc",
+   "address": "0xb20000000000000000000024170488e788cbbcb4",
+   "usd": 554.8,
+   "usd8": "55480000000"
+  },
+  {
+   "symbol": "UBERc",
+   "address": "0xb200000000000000000000cae20cb1446462e24c",
+   "usd": 57.98,
+   "usd8": "5798000000"
+  },
+  {
+   "symbol": "ADBEc",
+   "address": "0xb20000000000000000000034533ed3961f222cd4",
+   "usd": 198.82,
+   "usd8": "19882000000"
+  },
+  {
+   "symbol": "GMEc",
+   "address": "0xb2000000000000000000007790ed6e48e06ed935",
+   "usd": 20.63,
+   "usd8": "2063000000"
+  }
+ ],
+ "deployBlock": 71095160,
+ "deployedAt": "2026-12-16T08:23:27.733Z",
  "chainId": 8453,
  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
  "deployer": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
- "ethUsd8": "139330561117",
+ "ethUsd8": "138646959365",
  "uniswap": {
   "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
   "weth": "0x4200000000000000000000000000000000000006",
@@ -30,9 +217,9 @@
   "minSendUsd8": 5000000
  },
  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
- "startBlock": 71085890,
+ "startBlock": 71095070,
  "deployedBlocks": {
-  "hook": 71085898,
-  "factory": 71085944
+  "hookDeployer": 71095070,
+  "factory": 71095140
  }
 }
