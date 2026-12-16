@@ -44,7 +44,7 @@ const GEN = BASE
       // Every coin has its own fee and division of it; only the platform's 20% is the same for all.
       factory: "0x145C7C0894ab9f911074D00B76bce7AF5D12da52", hook: "0x6BED2BD016356Fbdd9942B545e2F5E9d01aB00cc", router: "0x5D3cE27456855BDE60D6F305d0cdaC43044d0647",
       startBlock: "71122602", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
-      pinned: [] as string[],
+      pinned: ["0x23e65ee4e92ad534c70dabed789e8c55aa43bbe0"] as string[], // eqty.fun (EQTY), the official coin, launched 2026-12-16
       // Eqty Inu: the test launch paired with ETH, kept off the feed; its page still opens.
       hidden: ["0x6259b74f706b920ca89849b9bdc22ed04197521b"],
     }

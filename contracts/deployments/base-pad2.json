@@ -1,236 +1,244 @@
 {
-  "contracts": {
-    "hookDeployer": "0x9Ff8F17a7647E0Ca48FA4Ed1c08798704dbDb42D",
-    "hookSalt": "0x000000000000000000000000000000000000000000000000000000000000161b",
-    "hook": "0x6BED2BD016356Fbdd9942B545e2F5E9d01aB00cc",
-    "tokenDeployer": "0xaeBE92C467d7Da3A6764C11b380bE11Ae9CEbeC2",
-    "factory": "0x145C7C0894ab9f911074D00B76bce7AF5D12da52",
-    "router": "0x5D3cE27456855BDE60D6F305d0cdaC43044d0647"
+ "contracts": {
+  "hookDeployer": "0x9Ff8F17a7647E0Ca48FA4Ed1c08798704dbDb42D",
+  "hookSalt": "0x000000000000000000000000000000000000000000000000000000000000161b",
+  "hook": "0x6BED2BD016356Fbdd9942B545e2F5E9d01aB00cc",
+  "tokenDeployer": "0xaeBE92C467d7Da3A6764C11b380bE11Ae9CEbeC2",
+  "factory": "0x145C7C0894ab9f911074D00B76bce7AF5D12da52",
+  "router": "0x5D3cE27456855BDE60D6F305d0cdaC43044d0647"
+ },
+ "quotes": [
+  {
+   "symbol": "cbBTC",
+   "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+   "usd": 44470.47,
+   "usd8": "4447047000000"
   },
-  "quotes": [
-    {
-      "symbol": "cbBTC",
-      "address": "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
-      "usd": 44470.47,
-      "usd8": "4447047000000"
-    },
-    {
-      "symbol": "NVDAc",
-      "address": "0xb20000000000000000000078ee7ce2fe4908108c",
-      "usd": 121.15,
-      "usd8": "12115000000"
-    },
-    {
-      "symbol": "GOOGLc",
-      "address": "0xb2000000000000000000002d0ba3164cc74f58b7",
-      "usd": 264.3,
-      "usd8": "26430000000"
-    },
-    {
-      "symbol": "METAc",
-      "address": "0xb2000000000000000000008bc8786b856e61707c",
-      "usd": 663.84,
-      "usd8": "66384000000"
-    },
-    {
-      "symbol": "SNDKc",
-      "address": "0xb200000000000000000000397293cb8cda9a10c5",
-      "usd": 675.91,
-      "usd8": "67591000000"
-    },
-    {
-      "symbol": "MSFTc",
-      "address": "0xb200000000000000000000ab99cfa739e253872b",
-      "usd": 425.33,
-      "usd8": "42533000000"
-    },
-    {
-      "symbol": "AAPLc",
-      "address": "0xb200000000000000000000c2e324d24d7eecd1fb",
-      "usd": 329.14,
-      "usd8": "32914000000"
-    },
-    {
-      "symbol": "ORCLc",
-      "address": "0xb200000000000000000000347afba223d7b6b63c",
-      "usd": 109.8,
-      "usd8": "10980000000"
-    },
-    {
-      "symbol": "HIMSc",
-      "address": "0xb20000000000000000000043a599976181bcf336",
-      "usd": 12.18,
-      "usd8": "1218000000"
-    },
-    {
-      "symbol": "MCDc",
-      "address": "0xb200000000000000000000d2f4cf2f7debb244bb",
-      "usd": 283.1,
-      "usd8": "28310000000"
-    },
-    {
-      "symbol": "BEc",
-      "address": "0xb20000000000000000000016f9dfe862feba122b",
-      "usd": 183.43,
-      "usd8": "18343000000"
-    },
-    {
-      "symbol": "ANTc",
-      "address": "0xb20000000000000000000016e38fd364d271ba28",
-      "usd": 133.99,
-      "usd8": "13399000000"
-    },
-    {
-      "symbol": "SKHYc",
-      "address": "0xb200000000000000000000187f7071d6e321a7d2",
-      "usd": 122.13,
-      "usd8": "12213000000"
-    },
-    {
-      "symbol": "MSTRc",
-      "address": "0xb2000000000000000000004884b426556b92883d",
-      "usd": 56.033,
-      "usd8": "5603300000"
-    },
-    {
-      "symbol": "TSLAc",
-      "address": "0xb2000000000000000000001e800a7f5189430cd0",
-      "usd": 372.27,
-      "usd8": "37227000000"
-    },
-    {
-      "symbol": "MUc",
-      "address": "0xb200000000000000000000fd2f87532b90095211",
-      "usd": 766.21,
-      "usd8": "76621000000"
-    },
-    {
-      "symbol": "AMDc",
-      "address": "0xb2000000000000000000000d8ce462e99ee7a47b",
-      "usd": 428.44,
-      "usd8": "42844000000"
-    },
-    {
-      "symbol": "AMZNc",
-      "address": "0xb200000000000000000000d9192b6b456483c2e8",
-      "usd": 251.72,
-      "usd8": "25172000000"
-    },
-    {
-      "symbol": "HOODc",
-      "address": "0xb2000000000000000000006f944897540579d3f2",
-      "usd": 64.3,
-      "usd8": "6430000000"
-    },
-    {
-      "symbol": "PLTRc",
-      "address": "0xb2000000000000000000007d16372840df4dabbe",
-      "usd": 180.012,
-      "usd8": "18001200000"
-    },
-    {
-      "symbol": "AVGOc",
-      "address": "0xb200000000000000000000fc737aea6196ab5a4c",
-      "usd": 355.25,
-      "usd8": "35525000000"
-    },
-    {
-      "symbol": "LLYc",
-      "address": "0xb200000000000000000000f1a0f91e34892e4718",
-      "usd": 1351.2,
-      "usd8": "135120000000"
-    },
-    {
-      "symbol": "INTCc",
-      "address": "0xb2000000000000000000004aff16039ba04bdfbc",
-      "usd": 52.49,
-      "usd8": "5249000000"
-    },
-    {
-      "symbol": "NFLXc",
-      "address": "0xb20000000000000000000058b8c947e44011dfe6",
-      "usd": 58.66,
-      "usd8": "5866000000"
-    },
-    {
-      "symbol": "CRCLc",
-      "address": "0xb20000000000000000000019f6e7c675b73c2e4d",
-      "usd": 40.75,
-      "usd8": "4075000000"
-    },
-    {
-      "symbol": "KOc",
-      "address": "0xb200000000000000000000ffef181db6dc5ed6a3",
-      "usd": 93.55,
-      "usd8": "9355000000"
-    },
-    {
-      "symbol": "SNOWc",
-      "address": "0xb2000000000000000000004acdc9a922fcfbcc7f",
-      "usd": 284.25,
-      "usd8": "28425000000"
-    },
-    {
-      "symbol": "BRK.Bc",
-      "address": "0xb20000000000000000000024170488e788cbbcb4",
-      "usd": 554.8,
-      "usd8": "55480000000"
-    },
-    {
-      "symbol": "UBERc",
-      "address": "0xb200000000000000000000cae20cb1446462e24c",
-      "usd": 57.98,
-      "usd8": "5798000000"
-    },
-    {
-      "symbol": "ADBEc",
-      "address": "0xb20000000000000000000034533ed3961f222cd4",
-      "usd": 198.82,
-      "usd8": "19882000000"
-    },
-    {
-      "symbol": "GMEc",
-      "address": "0xb2000000000000000000007790ed6e48e06ed935",
-      "usd": 20.63,
-      "usd8": "2063000000"
-    }
-  ],
-  "deployBlock": 71122602,
-  "deployedAt": "2026-12-16T09:54:56.048Z",
-  "chainId": 8453,
-  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
-  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
-  "deployer": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
-  "ethUsd8": "136868000000",
-  "uniswap": {
-    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
-    "weth": "0x4200000000000000000000000000000000000006",
-    "swapRouter02": "0x2626664c2603336E57B271c5C0b26F421741e481"
+  {
+   "symbol": "NVDAc",
+   "address": "0xb20000000000000000000078ee7ce2fe4908108c",
+   "usd": 121.15,
+   "usd8": "12115000000"
   },
-  "fees": {
-    "platformBps": 2000,
-    "perCoin": "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator"
+  {
+   "symbol": "GOOGLc",
+   "address": "0xb2000000000000000000002d0ba3164cc74f58b7",
+   "usd": 264.3,
+   "usd8": "26430000000"
   },
-  "payoutLimits": {
-    "visits": 40,
-    "sends": 15,
-    "minSendUsd8": 5000000
+  {
+   "symbol": "METAc",
+   "address": "0xb2000000000000000000008bc8786b856e61707c",
+   "usd": 663.84,
+   "usd8": "66384000000"
   },
-  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
-  "testCoin": {
-    "name": "Eqty Inu",
-    "symbol": "INU",
-    "address": "0x6259b74F706B920cA89849b9bdc22Ed04197521B",
-    "pair": "ETH",
-    "block": 71122860,
-    "tx": "0xeebbe1366f34266a4ae6c7da26f9e23353560ba672aed1bdacf125a421ee5d48",
-    "note": "test launch, hidden from the feed"
+  {
+   "symbol": "SNDKc",
+   "address": "0xb200000000000000000000397293cb8cda9a10c5",
+   "usd": 675.91,
+   "usd8": "67591000000"
   },
-  "creationTxs": {
-    "hook": "0xa76d8a9f0ab869de29cc41867b62dd9e10fd5973b4bb5d3223783805e1f80ca8",
-    "tokenDeployer": "0x3dc46ab3bd5abca2b5c383dc722e5e26bc68bd399d14b6668923c8649f7863de",
-    "factory": "0xe80b456cca1a285981b25423b95a8143fc59be98f607346241da3bd51da16c3e",
-    "router": "0x442a933d43d2783339433cfdc1e3592d39456fc42aea5effe3620b567de12bea"
+  {
+   "symbol": "MSFTc",
+   "address": "0xb200000000000000000000ab99cfa739e253872b",
+   "usd": 425.33,
+   "usd8": "42533000000"
   },
-  "verified": "BaseScan and Sourcify (exact match): hook, tokenDeployer, factory, router, testCoin"
+  {
+   "symbol": "AAPLc",
+   "address": "0xb200000000000000000000c2e324d24d7eecd1fb",
+   "usd": 329.14,
+   "usd8": "32914000000"
+  },
+  {
+   "symbol": "ORCLc",
+   "address": "0xb200000000000000000000347afba223d7b6b63c",
+   "usd": 109.8,
+   "usd8": "10980000000"
+  },
+  {
+   "symbol": "HIMSc",
+   "address": "0xb20000000000000000000043a599976181bcf336",
+   "usd": 12.18,
+   "usd8": "1218000000"
+  },
+  {
+   "symbol": "MCDc",
+   "address": "0xb200000000000000000000d2f4cf2f7debb244bb",
+   "usd": 283.1,
+   "usd8": "28310000000"
+  },
+  {
+   "symbol": "BEc",
+   "address": "0xb20000000000000000000016f9dfe862feba122b",
+   "usd": 183.43,
+   "usd8": "18343000000"
+  },
+  {
+   "symbol": "ANTc",
+   "address": "0xb20000000000000000000016e38fd364d271ba28",
+   "usd": 133.99,
+   "usd8": "13399000000"
+  },
+  {
+   "symbol": "SKHYc",
+   "address": "0xb200000000000000000000187f7071d6e321a7d2",
+   "usd": 122.13,
+   "usd8": "12213000000"
+  },
+  {
+   "symbol": "MSTRc",
+   "address": "0xb2000000000000000000004884b426556b92883d",
+   "usd": 56.033,
+   "usd8": "5603300000"
+  },
+  {
+   "symbol": "TSLAc",
+   "address": "0xb2000000000000000000001e800a7f5189430cd0",
+   "usd": 372.27,
+   "usd8": "37227000000"
+  },
+  {
+   "symbol": "MUc",
+   "address": "0xb200000000000000000000fd2f87532b90095211",
+   "usd": 766.21,
+   "usd8": "76621000000"
+  },
+  {
+   "symbol": "AMDc",
+   "address": "0xb2000000000000000000000d8ce462e99ee7a47b",
+   "usd": 428.44,
+   "usd8": "42844000000"
+  },
+  {
+   "symbol": "AMZNc",
+   "address": "0xb200000000000000000000d9192b6b456483c2e8",
+   "usd": 251.72,
+   "usd8": "25172000000"
+  },
+  {
+   "symbol": "HOODc",
+   "address": "0xb2000000000000000000006f944897540579d3f2",
+   "usd": 64.3,
+   "usd8": "6430000000"
+  },
+  {
+   "symbol": "PLTRc",
+   "address": "0xb2000000000000000000007d16372840df4dabbe",
+   "usd": 180.012,
+   "usd8": "18001200000"
+  },
+  {
+   "symbol": "AVGOc",
+   "address": "0xb200000000000000000000fc737aea6196ab5a4c",
+   "usd": 355.25,
+   "usd8": "35525000000"
+  },
+  {
+   "symbol": "LLYc",
+   "address": "0xb200000000000000000000f1a0f91e34892e4718",
+   "usd": 1351.2,
+   "usd8": "135120000000"
+  },
+  {
+   "symbol": "INTCc",
+   "address": "0xb2000000000000000000004aff16039ba04bdfbc",
+   "usd": 52.49,
+   "usd8": "5249000000"
+  },
+  {
+   "symbol": "NFLXc",
+   "address": "0xb20000000000000000000058b8c947e44011dfe6",
+   "usd": 58.66,
+   "usd8": "5866000000"
+  },
+  {
+   "symbol": "CRCLc",
+   "address": "0xb20000000000000000000019f6e7c675b73c2e4d",
+   "usd": 40.75,
+   "usd8": "4075000000"
+  },
+  {
+   "symbol": "KOc",
+   "address": "0xb200000000000000000000ffef181db6dc5ed6a3",
+   "usd": 93.55,
+   "usd8": "9355000000"
+  },
+  {
+   "symbol": "SNOWc",
+   "address": "0xb2000000000000000000004acdc9a922fcfbcc7f",
+   "usd": 284.25,
+   "usd8": "28425000000"
+  },
+  {
+   "symbol": "BRK.Bc",
+   "address": "0xb20000000000000000000024170488e788cbbcb4",
+   "usd": 554.8,
+   "usd8": "55480000000"
+  },
+  {
+   "symbol": "UBERc",
+   "address": "0xb200000000000000000000cae20cb1446462e24c",
+   "usd": 57.98,
+   "usd8": "5798000000"
+  },
+  {
+   "symbol": "ADBEc",
+   "address": "0xb20000000000000000000034533ed3961f222cd4",
+   "usd": 198.82,
+   "usd8": "19882000000"
+  },
+  {
+   "symbol": "GMEc",
+   "address": "0xb2000000000000000000007790ed6e48e06ed935",
+   "usd": 20.63,
+   "usd8": "2063000000"
+  }
+ ],
+ "deployBlock": 71122602,
+ "deployedAt": "2026-12-16T09:54:56.048Z",
+ "chainId": 8453,
+ "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+ "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+ "deployer": "0xFc1a2AedC6635f12F912D15D963fE98Bf66BB73E",
+ "ethUsd8": "136868000000",
+ "uniswap": {
+  "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+  "weth": "0x4200000000000000000000000000000000000006",
+  "swapRouter02": "0x2626664c2603336E57B271c5C0b26F421741e481"
+ },
+ "fees": {
+  "platformBps": 2000,
+  "perCoin": "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator"
+ },
+ "payoutLimits": {
+  "visits": 40,
+  "sends": 15,
+  "minSendUsd8": 5000000
+ },
+ "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+ "testCoin": {
+  "name": "Eqty Inu",
+  "symbol": "INU",
+  "address": "0x6259b74F706B920cA89849b9bdc22Ed04197521B",
+  "pair": "ETH",
+  "block": 71122860,
+  "tx": "0xeebbe1366f34266a4ae6c7da26f9e23353560ba672aed1bdacf125a421ee5d48",
+  "note": "test launch, hidden from the feed"
+ },
+ "creationTxs": {
+  "hook": "0xa76d8a9f0ab869de29cc41867b62dd9e10fd5973b4bb5d3223783805e1f80ca8",
+  "tokenDeployer": "0x3dc46ab3bd5abca2b5c383dc722e5e26bc68bd399d14b6668923c8649f7863de",
+  "factory": "0xe80b456cca1a285981b25423b95a8143fc59be98f607346241da3bd51da16c3e",
+  "router": "0x442a933d43d2783339433cfdc1e3592d39456fc42aea5effe3620b567de12bea"
+ },
+ "verified": "BaseScan and Sourcify (exact match): hook, tokenDeployer, factory, router, testCoin",
+ "officialCoin": {
+  "name": "eqty.fun",
+  "symbol": "EQTY",
+  "address": "0x23E65EE4E92ad534C70DAbeD789e8c55aA43BbE0",
+  "tx": "0xeae10498547bf3c67bef486a15ee125896e75b961600a0db5663c64013044277",
+  "block": 71236247,
+  "fees": "3%: 40% buyback and burn, 40% deeper liquidity, 20% platform; anti-MEV"
+ }
 }
