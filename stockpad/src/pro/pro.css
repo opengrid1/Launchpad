@@ -460,3 +460,23 @@ html[data-skin="pro"] .k-launch .pp-trigger{border-radius:10px;background:var(--
 }
 /* text on the lime accent is dark */
 html[data-brand][data-skin="pro"] .big:not(.up):not(.down):not(.ink),html[data-brand][data-skin="pro"] .btn.acc{color:var(--on-acc)}
+
+/* home: trending row in place of a tagline */
+.k-trend{padding:26px 0 22px}
+html[data-skin="pro"] .k-trend h2{display:flex;align-items:center;gap:8px;font:600 15px var(--body);letter-spacing:-.01em;color:var(--ink);margin-bottom:12px}
+.k-trend h2 svg{color:#FB923C;font-size:17px}
+.k-trend-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.k-tcard{position:relative;display:flex;align-items:center;gap:13px;padding:12px;border-radius:16px;background:var(--tile);border:1px solid var(--line2);color:var(--ink);transition:border-color .15s,transform .15s}
+.k-tcard:hover{border-color:var(--line3);transform:translateY(-1px)}
+.k-tcard .k-cover{width:64px;border-radius:12px;flex:none}
+.k-tcard .k-cover span{font-size:13px}
+.k-tcard>div{min-width:0;display:grid}
+.k-tcard b{font-weight:600;font-size:15px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-tcard small{font:500 11.5px var(--mono);color:var(--ink3);margin-top:1px}
+.k-tcard>div>span{display:flex;align-items:baseline;gap:8px;margin-top:6px}
+.k-tcard em{font:600 15px var(--mono);font-style:normal;letter-spacing:-.02em}
+.k-tcard i{font:500 12px var(--mono);font-style:normal;color:var(--ink3)}
+.k-tcard i.up{color:var(--up)}.k-tcard i.down{color:var(--down)}.k-tcard i.new{color:var(--acc2)}
+.k-tcard-n{position:absolute;top:8px;right:10px;font:600 11px var(--mono);color:var(--ink4)}
+@media (max-width:1100px){.k-trend-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.k-trend{padding:18px 0 16px}.k-trend-row{display:flex;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none;scroll-snap-type:x mandatory}.k-trend-row::-webkit-scrollbar{display:none}.k-tcard{flex:0 0 78%;scroll-snap-align:start}}

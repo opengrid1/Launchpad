@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, ChartLineUp, Clock, Copy as CopyIcon, Crown, CurrencyEth, Lightning, MagnifyingGlass, RocketLaunch, SealCheck, Sparkle, SquaresFour, X } from "@phosphor-icons/react";
+import { ChartLineUp, Fire, Clock, Copy as CopyIcon, Crown, CurrencyEth, Lightning, MagnifyingGlass, SealCheck, Sparkle, SquaresFour, X } from "@phosphor-icons/react";
 
 import { DEPLOYED, env, isHidden, isPinned } from "../lib/env";
 import { ago, cnum, num, pct, usd, wei } from "../lib/format";
@@ -75,25 +75,28 @@ export default function Explore() {
       lp: t.reduce((s, x) => s + (x.lpAdded ? wei(x.lpAdded) * x.pair.usd : 0), 0),
     };
   }, [tokens]);
-  const count = (k: MechKey) => (tokens ?? []).filter((t) => MECHS[k].has(t.fees)).length;
+  const trending = useMemo(() => (tokens ?? []).filter((t) => volUsd(t) > 0).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 4), [tokens]);
 
   return (
     <main className="k-page">
-      <section className="k-hero">
-        <div>
-          <h1>{STOCKS.length > 0 ? <>Coins that pay in <span>real stocks.</span></> : <>Every trade <span>pays.</span></>}</h1>
-          <p>Launch a coin and choose where its fee goes.</p>
-          <div className="k-cta"><Link to="/launch" className="k-btn p lg"><RocketLaunch weight="fill" />Launch a coin</Link><Link to="/docs" className="k-btn lg">How it works<ArrowRight weight="bold" /></Link></div>
-        </div>
-        <div className="k-mechs">
-          {SHOWN.map((k) => { const m = MECHS[k]; return (
-            <Link to={`/?m=${k}`} key={k} className="k-mech" style={{ ["--c" as string]: m.color }}>
-              <i><m.Icon weight="fill" /></i>
-              <div><b>{m.title}</b><span>{m.say}</span><em>{count(k)} {count(k) === 1 ? "coin" : "coins"}</em></div>
-            </Link>
-          ); })}
-        </div>
-      </section>
+      {trending.length > 0 && (
+        <section className="k-trend">
+          <h2><Fire weight="fill" />Trending</h2>
+          <div className="k-trend-row">
+            {trending.map((t, i) => { const c = t.priceChange24hPct; return (
+              <Link key={t.address} to={`/t/${t.address}`} className="k-tcard">
+                <span className="k-tcard-n">{i + 1}</span>
+                <Cover src={t.metadata?.logo} name={t.name} symbol={t.symbol} />
+                <div>
+                  <b>{t.name}</b>
+                  <small>${t.symbol}</small>
+                  <span><em>{usd(t.marketCapUsd, { compact: true })}</em><i className={c == null ? "new" : c >= 0 ? "up" : "down"}>{c == null ? ago(t.createdAt) : pct(c)}</i></span>
+                </div>
+              </Link>
+            ); })}
+          </div>
+        </section>
+      )}
 
       <section className="k-strip" aria-label="Totals">
         <span>Coins<b>{num(totals.n, 0)}</b></span>
