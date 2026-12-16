@@ -8,8 +8,8 @@ import type { CandleInterval } from "@launchpad/sdk";
 import { Chart } from "../components/Chart";
 import { Art } from "../components/Art";
 import { Copy } from "../components/Copy";
-import { client, type PairInfo } from "../lib/client";
-import { AUTO_SEND, env, FEE_SPLIT, FEES, NEXT, isPinned } from "../lib/env";
+import { client, type CoinFees, type PairInfo } from "../lib/client";
+import { AUTO_SEND, env, FEE_SPLIT, FEES, feeSplitLabel, NEXT, isPinned } from "../lib/env";
 import { ago, cnum, dateShort, hype, num, pct, short, usd, wei } from "../lib/format";
 import { runTx, useBalances, useCandles, useEthUsd, useFeeNow, useHolders, useRewards, useToken, useTrades, type Token } from "../lib/hooks";
 import { ensureWallet, openWalletModal } from "../lib/wallet";
@@ -129,7 +129,8 @@ function Coin({ t }: { t: Token }) {
   );
 }
 
-export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "buy" }: { token: Address; symbol: string; priceWei: bigint; pair: PairInfo; ethUsd: number; initial?: "buy" | "sell" }) {
+export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "buy", fees }: { token: Address; symbol: string; priceWei: bigint; pair: PairInfo; ethUsd: number; initial?: "buy" | "sell"; fees?: CoinFees }) {
+  const baseTaxPct = fees?.taxPct ?? FEES.taxPct;
   const { address: me, isConnected } = useAccount();
   const qc = useQueryClient();
   const [side, setSide] = useState<"buy" | "sell">(initial);
@@ -150,7 +151,7 @@ export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "b
   const pairPerEth = pair.usd > 0 && ethUsd > 0 ? ethUsd / pair.usd : 1;
   const k = payEth && !pair.isNative ? pairPerEth : 1;
   const spot = priceWei > 0n ? (side === "buy" ? BigInt(Math.floor((Number(amountWei) * k * 1e18) / Number(priceWei))) : BigInt(Math.floor((Number(amountWei) * Number(priceWei)) / 1e18 / k))) : 0n;
-  const feeBps = fee?.total ?? FEES.taxPct * 100;
+  const feeBps = fee?.total ?? baseTaxPct * 100;
   const out = sim ?? (spot * BigInt(10_000 - feeBps)) / 10_000n;
   const outNum = wei(out);
   const impact = spot > 0n && sim != null ? (1 - Number(sim) / Number(spot)) * 100 : null;
@@ -183,9 +184,9 @@ export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "b
         <dt>You get</dt><dd>{amountWei > 0n ? `${side === "buy" ? num(outNum) : hype(outNum, 5)} ${side === "buy" ? symbol : payUnit}` : "—"}</dd>
         <dt>Value</dt><dd>{amountWei > 0n ? usd(side === "buy" ? wei(amountWei) * payUsd : outNum * payUsd) : "—"}</dd>
         <dt>{sim != null ? "Price impact" : "Quote"}</dt><dd>{sim != null ? (impact != null ? `${Math.max(0, impact).toFixed(2)}%` : "—") : "spot"}</dd>
-        <dt>Fee</dt><dd className={surcharge ? "down" : ""}>{(feeBps / 100).toFixed(0)}%{surcharge ? " · launch surcharge" : ` · ${FEE_SPLIT}`}</dd>
+        <dt>Fee</dt><dd className={surcharge ? "down" : ""}>{(feeBps / 100).toFixed(0)}%{surcharge ? " · launch surcharge" : ` · ${fees ? feeSplitLabel(fees) : FEE_SPLIT}`}</dd>
       </dl>
-      {surcharge && <div className="warn">Anti-snipe: the fee is {(feeBps / 100).toFixed(0)}% right now and drops back to {FEES.taxPct}% within 20 seconds of launch.</div>}
+      {surcharge && <div className="warn">Anti-snipe: the fee is {(feeBps / 100).toFixed(0)}% right now and drops back to {baseTaxPct}% within 20 seconds of launch.</div>}
       {over && <div className="warn">More than you have.</div>}
       <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over)} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? `Buy ${symbol}` : `Sell ${symbol}`}</button>
       <p className="note">{NEXT
@@ -195,7 +196,7 @@ export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "b
   );
 }
 
-export function Rewards({ token, pair }: { token: Address; pair: PairInfo }) {
+export function Rewards({ token, pair, fees }: { token: Address; pair: PairInfo; fees?: CoinFees }) {
   const { address: me } = useAccount();
   const qc = useQueryClient();
   const { data } = useRewards(token, me);
@@ -207,7 +208,7 @@ export function Rewards({ token, pair }: { token: Address; pair: PairInfo }) {
     <div className="panel pay">
       <div className="between"><div><div className="caps">{NEXT ? "Unsent rewards" : AUTO_SEND ? "Rewards on the way" : "Your rewards"}</div><div className="v">{hype(wei(data.pending), 5)} <span className="dim" style={{ fontSize: 14, fontWeight: 600 }}>{unit}</span></div></div><span className="faint" style={{ fontSize: 12 }}>{me ? `${num(wei(data.balance))} held` : "connect to see"}</span></div>
       {data.pending > 0n && <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}><button className="btn acc sm" onClick={claim("Claim rewards", () => client.claimRewards(token, false))}>Claim {pair.isNative ? "ETH" : unit}</button>{canEth && <button className="btn sm" onClick={claim("Claim as ETH", () => client.claimRewards(token, true))}>Claim as ETH</button>}</div>}
-      {data.isCreator && FEES.creatorPct > 0 && (
+      {data.isCreator && (fees?.creatorPct ?? FEES.creatorPct) > 0 && (
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
           <div className="between"><div><div className="caps">Creator fees</div><div className="v">{hype(wei(data.creatorFees), 5)} <span className="dim" style={{ fontSize: 14, fontWeight: 600 }}>{unit}</span></div></div><span className="faint" style={{ fontSize: 12 }}>lifetime {hype(wei(data.totalCreator), 4)}</span></div>
           {data.creatorFees > 0n && <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}><button className="btn acc sm" onClick={claim("Claim creator fees", () => client.claimCreatorFees(token, false))}>Claim {pair.isNative ? "ETH" : unit}</button>{canEth && <button className="btn sm" onClick={claim("Claim creator fees as ETH", () => client.claimCreatorFees(token, true))}>Claim as ETH</button>}</div>}

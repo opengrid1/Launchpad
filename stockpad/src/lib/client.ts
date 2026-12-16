@@ -2,8 +2,8 @@ import { createPublicClient, encodeFunctionData, fallback, http, parseAbi, type 
 import type { Candle, CandleInterval, HolderRecord, TokenSummary, TradeRecord } from "@launchpad/sdk";
 import { INTERVAL_SECONDS } from "@launchpad/sdk";
 
-import { factoryAbi, hookAbi, routerAbi, tokenAbi } from "./abis";
-import { ADDRESSES, AUTO_SEND, BASE, chain, env, INK } from "./env";
+import { factoryAbi, hookAbi, PAD2, pad2, routerAbi, tokenAbi } from "./contracts";
+import { ADDRESSES, AUTO_SEND, BASE, chain, env, FEES, INK } from "./env";
 import { hasEthRoute, routeFor, stockByAddress, WETH } from "./stocks";
 
 export const publicClient = createPublicClient({
@@ -112,7 +112,15 @@ export interface QuoteView extends PairInfo {
   vol24Usd: number;
 }
 
+/** A coin's trade fee and how it is divided, in percent (the shares are of the fee). */
+export interface CoinFees { taxPct: number; creatorPct: number; holderPct: number; burnPct: number; platformPct: number }
+/** What a creator chooses at launch on the second contract set, in bps. */
+export interface LaunchFees { taxBps: number; creatorBps: number; holderBps: number; burnBps: number }
+
 export type StockToken = TokenSummary & {
+  fees: CoinFees;
+  /** Buyback and burn so far: pair asset spent and coins destroyed, in wei. */
+  burn?: { spent: bigint; coins: bigint };
   pair: PairInfo;
   poolId: Hex;
   launchBlock: number;
@@ -141,6 +149,8 @@ export interface ConfigView {
   taxBps: number;
   creatorBps: number;
   holderBps: number;
+  /** Second contract set: the platform's fixed share of every fee; each coin sets the rest. */
+  platformBps?: number;
   ethUsd: number;
   converter: Address;
   totalTokens: number;
@@ -158,6 +168,7 @@ interface Core {
   symbol: string;
   metadata: Record<string, unknown>;
   tokenIsCurrency0: boolean;
+  fees: CoinFees;
 }
 
 /** Backend-free client for the mainnet stockpad: reads coins, prices, trades
@@ -244,7 +255,12 @@ export class StockPadClient {
           })) as [readonly [Address, Address, number, bigint, Hex], string, string, string];
           let metadata: Record<string, unknown> = {};
           try { metadata = JSON.parse(metaURI); } catch { metadata = { description: metaURI }; }
-          return { token, listing, name, symbol, metadata };
+          // Second contract set: the division of the fee is the coin's own.
+          let split: [number, number, number] | undefined;
+          if (PAD2) {
+            split = ((await this.pc.multicall({ allowFailure: false, contracts: (["creatorBps", "holderBps", "burnBps"] as const).map((functionName) => ({ address: token, abi: pad2.tokenAbi, functionName })) })) as number[]).map(Number) as [number, number, number];
+          }
+          return { token, listing, name, symbol, metadata, split };
         } catch { return null; /* picked up next refresh */ }
       }));
       await launched;
@@ -255,6 +271,9 @@ export class StockPadClient {
           address: r.token, creator: r.listing[0].toLowerCase() as Address, pair, taxBps: Number(r.listing[2]), poolId: r.listing[4],
           launchBlock: launchBlocks.get(r.token) ?? env.startBlock, createdAt: Number(r.listing[3]), name: r.name, symbol: r.symbol, metadata: r.metadata,
           tokenIsCurrency0: BigInt(r.token) < BigInt(pair),
+          fees: r.split
+            ? { taxPct: Number(r.listing[2]) / 100, creatorPct: r.split[0] / 100, holderPct: r.split[1] / 100, burnPct: r.split[2] / 100, platformPct: (10_000 - r.split[0] - r.split[1] - r.split[2]) / 100 }
+            : { ...FEES, burnPct: 0 },
         });
       }
       // A coin whose read failed is retried on the next call rather than at the next new block.
@@ -566,6 +585,13 @@ export class StockPadClient {
       ] })) as [bigint, bigint, bigint];
       rewards = { holders: h, creator: c, platform: p };
     } catch { /* optional */ }
+    let burn: StockToken["burn"];
+    if (PAD2 && core.fees.burnPct > 0) {
+      try {
+        const [spent, coins] = (await this.pc.multicall({ allowFailure: false, contracts: (["totalBurnSpent", "totalBurned"] as const).map((functionName) => ({ address: core.address, abi: pad2.tokenAbi, functionName })) })) as [bigint, bigint];
+        burn = { spent, coins };
+      } catch { /* optional */ }
+    }
 
     return {
       address: core.address, name: core.name, symbol: core.symbol, creator: core.creator, pool: ADDRESSES.poolManager, feeTier: core.taxBps,
@@ -573,7 +599,7 @@ export class StockPadClient {
       priceWei: priceWei.toString(), priceUsd: String(priceUsd), marketCapUsd: String(mcap), liquidityWei: liquidityWei.toString(),
       volume24hWei: vol24.toString(), volumeTotalWei: volTotal.toString(), txCount24h: day.length, holderCount,
       limitsActive: false, remainingToGraduationUsd: "0", priceChange24hPct: change,
-      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves,
+      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves, fees: core.fees, burn,
     };
   }
 
@@ -802,7 +828,15 @@ export class StockPadClient {
 
   // -- launch -------------------------------------------------------------
 
-  async createToken(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint }): Promise<Hex> {
+  /** The launch call's first argument: on the second contract set it carries the creator's fee choices. */
+  private launchParams(p: { name: string; symbol: string; metadataURI: string; fees?: LaunchFees }, pair: Address) {
+    const base = { name: p.name, symbol: p.symbol, metadataURI: p.metadataURI, pair };
+    if (!PAD2) return base;
+    if (!p.fees) throw new Error("Choose the trade fee and how it is divided.");
+    return { ...base, ...p.fees };
+  }
+
+  async createToken(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint; fees?: LaunchFees }): Promise<Hex> {
     const wc = this.wallet();
     const pair = p.pair.toLowerCase() as Address;
     const route = routeFor(pair);
@@ -812,18 +846,18 @@ export class StockPadClient {
     crypto.getRandomValues(salt);
     const saltHex = `0x${Array.from(salt, (b) => b.toString(16).padStart(2, "0")).join("")}` as Hex;
     return wc.writeContract({
-      address: ADDRESSES.factory, abi: factoryAbi, functionName: "launch",
-      args: [{ name: p.name, symbol: p.symbol, metadataURI: p.metadataURI, pair }, saltHex, route ?? "0x"],
+      address: ADDRESSES.factory, abi: (PAD2 ? pad2.factoryAbi : factoryAbi) as typeof factoryAbi, functionName: "launch",
+      args: [this.launchParams(p, pair), saltHex, route ?? "0x"],
       value: dev > 0n ? dev : undefined, chain: wc.chain, account: wc.account!,
     });
   }
 
   /** Gas estimate for a launch, so the form can warn before a wallet prompt. */
-  async estimateLaunch(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint }, from: Address): Promise<bigint> {
+  async estimateLaunch(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint; fees?: LaunchFees }, from: Address): Promise<bigint> {
     const pair = p.pair.toLowerCase() as Address;
     return this.pc.estimateContractGas({
-      address: ADDRESSES.factory, abi: factoryAbi, functionName: "launch",
-      args: [{ name: p.name, symbol: p.symbol, metadataURI: p.metadataURI, pair }, `0x${"11".repeat(32)}` as Hex, routeFor(pair) ?? "0x"],
+      address: ADDRESSES.factory, abi: (PAD2 ? pad2.factoryAbi : factoryAbi) as typeof factoryAbi, functionName: "launch",
+      args: [this.launchParams(p, pair), `0x${"11".repeat(32)}` as Hex, routeFor(pair) ?? "0x"],
       value: p.devBuyWei ?? 0n, account: from,
     });
   }
@@ -831,6 +865,10 @@ export class StockPadClient {
   // -- admin --------------------------------------------------------------
 
   async config(): Promise<ConfigView> {
+    if (PAD2) {
+      const [admin, owner, feeRecipient, paused, platformBps, converter, total] = (await this.pc.multicall({ allowFailure: false, contracts: (["admin", "owner", "feeRecipient", "launchesPaused", "PLATFORM_BPS", "converter", "totalTokens"] as const).map((functionName) => ({ address: ADDRESSES.factory, abi: pad2.factoryAbi, functionName })) })) as [Address, Address, Address, boolean, number, Address, bigint];
+      return { admin, owner, feeRecipient, paused, taxBps: 0, creatorBps: 0, holderBps: 0, platformBps: Number(platformBps), ethUsd: await this.ethUsd(), converter, totalTokens: Number(total) };
+    }
     const [admin, owner, feeRecipient, paused, taxBps, creatorBps, holderBps, converter, total] = (await this.pc.multicall({ allowFailure: false, contracts: [
       { address: ADDRESSES.factory, abi: factoryAbi, functionName: "admin" },
       { address: ADDRESSES.factory, abi: factoryAbi, functionName: "owner" },

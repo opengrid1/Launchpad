@@ -29,9 +29,10 @@ const GEN = BASE
     }
   : INK
   ? {
-      // Not deployed on Ink.
+      // Not deployed on Ink yet. On this contract set every coin has its own fee
+      // and division of it; only the platform's share is the same for all.
       factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
-      startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
+      startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
       pinned: [] as string[],
       hidden: [] as string[],
     }
@@ -163,6 +164,10 @@ export const FEES = GEN.fees;
 export const AUTO_SEND = NEXT || !LEGACY;
 /** "creator / holders / platform" without the parts that are zero. */
 export const FEE_SPLIT = [FEES.creatorPct && `${FEES.creatorPct}% creator`, `${FEES.holderPct}% holders`, `${FEES.platformPct}% platform`].filter(Boolean).join(" · ");
+
+/** "30% creator · 30% holders · 20% burn · 20% platform" for one coin, without the parts that are zero. */
+export const feeSplitLabel = (f: { creatorPct: number; holderPct: number; burnPct?: number; platformPct: number }) =>
+  [f.creatorPct && `${f.creatorPct}% creator`, f.holderPct && `${f.holderPct}% holders`, f.burnPct && `${f.burnPct}% burn`, `${f.platformPct}% platform`].filter(Boolean).join(" · ");
 
 /** Official coins, always listed first on the feed. On the first factory the
  *  STONKREUM of 2026-12-14 replaced the one of September (0x89587d36...d210). */

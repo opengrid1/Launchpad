@@ -5,6 +5,7 @@ import { Art } from "../components/Art";
 import { Bull } from "../components/Bull";
 import { InkCandles } from "../components/InkCandles";
 import { BASE, DEPLOYED, env, FEES, isHidden, isPinned, THEME } from "../lib/env";
+import { PAD2 } from "../lib/contracts";
 import { STOCKS } from "../lib/stocks";
 import { ago, num, pct, usd, wei } from "../lib/format";
 import { useCandles, useQuotes, useTokens, type Token } from "../lib/hooks";
@@ -88,7 +89,7 @@ export default function Markets() {
       <section className="ix-hero">
         <div className="ix-hero-say">
           {HAS_STOCKS ? <h1>Memecoins, paired with <em>real stocks.</em></h1> : <h1>Hold the coin. <em>Get paid on every trade.</em></h1>}
-          <p>{HAS_STOCKS ? "Every trade pays holders in ETH." : `${FEES.holderPct}% of every trade fee goes straight to holders' wallets, in ETH.`}</p>
+          <p>{PAD2 ? "Every coin sets its own fee: paid to holders in real stock or ETH, burned, or both." : HAS_STOCKS ? "Every trade pays holders in ETH." : `${FEES.holderPct}% of every trade fee goes straight to holders' wallets, in ETH.`}</p>
           <div className="ix-hero-cta"><Link to="/launch" className="btn acc">Launch a coin</Link><Link to="/docs" className="ix-link">How it works <span aria-hidden="true">→</span></Link></div>
         </div>
         {spot ? <Spotlight t={spot} /> : BASE ? <Bull tone className="ix-hero-bull" /> : <InkCandles className="ix-hero-art" />}

@@ -39,6 +39,14 @@ const SEEDS: Seed[] = STOCKS.length === 0 ? [
   { name: "Silver Surfer", symbol: "SURF", pair: stockPair("SLVon"), mcap: 15_600, chg: 21.0, holders: 120, ageH: 30, vol: 12_200, desc: "Precious metal, precious memes.", seed: 13 },
 ];
 
+/** Sample fee choices: on the second contract set every coin has its own. */
+const DEMO_SPLITS: [number, number, number, number][] = [[2, 30, 30, 20], [1, 80, 0, 0], [3, 0, 40, 40], [2, 40, 40, 0], [2, 0, 0, 80], [1, 20, 60, 0]];
+const demoFees = (i: number) => {
+  if (!import.meta.env.VITE_INK) return { ...FEES, burnPct: 0 };
+  const [taxPct, creatorPct, holderPct, burnPct] = DEMO_SPLITS[i % DEMO_SPLITS.length];
+  return { taxPct, creatorPct, holderPct, burnPct, platformPct: 100 - creatorPct - holderPct - burnPct };
+};
+
 const rng = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const addrOf = (n: number) => ("0x" + n.toString(16).padStart(40, "0")) as Address;
 const hexOf = (n: number, len = 64) => ("0x" + n.toString(16).padStart(len, "0")) as Hex;
@@ -56,6 +64,7 @@ function build(s: Seed, i: number): StockToken {
     totalSupply: toWeiStr(SUPPLY), priceWei: toWeiStr(pricePair), priceUsd: String(priceUsd), marketCapUsd: String(s.mcap),
     liquidityWei: toWeiStr((s.mcap * 0.42) / s.pair.usd), volume24hWei: toWeiStr(s.vol / s.pair.usd), volumeTotalWei: toWeiStr((s.vol * 1.8) / s.pair.usd),
     txCount24h: Math.round(s.vol / 140), holderCount: s.holders, limitsActive: s.ageH < 0.01, remainingToGraduationUsd: "0", priceChange24hPct: s.chg,
+    fees: demoFees(i), burn: demoFees(i).burnPct > 0 ? { spent: parseEther(String(((s.vol / s.pair.usd) * 0.02 * demoFees(i).burnPct) / 100)), coins: parseEther(String(Math.round(s.vol * 180))) } : undefined,
     pair: s.pair, poolId: hexOf(0xab12 + i), launchBlock: 25_910_000 + i * 40,
     rewards: { holders: toWei(paid * 0.3), creator: toWei(paid * 0.5), platform: toWei(paid * 0.2) },
   };

@@ -781,3 +781,24 @@ html[data-skin="yard"] .ix-logo{font-weight:800;font-size:19px;letter-spacing:-.
   html[data-skin="yard"] .ix-wm svg{width:21px;height:21px}
   html[data-skin="yard"] .ix-search{padding-left:10px;gap:7px}
 }
+
+/* ---- launch page: the creator's fee choices (second contract set) ---- */
+.mech{padding:18px;border:1px solid var(--line2);border-radius:var(--r);background:var(--tile)}
+.mech-fee,.mech-presets{display:flex;gap:8px;flex-wrap:wrap}
+.mech-fee button,.mech-presets button{height:36px;padding:0 16px;border-radius:9px;border:1px solid var(--line2);background:transparent;color:var(--ink2);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.mech-fee button{min-width:64px;font-family:var(--mono)}
+.mech-fee button:hover,.mech-presets button:hover{color:var(--ink);border-color:var(--line3)}
+.mech-fee button.on,.mech-presets button.on{color:#fff;border-color:var(--acc);background:var(--acc-soft)}
+.mech-presets{margin-bottom:6px}
+.mech-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 52px;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mech-row div{display:grid;gap:2px;min-width:0}
+.mech-row b{font-weight:500;font-size:14px;color:var(--ink)}
+.mech-row div span{font-size:12.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mech-row em{font-style:normal;font-family:var(--mono);font-size:14px;color:var(--ink);text-align:right}
+.mech-row.fixed em,.mech-row.fixed b{color:var(--ink3)}
+.mech-row input[type=range]{width:100%;accent-color:var(--acc);padding:0;border:0;background:none;height:22px}
+.mech .help{margin-top:12px}
+.mech .help.down{color:var(--down)}
+@media (max-width:560px){.mech-row{grid-template-columns:minmax(0,1fr) 52px;row-gap:6px}.mech-row input[type=range]{grid-column:1 / -1;order:3}}
+html[data-brand="ink"] .tile .kv dt{white-space:nowrap}
+@media (max-width:560px){.mech-row.fixed>span{display:none}}

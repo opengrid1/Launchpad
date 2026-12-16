@@ -4,7 +4,7 @@ import type { CandleInterval } from "@launchpad/sdk";
 
 import { Art } from "../components/Art";
 import { Copy } from "../components/Copy";
-import { env, FEES, isPinned } from "../lib/env";
+import { env, isPinned } from "../lib/env";
 import { cnum, dateShort, hype, num, pct, short, usd, wei } from "../lib/format";
 import { useCandles, useEthUsd, useToken, useTrades, type Token } from "../lib/hooks";
 import { Holders, Rewards, TradePanel, Trades } from "../pages/Token";
@@ -35,7 +35,7 @@ function Coin({ t }: { t: Token }) {
   const links = [t.metadata?.website && { l: "Website", u: t.metadata.website }, t.metadata?.twitter && { l: "X", u: t.metadata.twitter }, t.metadata?.telegram && { l: "Telegram", u: t.metadata.telegram }].filter(Boolean) as { l: string; u: string }[];
   // What holders have been paid; the platform's share is not part of it.
   const paid = t.rewards ? t.rewards.holders : 0n;
-  const ticket = (initial?: "buy" | "sell") => <TradePanel token={t.address} symbol={t.symbol} priceWei={BigInt(t.priceWei || "0")} pair={pair} ethUsd={ethUsd} initial={initial} />;
+  const ticket = (initial?: "buy" | "sell") => <TradePanel token={t.address} symbol={t.symbol} priceWei={BigInt(t.priceWei || "0")} pair={pair} ethUsd={ethUsd} initial={initial} fees={t.fees} />;
 
   return (
     <main className="ix-page ix-coinpage">
@@ -84,8 +84,12 @@ function Coin({ t }: { t: Token }) {
             <h2>About</h2>
             {t.metadata?.description && <p>{t.metadata.description}</p>}
             <dl className="ix-kv">
-              <div><dt>Fee</dt><dd>{FEES.taxPct}% · {FEES.holderPct}% to holders</dd></div>
-              <div><dt>Paid in</dt><dd>{pair.isNative ? "ETH" : pair.symbol}</dd></div>
+              <div><dt>Trade fee</dt><dd>{t.fees.taxPct}%</dd></div>
+              {t.fees.holderPct > 0 && <div><dt>To holders</dt><dd>{t.fees.holderPct}% of the fee, sent automatically in {pair.isNative ? "ETH" : pair.symbol}</dd></div>}
+              {t.fees.creatorPct > 0 && <div><dt>To the creator</dt><dd>{t.fees.creatorPct}% of the fee</dd></div>}
+              {t.fees.burnPct > 0 && <div><dt>Buyback and burn</dt><dd>{t.fees.burnPct}% of the fee{t.burn && t.burn.coins > 0n ? ` · ${cnum(wei(t.burn.coins))} ${t.symbol} burned so far` : ""}</dd></div>}
+              <div><dt>To the platform</dt><dd>{t.fees.platformPct}% of the fee</dd></div>
+              <div><dt>Liquidity</dt><dd>Held by the launchpad contract. The platform admin can remove it.</dd></div>
               <div><dt>Supply</dt><dd>1B fixed{t.reserves ? ` · ${cnum(wei(t.reserves.token))} in the pool` : ""}</dd></div>
               <div><dt>Launched</dt><dd>{dateShort(t.createdAt)} by <a className="acc" href={`${env.explorerUrl}/address/${t.creator}`} target="_blank" rel="noreferrer">{short(t.creator)}</a></dd></div>
               {!pair.isNative && <div><dt>Pair</dt><dd><Copy value={pair.address} label={pair.symbol} /></dd></div>}
@@ -96,7 +100,7 @@ function Coin({ t }: { t: Token }) {
 
         <aside className="ix-cside">
           <div className="ix-ticket">{ticket()}</div>
-          <Rewards token={t.address} pair={pair} />
+          <Rewards token={t.address} pair={pair} fees={t.fees} />
           {tradeList?.[0] && <div className="ix-last"><span>Last trade</span><b className={tradeList[0].isBuy ? "up" : "down"}>{tradeList[0].isBuy ? "Buy" : "Sell"} {usd(wei(tradeList[0].nativeAmountWei) * pair.usd)}</b><em>{hype(wei(tradeList[0].nativeAmountWei), 4)} {pair.symbol}</em></div>}
         </aside>
       </div>
