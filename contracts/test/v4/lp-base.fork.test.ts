@@ -132,7 +132,7 @@ describe("Eqty LP coins (Base fork)", function () {
     await expect(hook.connect(bob).buy(addr, bob.address, 2n ** 127n, far(), { value: E("0.01") })).to.be.revertedWithCustomError(hook, "Slippage");
   });
 
-  it("outside contracts cannot buy or add liquidity or make pools; they can sell, exact in or out, and pay 3%", async () => {
+  it("other apps can buy and sell, exact in or out, paying 3%; they cannot add liquidity or make pools", async () => {
     const [admin, fee, creator, alice] = await ethers.getSigners();
     const { hook, positions, router } = await deployAll(admin, fee);
     const { coin } = await launch(hook, creator, E("0.05"));
@@ -141,8 +141,25 @@ describe("Eqty LP coins (Base fork)", function () {
     await (await hook.connect(alice).buy(addr, alice.address, 0, far(), { value: E("0.3") })).wait();
     const k = await hook.poolKeyOf(addr);
     const key = [k[0], k[1], k[2], k[3], k[4]];
-    // buy through a router: refused
-    await expect(router.connect(alice).swapExactIn(key, true, E("0.01"), alice.address)).to.be.reverted;
+    // buy through another app (a router): goes through, pays 3% of the ETH in, gets coins (no position)
+    const nft0 = await positions.nextId();
+    let pfA = await hook.platformFees(), rA = await hook.pendingReward(1) + await hook.pendingReward(2);
+    const c0 = await coin.balanceOf(alice.address);
+    await (await router.connect(alice).swapExactIn(key, true, E("0.01"), alice.address, { value: E("0.01") })).wait();
+    expect(await coin.balanceOf(alice.address)).to.be.gt(c0);
+    expect(await positions.nextId()).to.equal(nft0);
+    let feeBuy = (await hook.platformFees()) - pfA + (await hook.pendingReward(1)) + (await hook.pendingReward(2)) - rA;
+    expect(feeBuy).to.be.closeTo((E("0.01") * 300n) / 10000n, 2n);
+    // exact-output buy: 1,000,000 coins out, the fee grossed up on the ETH paid in
+    pfA = await hook.platformFees(); rA = await hook.pendingReward(1) + await hook.pendingReward(2);
+    const e9 = await ethBal(alice.address), c1 = await coin.balanceOf(alice.address);
+    const rcb = await (await router.connect(alice).swapExactOut(key, true, E("1000000"), alice.address, { value: E("0.01") })).wait();
+    expect((await coin.balanceOf(alice.address)) - c1).to.equal(E("1000000"));
+    const paid = e9 - (await ethBal(alice.address)) - gasOf(rcb);
+    feeBuy = (await hook.platformFees()) - pfA + (await hook.pendingReward(1)) + (await hook.pendingReward(2)) - rA;
+    console.log("      router exact-out buy: paid", ethers.formatEther(paid), "fee", ethers.formatEther(feeBuy));
+    expect(feeBuy * 10000n / paid).to.be.within(299n, 300n);
+    await expectSolvent(hook, positions);
     // alice gets coins by exiting her position (coins + ETH)
     await (await hook.connect(alice).exit(2, false, 0, 0, far())).wait();
     const coins = await coin.balanceOf(alice.address);

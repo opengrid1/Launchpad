@@ -164,7 +164,7 @@ export function LpWhat({ symbol }: { symbol: string }) {
           <div><b>{r.t}</b><span>{r.d}</span></div>
         </div>
       ))}
-      <div className="k-what-note">Other apps cannot buy this coin; buys go through this page and always make a position. Anyone can sell.</div>
+      <div className="k-what-note">Buying here makes a position. The coin also trades in any other app (Uniswap, aggregators, bots) at the same 3%; a buy made there gets the coin, not a position.</div>
     </section>
   );
 }

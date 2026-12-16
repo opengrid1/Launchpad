@@ -33,22 +33,33 @@ contract TestRouter is IUnlockCallback {
 
     function swapExactIn(PoolKey calldata key, bool zeroForOne, uint256 amountIn, address recipient)
         external
+        payable
         returns (uint256 amountOut)
     {
         bytes memory res = poolManager.unlock(
             abi.encode(Data(key, zeroForOne, -int256(amountIn), msg.sender, recipient))
         );
         amountOut = abi.decode(res, (uint256));
+        _refund();
     }
 
     function swapExactOut(PoolKey calldata key, bool zeroForOne, uint256 amountOut, address recipient)
         external
+        payable
         returns (uint256 taken)
     {
         bytes memory res = poolManager.unlock(
             abi.encode(Data(key, zeroForOne, int256(amountOut), msg.sender, recipient))
         );
         taken = abi.decode(res, (uint256));
+        _refund();
+    }
+
+    function _refund() internal {
+        if (address(this).balance > 0) {
+            (bool ok,) = msg.sender.call{value: address(this).balance}("");
+            require(ok, "refund");
+        }
     }
 
     function unlockCallback(bytes calldata raw) external override returns (bytes memory) {
@@ -73,7 +84,10 @@ contract TestRouter is IUnlockCallback {
     }
 
     function _resolve(Currency c, int128 amount, address payer, address recipient) internal returns (uint256 taken) {
-        if (amount < 0) {
+        if (amount < 0 && Currency.unwrap(c) == address(0)) {
+            // Native ETH: paid from what the caller sent with the swap (the rest is refunded).
+            poolManager.settle{value: uint256(uint128(-amount))}();
+        } else if (amount < 0) {
             uint256 owed = uint256(uint128(-amount));
             poolManager.sync(c);
             IERC20(Currency.unwrap(c)).safeTransferFrom(payer, address(poolManager), owed);

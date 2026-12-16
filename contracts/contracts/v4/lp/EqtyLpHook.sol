@@ -41,7 +41,8 @@ interface IEthUsdFeed {
 ///         liquidity. The split is worked out on chain so that almost nothing
 ///         is left over; leftover ETH is refunded and leftover coins (dust) go
 ///         to the buyer. The position is an NFT (EqtyLpPositions).
-///         Other contracts cannot buy from the pool; anyone can sell into it.
+///         Any other app can also buy or sell in the pool, paying the same
+///         fee; a buy made that way gets the coin, not a position.
 ///
 ///         Fee: FEE_BPS (3%) of the ETH side of every buy and sell: LP_FEE_BPS
 ///         (1%) goes to the LP positions of that coin in proportion to their
@@ -134,7 +135,6 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     error Slippage();
     error NotOwner();
     error NoPrice();
-    error BuysOnlyThroughHook();
     error NoOutsideLiquidity();
     error NoOutsidePools();
     error PayFailed();
@@ -566,23 +566,28 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         revert NoOutsideLiquidity();
     }
 
-    /// @dev Outside swaps can only sell (coin in, ETH out). An exact-output
-    ///      sell names the ETH out: the fee is grossed up on top of it here.
+    /// @dev Outside swaps (any router, aggregator or bot) pay the fee on the
+    ///      ETH side, buys and sells alike; a buy made this way gets the coin,
+    ///      not a position. When the swap names the ETH amount (exact-input
+    ///      buy, exact-output sell) the fee is returned here as a specified
+    ///      delta: a share of the ETH paid in, or grossed up on top of the ETH
+    ///      paid out. Otherwise afterSwap charges it.
     function _beforeSwap(address, PoolKey calldata key, SwapParams calldata params, bytes calldata)
         internal
         view
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
-        if (params.zeroForOne) revert BuysOnlyThroughHook();
-        if (params.amountSpecified < 0) return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(0, 0), 0);
+        if (!_specifiedIsEth(params)) return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(0, 0), 0);
         (uint16 total,) = feeBpsNow(Currency.unwrap(key.currency1));
-        uint256 fee = (uint256(params.amountSpecified) * total) / (BPS - total);
+        uint256 fee = _feeOf(params.amountSpecified, total);
         return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(int128(int256(fee)), 0), 0);
     }
 
-    /// @dev Take the sell fee in ETH. Exact input: a share of the ETH out,
-    ///      returned as an unspecified delta. Exact output: the amount set in beforeSwap.
+    /// @dev Take the fee in ETH. Specified ETH: the amount set in beforeSwap.
+    ///      Unspecified ETH (exact-input sell, exact-output buy): a share of the
+    ///      ETH paid out, or grossed up on the ETH paid in, returned as an
+    ///      unspecified delta.
     function _afterSwap(address, PoolKey calldata key, SwapParams calldata params, BalanceDelta delta, bytes calldata)
         internal
         override
@@ -592,11 +597,12 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         (uint16 total,) = feeBpsNow(coin);
         uint256 fee;
         int128 ret;
-        if (params.amountSpecified > 0) {
-            fee = (uint256(params.amountSpecified) * total) / (BPS - total);
+        if (_specifiedIsEth(params)) {
+            fee = _feeOf(params.amountSpecified, total);
         } else {
-            int128 out = delta.amount0();
-            fee = out > 0 ? (uint256(uint128(out)) * total) / BPS : 0;
+            int128 eth = delta.amount0();
+            uint256 amount = uint256(uint128(eth < 0 ? -eth : eth));
+            fee = params.amountSpecified > 0 ? (amount * total) / (BPS - total) : (amount * total) / BPS;
             ret = int128(int256(fee));
         }
         if (fee != 0) {
@@ -604,5 +610,15 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
             _credit(coin, coins[coin], fee, total);
         }
         return (BaseHook.afterSwap.selector, ret);
+    }
+
+    /// @dev Exact input names the input currency, exact output the output; ETH is currency0.
+    function _specifiedIsEth(SwapParams calldata params) internal pure returns (bool) {
+        return params.amountSpecified < 0 ? params.zeroForOne : !params.zeroForOne;
+    }
+
+    /// @dev `total` bps of the ETH named: a share of it (exact input) or on top of it (exact output).
+    function _feeOf(int256 amountSpecified, uint16 total) internal pure returns (uint256) {
+        return amountSpecified < 0 ? (uint256(-amountSpecified) * total) / BPS : (uint256(amountSpecified) * total) / (BPS - total);
     }
 }
