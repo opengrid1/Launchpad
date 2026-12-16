@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAccount } from "wagmi";
 
 import { Icon } from "./components/Icon";
@@ -43,7 +43,8 @@ export default function App() {
           <Route path="/" element={<Explore />} />
           <Route path="/t/:address" element={<ProCoin />} />
           <Route path="/launch" element={<ProLaunch />} />
-          <Route path="/me" element={<Me />} />
+          <Route path="/portfolio" element={<Me />} />
+          <Route path="/me" element={<Navigate to="/portfolio" replace />} />
           <Route path="/mechanics" element={<Mechanics />} />
           <Route path="/stocks" element={<Stocks />} />
           <Route path="/stats" element={<Stats />} />

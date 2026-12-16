@@ -39,7 +39,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link to="/" className="k-logo"><Mark />{!PADBASE && <span>{BRAND.name.toLowerCase()}</span>}</Link>
         <nav className="k-links">
           {links.map(({ to, label }) => <NavLink key={to} to={to} end={to === "/"} className={cls}>{label}</NavLink>)}
-          {isConnected && <NavLink to="/me" className={cls}>Portfolio</NavLink>}
+          {isConnected && <NavLink to="/portfolio" className={cls}>Portfolio</NavLink>}
           {admin && <NavLink to="/admin" className={cls}>Admin</NavLink>}
         </nav>
         <div className="k-top-r">
@@ -59,7 +59,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {DEMO && <em>Preview with sample coins</em>}
       </footer>
       <nav className="k-dock">
-        {[links[0], links[1], { to: "/launch", label: "Launch", Icon: RocketLaunch }, links.find((l) => l.to === "/stats")!, { to: "/me", label: "Portfolio", Icon: Briefcase }].map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === "/"} className={cls}><Icon weight="fill" /><span>{label}</span></NavLink>)}
+        {[links[0], links[1], { to: "/launch", label: "Launch", Icon: RocketLaunch }, links.find((l) => l.to === "/stats")!, { to: "/portfolio", label: "Portfolio", Icon: Briefcase }].map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === "/"} className={cls}><Icon weight="fill" /><span>{label}</span></NavLink>)}
       </nav>
     </div>
   );
