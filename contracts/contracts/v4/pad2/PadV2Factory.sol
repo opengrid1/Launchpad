@@ -131,11 +131,17 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
         /// @dev Trade fee, bps: 100, 200 or 300.
         uint16 taxBps;
         /// @dev How the fee is divided after the platform's share, bps of the
-        ///      whole fee: creator, holders, buyback-and-burn. With
-        ///      PLATFORM_BPS they add up to 10,000.
+        ///      whole fee: creator, holders, buyback-and-burn. With `lpBps`
+        ///      and PLATFORM_BPS they add up to 10,000.
         uint16 creatorBps;
         uint16 holderBps;
         uint16 burnBps;
+        /// @dev Deepen LP: share of the fee added to the pool as liquidity nobody can remove.
+        uint16 lpBps;
+        /// @dev Max Tx: the largest swap, bps of supply, 10 to 250 (0.1% to 2.5%); 0 for no cap.
+        uint16 maxTxBps;
+        /// @dev Anti-MEV: one wallet cannot buy and sell this coin in the same block.
+        bool antiMev;
     }
 
     event Launched(address indexed token, address indexed creator, address indexed pair, uint16 taxBps, bytes32 poolId, uint256 pairUsdPrice8);
@@ -273,13 +279,14 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
         if (launchesPaused) revert LaunchesPaused();
         if (bytes(p.name).length == 0 || bytes(p.symbol).length == 0) revert InvalidParams();
         if (p.taxBps < MIN_TAX_BPS || p.taxBps > MAX_TAX_BPS || p.taxBps % 100 != 0) revert InvalidParams();
-        if (uint256(p.creatorBps) + p.holderBps + p.burnBps + PLATFORM_BPS != 10_000) revert InvalidParams();
+        if (uint256(p.creatorBps) + p.holderBps + p.burnBps + p.lpBps + PLATFORM_BPS != 10_000) revert InvalidParams();
+        if (p.maxTxBps != 0 && (p.maxTxBps < 10 || p.maxTxBps > 250)) revert InvalidParams();
         pair = p.pair == address(0) ? weth : p.pair;
         QuoteAsset memory q = quoteAssets[pair];
         if (!q.approved) revert QuoteNotApproved();
         uint256 pairUsd8 = pairUsdPrice(pair);
 
-        token = tokenDeployer.deploy(salt, p.name, p.symbol, p.metadataURI, TOTAL_SUPPLY, msg.sender, pair, address(poolManager), p.creatorBps, p.holderBps, p.burnBps);
+        token = tokenDeployer.deploy(salt, p.name, p.symbol, p.metadataURI, TOTAL_SUPPLY, msg.sender, pair, address(poolManager), p.creatorBps, p.holderBps, p.burnBps, p.lpBps);
         PadV2Token t = PadV2Token(payable(token));
 
         (key, tokenIsCurrency0) = _key(token, pair);
@@ -299,7 +306,7 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
         poolManager.unlock(abi.encode(uint8(0), abi.encode(key, tickLower, tickUpper, liquidity, address(0), tokenIsCurrency0)));
 
         poolId = PoolId.unwrap(key.toId());
-        hook.registerPool(key, token, pair, p.taxBps, p.burnBps);
+        hook.registerPool(key, token, pair, PadV2Hook.Mods({taxBps: p.taxBps, burnBps: p.burnBps, lpBps: p.lpBps, maxTxBps: p.maxTxBps, antiMev: p.antiMev}));
 
         listings[token] = Listing({creator: msg.sender, pair: pair, taxBps: p.taxBps, createdAt: uint64(block.timestamp), poolId: poolId});
         allTokens.push(token);

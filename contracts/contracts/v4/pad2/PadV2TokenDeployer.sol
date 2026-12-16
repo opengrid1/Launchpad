@@ -42,9 +42,10 @@ contract PadV2TokenDeployer {
         address poolManager,
         uint16 creatorBps,
         uint16 holderBps,
-        uint16 burnBps
+        uint16 burnBps,
+        uint16 lpBps
     ) external returns (address token) {
         if (msg.sender != factory) revert NotFactory();
-        token = address(new PadV2Token{salt: salt}(name, symbol, metadataURI, supply, creator, factory, pair, poolManager, creatorBps, holderBps, burnBps));
+        token = address(new PadV2Token{salt: salt}(name, symbol, metadataURI, supply, creator, factory, pair, poolManager, creatorBps, holderBps, burnBps, lpBps));
     }
 }

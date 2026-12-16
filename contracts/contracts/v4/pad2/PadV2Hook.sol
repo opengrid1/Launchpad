@@ -11,12 +11,15 @@ import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {BeforeSwapDelta, toBeforeSwapDelta} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {LiquidityAmounts} from "@uniswap/v4-periphery/src/libraries/LiquidityAmounts.sol";
 import {CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {IUnlockCallback} from "@uniswap/v4-core/src/interfaces/callback/IUnlockCallback.sol";
 import {IERC20Minimal} from "@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol";
 
 interface IPadV2Coin {
-    function accrue(uint256 fee, uint256 extra, uint256 burnSpent, uint256 coinsBurned) external;
+    function accrue(uint256 fee, uint256 extra, uint256 burnSpent, uint256 coinsBurned, uint256 lpSpent) external;
     function burn(uint256 amount) external;
 }
 
@@ -67,12 +70,33 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
         uint16 taxBps;
         /// @dev Share of the base fee, bps, spent buying the coin back and burning it.
         uint16 burnBps;
+        /// @dev Share of the base fee, bps, added to the pool as liquidity.
+        uint16 lpBps;
+        /// @dev Largest swap, bps of the 1B supply (0 = no cap).
+        uint16 maxTxBps;
+        /// @dev Refuse a wallet's buy and sell of this coin in the same block.
+        bool antiMev;
         bool pairIsCurrency0;
         uint64 launchTime;
         bool registered;
     }
 
+    /// @notice What a coin's creator chose at launch, as the factory hands it over.
+    struct Mods {
+        uint16 taxBps;
+        uint16 burnBps;
+        uint16 lpBps;
+        uint16 maxTxBps;
+        bool antiMev;
+    }
+
+    uint256 internal constant SUPPLY = 1_000_000_000 ether;
+    /// @dev Width, in tick spacings, of the band next to the price where the Deepen LP share is placed.
+    int24 internal constant LP_BAND = 10;
+
     mapping(PoolId => PoolConfig) internal _config;
+    /// @dev Anti-MEV: the block and side (1 buy, 2 sell) of each wallet's last swap in a pool.
+    mapping(PoolId => mapping(address => uint256)) internal _lastSwap;
     /// @notice Pair asset of each coin registered here.
     mapping(address => address) public pairOf;
     /// @notice Fees credited to a coin but still held here as V4 claims,
@@ -80,7 +104,8 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     ///         next swap or by {flush}.
     mapping(address => uint256) public owed;
 
-    event PoolRegistered(address indexed token, address indexed pair, PoolId indexed id, uint16 taxBps, uint16 burnBps);
+    event PoolRegistered(address indexed token, address indexed pair, PoolId indexed id, Mods mods);
+    event Deepened(address indexed token, uint256 pairAdded, uint128 liquidity);
     event BoughtBack(address indexed token, uint256 pairSpent, uint256 coinsBurned);
     event FeeTaken(address indexed token, uint256 fee, uint256 extra);
     event FactorySet(address indexed factory);
@@ -91,6 +116,10 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     error NotFactory();
     error AlreadySet();
     error ZeroAddress();
+    /// @notice Anti-MEV coins: the same wallet may not buy and sell in one block.
+    error SameBlockReversal();
+    /// @notice The swap is larger than the coin's cap per trade.
+    error MaxTx();
 
     constructor(IPoolManager pm, address admin_) BaseHook(pm) {
         if (admin_ == address(0)) revert ZeroAddress();
@@ -114,20 +143,23 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
         p.afterSwapReturnDelta = true;
     }
 
-    function registerPool(PoolKey calldata key, address token, address pair, uint16 taxBps, uint16 burnBps) external {
+    function registerPool(PoolKey calldata key, address token, address pair, Mods calldata m) external {
         if (msg.sender != factory) revert NotFactory();
         PoolId id = key.toId();
         PoolConfig storage c = _config[id];
         if (c.registered) revert AlreadySet();
         c.token = token;
         c.pair = pair;
-        c.taxBps = taxBps;
-        c.burnBps = burnBps;
+        c.taxBps = m.taxBps;
+        c.burnBps = m.burnBps;
+        c.lpBps = m.lpBps;
+        c.maxTxBps = m.maxTxBps;
+        c.antiMev = m.antiMev;
         c.pairIsCurrency0 = Currency.unwrap(key.currency0) == pair;
         c.launchTime = uint64(block.timestamp);
         c.registered = true;
         pairOf[token] = pair;
-        emit PoolRegistered(token, pair, id, taxBps, burnBps);
+        emit PoolRegistered(token, pair, id, m);
     }
 
     /// @notice Deliver fees still held here as claims to `token`. Anyone may
@@ -184,14 +216,22 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
 
     function _beforeSwap(address sender, PoolKey calldata key, SwapParams calldata params, bytes calldata)
         internal
-        view
         override
         returns (bytes4, BeforeSwapDelta, uint24)
     {
-        PoolConfig storage c = _config[key.toId()];
+        PoolId id = key.toId();
+        PoolConfig storage c = _config[id];
         if (!c.registered || c.taxBps == 0) return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(0, 0), 0);
+        if (c.antiMev) {
+            // The wallet that signed the transaction, so a router or a bot's contract does not hide who trades.
+            // A buy puts the pair in. Opposite sides in one block by one wallet is the sandwich pattern.
+            uint256 side = params.zeroForOne == c.pairIsCurrency0 ? 1 : 2;
+            uint256 last = _lastSwap[id][tx.origin];
+            if (last >> 8 == block.number && (last & 0xff) != side) revert SameBlockReversal();
+            _lastSwap[id][tx.origin] = (block.number << 8) | side;
+        }
         if (!_specifiedIsPair(c, params)) return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(0, 0), 0);
-        (uint16 total,) = feeBpsNow(key.toId(), sender);
+        (uint16 total,) = feeBpsNow(id, sender);
         uint256 amount = params.amountSpecified < 0 ? uint256(-params.amountSpecified) : uint256(params.amountSpecified);
         uint256 fee = _feeOf(amount, total, params.amountSpecified > 0);
         return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(int128(int256(fee)), 0), 0);
@@ -209,6 +249,11 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
         PoolId id = key.toId();
         PoolConfig storage c = _config[id];
         if (!c.registered || c.taxBps == 0) return (BaseHook.afterSwap.selector, 0);
+        if (c.maxTxBps != 0) {
+            // The coins this swap moved, whichever way it was worded.
+            int128 moved = c.pairIsCurrency0 ? delta.amount1() : delta.amount0();
+            if (uint256(uint128(moved < 0 ? -moved : moved)) > (SUPPLY * c.maxTxBps) / BPS) revert MaxTx();
+        }
         (uint16 total, uint16 base) = feeBpsNow(id, sender);
         Currency pairCurrency = c.pairIsCurrency0 ? key.currency0 : key.currency1;
 
@@ -233,8 +278,12 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
         uint256 burned;
         uint256 burnTarget = (baseFee * c.burnBps) / BPS;
         if (burnTarget != 0) (spent, burned) = _buyback(key, c, burnTarget);
-        _deliver(pairCurrency, c.token, fee - spent);
-        IPadV2Coin(c.token).accrue(baseFee, fee - baseFee, spent, burned);
+        // Deepen LP: part of the base fee becomes liquidity next to the price, for good.
+        uint256 lpUsed;
+        uint256 lpTarget = (baseFee * c.lpBps) / BPS;
+        if (lpTarget != 0) lpUsed = _deepen(key, c, lpTarget);
+        _deliver(pairCurrency, c.token, fee - spent - lpUsed);
+        IPadV2Coin(c.token).accrue(baseFee, fee - baseFee, spent, burned, lpUsed);
         emit FeeTaken(c.token, baseFee, fee - baseFee);
         return (BaseHook.afterSwap.selector, ret);
     }
@@ -259,6 +308,37 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
             IPadV2Coin(c.token).burn(burned);
         }
         if (spent != 0 || burned != 0) emit BoughtBack(c.token, spent, burned);
+    }
+
+    /// @dev Add `amount` of the pair to the pool as liquidity in a band right
+    ///      next to the current price, on the side that holds only the pair
+    ///      (bids under the price). The position belongs to this hook, which
+    ///      has no way to remove it. Returns what was really added.
+    function _deepen(PoolKey calldata key, PoolConfig storage c, uint256 amount) internal returns (uint256 used) {
+        (, int24 tick,,) = StateLibrary.getSlot0(poolManager, key.toId());
+        int24 sp = key.tickSpacing;
+        int24 floorTick = (tick / sp) * sp;
+        if (tick < 0 && tick % sp != 0) floorTick -= sp;
+        int24 lower;
+        int24 upper;
+        if (c.pairIsCurrency0) {
+            // The pair is currency0: a range above the price holds only currency0.
+            lower = floorTick + sp;
+            upper = lower + sp * LP_BAND;
+        } else {
+            // The pair is currency1: a range at or below the price holds only currency1.
+            upper = floorTick;
+            lower = upper - sp * LP_BAND;
+        }
+        if (lower < TickMath.minUsableTick(sp) || upper > TickMath.maxUsableTick(sp)) return 0;
+        uint160 a = TickMath.getSqrtPriceAtTick(lower);
+        uint160 b = TickMath.getSqrtPriceAtTick(upper);
+        uint128 liq = c.pairIsCurrency0 ? LiquidityAmounts.getLiquidityForAmount0(a, b, amount) : LiquidityAmounts.getLiquidityForAmount1(a, b, amount);
+        if (liq == 0) return 0;
+        (BalanceDelta d,) = poolManager.modifyLiquidity(key, ModifyLiquidityParams({tickLower: lower, tickUpper: upper, liquidityDelta: int256(uint256(liq)), salt: bytes32(0)}), "");
+        int128 dPair = c.pairIsCurrency0 ? d.amount0() : d.amount1();
+        if (dPair < 0) used = uint256(uint128(-dPair));
+        emit Deepened(c.token, used, liq);
     }
 
     /// @dev Move `fee` (plus anything held from earlier swaps) to the coin when

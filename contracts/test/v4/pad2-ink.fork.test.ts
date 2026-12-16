@@ -61,10 +61,11 @@ async function deployAll(admin: any) {
   return { hook, factory, router };
 }
 
-/** `fee` in percent; `split` = [creator, holders, burn] in percent of the fee (the platform takes the other 20). */
-async function launch(factory: any, creator: any, pair: string, fee: number, split: [number, number, number], ethIn = 0n, r = NO_ROUTE) {
+/** `fee` in percent; `split` = [creator, holders, burn] in percent of the fee; `more.lp` is the Deepen LP share.
+ *  With the platform's 20 they add up to 100. `more.maxTx` is in percent of supply. */
+async function launch(factory: any, creator: any, pair: string, fee: number, split: [number, number, number], ethIn = 0n, r = NO_ROUTE, more: { lp?: number; maxTx?: number; antiMev?: boolean } = {}) {
   const n = Number(await factory.totalTokens());
-  const p = { name: "Pad Test", symbol: "PADT", metadataURI: "{}", pair, taxBps: fee * 100, creatorBps: split[0] * 100, holderBps: split[1] * 100, burnBps: split[2] * 100 };
+  const p = { name: "Pad Test", symbol: "PADT", metadataURI: "{}", pair, taxBps: fee * 100, creatorBps: split[0] * 100, holderBps: split[1] * 100, burnBps: split[2] * 100, lpBps: (more.lp ?? 0) * 100, maxTxBps: Math.round((more.maxTx ?? 0) * 100), antiMev: !!more.antiMev };
   const rc = await (await factory.connect(creator).launch(p, ethers.hexlify(ethers.randomBytes(32)), r, { value: ethIn })).wait();
   return { coin: await ethers.getContractAt("PadV2Token", await factory.allTokens(n)), gas: rc!.gasUsed };
 }
@@ -159,6 +160,90 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     expect((await coin.creatorFees()) - c0).to.be.closeTo(E("0.0008"), E("0.000001")); // 80% of 1% of 0.1 ETH
     expect(await coin.totalBurned()).to.equal(0n);
     expect(await coin.totalSupply()).to.equal(10n ** 27n);
+  });
+
+  it("Deepen LP: that share of the fee becomes liquidity next to the price that nobody can remove, and trading carries on through it", async () => {
+    const [admin, creator, alice, bob] = await ethers.getSigners();
+    const { factory, router, hook } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 2, [0, 20, 20], E("0.05"), NO_ROUTE, { lp: 40 });
+    const coinAddr = await coin.getAddress();
+    expect(await coin.lpBps()).to.equal(4000n);
+    await pastSnipe();
+    const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
+    const l0 = await coin.totalLpAdded(), p0 = await coin.platformFees();
+    const rc = await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.2") })).wait();
+    console.log("      buy gas with a buyback and a liquidity add", rc!.gasUsed.toString());
+    const fee = E("0.004");
+    expect((await coin.totalLpAdded()) - l0).to.be.closeTo((fee * 40n) / 100n, E("0.00001"));
+    expect((await coin.platformFees()) - p0).to.be.closeTo((fee * 20n) / 100n, E("0.00001"));
+    // A run of buys and sells in both directions, across the bands the liquidity was put in.
+    for (const [w, eth] of [[bob, "0.5"], [alice, "0.3"], [bob, "1"]] as const) await (await router.connect(w).buy(coinAddr, NO_ROUTE, 0, { value: E(eth) })).wait();
+    for (const w of [alice, bob]) {
+      const bal = await coin.balanceOf(w.address);
+      await (await coin.connect(w).approve(await router.getAddress(), bal)).wait();
+      await (await router.connect(w).sell(coinAddr, bal / 2n, NO_ROUTE, 0)).wait();
+      await (await router.connect(w).sell(coinAddr, bal - bal / 2n, NO_ROUTE, 0)).wait();
+    }
+    await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.1") })).wait();
+    // Nothing is left in the router or the hook, and the coin holds exactly what it owes.
+    for (const who of [await router.getAddress(), await hook.getAddress()]) { expect(await weth.balanceOf(who)).to.equal(0n); expect(await coin.balanceOf(who)).to.equal(0n); }
+    let pending = 0n; for (const w of [creator, alice, bob]) pending += await coin.pendingRewards(w.address);
+    const slack = (await weth.balanceOf(coinAddr)) - (await coin.creatorFees()) - (await coin.platformFees()) - pending;
+    expect(slack).to.be.gte(0n); expect(slack).to.be.lt(100_000n);
+    // The admin's recovery takes the launch position only: the liquidity the hook added stays.
+    await (await factory.connect(admin).collect(coinAddr, 10000, admin.address)).wait();
+    const bal = await coin.balanceOf(alice.address);
+    await (await coin.connect(alice).approve(await router.getAddress(), bal)).wait();
+    const e0 = await ethers.provider.getBalance(alice.address);
+    const rs = await (await router.connect(alice).sell(coinAddr, bal / 1000n, NO_ROUTE, 0)).wait();
+    expect((await ethers.provider.getBalance(alice.address)) + rs!.gasUsed * rs!.gasPrice - e0).to.be.gt(0n);
+  });
+
+  it("Max Tx: a swap above the coin's cap is refused in either direction, smaller ones go through", async () => {
+    const [admin, creator, alice] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    await expect(launch(factory, creator, WETH, 2, [40, 40, 0], 0n, NO_ROUTE, { maxTx: 3 })).to.be.revertedWithCustomError(factory, "InvalidParams");
+    await expect(launch(factory, creator, WETH, 2, [40, 40, 0], 0n, NO_ROUTE, { maxTx: 0.05 })).to.be.revertedWithCustomError(factory, "InvalidParams");
+    const { coin } = await launch(factory, creator, WETH, 2, [40, 40, 0], 0n, NO_ROUTE, { maxTx: 1 });
+    const coinAddr = await coin.getAddress();
+    await pastSnipe();
+    const cap = 10n ** 25n; // 1% of 1B
+    await expect(router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("1") })).to.be.reverted; // far more than 1% of supply
+    // Three buys under the cap leave Alice with more than the cap in total.
+    for (let i = 0; i < 3; i++) await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.008") })).wait();
+    const bal = await coin.balanceOf(alice.address);
+    expect(bal).to.be.gt(cap);
+    await (await coin.connect(alice).approve(await router.getAddress(), bal)).wait();
+    await expect(router.connect(alice).sell(coinAddr, bal, NO_ROUTE, 0)).to.be.reverted;
+    await (await router.connect(alice).sell(coinAddr, cap, NO_ROUTE, 0)).wait();
+    await (await router.connect(alice).sell(coinAddr, bal - cap, NO_ROUTE, 0)).wait();
+    expect(await coin.balanceOf(alice.address)).to.equal(0n);
+  });
+
+  it("Anti-MEV: one wallet cannot buy and sell in the same block; the next block, and other wallets, are unaffected", async () => {
+    const [admin, creator, alice, bob] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 2, [40, 40, 0], 0n, NO_ROUTE, { antiMev: true });
+    const coinAddr = await coin.getAddress(), routerAddr = await router.getAddress();
+    await pastSnipe();
+    for (const w of [alice, bob]) {
+      await (await router.connect(w).buy(coinAddr, NO_ROUTE, 0, { value: E("0.05") })).wait();
+      await (await coin.connect(w).approve(routerAddr, ethers.MaxUint256)).wait();
+    }
+    const part = (await coin.balanceOf(alice.address)) / 4n;
+    await network.provider.send("evm_setAutomine", [false]);
+    const gas = { gasLimit: 3_000_000 };
+    const buy = await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.05"), ...gas });
+    const sell = await router.connect(alice).sell(coinAddr, part, NO_ROUTE, 0, gas);  // the sandwich's second leg
+    const other = await router.connect(bob).sell(coinAddr, part, NO_ROUTE, 0, gas);   // someone else selling in that block
+    await network.provider.send("evm_mine", []);
+    await network.provider.send("evm_setAutomine", [true]);
+    const st = async (tx: any) => (await ethers.provider.getTransactionReceipt(tx.hash))!.status;
+    expect(await st(buy)).to.equal(1);
+    expect(await st(sell)).to.equal(0);
+    expect(await st(other)).to.equal(1);
+    // The next block Alice sells normally.
+    await (await router.connect(alice).sell(coinAddr, part, NO_ROUTE, 0)).wait();
   });
 
   it("admin functions are unchanged: pause, fee recipient, collecting the platform share and recovering liquidity", async () => {

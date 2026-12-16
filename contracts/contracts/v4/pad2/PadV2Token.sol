@@ -92,6 +92,10 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     /// @notice Pair asset spent on buybacks so far, and the coins burned with it.
     uint256 public totalBurnSpent;
     uint256 public totalBurned;
+    /// @notice Share of every trade fee, bps, the pool hook adds to the pool as liquidity nobody can remove.
+    uint16 public immutable lpBps;
+    /// @notice Pair asset added to the pool that way so far.
+    uint256 public totalLpAdded;
     address private immutable _factory;
     /// @notice Rotation limits per swap: holders looked at, and holders paid.
     ///         Set by the factory when the coin is launched.
@@ -144,6 +148,8 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     event FeesAccrued(uint256 holderAmount, uint256 creatorAmount, uint256 platformAmount);
     /// @notice The hook bought `coinsBurned` back from the pool with `pairSpent` of the fee and burned them.
     event BoughtBack(uint256 pairSpent, uint256 coinsBurned);
+    /// @notice The hook added `pairAdded` of the fee to the pool as liquidity.
+    event LiquidityDeepened(uint256 pairAdded);
     event RewardsClaimed(address indexed holder, uint256 amount, bool asEth);
     /// @notice A reward sent to a holder without a claim.
     event RewardsSent(address indexed holder, uint256 amount, bool asEth);
@@ -169,7 +175,8 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         address poolManager_,
         uint16 creatorBps_,
         uint16 holderBps_,
-        uint16 burnBps_
+        uint16 burnBps_,
+        uint16 lpBps_
     ) ERC20(name_, symbol_) {
         creator = creator_;
         pairAsset = pairAsset_;
@@ -177,6 +184,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         creatorBps = creatorBps_;
         holderBps = holderBps_;
         burnBps = burnBps_;
+        lpBps = lpBps_;
         _factory = factory_;
         _metadataURI = metadataURI_;
 
@@ -256,16 +264,21 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     ///         split creator / holders / burn / platform; `extra` (the
     ///         anti-snipe surcharge) is platform only. The hook has already
     ///         spent `burnSpent` of the fee buying back and burning
-    ///         `coinsBurned`, and moved the rest, `fee + extra - burnSpent`,
-    ///         into this contract.
-    function accrue(uint256 fee, uint256 extra, uint256 burnSpent, uint256 coinsBurned) external {
+    ///         `coinsBurned` and `lpSpent` adding liquidity to the pool, and
+    ///         moved the rest, `fee + extra - burnSpent - lpSpent`, into this
+    ///         contract.
+    function accrue(uint256 fee, uint256 extra, uint256 burnSpent, uint256 coinsBurned, uint256 lpSpent) external {
         if (msg.sender != hook) revert OnlyHook();
         if (fee == 0 && extra == 0) return;
         uint256 holderFee = (fee * holderBps) / BPS;
         uint256 creatorFee = (fee * creatorBps) / BPS;
         // `burnSpent` of the fee never reached this coin: the hook used it on the buyback.
         // What a buyback could not spend stays with the platform's share.
-        uint256 platformFee = fee - holderFee - creatorFee - burnSpent + extra;
+        uint256 platformFee = fee - holderFee - creatorFee - burnSpent - lpSpent + extra;
+        if (lpSpent != 0) {
+            totalLpAdded += lpSpent;
+            emit LiquidityDeepened(lpSpent);
+        }
         if (burnSpent != 0 || coinsBurned != 0) {
             totalBurnSpent += burnSpent;
             totalBurned += coinsBurned;
