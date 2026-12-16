@@ -3,7 +3,7 @@
 // links stored on-chain, and records it in the deployment file. The creator
 // wallet (PRIVATE_KEY) can be topped up first from FUNDER_KEY.
 //   RPC_URL=... DEPLOY_FILE=deployments/base-stockpad.json PRIVATE_KEY=... COIN_NAME=... COIN_SYMBOL=... \
-//   DESCRIPTION=... WEBSITE=... TWITTER=... LOGO_FILE=<data-url file> [FUNDER_KEY=... FUND_ETH=0.0004] [FIRST_BUY_ETH=0] node scripts/launch-official.cjs
+//   DESCRIPTION=... WEBSITE=... TWITTER=... LOGO_FILE=<data-url file> [FUNDER_KEY=... FUND_ETH=0.0004] [FIRST_BUY_ETH=0] [RELAUNCH=1 RELAUNCH_REASON=...] node scripts/launch-official.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 const art = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", "v4", "eth", `${n}.sol`, `${n}.json`), "utf8")).abi;
@@ -12,7 +12,9 @@ const need = (k) => { if (!process.env[k]) throw new Error(`${k} is required`); 
 (async () => {
   const depFile = path.resolve(need("DEPLOY_FILE"));
   const dep = JSON.parse(fs.readFileSync(depFile, "utf8"));
-  if (dep.official) throw new Error(`already launched: ${dep.official.address}`);
+  // A relaunch (RELAUNCH=1) retires the recorded official coin; without it a second launch is refused.
+  if (dep.official && process.env.RELAUNCH !== "1") throw new Error(`already launched: ${dep.official.address}`);
+  if (dep.official) { (dep.retired ??= []).push({ ...dep.official, retiredAt: new Date().toISOString(), reason: process.env.RELAUNCH_REASON ?? "relaunched" }); delete dep.official; }
   const NAME = need("COIN_NAME"), SYMBOL = need("COIN_SYMBOL");
   const provider = new ethers.JsonRpcProvider(need("RPC_URL"), dep.chainId, { staticNetwork: true, batchMaxCount: 1 });
   const wallet = new ethers.Wallet(need("PRIVATE_KEY"), provider);

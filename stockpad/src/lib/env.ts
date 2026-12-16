@@ -22,9 +22,10 @@ const GEN = BASE
       // It replaced a first deployment of the same day (base-stockpad-retired-1.json).
       factory: "0xdd6Cb8BDE4A9CfEA30b2f42B4526b30937835573", hook: "0x21a9a02AEFf3Aea23f040b3B6aE24d3c6A9380cC", router: "0x9c8D76175F7887DDd4440f7E46e20Ce49514E844",
       startBlock: "70815436", fees: { taxPct: 2, creatorPct: 0, holderPct: 75, platformPct: 25 },
-      pinned: ["0x6eeb6c965143ae5b4f03a23a22930513484d9f3d"], // the official Stonkyard.trade (STONKYARD), launched 2026-12-15
-      // Inu: the test launch made before the official coin, kept off the feed. Its page still opens by address.
-      hidden: ["0x3edaf9439235ff0c05a33788830eabec4b04aa65"],
+      pinned: ["0x49dc5c237f0be70066d295b3a0cda79ba432ec1c"], // the official Stonkyard (STONKYARD), launched 2026-12-16
+      // Kept off the feed (their pages still open by address): Inu, the test launch, and
+      // Stonkyard.trade, the first official coin, replaced by the one above.
+      hidden: ["0x3edaf9439235ff0c05a33788830eabec4b04aa65", "0x6eeb6c965143ae5b4f03a23a22930513484d9f3d"],
     }
   : INK
   ? {
