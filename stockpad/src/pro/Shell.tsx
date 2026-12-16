@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, RocketLaunch, SlidersHorizontal, Wallet, XLogo } from "@phosphor-icons/react";
 
-import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, PADBASE } from "../lib/env";
+import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, PADBASE, DRAFT } from "../lib/env";
 import { short } from "../lib/format";
 import { useIsAdmin } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
@@ -35,6 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
   return (
     <div className="k">
+      {DRAFT && <div className="k-draft">Draft: the liquidity wording on this view goes live with the next contracts. Visitors see the current wording.</div>}
       <header className="k-top">
         <Link to="/" className="k-logo"><Mark />{!PADBASE && <span>{BRAND.name.toLowerCase()}</span>}</Link>
         <nav className="k-links">
