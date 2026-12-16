@@ -25,20 +25,23 @@ export default function Launch() {
   const [f, setF] = useState({ name: "", symbol: "", description: "", website: "", twitter: "", telegram: "", devBuy: "" });
   const [logo, setLogo] = useState("");
   const [busy, setBusy] = useState(false);
-  // Second contract set: the creator picks the trade fee and divides what is left after the platform's share.
+  // Second contract set: the creator picks the trade fee, divides what is left after the
+  // platform's share, and may switch on the two protections. All of it is fixed at launch.
   const SHARE = 100 - FEES.platformPct;
-  const [tax, setTax] = useState(2);
-  const [split, setSplit] = useState({ creator: 30, holders: 30, burn: SHARE - 60 });
-  const assigned = split.creator + split.holders + split.burn;
-  const splitOk = !PAD2 || assigned === SHARE;
-  /** Move one share; the others keep their values, so the total shows what is left to assign. */
-  const setShare = (k: keyof typeof split) => (e: React.ChangeEvent<HTMLInputElement>) => setSplit({ ...split, [k]: Number(e.target.value) });
-  const PRESETS: [string, typeof split][] = [
-    ["Balanced", { creator: 30, holders: 30, burn: SHARE - 60 }],
-    ["Holders first", { creator: 10, holders: SHARE - 10, burn: 0 }],
-    ["Burn heavy", { creator: 10, holders: 0, burn: SHARE - 10 }],
-    ["Creator", { creator: SHARE, holders: 0, burn: 0 }],
+  type Mech = { tax: number; creator: number; holders: number; burn: number; lp: number; maxTx: number; antiMev: boolean };
+  const PRESETS: { name: string; say: string; m: Mech }[] = [
+    { name: "Balanced", say: "A bit of everything: holders, you, burn and deeper liquidity.", m: { tax: 2, creator: 20, holders: 20, burn: 20, lp: SHARE - 60, maxTx: 0, antiMev: true } },
+    { name: "Holders", say: "Most of the fee is paid out to holders; whales capped at 1% a swap.", m: { tax: 2, creator: 10, holders: SHARE - 10, burn: 0, lp: 0, maxTx: 1, antiMev: false } },
+    { name: "Deflation", say: "Half burns the coin, half deepens the pool.", m: { tax: 3, creator: 0, holders: 0, burn: SHARE / 2, lp: SHARE / 2, maxTx: 0, antiMev: true } },
+    { name: "Builder", say: "Funds the team, with part of it going into liquidity.", m: { tax: 2, creator: SHARE - 20, holders: 0, burn: 0, lp: 20, maxTx: 0, antiMev: false } },
+    { name: "Simple", say: "A plain coin: 1% fee, nothing else going on.", m: { tax: 1, creator: SHARE, holders: 0, burn: 0, lp: 0, maxTx: 0, antiMev: false } },
   ];
+  const [mech, setMech] = useState<Mech>(PRESETS[0].m);
+  const [sample, setSample] = useState(0.1);
+  const assigned = mech.creator + mech.holders + mech.burn + mech.lp;
+  const splitOk = !PAD2 || assigned === SHARE;
+  const SHARES = [["holders", "Holders", "sent automatically"], ["creator", "You, the creator", "claim any time"], ["burn", "Buyback and burn", "bought back and destroyed"], ["lp", "Deeper liquidity", "added to the pool for good"]] as const;
+  const samePreset = (m: Mech) => (Object.keys(m) as (keyof Mech)[]).every((k) => m[k] === mech[k]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   const render = (bmp: ImageBitmap, size: number, q: number) => {
@@ -78,7 +81,7 @@ export default function Launch() {
       if (f.telegram.trim()) meta.telegram = /^https?:/i.test(f.telegram.trim()) ? f.telegram.trim() : `https://t.me/${f.telegram.trim().replace(/^@/, "")}`;
       if (logo) meta.logo = logo;
       const devWei = dev ? parseEther(dev as `${number}`) : 0n;
-      const p = { name: f.name.trim(), symbol, metadataURI: JSON.stringify(meta), pair: pair.address, devBuyWei: devWei, fees: PAD2 ? { taxBps: tax * 100, creatorBps: split.creator * 100, holderBps: split.holders * 100, burnBps: split.burn * 100 } : undefined };
+      const p = { name: f.name.trim(), symbol, metadataURI: JSON.stringify(meta), pair: pair.address, devBuyWei: devWei, fees: PAD2 ? { taxBps: mech.tax * 100, creatorBps: mech.creator * 100, holderBps: mech.holders * 100, burnBps: mech.burn * 100, lpBps: mech.lp * 100, maxTxBps: Math.round(mech.maxTx * 100), antiMev: mech.antiMev } : undefined };
       try { await client.estimateLaunch(p, me!); } catch (err) { setToast({ kind: "err", text: friendlyError(err) }); return; }
       let created: `0x${string}` | null = null;
       const ok = await runTx(`Launch ${symbol}`, () => client.createToken(p), async () => {
@@ -133,25 +136,42 @@ export default function Launch() {
           </div>}
           {PAD2 && (
             <div className="field mech">
-              <label>Trade fee</label>
-              <div className="mech-fee">{[1, 2, 3].map((n) => <button type="button" key={n} className={tax === n ? "on" : ""} onClick={() => setTax(n)}>{n}%</button>)}</div>
-              <label style={{ marginTop: 18 }}>Where the fee goes</label>
-              <div className="mech-presets">{PRESETS.map(([label, v]) => <button type="button" key={label} className={v.creator === split.creator && v.holders === split.holders && v.burn === split.burn ? "on" : ""} onClick={() => setSplit(v)}>{label}</button>)}</div>
-              {([["holders", "Holders", `sent automatically in ${pairSym}`], ["creator", "You, the creator", "claim any time"], ["burn", "Buyback and burn", `buys ${symbol} back and destroys it`]] as const).map(([k, label, hint]) => (
+              <label>Start from a preset</label>
+              <div className="mech-cards">
+                {PRESETS.map((x) => (
+                  <button type="button" key={x.name} className={samePreset(x.m) ? "on" : ""} onClick={() => setMech(x.m)}>
+                    <b>{x.name}</b><span>{x.say}</span><em>{x.m.tax}% fee</em>
+                  </button>
+                ))}
+              </div>
+              <label style={{ marginTop: 20 }}>Trade fee</label>
+              <div className="mech-fee">{[1, 2, 3].map((n) => <button type="button" key={n} className={mech.tax === n ? "on" : ""} onClick={() => setMech({ ...mech, tax: n })}>{n}%</button>)}</div>
+              <label style={{ marginTop: 20 }}>Where the fee goes</label>
+              {SHARES.map(([k, label, hint]) => (
                 <div className="mech-row" key={k}>
-                  <div><b>{label}</b><span>{hint}</span></div>
-                  <input type="range" min={0} max={SHARE} step={5} value={split[k]} onChange={setShare(k)} aria-label={label} />
-                  <em>{split[k]}%</em>
+                  <div><b>{label}</b><span>{k === "holders" ? `${hint} in ${pairSym}` : hint}</span></div>
+                  <input type="range" min={0} max={SHARE} step={5} value={mech[k]} onChange={(e) => setMech({ ...mech, [k]: Number(e.target.value) })} aria-label={label} />
+                  <em>{mech[k]}%</em>
                 </div>
               ))}
               <div className="mech-row fixed"><div><b>Platform</b><span>the same for every coin</span></div><span /><em>{FEES.platformPct}%</em></div>
-              <div className={"help" + (splitOk ? "" : " down")}>{splitOk ? "Fixed once the coin is launched. Nobody can change it later, including you." : assigned < SHARE ? `${SHARE - assigned}% of the fee is not assigned yet.` : `That is ${assigned - SHARE}% too much: the three shares must add up to ${SHARE}%.`}</div>
+              <div className={"help" + (splitOk ? "" : " down")}>{splitOk ? "These shares are of the fee, and add up to 100% with the platform's." : assigned < SHARE ? `${SHARE - assigned}% of the fee is not assigned yet.` : `That is ${assigned - SHARE}% too much: the four shares must add up to ${SHARE}%.`}</div>
+              <label style={{ marginTop: 20 }}>Protection</label>
+              <div className="mech-opt">
+                <button type="button" className={"mech-switch" + (mech.antiMev ? " on" : "")} role="switch" aria-checked={mech.antiMev} onClick={() => setMech({ ...mech, antiMev: !mech.antiMev })}><i /></button>
+                <div><b>Anti-MEV</b><span>A wallet cannot buy and sell this coin in the same block, which is how sandwich bots work.</span></div>
+              </div>
+              <div className="mech-opt col">
+                <div><b>Largest swap</b><span>Caps every buy and sell at a share of the supply. Bigger trades have to be split.</span></div>
+                <div className="mech-fee">{[0, 0.5, 1, 2, 2.5].map((n) => <button type="button" key={n} className={mech.maxTx === n ? "on" : ""} onClick={() => setMech({ ...mech, maxTx: n })}>{n === 0 ? "No cap" : `${n}%`}</button>)}</div>
+              </div>
+              <div className="help">Everything above is fixed once the coin is launched. Nobody can change it later, including you.</div>
             </div>
           )}
           <div className="field">
             <label>First buy in ETH (optional)</label>
             <input inputMode="decimal" value={f.devBuy} onChange={set("devBuy")} placeholder="0" disabled={!canDevBuy} />
-            <div className="help">{canDevBuy ? `Spent in the same transaction at the base ${PAD2 ? tax : FEES.taxPct}% fee, so you hold from block one. Everyone can see it.` : "Not available for a pair without an ETH route."}{dev && ethUsd > 0 && <> · about {usd(Number(dev) * ethUsd)}</>}</div>
+            <div className="help">{canDevBuy ? `Spent in the same transaction at the base ${PAD2 ? mech.tax : FEES.taxPct}% fee, so you hold from block one. Everyone can see it.` : "Not available for a pair without an ETH route."}{dev && ethUsd > 0 && <> · about {usd(Number(dev) * ethUsd)}</>}</div>
           </div>
           <button className="big ink" type="submit" disabled={busy || !f.name.trim() || !splitOk}>{cta}</button>
         </form>
@@ -171,11 +191,9 @@ export default function Launch() {
               <dt>Supply</dt><dd>1,000,000,000</dd>
               <dt>Pair</dt><dd>{pairSym}</dd>
               {PAD2 ? <>
-                <dt>Trade fee</dt><dd>{tax}%</dd>
-                {split.holders > 0 && <><dt>To holders</dt><dd>{split.holders}%, sent to their wallets</dd></>}
-                {split.creator > 0 && <><dt>To you</dt><dd>{split.creator}%</dd></>}
-                {split.burn > 0 && <><dt>Buyback and burn</dt><dd>{split.burn}%</dd></>}
-                <dt>Platform</dt><dd>{FEES.platformPct}%</dd>
+                <dt>Trade fee</dt><dd>{mech.tax}%</dd>
+                {mech.antiMev && <><dt>Anti-MEV</dt><dd>On</dd></>}
+                {mech.maxTx > 0 && <><dt>Largest swap</dt><dd>{mech.maxTx}% of supply</dd></>}
               </> : <>
                 <dt>Trade fee</dt><dd>{FEES.taxPct}%</dd>
                 {FEES.creatorPct > 0 && <><dt>Your share</dt><dd>{FEES.creatorPct}%, forever</dd></>}
@@ -184,6 +202,15 @@ export default function Launch() {
               <dt>Liquidity</dt><dd>{PAD2 ? "Held by the launchpad; the admin can remove it" : NEXT ? "Held by the launchpad" : "Locked in the pool"}</dd>
             </dl>
           </div>
+          {PAD2 && (
+            <div className="tile mech-sum">
+              <div className="mech-sum-h"><span>On a trade of</span><div className="mech-fee sm">{[0.1, 1, 5].map((n) => <button type="button" key={n} className={sample === n ? "on" : ""} onClick={() => setSample(n)}>{n} ETH</button>)}</div></div>
+              <p>the {mech.tax}% fee is <b>{+(sample * mech.tax / 100).toFixed(4)} ETH</b>{ethUsd > 0 ? ` (${usd(sample * mech.tax / 100 * ethUsd)})` : ""} and goes to</p>
+              {([["Holders", mech.holders], ["You", mech.creator], ["Burn", mech.burn], ["Liquidity", mech.lp], ["Platform", FEES.platformPct]] as const).filter(([, v]) => v > 0).map(([label, v]) => (
+                <div className="mech-bar" key={label}><span>{label}</span><i><u style={{ width: `${v}%` }} /></i><em>{+(sample * mech.tax / 100 * v / 100).toFixed(5)} ETH</em></div>
+              ))}
+            </div>
+          )}
         </aside>
       </div>
       <div className="mobilebar"><button className="big ink" type="submit" form="golive" disabled={busy || !f.name.trim() || !splitOk}>{cta}</button></div>

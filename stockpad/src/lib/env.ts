@@ -166,8 +166,12 @@ export const AUTO_SEND = NEXT || !LEGACY;
 export const FEE_SPLIT = [FEES.creatorPct && `${FEES.creatorPct}% creator`, `${FEES.holderPct}% holders`, `${FEES.platformPct}% platform`].filter(Boolean).join(" · ");
 
 /** "30% creator · 30% holders · 20% burn · 20% platform" for one coin, without the parts that are zero. */
-export const feeSplitLabel = (f: { creatorPct: number; holderPct: number; burnPct?: number; platformPct: number }) =>
-  [f.creatorPct && `${f.creatorPct}% creator`, f.holderPct && `${f.holderPct}% holders`, f.burnPct && `${f.burnPct}% burn`, `${f.platformPct}% platform`].filter(Boolean).join(" · ");
+export const feeSplitLabel = (f: { creatorPct: number; holderPct: number; burnPct?: number; lpPct?: number; platformPct: number }) =>
+  [f.creatorPct && `${f.creatorPct}% creator`, f.holderPct && `${f.holderPct}% holders`, f.burnPct && `${f.burnPct}% burn`, f.lpPct && `${f.lpPct}% liquidity`, `${f.platformPct}% platform`].filter(Boolean).join(" · ");
+
+/** Short labels for what a coin does with its fee and how it is protected, for lists. */
+export const mechChips = (f: { taxPct: number; creatorPct: number; holderPct: number; burnPct?: number; lpPct?: number; maxTxPct?: number; antiMev?: boolean }) =>
+  [`${f.taxPct}% fee`, f.holderPct > 0 && "Pays holders", f.burnPct && "Burn", f.lpPct && "Deepens LP", f.creatorPct > 0 && "Creator", f.antiMev && "Anti-MEV", f.maxTxPct && `Max ${f.maxTxPct}%`].filter(Boolean) as string[];
 
 /** Official coins, always listed first on the feed. On the first factory the
  *  STONKREUM of 2026-12-14 replaced the one of September (0x89587d36...d210). */

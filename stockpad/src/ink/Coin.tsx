@@ -88,7 +88,10 @@ function Coin({ t }: { t: Token }) {
               {t.fees.holderPct > 0 && <div><dt>To holders</dt><dd>{t.fees.holderPct}% of the fee, sent automatically in {pair.isNative ? "ETH" : pair.symbol}</dd></div>}
               {t.fees.creatorPct > 0 && <div><dt>To the creator</dt><dd>{t.fees.creatorPct}% of the fee</dd></div>}
               {t.fees.burnPct > 0 && <div><dt>Buyback and burn</dt><dd>{t.fees.burnPct}% of the fee{t.burn && t.burn.coins > 0n ? ` · ${cnum(wei(t.burn.coins))} ${t.symbol} burned so far` : ""}</dd></div>}
+              {t.fees.lpPct > 0 && <div><dt>Deeper liquidity</dt><dd>{t.fees.lpPct}% of the fee{t.lpAdded && t.lpAdded > 0n ? ` · ${hype(wei(t.lpAdded), 4)} ${pair.isNative ? "ETH" : pair.symbol} added so far` : ""}</dd></div>}
               <div><dt>To the platform</dt><dd>{t.fees.platformPct}% of the fee</dd></div>
+              {t.fees.antiMev && <div><dt>Anti-MEV</dt><dd>On: a wallet cannot buy and sell in the same block</dd></div>}
+              {t.fees.maxTxPct > 0 && <div><dt>Largest swap</dt><dd>{t.fees.maxTxPct}% of supply per trade</dd></div>}
               <div><dt>Liquidity</dt><dd>Held by the launchpad contract. The platform admin can remove it.</dd></div>
               <div><dt>Supply</dt><dd>1B fixed{t.reserves ? ` · ${cnum(wei(t.reserves.token))} in the pool` : ""}</dd></div>
               <div><dt>Launched</dt><dd>{dateShort(t.createdAt)} by <a className="acc" href={`${env.explorerUrl}/address/${t.creator}`} target="_blank" rel="noreferrer">{short(t.creator)}</a></dd></div>

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Art } from "../components/Art";
 import { Bull } from "../components/Bull";
 import { InkCandles } from "../components/InkCandles";
-import { BASE, DEPLOYED, env, FEES, isHidden, isPinned, THEME } from "../lib/env";
+import { BASE, DEPLOYED, env, FEES, isHidden, isPinned, mechChips, THEME } from "../lib/env";
 import { PAD2 } from "../lib/contracts";
 import { STOCKS } from "../lib/stocks";
 import { ago, num, pct, usd, wei } from "../lib/format";
@@ -39,7 +39,7 @@ function Spotlight({ t }: { t: Token }) {
     <Link to={`/t/${t.address}`} className="ix-spot">
       <div className="ix-spot-top">
         <Art src={t.metadata?.logo} name={t.name} className="ix-spot-art" />
-        <div className="ix-spot-id"><b>{t.name}{isPinned(t.address) && <Check />}</b><span>{t.symbol} · {pairLabel(t)}</span></div>
+        <div className="ix-spot-id"><b>{t.name}{isPinned(t.address) && <Check />}</b><span>{t.symbol} · {pairLabel(t)}{PAD2 ? ` · ${t.fees.taxPct}% fee` : ""}</span></div>
         <span className="ix-spot-go">Trade</span>
       </div>
       <div className="ix-spot-px"><b>{usd(t.marketCapUsd, { compact: true })}</b>{c != null && <span className={c >= 0 ? "up" : "down"}>{pct(c)}</span>}</div>
@@ -131,7 +131,7 @@ export default function Markets() {
                 const c = t.priceChange24hPct;
                 return (
                   <Link key={t.address} to={`/t/${t.address}`} className="ix-row">
-                    <span className="ix-coin"><Art src={t.metadata?.logo} name={t.name} className="ix-art" /><span className="ix-coin-name"><b>{t.name}</b>{isPinned(t.address) && <Check />}<small>{t.symbol}</small></span></span>
+                    <span className="ix-coin"><Art src={t.metadata?.logo} name={t.name} className="ix-art" /><span className="ix-coin-name"><b>{t.name}</b>{isPinned(t.address) && <Check />}<small>{t.symbol}</small>{PAD2 && <span className="ix-mechs">{mechChips(t.fees).slice(0, 4).map((c) => <i key={c}>{c}</i>)}{mechChips(t.fees).length > 4 && <i>+{mechChips(t.fees).length - 4}</i>}</span>}</span></span>
                     <span className="ix-c-pair"><span className={"ix-pair" + (t.pair.isNative ? "" : " stock")}>{pairLabel(t)}</span></span>
                     <span className="num ix-strong">{usd(t.marketCapUsd, { compact: true })}</span>
                     <span className={"num " + (c == null ? "ix-dim" : c >= 0 ? "up" : "down")}>{c == null ? ago(t.createdAt) : pct(c)}</span>

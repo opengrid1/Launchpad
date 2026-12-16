@@ -113,14 +113,24 @@ export interface QuoteView extends PairInfo {
 }
 
 /** A coin's trade fee and how it is divided, in percent (the shares are of the fee). */
-export interface CoinFees { taxPct: number; creatorPct: number; holderPct: number; burnPct: number; platformPct: number }
+export interface CoinFees {
+  taxPct: number; creatorPct: number; holderPct: number; burnPct: number; platformPct: number;
+  /** Share of the fee added to the pool as liquidity nobody can remove. */
+  lpPct: number;
+  /** Largest swap, percent of supply (0 = no cap). */
+  maxTxPct: number;
+  /** One wallet cannot buy and sell in the same block. */
+  antiMev: boolean;
+}
 /** What a creator chooses at launch on the second contract set, in bps. */
-export interface LaunchFees { taxBps: number; creatorBps: number; holderBps: number; burnBps: number }
+export interface LaunchFees { taxBps: number; creatorBps: number; holderBps: number; burnBps: number; lpBps: number; maxTxBps: number; antiMev: boolean }
 
 export type StockToken = TokenSummary & {
   fees: CoinFees;
   /** Buyback and burn so far: pair asset spent and coins destroyed, in wei. */
   burn?: { spent: bigint; coins: bigint };
+  /** Pair asset the hook has added to the pool as liquidity, in wei. */
+  lpAdded?: bigint;
   pair: PairInfo;
   poolId: Hex;
   launchBlock: number;
@@ -256,9 +266,14 @@ export class StockPadClient {
           let metadata: Record<string, unknown> = {};
           try { metadata = JSON.parse(metaURI); } catch { metadata = { description: metaURI }; }
           // Second contract set: the division of the fee is the coin's own.
-          let split: [number, number, number] | undefined;
+          let split: { creator: number; holder: number; burn: number; lp: number; maxTx: number; antiMev: boolean } | undefined;
           if (PAD2) {
-            split = ((await this.pc.multicall({ allowFailure: false, contracts: (["creatorBps", "holderBps", "burnBps"] as const).map((functionName) => ({ address: token, abi: pad2.tokenAbi, functionName })) })) as number[]).map(Number) as [number, number, number];
+            const [creator, holder, cfg] = (await this.pc.multicall({ allowFailure: false, contracts: [
+              { address: token, abi: pad2.tokenAbi, functionName: "creatorBps" },
+              { address: token, abi: pad2.tokenAbi, functionName: "holderBps" },
+              { address: ADDRESSES.hook, abi: pad2.hookAbi, functionName: "config", args: [listing[4]] },
+            ] })) as [number, number, { burnBps: number; lpBps: number; maxTxBps: number; antiMev: boolean }];
+            split = { creator: Number(creator), holder: Number(holder), burn: Number(cfg.burnBps), lp: Number(cfg.lpBps), maxTx: Number(cfg.maxTxBps), antiMev: cfg.antiMev };
           }
           return { token, listing, name, symbol, metadata, split };
         } catch { return null; /* picked up next refresh */ }
@@ -272,8 +287,9 @@ export class StockPadClient {
           launchBlock: launchBlocks.get(r.token) ?? env.startBlock, createdAt: Number(r.listing[3]), name: r.name, symbol: r.symbol, metadata: r.metadata,
           tokenIsCurrency0: BigInt(r.token) < BigInt(pair),
           fees: r.split
-            ? { taxPct: Number(r.listing[2]) / 100, creatorPct: r.split[0] / 100, holderPct: r.split[1] / 100, burnPct: r.split[2] / 100, platformPct: (10_000 - r.split[0] - r.split[1] - r.split[2]) / 100 }
-            : { ...FEES, burnPct: 0 },
+            ? { taxPct: Number(r.listing[2]) / 100, creatorPct: r.split.creator / 100, holderPct: r.split.holder / 100, burnPct: r.split.burn / 100, lpPct: r.split.lp / 100,
+                platformPct: (10_000 - r.split.creator - r.split.holder - r.split.burn - r.split.lp) / 100, maxTxPct: r.split.maxTx / 100, antiMev: r.split.antiMev }
+            : { ...FEES, burnPct: 0, lpPct: 0, maxTxPct: 0, antiMev: false },
         });
       }
       // A coin whose read failed is retried on the next call rather than at the next new block.
@@ -586,10 +602,12 @@ export class StockPadClient {
       rewards = { holders: h, creator: c, platform: p };
     } catch { /* optional */ }
     let burn: StockToken["burn"];
-    if (PAD2 && core.fees.burnPct > 0) {
+    let lpAdded: bigint | undefined;
+    if (PAD2 && (core.fees.burnPct > 0 || core.fees.lpPct > 0)) {
       try {
-        const [spent, coins] = (await this.pc.multicall({ allowFailure: false, contracts: (["totalBurnSpent", "totalBurned"] as const).map((functionName) => ({ address: core.address, abi: pad2.tokenAbi, functionName })) })) as [bigint, bigint];
-        burn = { spent, coins };
+        const [spent, coins, lp] = (await this.pc.multicall({ allowFailure: false, contracts: (["totalBurnSpent", "totalBurned", "totalLpAdded"] as const).map((functionName) => ({ address: core.address, abi: pad2.tokenAbi, functionName })) })) as [bigint, bigint, bigint];
+        if (core.fees.burnPct > 0) burn = { spent, coins };
+        if (core.fees.lpPct > 0) lpAdded = lp;
       } catch { /* optional */ }
     }
 
@@ -599,7 +617,7 @@ export class StockPadClient {
       priceWei: priceWei.toString(), priceUsd: String(priceUsd), marketCapUsd: String(mcap), liquidityWei: liquidityWei.toString(),
       volume24hWei: vol24.toString(), volumeTotalWei: volTotal.toString(), txCount24h: day.length, holderCount,
       limitsActive: false, remainingToGraduationUsd: "0", priceChange24hPct: change,
-      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves, fees: core.fees, burn,
+      pair, poolId: core.poolId, launchBlock: Number(core.launchBlock), rewards, reserves, fees: core.fees, burn, lpAdded,
     };
   }
 

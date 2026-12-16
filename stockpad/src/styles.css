@@ -802,3 +802,39 @@ html[data-skin="yard"] .ix-logo{font-weight:800;font-size:19px;letter-spacing:-.
 @media (max-width:560px){.mech-row{grid-template-columns:minmax(0,1fr) 52px;row-gap:6px}.mech-row input[type=range]{grid-column:1 / -1;order:3}}
 html[data-brand="ink"] .tile .kv dt{white-space:nowrap}
 @media (max-width:560px){.mech-row.fixed>span{display:none}}
+
+/* ---- launch page: presets, protections and the fee breakdown ---- */
+.mech-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.mech-cards button{display:grid;gap:6px;align-content:start;text-align:left;padding:14px 14px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink2);font:inherit;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.mech-cards button:hover{border-color:var(--line3);transform:translateY(-1px)}
+.mech-cards button.on{border-color:var(--acc);background:var(--acc-soft)}
+.mech-cards b{font-weight:550;font-size:14.5px;color:var(--ink)}
+.mech-cards span{font-size:12.5px;line-height:1.4;color:var(--ink3)}
+.mech-cards em{font-style:normal;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc-ink);margin-top:2px}
+.mech-opt{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}
+.mech-opt.col{flex-direction:column;gap:12px}
+.mech-opt div{display:grid;gap:3px;min-width:0}
+.mech-opt b{font-weight:500;font-size:14px;color:var(--ink)}
+.mech-opt span{font-size:12.5px;line-height:1.45;color:var(--ink3)}
+.mech-switch{flex:none;width:42px;height:24px;border-radius:999px;border:1px solid var(--line3);background:var(--tile3);padding:0;cursor:pointer;position:relative;transition:background .15s,border-color .15s}
+.mech-switch i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ink3);transition:transform .15s,background .15s}
+.mech-switch.on{background:var(--acc);border-color:var(--acc)}
+.mech-switch.on i{transform:translateX(18px);background:#fff}
+.mech-fee.sm button{height:28px;min-width:0;padding:0 10px;font-size:12px}
+.mech-sum{margin-top:14px;padding:18px}
+.mech-sum-h{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink3)}
+.mech-sum p{margin:12px 0 14px;font-size:13.5px;color:var(--ink2);line-height:1.5}
+.mech-sum p b{color:var(--ink);font-weight:550}
+.mech-bar{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:var(--ink2)}
+.mech-bar i{height:6px;border-radius:999px;background:var(--tile3);overflow:hidden}
+.mech-bar u{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--btn2),var(--btn1))}
+.mech-bar em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.ix-coin-name:has(.ix-mechs){flex-wrap:wrap;row-gap:5px}
+.ix-mechs{display:flex;flex-wrap:wrap;gap:5px;flex-basis:100%}
+.ix-mechs i{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);padding:2px 7px;border-radius:999px;border:1px solid var(--line2);white-space:nowrap}
+.ix-mechs i:first-child{color:var(--acc-ink);border-color:var(--acc-line)}
+.ix-row:has(.ix-mechs){min-height:78px}
+@media (max-width:900px){.ix-mechs i:nth-child(n+3){display:none}}
+.mech-opt .mech-fee{display:flex}
+.mech-sum-h{flex-direction:column;align-items:flex-start}
+.mech-sum-h .mech-fee{flex-wrap:nowrap}

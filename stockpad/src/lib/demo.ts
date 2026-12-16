@@ -40,11 +40,12 @@ const SEEDS: Seed[] = STOCKS.length === 0 ? [
 ];
 
 /** Sample fee choices: on the second contract set every coin has its own. */
-const DEMO_SPLITS: [number, number, number, number][] = [[2, 30, 30, 20], [1, 80, 0, 0], [3, 0, 40, 40], [2, 40, 40, 0], [2, 0, 0, 80], [1, 20, 60, 0]];
+// [fee, creator, holders, burn, liquidity, max swap % of supply, anti-MEV]
+const DEMO_SPLITS: [number, number, number, number, number, number, boolean][] = [[2, 20, 20, 20, 20, 0, true], [1, 80, 0, 0, 0, 0, false], [3, 0, 0, 40, 40, 1, true], [2, 10, 70, 0, 0, 1, false], [2, 0, 0, 80, 0, 0, false], [1, 20, 60, 0, 0, 2, true]];
 const demoFees = (i: number) => {
-  if (!import.meta.env.VITE_INK) return { ...FEES, burnPct: 0 };
-  const [taxPct, creatorPct, holderPct, burnPct] = DEMO_SPLITS[i % DEMO_SPLITS.length];
-  return { taxPct, creatorPct, holderPct, burnPct, platformPct: 100 - creatorPct - holderPct - burnPct };
+  if (!import.meta.env.VITE_INK) return { ...FEES, burnPct: 0, lpPct: 0, maxTxPct: 0, antiMev: false };
+  const [taxPct, creatorPct, holderPct, burnPct, lpPct, maxTxPct, antiMev] = DEMO_SPLITS[i % DEMO_SPLITS.length];
+  return { taxPct, creatorPct, holderPct, burnPct, lpPct, maxTxPct, antiMev, platformPct: 100 - creatorPct - holderPct - burnPct - lpPct };
 };
 
 const rng = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -65,6 +66,7 @@ function build(s: Seed, i: number): StockToken {
     liquidityWei: toWeiStr((s.mcap * 0.42) / s.pair.usd), volume24hWei: toWeiStr(s.vol / s.pair.usd), volumeTotalWei: toWeiStr((s.vol * 1.8) / s.pair.usd),
     txCount24h: Math.round(s.vol / 140), holderCount: s.holders, limitsActive: s.ageH < 0.01, remainingToGraduationUsd: "0", priceChange24hPct: s.chg,
     fees: demoFees(i), burn: demoFees(i).burnPct > 0 ? { spent: parseEther(String(((s.vol / s.pair.usd) * 0.02 * demoFees(i).burnPct) / 100)), coins: parseEther(String(Math.round(s.vol * 180))) } : undefined,
+    lpAdded: demoFees(i).lpPct > 0 ? parseEther(String(((s.vol / s.pair.usd) * 0.02 * demoFees(i).lpPct) / 100)) : undefined,
     pair: s.pair, poolId: hexOf(0xab12 + i), launchBlock: 25_910_000 + i * 40,
     rewards: { holders: toWei(paid * 0.3), creator: toWei(paid * 0.5), platform: toWei(paid * 0.2) },
   };

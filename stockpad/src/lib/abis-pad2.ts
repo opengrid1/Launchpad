@@ -604,6 +604,21 @@ export const factoryAbi = [
       "internalType": "uint16",
       "name": "burnBps",
       "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "lpBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "maxTxBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "bool",
+      "name": "antiMev",
+      "type": "bool"
      }
     ],
     "internalType": "struct PadV2Factory.LaunchParams",
@@ -1102,6 +1117,11 @@ export const tokenAbi = [
     "internalType": "uint16",
     "name": "burnBps_",
     "type": "uint16"
+   },
+   {
+    "internalType": "uint16",
+    "name": "lpBps_",
+    "type": "uint16"
    }
   ],
   "stateMutability": "nonpayable",
@@ -1370,6 +1390,19 @@ export const tokenAbi = [
   "anonymous": false,
   "inputs": [
    {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "pairAdded",
+    "type": "uint256"
+   }
+  ],
+  "name": "LiquidityDeepened",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
     "indexed": true,
     "internalType": "address",
     "name": "recipient",
@@ -1480,6 +1513,11 @@ export const tokenAbi = [
    {
     "internalType": "uint256",
     "name": "coinsBurned",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "lpSpent",
     "type": "uint256"
    }
   ],
@@ -1911,6 +1949,19 @@ export const tokenAbi = [
  },
  {
   "inputs": [],
+  "name": "lpBps",
+  "outputs": [
+   {
+    "internalType": "uint16",
+    "name": "",
+    "type": "uint16"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
   "name": "metadataURI",
   "outputs": [
    {
@@ -2125,6 +2176,19 @@ export const tokenAbi = [
  },
  {
   "inputs": [],
+  "name": "totalLpAdded",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
   "name": "totalPlatformFees",
   "outputs": [
    {
@@ -2237,6 +2301,11 @@ export const hookAbi = [
  },
  {
   "inputs": [],
+  "name": "MaxTx",
+  "type": "error"
+ },
+ {
+  "inputs": [],
   "name": "NotAdmin",
   "type": "error"
  },
@@ -2248,6 +2317,11 @@ export const hookAbi = [
  {
   "inputs": [],
   "name": "NotPoolManager",
+  "type": "error"
+ },
+ {
+  "inputs": [],
+  "name": "SameBlockReversal",
   "type": "error"
  },
  {
@@ -2278,6 +2352,31 @@ export const hookAbi = [
    }
   ],
   "name": "BoughtBack",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "token",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "pairAdded",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint128",
+    "name": "liquidity",
+    "type": "uint128"
+   }
+  ],
+  "name": "Deepened",
   "type": "event"
  },
  {
@@ -2378,16 +2477,37 @@ export const hookAbi = [
     "type": "bytes32"
    },
    {
+    "components": [
+     {
+      "internalType": "uint16",
+      "name": "taxBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "burnBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "lpBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "maxTxBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "bool",
+      "name": "antiMev",
+      "type": "bool"
+     }
+    ],
     "indexed": false,
-    "internalType": "uint16",
-    "name": "taxBps",
-    "type": "uint16"
-   },
-   {
-    "indexed": false,
-    "internalType": "uint16",
-    "name": "burnBps",
-    "type": "uint16"
+    "internalType": "struct PadV2Hook.Mods",
+    "name": "mods",
+    "type": "tuple"
    }
   ],
   "name": "PoolRegistered",
@@ -3252,6 +3372,21 @@ export const hookAbi = [
       "type": "uint16"
      },
      {
+      "internalType": "uint16",
+      "name": "lpBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "maxTxBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "bool",
+      "name": "antiMev",
+      "type": "bool"
+     },
+     {
       "internalType": "bool",
       "name": "pairIsCurrency0",
       "type": "bool"
@@ -3530,14 +3665,36 @@ export const hookAbi = [
     "type": "address"
    },
    {
-    "internalType": "uint16",
-    "name": "taxBps",
-    "type": "uint16"
-   },
-   {
-    "internalType": "uint16",
-    "name": "burnBps",
-    "type": "uint16"
+    "components": [
+     {
+      "internalType": "uint16",
+      "name": "taxBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "burnBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "lpBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "uint16",
+      "name": "maxTxBps",
+      "type": "uint16"
+     },
+     {
+      "internalType": "bool",
+      "name": "antiMev",
+      "type": "bool"
+     }
+    ],
+    "internalType": "struct PadV2Hook.Mods",
+    "name": "m",
+    "type": "tuple"
    }
   ],
   "name": "registerPool",
