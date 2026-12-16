@@ -184,7 +184,8 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
         MIN_SEND_USD8 = minSendUsd8_;
         owner = owner_;
         if (admin_ == address(0) || weth_ == address(0)) revert ZeroAddress();
-        if (ethUsd8_ == 0 || platformBps_ > 5_000) revert InvalidParams();
+        // A platform share of at least 10% keeps trading with yourself from being free.
+        if (ethUsd8_ == 0 || platformBps_ < 1_000 || platformBps_ > 5_000) revert InvalidParams();
         PLATFORM_BPS = platformBps_;
         admin = admin_;
         feeRecipient = admin_;

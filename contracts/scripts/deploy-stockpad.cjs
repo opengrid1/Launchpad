@@ -24,7 +24,11 @@ const CHAINS = {
     // Rotation per swap: holders looked at, holders paid, smallest reward in USD (8 decimals). Gas is cheap here.
     payoutLimits: [50, 25, 1_000_000],
     quotes: "ink-stock-quotes.json",
-    record: "ink-stockpad.json",
+    // Inkreum runs the second contract set (contracts/v4/pad2): each coin's creator picks its
+    // fee (1 to 3%) and divides it between creator, holders and buyback-and-burn; the platform keeps 20%.
+    set: "pad2",
+    platformBps: 2000,
+    record: "ink-pad2.json",
     tipGwei: "0.001",
   },
   base: {
@@ -53,12 +57,13 @@ const FLAG_MASK = (1n << 14n) - 1n;
 const BATCH = Number(process.env.BATCH ?? 20);
 
 const art = (rel, name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${name}.sol`, `${name}.json`), "utf8"));
+const PAD2 = C.set === "pad2";
 const A = {
   HookDeployer: art("v4/test", "HookDeployer"),
-  Hook: art("v4/eth", "StockPadHook"),
-  TokenDeployer: art("v4/eth", "StockPadTokenDeployer"),
-  Factory: art("v4/eth", "StockPadFactory"),
-  Router: art("v4/eth", "StockPadRouter"),
+  Hook: PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
+  TokenDeployer: PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
+  Factory: PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
+  Router: art("v4/eth", "StockPadRouter"), // the same router serves both sets
 };
 
 (async () => {
@@ -143,7 +148,10 @@ const A = {
   // 2. Coin deployer, then the factory (this wallet owns it until renounce; admin is immutable).
   if (!dep.contracts.tokenDeployer) { dep.contracts.tokenDeployer = await deploy("StockPadTokenDeployer", A.TokenDeployer); save(); }
   if (!dep.contracts.factory) {
-    dep.contracts.factory = await deploy("StockPadFactory", A.Factory, [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...PAYOUT_LIMITS]);
+    const args = PAD2
+      ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, C.platformBps, ...PAYOUT_LIMITS]
+      : [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...PAYOUT_LIMITS];
+    dep.contracts.factory = await deploy("factory", A.Factory, args);
     dep.deployBlock = await provider.getBlockNumber(); dep.deployedAt = new Date().toISOString(); save();
   }
   const factory = at(A.Factory, dep.contracts.factory);
@@ -201,7 +209,7 @@ const A = {
   Object.assign(dep, {
     chainId: Number(net.chainId), admin, feeRecipient: await factory.feeRecipient(), deployer: wallet.address, ethUsd8: price.toString(),
     uniswap: { poolManager: POOL_MANAGER, weth: WETH, swapRouter02: ROUTER02 },
-    fees: { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
+    fees: PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
     payoutLimits: { visits: PAYOUT_LIMITS[0], sends: PAYOUT_LIMITS[1], minSendUsd8: PAYOUT_LIMITS[2] },
     rewards: "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
   });

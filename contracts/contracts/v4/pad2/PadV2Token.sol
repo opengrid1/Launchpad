@@ -40,7 +40,9 @@ interface IPadV2Hook {
 ///         pays a fee in the PAIR asset (ETH or a tokenized stock); the pool
 ///         hook hands that fee to this contract and calls {accrue}, which
 ///         credits creator / holders / platform on the spot (MasterChef
-///         accumulator). No harvest step.
+///         accumulator). No harvest step. A share of the fee, chosen by the
+///         creator, never arrives here: the hook spends it buying this coin
+///         back and burning it.
 ///
 ///         Holder rewards are sent to the holder's wallet without a claim:
 ///         whenever a holder's own balance moves (buy, sell, transfer) what
@@ -81,7 +83,8 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     address public immutable pairAsset;
     /// @notice The V4 PoolManager: coins arriving from it are buys.
     address public immutable poolManager;
-    /// @notice Fee split, bps of every fee: creator / holders; the rest is platform.
+    /// @notice Shares of every fee, bps, chosen by the creator at launch: creator and holders
+    ///         (and `burnBps` below). What is left is the platform's.
     uint16 public immutable creatorBps;
     uint16 public immutable holderBps;
     /// @notice Share of every trade fee, bps, the pool hook spends buying this coin back and burning it.
@@ -287,7 +290,8 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         totalCreatorFees += creatorFee;
         totalPlatformFees += platformFee;
         emit FeesAccrued(holderFee, creatorFee, platformFee);
-        _payRotation();
+        // A coin that pays its holders nothing has nobody to send to.
+        if (holderBps != 0) _payRotation();
     }
 
     // ------------------------------------------------------------------
