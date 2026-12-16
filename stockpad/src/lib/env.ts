@@ -44,7 +44,8 @@ const GEN = BASE
       factory: "0xc6360Eaf4C374c1920f922f03CF957Bf2C426592", hook: "0xbEEd141620dd96F1C1d349126Dc869A742c700Cc", router: "0xB9642A97B50137DA778267bf36092aC0f745e6D3",
       startBlock: "71095070", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
       pinned: [] as string[],
-      hidden: [] as string[],
+      // Eqty Inu: the test launch paired with NVDAc (2026-12-16), kept off the feed; its page still opens.
+      hidden: ["0x1c4d66dc507a77d5790156d25b8a41e8feee684f"],
     }
   : PRO
   ? {

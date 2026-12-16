@@ -221,5 +221,14 @@
  "deployedBlocks": {
   "hookDeployer": 71095070,
   "factory": 71095140
+ },
+ "testCoin": {
+  "name": "Eqty Inu",
+  "symbol": "INU",
+  "address": "0x1C4d66dC507A77D5790156D25b8A41E8feEe684f",
+  "pair": "NVDAc",
+  "block": 71110995,
+  "tx": "0xd2989dce9f767ac04781a9cba4139449c825bb8852cf4567dcd4f4d8cc3162e7",
+  "note": "test launch, hidden from the feed"
  }
 }
