@@ -240,5 +240,16 @@
   "tx": "0xeae10498547bf3c67bef486a15ee125896e75b961600a0db5663c64013044277",
   "block": 71236247,
   "fees": "3%: 40% buyback and burn, 40% deeper liquidity, 20% platform; anti-MEV"
- }
+ },
+ "coins": [
+  {
+   "name": "Rocky",
+   "symbol": "ROCKY",
+   "address": "0x5162B336f96d328BC15979C9D9054B23E560C224",
+   "pair": "IQQc",
+   "tx": "0x0c6945adf903debe3607c86df7a262b958d6fc3767dc1f7f1f7ef8ebaea8e9e5",
+   "block": 71277802,
+   "fees": "2%: 70% holders, 10% creator, 20% platform; max swap 1%"
+  }
+ ]
 }
