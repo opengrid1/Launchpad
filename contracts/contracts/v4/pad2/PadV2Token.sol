@@ -117,6 +117,13 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     address public converter;
 
     uint256 private accRewardPerShare;
+    /// @notice Holders' share of fees taken in `heldBlock`, handed out from the
+    ///         next block on. It is shared by balances as they stand before
+    ///         anything moves in that later block, so coins a trader holds only
+    ///         for the length of its own transaction (taken out of the
+    ///         PoolManager and put back) never earn any of it.
+    uint256 public heldForHolders;
+    uint64 public heldBlock;
     /// @notice Supply eligible for rewards (excludes pool/system holders).
     uint256 public eligibleSupply;
     mapping(address => uint256) private rewardDebt;
@@ -269,6 +276,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     ///         contract.
     function accrue(uint256 fee, uint256 extra, uint256 burnSpent, uint256 coinsBurned, uint256 lpSpent) external {
         if (msg.sender != hook) revert OnlyHook();
+        _release();
         if (fee == 0 && extra == 0) return;
         uint256 holderFee = (fee * holderBps) / BPS;
         uint256 creatorFee = (fee * creatorBps) / BPS;
@@ -288,7 +296,8 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         if (holderFee > 0) {
             uint256 supply = eligibleSupply;
             if (supply > 0) {
-                accRewardPerShare += (holderFee * ACC_PRECISION) / supply;
+                heldForHolders += holderFee;
+                heldBlock = uint64(block.number);
                 totalHolderRewards += holderFee;
             } else {
                 // Nobody holds yet: the share goes to the creator, or to the
@@ -314,7 +323,9 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     /// @notice Pending holder rewards for `holder`, in the pair asset.
     function pendingRewards(address holder) public view returns (uint256) {
         if (excluded[holder]) return claimable[holder];
-        uint256 accrued = (balanceOf(holder) * accRewardPerShare) / ACC_PRECISION;
+        uint256 acc = accRewardPerShare;
+        if (heldForHolders != 0 && block.number > heldBlock && eligibleSupply != 0) acc += (heldForHolders * ACC_PRECISION) / eligibleSupply;
+        uint256 accrued = (balanceOf(holder) * acc) / ACC_PRECISION;
         uint256 debt = rewardDebt[holder];
         return claimable[holder] + (accrued > debt ? accrued - debt : 0);
     }
@@ -366,6 +377,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     // ------------------------------------------------------------------
 
     function _claimTo(address holder, bool asEth, uint256 minEthOut, bytes memory route) private returns (uint256 amount) {
+        _release();
         _settle(holder);
         amount = claimable[holder];
         if (amount == 0) return 0;
@@ -515,6 +527,18 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         IPairConverter(c).pairToEth(pairAsset, amount, to, minEthOut, route);
     }
 
+    /// @dev Hand out the holders' share held from an earlier block, by the
+    ///      balances of this moment. Runs before any balance changes in a
+    ///      call, so it always sees balances from before this block's moves.
+    function _release() private {
+        uint256 amount = heldForHolders;
+        if (amount == 0 || block.number <= heldBlock) return;
+        uint256 supply = eligibleSupply;
+        if (supply == 0) return; // kept until someone holds again
+        heldForHolders = 0;
+        accRewardPerShare += (amount * ACC_PRECISION) / supply;
+    }
+
     function _settle(address account) private {
         if (account == address(0) || excluded[account]) return;
         uint256 accrued = (balanceOf(account) * accRewardPerShare) / ACC_PRECISION;
@@ -529,6 +553,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
 
     function _setExcluded(address account, bool value) private {
         if (excluded[account] == value) return;
+        _release();
         uint256 bal = balanceOf(account);
         if (value) {
             _settle(account);
@@ -546,6 +571,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         bool fromEligible = from != address(0) && !excluded[from];
         bool toEligible = to != address(0) && !excluded[to];
 
+        _release();
         if (fromEligible) _settle(from);
         if (toEligible) _settle(to);
 

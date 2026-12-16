@@ -1,4 +1,4 @@
-// Generated from contracts/contracts/v4/pad2 (the Inkreum contract set): do not edit by hand.
+// Generated from contracts/contracts/v4/pad2 (the second contract set): do not edit by hand.
 export const factoryAbi = [
  {
   "inputs": [
@@ -1854,6 +1854,32 @@ export const tokenAbi = [
     "internalType": "bool",
     "name": "",
     "type": "bool"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "heldBlock",
+  "outputs": [
+   {
+    "internalType": "uint64",
+    "name": "",
+    "type": "uint64"
+   }
+  ],
+  "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [],
+  "name": "heldForHolders",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "",
+    "type": "uint256"
    }
   ],
   "stateMutability": "view",

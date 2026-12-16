@@ -97,8 +97,20 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     expect((await coin.totalHolderRewards()) - before.holders).to.be.closeTo((fee * 30n) / 100n, tol);
     expect((await coin.totalBurnSpent()) - before.spent).to.be.closeTo((fee * 20n) / 100n, tol);
     expect((await coin.platformFees()) - before.platform).to.be.closeTo((fee * 20n) / 100n, tol);
-    // The holders' share went to the only holder, in ETH, in the same transaction.
-    expect((await ethers.provider.getBalance(creator.address)) - before.creatorEth).to.be.closeTo((fee * 30n) / 100n, tol);
+    // The holders' share is held until the next block, then shared by the balances of that moment
+    // (the creator's first buy and Alice's), and paid in ETH.
+    expect(await coin.heldForHolders()).to.be.closeTo((fee * 30n) / 100n, tol);
+    expect(await ethers.provider.getBalance(creator.address)).to.equal(before.creatorEth);
+    await network.provider.send("evm_mine", []);
+    const dueCreator = await coin.pendingRewards(creator.address), dueAlice = await coin.pendingRewards(alice.address);
+    expect(dueCreator + dueAlice).to.be.closeTo((fee * 30n) / 100n, tol);
+    expect(dueCreator).to.be.gt(0n);
+    // A claim made for someone else pays the pair asset itself: wrapped ETH.
+    const wethCreator0 = await weth.balanceOf(creator.address);
+    await (await coin.connect(alice).claimFor(creator.address)).wait();
+    expect((await weth.balanceOf(creator.address)) - wethCreator0).to.equal(dueCreator);
+    expect(await ethers.provider.getBalance(creator.address)).to.equal(before.creatorEth);
+    expect(await coin.heldForHolders()).to.equal(0n);
     // The buyback really destroyed coins: supply is down by exactly what was burned.
     const burned = (await coin.totalBurned()) - before.burned;
     expect(burned).to.be.gt(0n);
@@ -114,7 +126,8 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     for (const who of [await router.getAddress(), await factory.hook()]) { expect(await weth.balanceOf(who)).to.equal(0n); expect(await coin.balanceOf(who)).to.equal(0n); }
     // The coin holds exactly what it still owes: creator fees, platform fees and unsent rewards.
     let pending = 0n; for (const w of [creator, alice]) pending += await coin.pendingRewards(w.address);
-    expect((await weth.balanceOf(coinAddr)) - (await coin.creatorFees()) - (await coin.platformFees()) - pending).to.be.lt(10_000n);
+    // (The sell's holder share is still held for the next block, so it counts as owed too.)
+    expect((await weth.balanceOf(coinAddr)) - (await coin.creatorFees()) - (await coin.platformFees()) - pending - (await coin.heldForHolders())).to.be.lt(10_000n);
     // The creator collects their share.
     const c0 = await weth.balanceOf(creator.address), owed = await coin.creatorFees();
     await (await coin.connect(creator).claimCreatorFees(false, 0, NO_ROUTE)).wait();
@@ -188,7 +201,7 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     // Nothing is left in the router or the hook, and the coin holds exactly what it owes.
     for (const who of [await router.getAddress(), await hook.getAddress()]) { expect(await weth.balanceOf(who)).to.equal(0n); expect(await coin.balanceOf(who)).to.equal(0n); }
     let pending = 0n; for (const w of [creator, alice, bob]) pending += await coin.pendingRewards(w.address);
-    const slack = (await weth.balanceOf(coinAddr)) - (await coin.creatorFees()) - (await coin.platformFees()) - pending;
+    const slack = (await weth.balanceOf(coinAddr)) - (await coin.creatorFees()) - (await coin.platformFees()) - pending - (await coin.heldForHolders());
     expect(slack).to.be.gte(0n); expect(slack).to.be.lt(100_000n);
     // The admin's recovery takes the launch position only: the liquidity the hook added stays.
     await (await factory.connect(admin).collect(coinAddr, 10000, admin.address)).wait();
@@ -276,6 +289,48 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     expect(await coin.totalSupply()).to.be.lt(supply0);
     expect(supply0 - (await coin.totalSupply())).to.equal((await coin.totalBurned()) - burned0);
     console.log("      most coins waiting to be burned at one time:", ethers.formatEther(held));
+  });
+
+  it("holder rewards: coins a trader holds only during its own swap earn nothing of its fee", async () => {
+    const [admin, creator, alice, bob, trader] = await ethers.getSigners();
+    const { factory, router, hook } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 3, [0, 80, 0]);
+    const coinAddr = await coin.getAddress();
+    await pastSnipe();
+    for (const w of [alice, bob]) await (await router.connect(w).buy(coinAddr, NO_ROUTE, 0, { value: E("0.05") })).wait();
+    const k = await factory.poolKeyOf(coinAddr);
+    const poolKey = { currency0: k[0], currency1: k[1], fee: k[2], tickSpacing: k[3], hooks: k[4] };
+    const pairIs0 = BigInt(poolKey.currency0) === BigInt(WETH);
+    const flash = await (await ethers.getContractFactory("FlashHolder")).deploy(POOL_MANAGER);
+    await flash.waitForDeployment();
+    const flashAddr = await flash.getAddress();
+    const weth = new ethers.Contract(WETH, [...ERC20, "function deposit() payable"], trader);
+    await (await weth.deposit({ value: E("1") })).wait();
+    await (await weth.approve(flashAddr, ethers.MaxUint256)).wait();
+    // Let earlier fees go out, so only the next trade's share is measured.
+    await network.provider.send("evm_mine", []);
+    await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.0001") })).wait();
+    await network.provider.send("evm_mine", []);
+    await (await coin.connect(alice).transfer(bob.address, 1n)).wait();
+    const borrow = (await coin.balanceOf(POOL_MANAGER)) * 7n / 10n;
+    const owed = async () => (await coin.pendingRewards(alice.address)) + (await coin.pendingRewards(bob.address)) + (await coin.pendingRewards(trader.address)) + (await coin.pendingRewards(flashAddr));
+    const paid = async (a: string) => (await weth.balanceOf(a)) + (await ethers.provider.getBalance(a));
+    const h0 = await coin.totalHolderRewards();
+    const before = { owed: await owed(), alice: await paid(alice.address), bob: await paid(bob.address), flash: (await weth.balanceOf(flashAddr)) + (await coin.pendingRewards(flashAddr)) };
+    await (await flash.connect(trader).buy(poolKey, pairIs0, E("0.2"), borrow)).wait();
+    const share = (await coin.totalHolderRewards()) - h0;
+    expect(share).to.be.gt(0n);
+    expect(await coin.balanceOf(flashAddr)).to.equal(0n);
+    await network.provider.send("evm_mine", []);
+    const flashGot = (await weth.balanceOf(flashAddr)) + (await coin.pendingRewards(flashAddr)) - before.flash;
+    expect(flashGot).to.equal(0n);
+    const realGot = (await owed()) - before.owed + (await paid(alice.address)) - before.alice + (await paid(bob.address)) - before.bob;
+    // Wallets that really hold the coin share it, the trader included for the coins it bought and kept.
+    console.log("      holders' share of the trade:", ethers.formatEther(share), "to wallets holding the coin:", ethers.formatEther(realGot), "of which the trader, for the coins it bought:", ethers.formatEther(await coin.pendingRewards(trader.address)), "to the borrowing contract:", ethers.formatEther(flashGot));
+    expect(realGot).to.be.closeTo(share, share / 1000n + 10n);
+    // Until something moves in this block the share is still held, and already shows as owed.
+    expect(await coin.heldForHolders()).to.equal(share);
+    void hook;
   });
 
   it("Max Tx: a swap above the coin's cap is refused in either direction, smaller ones go through", async () => {
