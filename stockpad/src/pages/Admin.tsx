@@ -332,7 +332,31 @@ function LpAdmin({ me }: { me: Address }) {
           <p className="note">Only used if Chainlink's ETH price is stale; it sets new coins' starting price ($3,000 cap).</p>
         </div>
       </div>
-      <p className="note">The admin cannot touch LP liquidity, positions or rewards: there is no function for it.</p>
+      <LpCollect run={run} isAdmin={isAdmin} />
+      <p className="note">The admin can remove a coin's launch liquidity, not buyers' positions or their rewards: there is no function for that.</p>
     </section>
+  );
+}
+
+/** Pull part or all of an LP coin's launch liquidity to a wallet. */
+function LpCollect({ run, isAdmin }: { run: (label: string, fn: "collect", args: unknown[]) => () => Promise<void>; isAdmin: boolean }) {
+  const { data: tokens } = useTokens();
+  const lp = (tokens ?? []).filter((t) => t.fees.lpCoin);
+  const [coin, setCoin] = useState("");
+  const [pct, setPct] = useState("100");
+  const [to, setTo] = useState("");
+  const ok = isAdmin && /^0x[0-9a-fA-F]{40}$/.test(coin) && /^0x[0-9a-fA-F]{40}$/.test(to) && Number(pct) > 0 && Number(pct) <= 100;
+  return (
+    <div className="panel" style={{ marginTop: 12, padding: 18 }}>
+      <h3 style={{ margin: "0 0 10px" }}>Remove launch liquidity</h3>
+      <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+        <select className="inp" value={coin} onChange={(e) => setCoin(e.target.value)}><option value="">LP coin…</option>{lp.map((t) => <option key={t.address} value={t.address}>{t.name} ({t.symbol})</option>)}</select>
+        <input className="inp" style={{ width: 90 }} inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Percent" />
+        <span className="faint">%</span>
+        <input className="inp" placeholder="Send to 0x…" value={to} onChange={(e) => setTo(e.target.value)} />
+        <button className="btn" disabled={!ok} onClick={run("Remove launch liquidity", "collect", [coin as Address, Math.round(Number(pct) * 100), to as Address])}>Remove</button>
+      </div>
+      <p className="note">The share is of what is left of the coin's launch liquidity; its ETH and coins go to the wallet given. Not reversible. Buyers' positions stay in the pool.</p>
+    </div>
   );
 }

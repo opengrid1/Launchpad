@@ -48,11 +48,6 @@ export const lpHookAbi = [
  },
  {
   "inputs": [],
-  "name": "BuysOnlyThroughHook",
-  "type": "error"
- },
- {
-  "inputs": [],
   "name": "Expired",
   "type": "error"
  },
@@ -293,6 +288,43 @@ export const lpHookAbi = [
    }
   ],
   "name": "FeeTaken",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
+    "indexed": true,
+    "internalType": "address",
+    "name": "coin",
+    "type": "address"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint128",
+    "name": "liquidity",
+    "type": "uint128"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "eth",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "uint256",
+    "name": "coins",
+    "type": "uint256"
+   },
+   {
+    "indexed": false,
+    "internalType": "address",
+    "name": "to",
+    "type": "address"
+   }
+  ],
+  "name": "LaunchLiquidityCollected",
   "type": "event"
  },
  {
@@ -1526,6 +1558,40 @@ export const lpHookAbi = [
    }
   ],
   "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "coin",
+    "type": "address"
+   },
+   {
+    "internalType": "uint16",
+    "name": "liquidityBps",
+    "type": "uint16"
+   },
+   {
+    "internalType": "address",
+    "name": "recipient",
+    "type": "address"
+   }
+  ],
+  "name": "collect",
+  "outputs": [
+   {
+    "internalType": "uint256",
+    "name": "eth",
+    "type": "uint256"
+   },
+   {
+    "internalType": "uint256",
+    "name": "coinAmount",
+    "type": "uint256"
+   }
+  ],
+  "stateMutability": "nonpayable",
   "type": "function"
  },
  {

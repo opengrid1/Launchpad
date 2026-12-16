@@ -39,7 +39,7 @@ export default function Launch() {
     { Icon: Drop, c: "#60A5FA", t: "Buying gives a liquidity position", d: "About half of what a buyer pays buys the coin; both halves go into the pool as their position, an NFT." },
     { Icon: HandCoins, c: "#34D399", t: "Positions earn 1% of every trade", d: "In ETH, shared by liquidity. Holders claim any time or get it when they exit." },
     { Icon: Swap, c: "#FB923C", t: "Positions move with the price", d: "As the price rises a position turns into more ETH; as it falls, into more of the coin." },
-    { Icon: LockSimple, c: "#A78BFA", t: "Launch liquidity is locked", d: "The whole supply goes into the pool and no one can take it out, the platform included." },
+    { Icon: LockSimple, c: "#A78BFA", t: "Positions belong to buyers", d: "Only a position's holder can exit it or claim its rewards. The launch liquidity is held by the launchpad; the platform admin can remove it." },
   ];
 
   return (
@@ -165,7 +165,7 @@ export default function Launch() {
           </section>
 
           <button className="k-btn p lg k-go" type="submit" disabled={L.busy || (L.isConnected && (!f.name.trim() || (!lpMode && !splitOk)))}>{L.cta}</button>
-          <p className="k-fine">{lpMode ? "The whole supply goes into the pool and stays there: no one can remove the launch liquidity, the platform included. " : "Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. "}<Link to="/docs">Read how it works</Link></p>
+          <p className="k-fine">{lpMode ? "The launch liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. Buyers' positions are theirs alone. " : "Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. "}<Link to="/docs">Read how it works</Link></p>
         </form>
 
         <aside className="k-lside">

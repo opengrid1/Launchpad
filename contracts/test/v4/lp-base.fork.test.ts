@@ -259,4 +259,32 @@ describe("Eqty LP coins (Base fork)", function () {
     await expect(positions.connect(mallory).mint(mallory.address)).to.be.revertedWithCustomError(positions, "NotHook");
     await (await launch(hook, creator)).rc;
   });
+
+  it("admin collect: pulls the launch liquidity only; buyers' positions, their rewards and exits are untouched", async () => {
+    const [admin, fee, creator, alice, mallory] = await ethers.getSigners();
+    const { hook, positions } = await deployAll(admin, fee);
+    const { coin } = await launch(hook, creator, E("0.02"));
+    const addr = await coin.getAddress();
+    await after(21);
+    await (await hook.connect(alice).buy(addr, alice.address, 0, far(), { value: E("0.3") })).wait();
+    await expect(hook.connect(mallory).collect(addr, 10000, mallory.address)).to.be.revertedWithCustomError(hook, "NotAdmin");
+    await expect(hook.connect(admin).collect(addr, 10001, admin.address)).to.be.revertedWithCustomError(hook, "BadParams");
+    const before = await hook.coins(addr);
+    const posBefore = await hook.positionValue(2);
+    const e0 = await ethBal(fee.address), k0 = await coin.balanceOf(fee.address);
+    await (await hook.connect(admin).collect(addr, 5000, fee.address)).wait();
+    expect((await hook.coins(addr)).launchLiquidity).to.equal(before.launchLiquidity - before.launchLiquidity / 2n);
+    const gotEth = (await ethBal(fee.address)) - e0, gotCoins = (await coin.balanceOf(fee.address)) - k0;
+    console.log("      collected half the launch liquidity:", ethers.formatEther(gotEth), "ETH +", ethers.formatUnits(gotCoins, 18), "coins");
+    expect(gotEth).to.be.gt(0n);
+    // positions: same liquidity, same rewards; the hook stays solvent and alice exits in full
+    expect((await hook.positionValue(2)).liquidity).to.equal(posBefore.liquidity);
+    expect((await hook.positionValue(2)).reward).to.equal(posBefore.reward);
+    await expectSolvent(hook, positions);
+    await (await hook.connect(admin).collect(addr, 10000, fee.address)).wait();
+    expect((await hook.coins(addr)).launchLiquidity).to.equal(0n);
+    await (await hook.connect(alice).exit(2, true, 0, 0, far())).wait();
+    await (await hook.connect(creator).exit(1, false, 0, 0, far())).wait();
+    await expectSolvent(hook, positions);
+  });
 });

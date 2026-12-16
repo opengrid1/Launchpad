@@ -56,8 +56,11 @@ interface IEthUsdFeed {
 ///         the same transaction), plus its unclaimed rewards. No exit fee
 ///         beyond the trade fee on coins sold.
 ///
-///         Admin (immutable): fee recipient, launch pause, fallback ETH price.
-///         It has no access to liquidity, positions or rewards.
+///         Admin (immutable): fee recipient, launch pause, fallback ETH price,
+///         and {collect}: it can pull a coin's launch liquidity (the supply
+///         seeded at launch and the ETH that has come into it) out of the
+///         pool, as on the launchpad's other coins. It has no access to
+///         buyers' positions or their rewards.
 contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
@@ -81,6 +84,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     uint8 internal constant BUY = 1;
     uint8 internal constant SELL = 2;
     uint8 internal constant EXIT = 3;
+    uint8 internal constant COLLECT = 4;
 
     struct Coin {
         address creator;
@@ -123,6 +127,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     event FeeRecipientSet(address recipient);
     event LaunchesPaused(bool paused);
     event EthUsdFallbackSet(uint64 price8);
+    event LaunchLiquidityCollected(address indexed coin, uint128 liquidity, uint256 eth, uint256 coins, address to);
 
     error NotAdmin();
     error AlreadySet();
@@ -183,6 +188,26 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         if (msg.sender != admin) revert NotAdmin();
         ethUsdFallback8 = price8;
         emit EthUsdFallbackSet(price8);
+    }
+
+    /// @notice Admin only: remove `liquidityBps` of a coin's launch liquidity
+    ///         (the range seeded at launch) and send its ETH and coins to
+    ///         `recipient`. Buyers' positions are separate and untouched. Not reversible.
+    function collect(address coin, uint16 liquidityBps, address recipient)
+        external
+        nonReentrant
+        returns (uint256 eth, uint256 coinAmount)
+    {
+        if (msg.sender != admin) revert NotAdmin();
+        Coin storage c = coins[coin];
+        if (c.launchTime == 0) revert UnknownCoin();
+        if (liquidityBps == 0 || liquidityBps > BPS || recipient == address(0)) revert BadParams();
+        uint128 removed = uint128((uint256(c.launchLiquidity) * liquidityBps) / BPS);
+        if (removed == 0) revert BadParams();
+        c.launchLiquidity -= removed;
+        bytes memory r = poolManager.unlock(abi.encode(COLLECT, abi.encode(_key(coin), c.startTick, removed, recipient)));
+        (eth, coinAmount) = abi.decode(r, (uint256, uint256));
+        emit LaunchLiquidityCollected(coin, removed, eth, coinAmount, recipient);
     }
 
     /// @notice Send the platform's share of fees to the fee recipient. Anyone may call.
@@ -450,6 +475,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         (uint8 action, bytes memory payload) = abi.decode(data, (uint8, bytes));
         if (action == SEED) return _seedCb(payload);
         if (action == BUY) return _buyCb(payload);
+        if (action == COLLECT) return _collectCb(payload);
         if (action == SELL) {
             (PoolKey memory key, uint256 amountIn) = abi.decode(payload, (PoolKey, uint256));
             return abi.encode(_sellIn(key, amountIn));
@@ -493,6 +519,19 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         poolManager.settle{value: ethSpent}();
         if (coin > 0) poolManager.take(key.currency1, to, uint256(coin));
         return abi.encode(liq, ethSpent);
+    }
+
+    /// @dev Remove launch liquidity (salt 0) and send both sides to `to`.
+    function _collectCb(bytes memory payload) internal returns (bytes memory) {
+        (PoolKey memory key, int24 startTick, uint128 liq, address to) = abi.decode(payload, (PoolKey, int24, uint128, address));
+        (BalanceDelta d,) = poolManager.modifyLiquidity(
+            key, ModifyLiquidityParams({tickLower: MIN_TICK, tickUpper: startTick, liquidityDelta: -int256(uint256(liq)), salt: bytes32(0)}), ""
+        );
+        uint256 eth = uint256(uint128(d.amount0()));
+        uint256 coinAmount = uint256(uint128(d.amount1()));
+        if (eth != 0) poolManager.take(key.currency0, to, eth);
+        if (coinAmount != 0) poolManager.take(key.currency1, to, coinAmount);
+        return abi.encode(eth, coinAmount);
     }
 
     /// @dev Remove position `id`. ETH is taken here; coins go to the owner, or

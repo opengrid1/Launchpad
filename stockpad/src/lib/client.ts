@@ -1151,7 +1151,7 @@ export class StockPadClient {
   }
 
   /** Admin-only LP hook settings; collectPlatformFees anyone may call (it pays the fee recipient). */
-  async lpAdminCall(fn: "setLaunchesPaused" | "setFeeRecipient" | "setEthUsdFallback" | "collectPlatformFees", args: unknown[] = []): Promise<Hex> {
+  async lpAdminCall(fn: "setLaunchesPaused" | "setFeeRecipient" | "setEthUsdFallback" | "collectPlatformFees" | "collect", args: unknown[] = []): Promise<Hex> {
     const wc = this.wallet();
     return wc.writeContract({ address: ADDRESSES.lpHook, abi: lpHookAbi as any, functionName: fn, args: args as any, chain: wc.chain, account: wc.account! });
   }
