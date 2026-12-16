@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { isHidden } from "../lib/env";
 import { cnum, num, usd, wei } from "../lib/format";
 import { useTokens, type Token } from "../lib/hooks";
+import { STOCKS } from "../lib/stocks";
 import { Cover } from "./Cover";
 import { MECHS, MECH_KEYS } from "./mech";
 
@@ -37,7 +38,7 @@ export default function Stats() {
     ["Coins burned", cnum(sum((t) => (t.burn ? wei(t.burn.coins) : 0)))],
     ["Added to liquidity", usd(sum((t) => (t.lpAdded ? wei(t.lpAdded) * t.pair.usd : 0)), { compact: true })],
     ["Holders", num(sum((t) => t.holderCount ?? 0), 0)],
-    ["Stock-paired coins", num(tokens.filter((t) => !t.pair.isNative).length, 0)],
+    STOCKS.length > 0 ? ["Stock-paired coins", num(tokens.filter((t) => !t.pair.isNative).length, 0)] : ["Launched in 24h", num(tokens.filter((t) => Date.now() / 1000 - t.createdAt < 86_400).length, 0)],
   ];
   const most = Math.max(1, ...MECH_KEYS.map((k) => tokens.filter((t) => MECHS[k].has(t.fees)).length));
   return (

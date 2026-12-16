@@ -3,7 +3,7 @@ import type { Candle, CandleInterval, HolderRecord, TokenSummary, TradeRecord } 
 import { INTERVAL_SECONDS } from "@launchpad/sdk";
 
 import { factoryAbi, hookAbi, PAD2, pad2, routerAbi, tokenAbi } from "./contracts";
-import { ADDRESSES, AUTO_SEND, BASE, chain, env, FEES, INK } from "./env";
+import { ADDRESSES, AUTO_SEND, chain, env, FEES } from "./env";
 import { hasEthRoute, routeFor, stockByAddress, WETH } from "./stocks";
 
 export const publicClient = createPublicClient({
@@ -29,7 +29,7 @@ const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 // Log scans ask for wide spans and halve any span an endpoint refuses (range or
 // result caps), so the whole history comes back in a handful of requests.
 // Base's free endpoints serve at most 10,000 blocks per log query.
-const LOG_SPAN = BASE ? 10_000n : 100_000n;
+const LOG_SPAN = env.chainId === 8453 ? 10_000n : 100_000n;
 const LOG_SPAN_MIN = 1_000n;
 const LOG_PARALLEL = 6;
 /** Saved history is thrown away and rescanned after this long. */
@@ -67,7 +67,7 @@ async function scanLogs(filter: LogFilter, from: bigint, to: bigint): Promise<an
 }
 
 /** Gas added on top of a swap's estimate, for the holders it may pay: up to 25 on Ink, 15 on Base, 3 on Ethereum. */
-const SWAP_GAS_ROOM = INK ? 2_500_000n : BASE ? 1_600_000n : 350_000n;
+const SWAP_GAS_ROOM = PAD2 ? 2_500_000n : env.chainId === 8453 ? 1_600_000n : 350_000n;
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as Address;
 const multicall3Abi = parseAbi(["struct Call3 { address target; bool allowFailure; bytes callData; }", "struct Result { bool success; bytes returnData; }", "function aggregate3(Call3[] calldata calls) payable returns (Result[] memory returnData)"]);
 const stateViewAbi = parseAbi(["function getSlot0(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)"]);

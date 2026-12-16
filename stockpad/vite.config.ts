@@ -6,7 +6,17 @@ import react from "@vitejs/plugin-react";
 // image (public-yard/, public-ink/), page title, fonts and theme.
 const INK = !!process.env.VITE_INK;
 const BASE = !!process.env.VITE_BASE;
-const B = BASE
+// VITE_PADBASE=1 builds the new launchpad on Base (not Stonkyard): third design, Base blue.
+const PADBASE = !!process.env.VITE_PADBASE;
+const PAD_NAME = process.env.VITE_PAD_NAME ?? "Tidepool";
+const B = PADBASE
+  ? {
+      skin: "pro", title: PAD_NAME, theme: "#09090B", url: "", dir: "public-pad",
+      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600",
+      description: "Launch a coin on Base in one transaction and choose what every trade's fee does: pay holders, buy back and burn, or deepen the pool.",
+      share: "Launch a coin on Base. Choose what its fee does.",
+    }
+  : BASE
   ? {
       skin: "yard", title: "Stonkyard", theme: "#05070D", url: "https://www.stonkyard.trade", dir: "public-yard",
       fonts: "family=Geist:wght@400;450;500;550;600&family=Geist+Mono:wght@400;500&family=Sora:wght@600;700;800",
@@ -23,7 +33,7 @@ const B = BASE
 const brandHtml: Plugin = {
   name: "brand-html",
   transformIndexHtml(html) {
-    if (!INK && !BASE) return html;
+    if (!INK && !BASE && !PADBASE) return html;
     return html
       .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}>`)
       .replace(/<meta name="color-scheme" content="[^"]*" \/>/, "<meta name=\"color-scheme\" content=\"dark\" />")
@@ -33,12 +43,12 @@ const brandHtml: Plugin = {
       .replace(/(<meta name="description" content=")[^"]*/, `$1${B.description}`)
       .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*/g, `$1${B.title}`)
       .replace(/(<meta (?:property="og:description"|name="twitter:description") content=")[^"]*/g, `$1${B.share}`)
-      .replace(/https:\/\/www\.stonkreum\.fun/g, B.url);
+      .replace(/https:\/\/www\.stonkreum\.fun/g, B.url || "");
   },
 };
 
 export default defineConfig({
   plugins: [react(), brandHtml],
-  publicDir: INK || BASE ? B.dir : "public",
+  publicDir: INK || BASE || PADBASE ? B.dir : "public",
   build: { target: "es2022", sourcemap: false },
 });

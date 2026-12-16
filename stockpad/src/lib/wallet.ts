@@ -5,7 +5,7 @@ import type { Config } from "wagmi";
 import { getChainId, getWalletClient, switchChain } from "wagmi/actions";
 
 import { client } from "./client";
-import { BASE, BRAND, chain, env, NEXT } from "./env";
+import { BASE, BRAND, chain, env, NEXT, PADBASE } from "./env";
 
 const network = defineChain({
   id: chain.id,
@@ -38,7 +38,7 @@ export function openWalletModal(): Promise<void> {
         projectId: env.walletConnectProjectId,
         metadata: { name: BRAND.name, description: BRAND.description, url: BRAND.url, icons: [`${BRAND.url}/icon.svg`] },
         themeMode: NEXT ? "dark" : "light",
-        themeVariables: { "--w3m-accent": BASE ? "#1F5BFF" : NEXT ? "#7132F5" : "#FF3B30", "--w3m-border-radius-master": "2px", "--w3m-font-family": "Archivo, system-ui, sans-serif" },
+        themeVariables: { "--w3m-accent": PADBASE ? "#0052FF" : BASE ? "#1F5BFF" : NEXT ? "#7132F5" : "#FF3B30", "--w3m-border-radius-master": "2px", "--w3m-font-family": "Archivo, system-ui, sans-serif" },
         features: { analytics: false, email: false, socials: [] },
       }),
     );

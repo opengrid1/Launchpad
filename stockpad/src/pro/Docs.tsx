@@ -62,7 +62,7 @@ export default function Docs() {
             <h2>Holder payouts</h2>
             <dl className="k-dl">
               <div><dt>Paid in</dt><dd>{hasStocks ? "ETH, or the stock for a stock-paired coin" : "ETH"}. Smart-contract wallets receive wrapped ETH (WETH).</dd></div>
-              <div><dt>Shared by</dt><dd>How much of the coin each wallet holds at the time of the trade.</dd></div>
+              <div><dt>Shared by</dt><dd>How much of the coin each wallet holds. Each trade's share is handed out from the next block, by balances from before anything moves in it, so coins held only for the length of one transaction earn nothing.</dd></div>
               <div><dt>When</dt><dd>On your own trades and transfers, and in turn on every swap: up to {env.paidPerSwap} holders are paid per swap. There is nothing to claim.</dd></div>
               <div><dt>Smallest payout</dt><dd>About ${env.minSendUsd.toFixed(2)}. Less than that waits in the coin until it adds up.</dd></div>
             </dl>

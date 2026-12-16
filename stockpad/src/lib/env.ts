@@ -3,7 +3,7 @@ import { defineChain } from "viem";
 /** Ethereum mainnet stockpad: coins on Uniswap V4 paired with ETH or Ondo stocks. */
 // Keyed endpoint (VITE_ALCHEMY_KEY at build time) goes first for every read;
 // the public endpoints stay as fallbacks.
-const alchemy = import.meta.env.VITE_ALCHEMY_KEY && !import.meta.env.VITE_INK && !import.meta.env.VITE_BASE ? [`https://eth-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
+const alchemy = import.meta.env.VITE_ALCHEMY_KEY && !import.meta.env.VITE_INK && !import.meta.env.VITE_BASE && !import.meta.env.VITE_PADBASE ? [`https://eth-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
 
 /** The first Stonkreum factory (September 2026: 4% fee, 50/30/20, rewards
  *  claimed). VITE_LEGACY=1 builds the site for it, served under /v1/; the
@@ -14,8 +14,16 @@ export const LEGACY = !!import.meta.env.VITE_LEGACY;
 export const INK = !!import.meta.env.VITE_INK;
 /** VITE_BASE=1 builds Stonkyard: the launchpad on Base, coins paired with ETH. */
 export const BASE = !!import.meta.env.VITE_BASE;
-/** Builds that use the second design (src/ink): Stonkyard and Inkreum. */
-export const NEXT = INK || BASE;
+/** VITE_PADBASE=1 builds the new launchpad on Base: its own name, not Stonkyard,
+ *  on the second contract set (each creator picks what the fee does), in the
+ *  third design (src/pro). Coins pair with ETH. */
+export const PADBASE = !!import.meta.env.VITE_PADBASE;
+/** Builds in the third design (src/pro) on the second contract set. */
+export const PRO = INK || PADBASE;
+/** Builds on Base, whichever launchpad. */
+const ON_BASE = BASE || PADBASE;
+/** Builds after the first design: Stonkyard, Inkreum and the new Base launchpad. */
+export const NEXT = INK || BASE || PADBASE;
 const GEN = BASE
   ? {
       // Stonkyard on Base, deployed 2026-12-15 (contracts/deployments/base-stockpad.json).
@@ -27,9 +35,9 @@ const GEN = BASE
       // Stonkyard.trade, the first official coin, replaced by the one above.
       hidden: ["0x3edaf9439235ff0c05a33788830eabec4b04aa65", "0x6eeb6c965143ae5b4f03a23a22930513484d9f3d"],
     }
-  : INK
+  : PRO
   ? {
-      // Not deployed on Ink yet. On this contract set every coin has its own fee
+      // Not deployed yet. On this contract set every coin has its own fee
       // and division of it; only the platform's share is the same for all.
       factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
       startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
@@ -54,12 +62,12 @@ const GEN = BASE
 const ETHEREUM_RPCS = [...alchemy, "https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth", "https://1rpc.io/eth"];
 const INK_RPCS = ["https://rpc-gel.inkonchain.com", "https://rpc-qnd.inkonchain.com"];
 // VITE_ALCHEMY_KEY in a Base build must be a key whose app has Base enabled; it then serves every read and log scan first.
-const alchemyBase = import.meta.env.VITE_ALCHEMY_KEY && import.meta.env.VITE_BASE ? [`https://base-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
+const alchemyBase = import.meta.env.VITE_ALCHEMY_KEY && (import.meta.env.VITE_BASE || import.meta.env.VITE_PADBASE) ? [`https://base-mainnet.g.alchemy.com/v2/${String(import.meta.env.VITE_ALCHEMY_KEY)}`] : [];
 const BASE_RPCS = [...alchemyBase, "https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"];
 
 /** What differs from chain to chain. `logRpcs` serve the wide eth_getLogs
  *  ranges the trade and launch scans need, which many free endpoints refuse. */
-const NET = BASE
+const NET = ON_BASE
   ? {
       chainId: 8453, chainName: "Base", stockIssuer: "", rpcs: BASE_RPCS, logRpcs: [...alchemyBase, "https://base-rpc.publicnode.com", "https://base.gateway.tenderly.co"],
       explorerUrl: "https://basescan.org", explorerName: "BaseScan", dexscreenerChain: "base", secondsPerBlock: 2,
@@ -130,7 +138,18 @@ export const chain = defineChain({
   contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
 });
 
-export const BRAND = BASE
+/** The new Base launchpad's name: one place to change it (VITE_PAD_NAME overrides). */
+const PAD_NAME = String(import.meta.env.VITE_PAD_NAME ?? "Tidepool");
+export const BRAND = PADBASE
+  ? {
+      name: PAD_NAME,
+      tagline: "Launch a coin and choose what its fee does.",
+      url: "",
+      x: "", // set once the account exists
+      xSuspended: false,
+      description: "Launch a coin on Base in one transaction and choose what every trade's fee does: pay holders, buy back and burn, or deepen the pool.",
+    }
+  : BASE
   ? {
       name: "Stonkyard",
       tagline: "Hold the coin. Get paid on every trade.",
@@ -183,6 +202,8 @@ export const HIDDEN_TOKENS = new Set<string>(GEN.hidden);
 export const isHidden = (address: string) => HIDDEN_TOKENS.has(address.toLowerCase());
 
 /** Colours the charts draw with (canvas and SVG cannot read the stylesheet's variables). */
-export const THEME = BASE
+export const THEME = PADBASE
+  ? { acc: "#0052FF", accRgb: "0,82,255", accInk: "#5B8CFF", accInkRgb: "91,140,255", bg: "#09090B", line2: "#1F1F25", ink3: "#71717A" }
+  : BASE
   ? { acc: "#1F5BFF", accRgb: "31,91,255", accInk: "#8FB0FF", accInkRgb: "143,176,255", bg: "#05070D", line2: "#1F2A42", ink3: "#6B7690" }
   : { acc: "#7C4DFF", accRgb: "124,77,255", accInk: "#B8A2FF", accInkRgb: "184,162,255", bg: "#07060B", line2: "#27223A", ink3: "#746E86" };

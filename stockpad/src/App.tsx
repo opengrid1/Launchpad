@@ -3,7 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAccount } from "wagmi";
 
 import { Icon } from "./components/Icon";
-import { BRAND, DEMO, env, INK, NEXT, LEGACY } from "./lib/env";
+import { BRAND, DEMO, env, PRO, NEXT, LEGACY } from "./lib/env";
 import { short, usd } from "./lib/format";
 import { useConfig, useIsAdmin, useToast } from "./lib/hooks";
 import { openWalletModal } from "./lib/wallet";
@@ -36,7 +36,7 @@ export default function App() {
   useEffect(() => { window.scrollTo({ top: 0 }); }, [path]);
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
 
-  if (INK) return (
+  if (PRO) return (
     <>
       <ProShell>
         <Routes>

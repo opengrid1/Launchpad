@@ -1,6 +1,7 @@
 import { Drop, Fire, HandCoins, Ruler, ShieldCheck, User, type Icon } from "@phosphor-icons/react";
 
 import type { CoinFees } from "../lib/client";
+import { STOCKS } from "../lib/stocks";
 
 export type MechKey = "holders" | "burn" | "lp" | "creator" | "mev" | "max";
 
@@ -9,7 +10,7 @@ export type MechKey = "holders" | "burn" | "lp" | "creator" | "mev" | "max";
 export const MECHS: Record<MechKey, { label: string; title: string; color: string; Icon: Icon; say: string; how: string; has: (f: CoinFees) => boolean; detail: (f: CoinFees) => string }> = {
   holders: {
     label: "Pays holders", title: "Pays holders", color: "#34D399", Icon: HandCoins,
-    say: "A share of every fee is sent to holders, in ETH or in the paired stock.",
+    say: STOCKS.length > 0 ? "A share of every fee is sent to holders, in ETH or in the paired stock." : "A share of every fee is sent to holders' wallets in ETH.",
     how: "Split by how much each wallet holds, and sent to the wallet as trades happen. Nothing to claim.",
     has: (f) => f.holderPct > 0, detail: (f) => `${f.holderPct}% of the fee`,
   },
