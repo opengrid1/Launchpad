@@ -70,6 +70,11 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     uint256 private constant DEFAULT_SENDS = 3;
     /// @dev Ceiling on what a factory may ask for, so one swap's work stays bounded.
     uint256 private constant MAX_VISITS = 200;
+    /// @dev Gas a payout may give the pair asset's balanceOf, transfer or WETH
+    ///      withdraw (a stock or cbBTC transfer uses about 45k). However the
+    ///      pair token behaves, a payout cannot use up the gas of the transfer
+    ///      or swap it rides on: it fails softly and the reward waits.
+    uint256 private constant PAIR_CALL_GAS = 150_000;
     /// @dev A reward is sent once it is worth this much (USD, 8 decimals),
     ///      priced when the coin is launched, unless the factory names another.
     uint256 private constant DEFAULT_MIN_SEND_USD8 = 10_000_000; // $0.10
@@ -77,39 +82,43 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     ///      until it claims by hand.
     uint256 private constant ROTATION_OFF = type(uint256).max;
 
-    /// @notice Wallet credited as the coin's creator (immutable attribution).
-    address public immutable creator;
-    /// @notice The coin's pair asset. Fees and rewards are paid in this.
-    address public immutable pairAsset;
-    /// @notice The V4 PoolManager: coins arriving from it are buys.
-    address public immutable poolManager;
+    // Every coin's settings live in storage, written once by the constructor
+    // and never again: no coin has immutables, so every coin has the same
+    // runtime bytecode and one published source covers them all.
+
+    /// @notice Wallet credited as the coin's creator, fixed at launch.
+    address public creator;
     /// @notice Shares of every fee, bps, chosen by the creator at launch: creator and holders
-    ///         (and `burnBps` below). What is left is the platform's.
-    uint16 public immutable creatorBps;
-    uint16 public immutable holderBps;
+    ///         (and `burnBps`, `lpBps` below). What is left is the platform's.
+    uint16 public creatorBps;
+    uint16 public holderBps;
     /// @notice Share of every trade fee, bps, the pool hook spends buying this coin back and burning it.
-    uint16 public immutable burnBps;
-    /// @notice Pair asset spent on buybacks so far, and the coins burned with it.
-    uint256 public totalBurnSpent;
-    uint256 public totalBurned;
+    uint16 public burnBps;
     /// @notice Share of every trade fee, bps, the pool hook adds to the pool as liquidity nobody can remove.
-    uint16 public immutable lpBps;
-    /// @notice Pair asset added to the pool that way so far.
-    uint256 public totalLpAdded;
-    address private immutable _factory;
+    uint16 public lpBps;
+    /// @notice True when the pair is wrapped ETH: rewards go out as native ETH.
+    bool public paysEth;
+    /// @notice The coin's pair asset. Fees and rewards are paid in this.
+    address public pairAsset;
     /// @notice Rotation limits per swap: holders looked at, and holders paid.
     ///         Set by the factory when the coin is launched.
-    uint256 public immutable autoVisits;
-    uint256 public immutable autoSends;
-    /// @notice True when the pair is wrapped ETH: rewards go out as native ETH.
-    bool public immutable paysEth;
+    uint16 public autoVisits;
+    uint16 public autoSends;
+    /// @notice The V4 PoolManager: coins arriving from it are buys.
+    address public poolManager;
+    address private _factory;
     /// @notice Smallest reward the rotation sends, in the pair asset.
-    uint256 public immutable minAutoSend;
+    uint128 public minAutoSend;
     /// @notice A wallet is in the rotation while it holds at least this much
     ///         (0.001% of supply), which bounds the list and keeps dust
     ///         wallets from slowing it down. Smaller holders are still paid
     ///         on their own moves and can claim.
-    uint256 public immutable minRotationBalance;
+    uint128 public minRotationBalance;
+    /// @notice Pair asset spent on buybacks so far, and the coins burned with it.
+    uint256 public totalBurnSpent;
+    uint256 public totalBurned;
+    /// @notice Pair asset added to the pool that way so far.
+    uint256 public totalLpAdded;
 
     /// @notice The pool hook that skims fees; set once by the factory.
     address public hook;
@@ -234,11 +243,12 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         try IPairPriceSource(factory_).pairUsdPrice(pairAsset_) returns (uint256 usd8) {
             if (usd8 > 0) minSend = (minUsd8 * unit) / usd8;
         } catch {}
-        autoVisits = visits;
-        autoSends = sends;
+        // visits and sends are at most MAX_VISITS; the amounts are far below 2^128.
+        autoVisits = uint16(visits);
+        autoSends = uint16(sends);
         paysEth = eth;
-        minAutoSend = minSend;
-        minRotationBalance = supply_ / 100_000;
+        minAutoSend = minSend > type(uint128).max ? type(uint128).max : uint128(minSend);
+        minRotationBalance = uint128(supply_ / 100_000);
 
         _mint(factory_, supply_);
     }
@@ -471,7 +481,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     ///      wallet leaves the rotation until it is paid or claims.
     /// @dev The pair asset held here; zero if it cannot be read, so a payout is skipped rather than failed.
     function _held() private view returns (uint256 amount) {
-        (bool ok, bytes memory ret) = pairAsset.staticcall(abi.encodeCall(IERC20.balanceOf, (address(this))));
+        (bool ok, bytes memory ret) = pairAsset.staticcall{gas: PAIR_CALL_GAS}(abi.encodeCall(IERC20.balanceOf, (address(this))));
         if (ok && ret.length >= 32) amount = abi.decode(ret, (uint256));
     }
 
@@ -481,7 +491,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         if (paysEth && to.code.length == 0) {
             // Every step is a call whose failure is handled here: nothing in a
             // payout can undo the transfer or the swap it rides on.
-            (bool unwrapped,) = pairAsset.call(abi.encodeCall(IWrappedEther.withdraw, (amount)));
+            (bool unwrapped,) = pairAsset.call{gas: PAIR_CALL_GAS}(abi.encodeCall(IWrappedEther.withdraw, (amount)));
             if (unwrapped) {
                 (ok,) = to.call{value: amount, gas: 0}("");
                 if (ok) {
@@ -494,7 +504,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         }
         if (!ok) {
             bytes memory ret;
-            (ok, ret) = pairAsset.call(abi.encodeCall(IERC20.transfer, (to, amount)));
+            (ok, ret) = pairAsset.call{gas: PAIR_CALL_GAS}(abi.encodeCall(IERC20.transfer, (to, amount)));
             ok = ok && (ret.length == 0 || (ret.length >= 32 && uint256(bytes32(ret)) == 1));
         }
         if (ok) {

@@ -55,6 +55,11 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     using CurrencyLibrary for Currency;
 
     uint16 internal constant BPS = 10_000;
+    /// @notice Limits every pool is registered within (also checked by the factory).
+    uint16 public constant MIN_TAX_BPS = 100;
+    uint16 public constant MAX_TAX_BPS = 300;
+    uint16 public constant MIN_MAX_TX_BPS = 50;
+    uint16 public constant MAX_MAX_TX_BPS = 250;
     uint16 public constant SNIPE_START_BPS = 9_900;
     uint256 public constant SNIPE_SECONDS = 20;
 
@@ -117,6 +122,7 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
     event FeeHeld(address indexed token, uint256 amount);
     event FeeDelivered(address indexed token, uint256 amount);
 
+    error BadMods();
     error NotAdmin();
     error NotFactory();
     error AlreadySet();
@@ -153,6 +159,12 @@ contract PadV2Hook is BaseHook, IUnlockCallback {
         PoolId id = key.toId();
         PoolConfig storage c = _config[id];
         if (c.registered) revert AlreadySet();
+        // The hook holds its own limits, whatever calls it: a trade fee of 1 to
+        // 3%, burn and liquidity shares that fit in the fee, and either no
+        // swap cap or one of 0.5% to 2.5% of supply.
+        if (m.taxBps < MIN_TAX_BPS || m.taxBps > MAX_TAX_BPS) revert BadMods();
+        if (uint256(m.burnBps) + m.lpBps > BPS) revert BadMods();
+        if (m.maxTxBps != 0 && (m.maxTxBps < MIN_MAX_TX_BPS || m.maxTxBps > MAX_MAX_TX_BPS)) revert BadMods();
         c.token = token;
         c.pair = pair;
         c.taxBps = m.taxBps;

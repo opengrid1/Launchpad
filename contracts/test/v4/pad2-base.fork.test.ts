@@ -102,6 +102,21 @@ describe("pad v2 on Base (fork): pairs with 8 decimals and Aerodrome routes", fu
     await expect(router.connect(stranger).uniswapV3SwapCallback(1, 0, coder.encode(["address"], [WETH]))).to.be.revertedWithCustomError(router, "BadRoute");
   });
 
+  it("every coin has the same runtime code, so one published source covers them all", async () => {
+    const [admin, creator, other] = await ethers.getSigners();
+    const { factory } = await deployAll(admin);
+    await (await factory.connect(admin).setQuoteAsset(CBBTC, true, 0, CBBTC_FEED)).wait();
+    const a = await launch(factory, creator, WETH, 2, [20, 60, 0, 0]);
+    const b = await launch(factory, other, CBBTC, 3, [10, 30, 20, 20]);
+    const ca = await ethers.provider.getCode(await a.getAddress()), cb = await ethers.provider.getCode(await b.getAddress());
+    expect(ca.length).to.be.gt(1000);
+    expect(ca).to.equal(cb);
+    // and the settings still read back per coin
+    expect(await a.holderBps()).to.equal(6000n); expect(await b.holderBps()).to.equal(3000n);
+    expect(await a.paysEth()).to.equal(true); expect(await b.paysEth()).to.equal(false);
+    expect(await b.minAutoSend()).to.be.gt(0n);
+  });
+
   it("cbBTC pair: launches at about $3,000, trades in ETH over Uniswap V3, pays holders in cbBTC and lets them claim as ETH", async () => {
     const [admin, creator, alice, bob] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);

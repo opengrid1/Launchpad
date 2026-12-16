@@ -284,7 +284,7 @@ contract PadV2Factory is ReentrancyGuard, IUnlockCallback {
         if (bytes(p.name).length == 0 || bytes(p.symbol).length == 0) revert InvalidParams();
         if (p.taxBps < MIN_TAX_BPS || p.taxBps > MAX_TAX_BPS || p.taxBps % 100 != 0) revert InvalidParams();
         if (uint256(p.creatorBps) + p.holderBps + p.burnBps + p.lpBps + PLATFORM_BPS != 10_000) revert InvalidParams();
-        if (p.maxTxBps != 0 && (p.maxTxBps < 10 || p.maxTxBps > 250)) revert InvalidParams();
+        if (p.maxTxBps != 0 && (p.maxTxBps < 50 || p.maxTxBps > 250)) revert InvalidParams();
         pair = p.pair == address(0) ? weth : p.pair;
         QuoteAsset memory q = quoteAssets[pair];
         if (!q.approved) revert QuoteNotApproved();
