@@ -1,0 +1,183 @@
+import { expect } from "chai";
+import { ethers, network } from "hardhat";
+
+// Ink mainnet fork: real Uniswap V4 PoolManager, WETH, and the wrapped xStock
+// pools, which all sit behind one hook and are priced in USDG and in wSPYx.
+//   FORK=1 FORK_BLOCK=<recent block> ROBINHOOD_RPC_URL=https://rpc-gel.inkonchain.com ROBINHOOD_CHAIN_ID=57073 \
+//   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat test test/v4/pad2-ink.fork.test.ts
+const POOL_MANAGER = "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32";
+const WETH = "0x4200000000000000000000000000000000000006";
+const ROUTER02 = "0x177778F19E89dD1012BdBe603F144088A95C4B53";
+const USDC = "0x2D270e6886d130D724215A266106e6832161EAEd";
+const USDG = "0xe343167631d89B6Ffc58B88d6b7fB0228795491D";
+const WSPYX = "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540";
+const WNVDAX = "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5";
+const XSTOCK_HOOK = "0xe449E013004DB4a5681E9622ca10c5Ba0eA610cc";
+const KEY_T = "tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)";
+const key = (a: string, b: string) => { const [c0, c1] = BigInt(a) < BigInt(b) ? [a, b] : [b, a]; return { currency0: c0, currency1: c1, fee: 0x800000, tickSpacing: 1, hooks: XSTOCK_HOOK }; };
+const route = (...tokens: string[]) => ethers.AbiCoder.defaultAbiCoder().encode(["bytes", `${KEY_T}[]`], ["0x", tokens.slice(1).map((t, i) => key(tokens[i], t))]);
+// ETH -> USDC -> USDG -> wSPYx (-> wNVDAx): every hop is a V4 pool on the xStock hook.
+const SPY_ROUTE = route(WETH, USDC, USDG, WSPYX);
+const NVDA_ROUTE = route(WETH, USDC, USDG, WSPYX, WNVDAX);
+const NO_ROUTE = "0x";
+const ETH_USD_8 = 1_390n * 10n ** 8n;
+const NVDA_USD_8 = 124n * 10n ** 8n;
+const SPY_USD_8 = 707n * 10n ** 8n;
+const TAX_BPS = 200;
+const LIMITS: [number, number, bigint] = [50, 25, 1_000_000n]; // Ink: 50 looked at, 25 paid, from $0.01
+const PLATFORM_BPS = 2000; // the platform keeps 20% of every fee
+
+const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
+const FLAG_MASK = (1n << 14n) - 1n;
+const ERC20 = ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)"];
+
+async function deployAll(admin: any) {
+  const c2 = await (await ethers.getContractFactory("HookDeployer")).deploy();
+  await c2.waitForDeployment();
+  const c2Addr = await c2.getAddress();
+  const Hook = await ethers.getContractFactory("PadV2Hook");
+  const hookInit = ethers.concat([Hook.bytecode, ethers.AbiCoder.defaultAbiCoder().encode(["address", "address"], [POOL_MANAGER, admin.address])]);
+  const hookHash = ethers.keccak256(hookInit);
+  let hookAddr = "", salt = "";
+  for (let i = 0n; i < 2_000_000n; i++) {
+    const s = ethers.zeroPadValue(ethers.toBeHex(i), 32);
+    const a = ethers.getCreate2Address(c2Addr, s, hookHash);
+    if ((BigInt(a) & FLAG_MASK) === HOOK_FLAGS) { hookAddr = a; salt = s; break; }
+  }
+  await (await c2.deploy(salt, hookInit)).wait();
+  const hook = await ethers.getContractAt("PadV2Hook", hookAddr);
+  const tokenDeployer = await (await ethers.getContractFactory("PadV2TokenDeployer")).deploy();
+  await tokenDeployer.waitForDeployment();
+  const factory = await (await ethers.getContractFactory("PadV2Factory")).deploy(
+    admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), WETH, ETH_USD_8, PLATFORM_BPS, ...LIMITS,
+  );
+  await factory.waitForDeployment();
+  const router = await (await ethers.getContractFactory("StockPadRouter")).deploy(POOL_MANAGER, await factory.getAddress(), WETH, ROUTER02);
+  await router.waitForDeployment();
+  await (await factory.connect(admin).setConverter(await router.getAddress())).wait();
+  await (await tokenDeployer.setFactory(await factory.getAddress())).wait();
+  await (await hook.connect(admin).setFactory(await factory.getAddress())).wait();
+  await (await factory.connect(admin).setQuoteAsset(WNVDAX, true, NVDA_USD_8, ethers.ZeroAddress)).wait();
+  return { hook, factory, router };
+}
+
+/** `fee` in percent; `split` = [creator, holders, burn] in percent of the fee (the platform takes the other 20). */
+async function launch(factory: any, creator: any, pair: string, fee: number, split: [number, number, number], ethIn = 0n, r = NO_ROUTE) {
+  const n = Number(await factory.totalTokens());
+  const p = { name: "Pad Test", symbol: "PADT", metadataURI: "{}", pair, taxBps: fee * 100, creatorBps: split[0] * 100, holderBps: split[1] * 100, burnBps: split[2] * 100 };
+  const rc = await (await factory.connect(creator).launch(p, ethers.hexlify(ethers.randomBytes(32)), r, { value: ethIn })).wait();
+  return { coin: await ethers.getContractAt("PadV2Token", await factory.allTokens(n)), gas: rc!.gasUsed };
+}
+async function pastSnipe() {
+  await network.provider.send("evm_increaseTime", [30]);
+  for (let i = 0; i < 3; i++) await network.provider.send("evm_mine", []);
+}
+const E = ethers.parseEther;
+
+describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divided", function () {
+  this.timeout(1_800_000);
+
+  it("ETH pair, 2% fee split 30% creator / 30% holders / 20% burn / 20% platform: each part lands where it should", async () => {
+    const [admin, creator, alice] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const { coin, gas } = await launch(factory, creator, WETH, 2, [30, 30, 20], E("0.05"));
+    const coinAddr = await coin.getAddress();
+    console.log("      launch gas", gas.toString());
+    expect([await coin.creatorBps(), await coin.holderBps(), await coin.burnBps()].map(Number)).to.deep.equal([3000, 3000, 2000]);
+    expect((await factory.listings(coinAddr)).taxBps).to.equal(200n);
+    await pastSnipe();
+    const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
+    const before = { creatorEth: await ethers.provider.getBalance(creator.address), creatorFees: await coin.creatorFees(), platform: await coin.platformFees(), holders: await coin.totalHolderRewards(), spent: await coin.totalBurnSpent(), burned: await coin.totalBurned(), supply: await coin.totalSupply() };
+    const rc = await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.2") })).wait();
+    console.log("      buy gas with a buyback", rc!.gasUsed.toString());
+    const fee = E("0.004"); // 2% of 0.2 ETH
+    const tol = E("0.000001");
+    expect((await coin.creatorFees()) - before.creatorFees).to.be.closeTo((fee * 30n) / 100n, tol);
+    expect((await coin.totalHolderRewards()) - before.holders).to.be.closeTo((fee * 30n) / 100n, tol);
+    expect((await coin.totalBurnSpent()) - before.spent).to.be.closeTo((fee * 20n) / 100n, tol);
+    expect((await coin.platformFees()) - before.platform).to.be.closeTo((fee * 20n) / 100n, tol);
+    // The holders' share went to the only holder, in ETH, in the same transaction.
+    expect((await ethers.provider.getBalance(creator.address)) - before.creatorEth).to.be.closeTo((fee * 30n) / 100n, tol);
+    // The buyback really destroyed coins: supply is down by exactly what was burned.
+    const burned = (await coin.totalBurned()) - before.burned;
+    expect(burned).to.be.gt(0n);
+    expect(before.supply - (await coin.totalSupply())).to.equal(burned);
+    console.log("      burned by one 0.2 ETH buy:", ethers.formatEther(burned), "coins for", ethers.formatEther((await coin.totalBurnSpent()) - before.spent), "ETH");
+
+    // A sell pays the fee the same way and nothing is left in the router or the hook.
+    const bal = await coin.balanceOf(alice.address);
+    await (await coin.connect(alice).approve(await router.getAddress(), bal)).wait();
+    const s0 = await coin.totalBurned();
+    await (await router.connect(alice).sell(coinAddr, bal, NO_ROUTE, 0)).wait();
+    expect(await coin.totalBurned()).to.be.gt(s0);
+    for (const who of [await router.getAddress(), await factory.hook()]) { expect(await weth.balanceOf(who)).to.equal(0n); expect(await coin.balanceOf(who)).to.equal(0n); }
+    // The coin holds exactly what it still owes: creator fees, platform fees and unsent rewards.
+    let pending = 0n; for (const w of [creator, alice]) pending += await coin.pendingRewards(w.address);
+    expect((await weth.balanceOf(coinAddr)) - (await coin.creatorFees()) - (await coin.platformFees()) - pending).to.be.lt(10_000n);
+    // The creator collects their share.
+    const c0 = await weth.balanceOf(creator.address), owed = await coin.creatorFees();
+    await (await coin.connect(creator).claimCreatorFees(false, 0, NO_ROUTE)).wait();
+    expect((await weth.balanceOf(creator.address)) - c0).to.equal(owed);
+  });
+
+  it("stock pair (wNVDAx), 3% fee, all of it to burn after the platform's share: the buyback runs in the stock pool", async () => {
+    const [admin, creator, trader] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const nvda = new ethers.Contract(WNVDAX, ERC20, ethers.provider);
+    const { coin } = await launch(factory, creator, WNVDAX, 3, [0, 0, 80], E("0.1"), NVDA_ROUTE);
+    const coinAddr = await coin.getAddress();
+    await pastSnipe();
+    const b0 = await coin.totalBurned(), sp0 = await coin.totalBurnSpent(), p0 = await coin.totalPlatformFees(), h0 = await coin.totalHolderRewards(), supply0 = await coin.totalSupply();
+    const rc = await (await router.connect(trader).buy(coinAddr, NVDA_ROUTE, 0, { value: E("0.1") })).wait();
+    console.log("      routed buy gas with a buyback", rc!.gasUsed.toString());
+    const spent = (await coin.totalBurnSpent()) - sp0, platform = (await coin.totalPlatformFees()) - p0;
+    expect(spent).to.be.gt(0n);
+    expect(spent).to.be.closeTo(platform * 4n, platform / 100n); // 80% burn against 20% platform
+    expect((await coin.totalHolderRewards()) - h0).to.equal(0n);
+    expect(supply0 - (await coin.totalSupply())).to.equal((await coin.totalBurned()) - b0);
+    expect(await coin.creatorFees()).to.equal(0n);
+    for (const t of [WETH, USDC, USDG, WSPYX, WNVDAX]) expect(await new ethers.Contract(t, ERC20, ethers.provider).balanceOf(await router.getAddress()), t).to.equal(0n);
+    expect(await nvda.balanceOf(await factory.hook())).to.equal(0n);
+    const got = await coin.balanceOf(trader.address);
+    await (await coin.connect(trader).approve(await router.getAddress(), got)).wait();
+    const e0 = await ethers.provider.getBalance(trader.address);
+    const rs = await (await router.connect(trader).sell(coinAddr, got, NVDA_ROUTE, 0)).wait();
+    expect((await ethers.provider.getBalance(trader.address)) + rs!.gasUsed * rs!.gasPrice - e0).to.be.gt(E("0.08"));
+  });
+
+  it("only 1%, 2% or 3% fees and splits that add up are accepted; a 1% coin with no burn works without a buyback", async () => {
+    const [admin, creator, alice] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const bad = async (fee: number, split: [number, number, number]) => expect(launch(factory, creator, WETH, fee, split)).to.be.revertedWithCustomError(factory, "InvalidParams");
+    await bad(0, [40, 40, 0]); await bad(4, [40, 40, 0]); await bad(1.5, [40, 40, 0]);
+    await bad(2, [40, 40, 20]); // 100% plus the platform's 20%
+    await bad(2, [40, 30, 0]);  // 10% unassigned
+    const { coin } = await launch(factory, creator, WETH, 1, [80, 0, 0], E("0.05"));
+    await pastSnipe();
+    const c0 = await coin.creatorFees();
+    await (await router.connect(alice).buy(await coin.getAddress(), NO_ROUTE, 0, { value: E("0.1") })).wait();
+    expect((await coin.creatorFees()) - c0).to.be.closeTo(E("0.0008"), E("0.000001")); // 80% of 1% of 0.1 ETH
+    expect(await coin.totalBurned()).to.equal(0n);
+    expect(await coin.totalSupply()).to.equal(10n ** 27n);
+  });
+
+  it("admin functions are unchanged: pause, fee recipient, collecting the platform share and recovering liquidity", async () => {
+    const [admin, creator, alice, other] = await ethers.getSigners();
+    const { factory, router } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 2, [30, 30, 20], E("0.05"));
+    const coinAddr = await coin.getAddress();
+    await pastSnipe();
+    await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.2") })).wait();
+    await (await factory.connect(admin).pause()).wait();
+    await expect(launch(factory, creator, WETH, 2, [30, 30, 20])).to.be.revertedWithCustomError(factory, "LaunchesPaused");
+    await (await factory.connect(admin).resume()).wait();
+    await (await factory.connect(admin).setFeeRecipient(other.address)).wait();
+    const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
+    const owed = await coin.platformFees(), w0 = await weth.balanceOf(other.address);
+    await (await factory.connect(admin).pushPlatformFees([coinAddr])).wait();
+    expect((await weth.balanceOf(other.address)) - w0).to.equal(owed);
+    await expect(factory.connect(alice).collect(coinAddr, 10000, alice.address)).to.be.revertedWithCustomError(factory, "NotAdmin");
+    await (await factory.connect(admin).collect(coinAddr, 10000, admin.address)).wait();
+    expect((await factory.positions(coinAddr)).liquidity).to.equal(0n);
+  });
+});
