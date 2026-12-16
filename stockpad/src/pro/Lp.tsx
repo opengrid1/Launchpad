@@ -22,7 +22,7 @@ export function useLpPositionsOfCoin(coin?: Address) {
 export const posUsd = (p: LpPosition, priceEth: number, ethUsd: number) => (wei(p.eth) + wei(p.coins) * priceEth) * ethUsd;
 
 /** Buy a position with ETH, or sell coins (from an exit) for ETH. */
-export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy" }: { coin: Address; symbol: string; priceEth: number; ethUsd: number; initial?: "buy" | "sell" }) {
+export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy", empty = false }: { coin: Address; symbol: string; priceEth: number; ethUsd: number; initial?: "buy" | "sell"; empty?: boolean }) {
   const { address: me, isConnected } = useAccount();
   const qc = useQueryClient();
   const [side, setSide] = useState<"buy" | "sell">(initial);
@@ -86,9 +86,10 @@ export function LpTicket({ coin, symbol, priceEth, ethUsd, initial = "buy" }: { 
       </dl>
       {surcharge && <div className="warn">Anti-snipe: the fee is {(feeBps / 100).toFixed(0)}% right now and drops to 3% within 20 seconds of launch.</div>}
       {over && <div className="warn">More than you have.</div>}
+      {empty && side === "buy" && <div className="warn">This pool has no liquidity left, so it cannot be bought right now.</div>}
       {tooSmall && <div className="warn">The smallest position is 0.0001 ETH.</div>}
       {side === "sell" && bal && bal.token === 0n && <div className="warn">You hold no {symbol}. Coins come back to you when you exit a position with "ETH + coins".</div>}
-      <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over || tooSmall)} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? "Buy position" : `Sell ${symbol}`}</button>
+      <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over || tooSmall || (empty && side === "buy"))} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? "Buy position" : `Sell ${symbol}`}</button>
       <p className="note">{side === "buy" ? `About half buys ${symbol}, and both halves go into the pool as your position. As the price rises it turns into more ETH; as it falls, into more ${symbol}.` : "Slippage 2%."}</p>
     </>
   );
@@ -152,7 +153,7 @@ export function LpWhat({ symbol }: { symbol: string }) {
     { Icon: Drop, c: "#60A5FA", t: "Buying gives you liquidity", d: `About half your ETH buys ${symbol}; both go into the pool as your position, an NFT you can transfer.` },
     { Icon: HandCoins, c: "#34D399", t: "Positions earn 1% of every trade", d: "Shared by liquidity, in ETH. Claim any time, or it is paid when you exit." },
     { Icon: Swap, c: "#FB923C", t: "It moves with the price", d: `As the price rises a position turns into more ETH; as it falls, into more ${symbol}.` },
-    { Icon: LockSimple, c: "#A78BFA", t: "Positions belong to their holders", d: "Only the NFT holder can exit a position or claim its rewards. The launch liquidity (the supply seeded at launch) is held by the launchpad, and the platform admin can remove it." },
+    { Icon: LockSimple, c: "#A78BFA", t: "Positions belong to their holders", d: "Only the NFT holder can exit a position or claim its rewards. The launch liquidity is held by the launchpad: the platform admin can remove it, taking its ETH; its coins are burned." },
   ];
   return (
     <section className="k-panel k-what">

@@ -275,8 +275,11 @@ describe("Eqty LP coins (Base fork)", function () {
     await (await hook.connect(admin).collect(addr, 5000, fee.address)).wait();
     expect((await hook.coins(addr)).launchLiquidity).to.equal(before.launchLiquidity - before.launchLiquidity / 2n);
     const gotEth = (await ethBal(fee.address)) - e0, gotCoins = (await coin.balanceOf(fee.address)) - k0;
-    console.log("      collected half the launch liquidity:", ethers.formatEther(gotEth), "ETH +", ethers.formatUnits(gotCoins, 18), "coins");
+    const burned = await coin.balanceOf("0x000000000000000000000000000000000000dEaD");
+    console.log("      collected half the launch liquidity:", ethers.formatEther(gotEth), "ETH; coins burned", ethers.formatUnits(burned, 18));
     expect(gotEth).to.be.gt(0n);
+    expect(gotCoins).to.equal(0n); // the recipient gets no coins to dump into positions
+    expect(burned).to.be.gt(E("100000000"));
     // positions: same liquidity, same rewards; the hook stays solvent and alice exits in full
     expect((await hook.positionValue(2)).liquidity).to.equal(posBefore.liquidity);
     expect((await hook.positionValue(2)).reward).to.equal(posBefore.reward);

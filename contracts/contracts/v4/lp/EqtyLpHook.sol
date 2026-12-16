@@ -57,10 +57,10 @@ interface IEthUsdFeed {
 ///         beyond the trade fee on coins sold.
 ///
 ///         Admin (immutable): fee recipient, launch pause, fallback ETH price,
-///         and {collect}: it can pull a coin's launch liquidity (the supply
-///         seeded at launch and the ETH that has come into it) out of the
-///         pool, as on the launchpad's other coins. It has no access to
-///         buyers' positions or their rewards.
+///         and {collect}: it can pull a coin's launch liquidity out of the
+///         pool, as on the launchpad's other coins: the ETH that has come
+///         into it goes to the admin's recipient, its coins are burned. It has
+///         no access to buyers' positions or their rewards.
 contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
@@ -79,6 +79,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     int24 public constant MIN_TICK = -887_220;
     int24 public constant MAX_TICK = 887_220;
     uint256 internal constant ACC = 1e36;
+    address internal constant DEAD = 0x000000000000000000000000000000000000dEaD;
 
     uint8 internal constant SEED = 0;
     uint8 internal constant BUY = 1;
@@ -127,7 +128,7 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     event FeeRecipientSet(address recipient);
     event LaunchesPaused(bool paused);
     event EthUsdFallbackSet(uint64 price8);
-    event LaunchLiquidityCollected(address indexed coin, uint128 liquidity, uint256 eth, uint256 coins, address to);
+    event LaunchLiquidityCollected(address indexed coin, uint128 liquidity, uint256 eth, uint256 coinsBurned, address to);
 
     error NotAdmin();
     error AlreadySet();
@@ -191,8 +192,10 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
     }
 
     /// @notice Admin only: remove `liquidityBps` of a coin's launch liquidity
-    ///         (the range seeded at launch) and send its ETH and coins to
-    ///         `recipient`. Buyers' positions are separate and untouched. Not reversible.
+    ///         (the range seeded at launch). Its ETH goes to `recipient`; its
+    ///         coins are burned (sent to 0x…dEaD), so they can never be sold
+    ///         into buyers' positions. Positions are separate and untouched.
+    ///         Not reversible.
     function collect(address coin, uint16 liquidityBps, address recipient)
         external
         nonReentrant
@@ -533,7 +536,8 @@ contract EqtyLpHook is BaseHook, IUnlockCallback, ReentrancyGuard {
         uint256 eth = uint256(uint128(d.amount0()));
         uint256 coinAmount = uint256(uint128(d.amount1()));
         if (eth != 0) poolManager.take(key.currency0, to, eth);
-        if (coinAmount != 0) poolManager.take(key.currency1, to, coinAmount);
+        // The coins are burned, never handed out: sold into the pool they would land on buyers' positions.
+        if (coinAmount != 0) poolManager.take(key.currency1, DEAD, coinAmount);
         return abi.encode(eth, coinAmount);
     }
 

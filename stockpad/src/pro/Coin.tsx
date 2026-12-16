@@ -42,7 +42,7 @@ function Coin({ t }: { t: Token }) {
   const lp = !!t.fees.lpCoin;
   const priceEth = Number(t.priceWei || "0") / 1e18;
   const ticket = (initial?: "buy" | "sell") => lp
-    ? <LpTicket coin={t.address} symbol={t.symbol} priceEth={priceEth} ethUsd={ethUsd} initial={initial} />
+    ? <LpTicket coin={t.address} symbol={t.symbol} priceEth={priceEth} ethUsd={ethUsd} initial={initial} empty={!!t.reserves && t.reserves.pair === 0n && t.reserves.token === 0n} />
     : <TradePanel token={t.address} symbol={t.symbol} priceWei={BigInt(t.priceWei || "0")} pair={pair} ethUsd={ethUsd} initial={initial} fees={t.fees} />;
   /** What each of the coin's mechanics has done so far, where there is a number for it. */
   const done: Record<string, string | undefined> = {

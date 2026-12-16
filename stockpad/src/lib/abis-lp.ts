@@ -314,7 +314,7 @@ export const lpHookAbi = [
    {
     "indexed": false,
     "internalType": "uint256",
-    "name": "coins",
+    "name": "coinsBurned",
     "type": "uint256"
    },
    {
