@@ -250,6 +250,24 @@
    "tx": "0x0c6945adf903debe3607c86df7a262b958d6fc3767dc1f7f1f7ef8ebaea8e9e5",
    "block": 71277802,
    "fees": "2%: 70% holders, 10% creator, 20% platform; max swap 1%"
+  },
+  {
+   "name": "Rocky",
+   "symbol": "ROCKY",
+   "address": "0xE0bDeD349713df40013f028EC41Bb5e58b643c7e",
+   "pair": "IQQc",
+   "tx": "0xbd783f1f843f00c58896bb2a370325cc34269b03be9cd18b6b98f8b3e14e98b8",
+   "block": 71278924,
+   "fees": "2%: 70% holders, 10% creator, 20% platform; no max swap"
+  },
+  {
+   "name": "BlockRock",
+   "symbol": "BLOCKROCK",
+   "address": "0xcaF2C900a9007589ccfA02710ad1E7616256B829",
+   "pair": "IQQc",
+   "tx": "0x8eed84f0744a2d2bb9f7ae6d46fffeeed865ff9ddd4f30e49805f05eeb5bfdfe",
+   "block": 71279411,
+   "fees": "2%: 70% holders, 10% creator, 20% platform; no max swap"
   }
  ]
 }
