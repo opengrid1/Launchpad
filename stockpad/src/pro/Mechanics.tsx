@@ -41,7 +41,7 @@ export default function Mechanics() {
           <div><dt>Platform share</dt><dd>{FEES.platformPct}% of every fee</dd></div>
           <div><dt>First 20 seconds</dt><dd>The fee starts at 99% and falls to the coin's own fee. The extra goes to the platform</dd></div>
           <div><dt>Supply</dt><dd>1,000,000,000, all placed in the pool at launch</dd></div>
-          <div><dt>Liquidity</dt><dd>Held by the launchpad contract. It is not locked: the platform admin can remove it</dd></div>
+          <div><dt>Liquidity</dt><dd>Locked in the pool for good</dd></div>
         </dl>
       </section>
       <section>

@@ -119,7 +119,7 @@ function Coin({ t }: { t: Token }) {
             <dl>
               <div><dt>Supply</dt><dd>1B at launch{t.burn && t.burn.coins > 0n ? `, ${cnum(wei(t.burn.coins))} burned` : ""}</dd></div>
               <div><dt>Launched</dt><dd>{dateShort(t.createdAt)} by <a href={`${env.explorerUrl}/address/${t.creator}`} target="_blank" rel="noreferrer">{short(t.creator)}</a></dd></div>
-              <div><dt>Liquidity</dt><dd>Held by the launchpad contract; the platform admin can remove it</dd></div>
+              <div><dt>Liquidity</dt><dd>Locked in the pool for good</dd></div>
             </dl>
             <div className="k-links-row">
               <a href={`${env.explorerUrl}/token/${t.address}`} target="_blank" rel="noreferrer">{env.explorerName}<ArrowSquareOut weight="bold" /></a>

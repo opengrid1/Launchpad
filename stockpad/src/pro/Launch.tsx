@@ -132,7 +132,7 @@ export default function Launch() {
           </section>
 
           <button className="k-btn p lg k-go" type="submit" disabled={L.busy || (L.isConnected && (!f.name.trim() || !splitOk))}>{L.cta}</button>
-          <p className="k-fine">Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. <Link to="/docs">Read how it works</Link></p>
+          <p className="k-fine">The whole supply goes into the pool at launch and the liquidity is locked for good. <Link to="/docs">Read how it works</Link></p>
         </form>
 
         <aside className="k-lside">

@@ -75,12 +75,11 @@ export default function Docs() {
 
           <section id="control">
             <h2>Who controls what</h2>
-            <p className="k-dp">Liquidity is held by the launchpad contract, not by the creator. <b>It is not locked:</b> the platform admin can remove a coin's launch liquidity.</p>
+            <p className="k-dp">A coin's liquidity is locked in its pool for good. Nobody can take it out: not the creator, not the platform.</p>
             <div className="k-can">
               <div>
                 <h3>The platform admin can</h3>
                 <ul>
-                  <li><Check weight="bold" />Remove a coin's launch liquidity from its pool</li>
                   <li><Check weight="bold" />Pause and resume new launches</li>
                   <li><Check weight="bold" />Choose the wallet the platform share is sent to</li>
                   {hasStocks && <li><Check weight="bold" />Add or remove stocks that new coins can pair with</li>}
@@ -91,7 +90,7 @@ export default function Docs() {
                 <ul>
                   <li><XIcon weight="bold" />Change a coin's fee or its split after launch</li>
                   <li><XIcon weight="bold" />Create more of a coin</li>
-                  <li><XIcon weight="bold" />Take out liquidity added by Deepen LP</li>
+                  <li><XIcon weight="bold" />Remove a coin's liquidity</li>
                   <li><XIcon weight="bold" />Blacklist a wallet</li>
                 </ul>
               </div>
