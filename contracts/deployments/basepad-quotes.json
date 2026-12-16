@@ -1,6 +1,6 @@
 {
  "builtAt": "2026-12-16",
- "note": "Pair assets for the new Base launchpad besides ETH: cbBTC (Chainlink cbBTC/USD) and Coinbase tokenized stocks (B20, 8 decimals) that have a pool on Base, with the route ETH takes to reach each (v3: Uniswap V3 path from WETH; cl: Aerodrome Slipstream pools; v4: Uniswap V4 pool keys). Prices from DexScreener at build time.",
+ "note": "Pair assets for the new Base launchpad besides ETH: cbBTC (Chainlink cbBTC/USD) and Coinbase tokenized stocks (B20, 8 decimals) that have a pool on Base, with the route ETH takes to reach each (v3: Uniswap V3 path from WETH; cl: Aerodrome Slipstream pools; v4: Uniswap V4 pool keys). Prices from DexScreener at build time. fillAt03Eth: what a 0.3 ETH buy gets, in % of 100x a 0.003 ETH buy, simulated on Base; assets under 50% are left out (PYPLc, SANc, NOKc, NIOc, ARMc: their pools are too thin).",
  "quotes": [
   {
    "symbol": "cbBTC",
@@ -19,7 +19,8 @@
     ],
     "cl": [],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "NVDAc",
@@ -39,7 +40,8 @@
      "0xF668e21993f0ACd7ab00BB1cFbAeD0df28A3C8EC"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "GOOGLc",
@@ -59,7 +61,8 @@
      "0x16c70F04C3080a127486Cdf5a4C33c066bBF47C3"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "METAc",
@@ -79,7 +82,8 @@
      "0xd072410fa13D242e1d53721Bcf7AF02e3455DC96"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "SNDKc",
@@ -99,7 +103,8 @@
      "0x2836e062a3fe75943a7F4A552E2365b98E414E75"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "MSFTc",
@@ -119,7 +124,8 @@
      "0x2740C0faAb738F6e346e545fDE02aEF9B1A01ee7"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "AAPLc",
@@ -139,7 +145,8 @@
      "0xF5FCB9CDAFcE67d50AfEf298F88E709d2B946BA6"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "ORCLc",
@@ -159,7 +166,8 @@
      "0x62B5452E80E50B047dcF6dd3Fb6a1D266C678eB5"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "HIMSc",
@@ -179,7 +187,8 @@
      "0x41D7793FAa4Ca181B6f021423fF3F9015C00b2ff"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "MCDc",
@@ -199,7 +208,8 @@
      "0x743f16eE460aB7401321e7F35c3FD187Eff7d711"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 99.9
   },
   {
    "symbol": "BEc",
@@ -219,7 +229,8 @@
      "0xDe2BfE5409aD9e825cdB3562A06EDaFb9d753DFc"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "ANTc",
@@ -245,7 +256,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 99.8
   },
   {
    "symbol": "SKHYc",
@@ -265,7 +277,8 @@
      "0xEBC746A47ebb274de1dbDC9a465E6C5C2301C5DA"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 99.9
   },
   {
    "symbol": "MSTRc",
@@ -291,7 +304,8 @@
       "hooks": "0x0000000000000000000000000000000000000000"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 99.9
   },
   {
    "symbol": "TSLAc",
@@ -317,7 +331,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 99.8
   },
   {
    "symbol": "MUc",
@@ -343,7 +358,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 99.4
   },
   {
    "symbol": "AMDc",
@@ -369,7 +385,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 99.4
   },
   {
    "symbol": "AMZNc",
@@ -389,7 +406,8 @@
     ],
     "cl": [],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 99.8
   },
   {
    "symbol": "HOODc",
@@ -409,7 +427,8 @@
     ],
     "cl": [],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 99.4
   },
   {
    "symbol": "PLTRc",
@@ -435,7 +454,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 98.7
   },
   {
    "symbol": "AVGOc",
@@ -461,7 +481,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 98.8
   },
   {
    "symbol": "LLYc",
@@ -487,7 +508,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 99.1
   },
   {
    "symbol": "INTCc",
@@ -513,7 +535,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 98.5
   },
   {
    "symbol": "NFLXc",
@@ -539,7 +562,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 98
   },
   {
    "symbol": "CRCLc",
@@ -565,7 +589,8 @@
       "hooks": "0x81f989dcb1677ccea3a4f822aa871c08bd2400c4"
      }
     ]
-   }
+   },
+   "fillAt03Eth": 98.5
   },
   {
    "symbol": "KOc",
@@ -585,7 +610,8 @@
      "0x59C7a81E752fCa11b89E29Fa98E56A6f2eAD5fb3"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 99.8
   },
   {
    "symbol": "SNOWc",
@@ -605,7 +631,8 @@
      "0x20812d6c78D972EeA8DF85319eC721DB1e67B31F"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "BRK.Bc",
@@ -625,7 +652,8 @@
      "0xBc5682De77d729397739982a577b7963eF2f6556"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "UBERc",
@@ -645,7 +673,8 @@
      "0x10658504d00D3D65610c0FD72a81B6926109117A"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "ADBEc",
@@ -665,107 +694,8 @@
      "0x80997E422e1d03f8d41Fe831A306df674128050d"
     ],
     "v4": []
-   }
-  },
-  {
-   "symbol": "PYPLc",
-   "name": "PayPal Holdings, Inc.",
-   "kind": "stock",
-   "address": "0xb200000000000000000000450ad3abe5d4846c6e",
-   "decimals": 8,
-   "usd": 53.4,
-   "poolLiqUsd": 175,
-   "route": {
-    "v3": [
-     "0x4200000000000000000000000000000000000006",
-     500,
-     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-    ],
-    "cl": [
-     "0x0FBF759614b9B6BBC5B17896f57689F6111D70A6"
-    ],
-    "v4": []
-   }
-  },
-  {
-   "symbol": "SANc",
-   "name": "Banco Santander, S.A.",
-   "kind": "stock",
-   "address": "0xb20000000000000000000017bb66e9301e913a99",
-   "decimals": 8,
-   "usd": 10.14,
-   "poolLiqUsd": 116,
-   "route": {
-    "v3": [
-     "0x4200000000000000000000000000000000000006",
-     500,
-     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-    ],
-    "cl": [
-     "0x0e451C6E66AF9593D820e1447310E6C1e19E8848"
-    ],
-    "v4": []
-   }
-  },
-  {
-   "symbol": "NOKc",
-   "name": "Nokia Corporation",
-   "kind": "stock",
-   "address": "0xb2000000000000000000005ac674f707e357409c",
-   "decimals": 8,
-   "usd": 7.43,
-   "poolLiqUsd": 89,
-   "route": {
-    "v3": [
-     "0x4200000000000000000000000000000000000006",
-     500,
-     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-    ],
-    "cl": [
-     "0x37607D455d791470ab53Bb48b929730A226E166f"
-    ],
-    "v4": []
-   }
-  },
-  {
-   "symbol": "NIOc",
-   "name": "NIO Inc.",
-   "kind": "stock",
-   "address": "0xb2000000000000000000002d2b5dc53c61f1ba06",
-   "decimals": 8,
-   "usd": 2.17,
-   "poolLiqUsd": 74,
-   "route": {
-    "v3": [
-     "0x4200000000000000000000000000000000000006",
-     500,
-     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-    ],
-    "cl": [
-     "0x806c856EF7d5559A02554E32463E5fC485908C57"
-    ],
-    "v4": []
-   }
-  },
-  {
-   "symbol": "ARMc",
-   "name": "Arm Holdings plc",
-   "kind": "stock",
-   "address": "0xb20000000000000000000026215d755356e5043f",
-   "decimals": 8,
-   "usd": 172.11,
-   "poolLiqUsd": 60,
-   "route": {
-    "v3": [
-     "0x4200000000000000000000000000000000000006",
-     500,
-     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
-    ],
-    "cl": [
-     "0xE8E05F76c989Cb94984F75C2D19fcfCe14AcE181"
-    ],
-    "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   },
   {
    "symbol": "GMEc",
@@ -785,7 +715,8 @@
      "0xe1199A8B3cC490e2538AdBD24c4853f78Cbcaa07"
     ],
     "v4": []
-   }
+   },
+   "fillAt03Eth": 100
   }
  ]
 }

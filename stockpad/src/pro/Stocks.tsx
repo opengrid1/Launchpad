@@ -27,7 +27,9 @@ export default function Stocks() {
             <span className="nm"><i>{(stockByAddress(q.address)?.ticker ?? q.symbol.replace(/^w/i, "").replace(/x$/i, "")).slice(0, 5)}</i><b>{q.name}</b></span>
             <span className="num">{usd(q.usd)}</span>
             <span className="num dim">{q.liqUsd > 0 ? usd(q.liqUsd, { compact: true }) : "—"}</span>
-            <span className={q.ethRoute ? (q.liqUsd > 0 && q.liqUsd < 5000 ? "thin" : "yes") : "no"}>{!q.ethRoute ? <><MinusCircle weight="fill" />Needs the stock</> : q.liqUsd > 0 && q.liqUsd < 5000 ? <><Warning weight="fill" />Thin pool</> : <><CheckCircle weight="fill" />Yes</>}</span>
+            {(() => { const f = (stockByAddress(q.address) as { fill?: number } | undefined)?.fill; const thin = f != null ? f < 99 : q.liqUsd > 0 && q.liqUsd < 5000; return (
+              <span className={!q.ethRoute ? "no" : thin ? "thin" : "yes"} title={f != null ? `A 0.3 ETH buy fills at about ${f}% of the pool price` : undefined}>{!q.ethRoute ? <><MinusCircle weight="fill" />Needs the stock</> : thin ? <><Warning weight="fill" />Thin pool</> : <><CheckCircle weight="fill" />Yes</>}</span>
+            ); })()}
             <span className="num">{paired(q.address)}</span>
             <span><Link to={`/launch?pair=${q.address}`} className="k-btn sm">Pair a coin</Link></span>
           </div>
