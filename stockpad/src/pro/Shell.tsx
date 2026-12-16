@@ -10,8 +10,10 @@ import { STOCKS } from "../lib/stocks";
 import { openWalletModal } from "../lib/wallet";
 import "./pro.css";
 
-/** Eqty's mark: the wordmark's e on a lime tile (public-pad/brand/mark-128.png). */
-const EqtyMark = () => <img src="/brand/mark-128.png" alt="" className="k-mark" width={28} height={28} />;
+/** Eqty's mark: a squared e on a white tile. */
+const EqtyMark = () => (
+  <svg viewBox="0 0 100 100" className="k-mark" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#FAFAFA" /><g transform="translate(50 50) scale(0.74) translate(-50 -50)"><path d="M26 52 V28 H74 V52 H26 V73 H74" fill="none" stroke="#0A0A0A" strokeWidth="13" strokeLinejoin="miter" strokeLinecap="square" /></g></svg>
+);
 
 /** Inkreum's mark: a drop of ink. */
 const InkMark = () => (
