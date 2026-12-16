@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChartLineDown, ClockCountdown, LockKey, Stairs } from "@phosphor-icons/react";
 
-import { FEES, isHidden, DRAFT } from "../lib/env";
+import { FEES, isHidden } from "../lib/env";
 import { useTokens } from "../lib/hooks";
 import { MECHS, MECH_KEYS } from "./mech";
 
@@ -41,7 +41,7 @@ export default function Mechanics() {
           <div><dt>Platform share</dt><dd>{FEES.platformPct}% of every fee</dd></div>
           <div><dt>First 20 seconds</dt><dd>The fee starts at 99% and falls to the coin's own fee. The extra goes to the platform</dd></div>
           <div><dt>Supply</dt><dd>1,000,000,000, all placed in the pool at launch</dd></div>
-          <div><dt>Liquidity</dt><dd>{DRAFT ? "Locked in the pool for good" : "Held by the launchpad contract. It is not locked: the platform admin can remove it"}</dd></div>
+          <div><dt>Liquidity</dt><dd>Locked in the pool for good</dd></div>
         </dl>
       </section>
       <section>

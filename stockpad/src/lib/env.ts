@@ -220,13 +220,3 @@ export const THEME = PADBASE
   : BASE
   ? { acc: "#1F5BFF", accRgb: "31,91,255", accInk: "#8FB0FF", accInkRgb: "143,176,255", bg: "#05070D", line2: "#1F2A42", ink3: "#6B7690" }
   : { acc: "#7C4DFF", accRgb: "124,77,255", accInk: "#B8A2FF", accInkRgb: "184,162,255", bg: "#07060B", line2: "#27223A", ink3: "#746E86" };
-
-/** "?draft=1" shows the locked-liquidity wording that goes live with the next contract set
- *  (kept for the tab's session). Everyone else sees the wording true for the live contracts. */
-export const DRAFT = (() => {
-  if (typeof window === "undefined") return false;
-  try {
-    if (new URLSearchParams(window.location.search).has("draft")) sessionStorage.setItem("eqty-draft", "1");
-    return sessionStorage.getItem("eqty-draft") === "1";
-  } catch { return false; }
-})();

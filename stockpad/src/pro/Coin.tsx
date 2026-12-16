@@ -4,7 +4,7 @@ import type { CandleInterval } from "@launchpad/sdk";
 import { ArrowLeft, ArrowSquareOut, SealCheck } from "@phosphor-icons/react";
 
 import { Copy } from "../components/Copy";
-import { DRAFT, env, isPinned } from "../lib/env";
+import { env, isPinned } from "../lib/env";
 import { cnum, dateShort, hype, num, pct, short, usd, wei } from "../lib/format";
 import { useCandles, useEthUsd, useToken, useTrades, type Token } from "../lib/hooks";
 import { Holders, Rewards, TradePanel, Trades } from "../pages/Token";
@@ -119,7 +119,7 @@ function Coin({ t }: { t: Token }) {
             <dl>
               <div><dt>Supply</dt><dd>1B at launch{t.burn && t.burn.coins > 0n ? `, ${cnum(wei(t.burn.coins))} burned` : ""}</dd></div>
               <div><dt>Launched</dt><dd>{dateShort(t.createdAt)} by <a href={`${env.explorerUrl}/address/${t.creator}`} target="_blank" rel="noreferrer">{short(t.creator)}</a></dd></div>
-              <div><dt>Liquidity</dt><dd>{DRAFT ? "Locked in the pool for good" : "Held by the launchpad contract; the platform admin can remove it"}</dd></div>
+              <div><dt>Liquidity</dt><dd>Locked in the pool for good</dd></div>
             </dl>
             <div className="k-links-row">
               <a href={`${env.explorerUrl}/token/${t.address}`} target="_blank" rel="noreferrer">{env.explorerName}<ArrowSquareOut weight="bold" /></a>

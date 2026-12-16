@@ -3,7 +3,7 @@ import { Drop, Fire, Globe, HandCoins, ImageSquare, Info, Ruler, ShieldCheck, Te
 
 import { PairPicker } from "../components/PairPicker";
 import type { CoinFees } from "../lib/client";
-import { DEPLOYED, DRAFT, env, FEES } from "../lib/env";
+import { DEPLOYED, env, FEES } from "../lib/env";
 import { usd } from "../lib/format";
 import { useLaunchForm, type Mech } from "../lib/launchForm";
 import { WETH } from "../lib/stocks";
@@ -132,7 +132,7 @@ export default function Launch() {
           </section>
 
           <button className="k-btn p lg k-go" type="submit" disabled={L.busy || (L.isConnected && (!f.name.trim() || !splitOk))}>{L.cta}</button>
-          <p className="k-fine">{DRAFT ? "The whole supply goes into the pool at launch and the liquidity is locked for good. " : "Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. "}<Link to="/docs">Read how it works</Link></p>
+          <p className="k-fine">The whole supply goes into the pool at launch and the liquidity is locked for good. <Link to="/docs">Read how it works</Link></p>
         </form>
 
         <aside className="k-lside">
