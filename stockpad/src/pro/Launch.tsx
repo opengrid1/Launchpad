@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { Drop, Fire, Globe, HandCoins, ImageSquare, Info, Ruler, ShieldCheck, TelegramLogo, Trash, User, XLogo, type Icon } from "@phosphor-icons/react";
+import { Drop, Fire, Globe, HandCoins, ImageSquare, Info, LockSimple, Ruler, ShieldCheck, Stack, Swap, TelegramLogo, Trash, User, XLogo, type Icon } from "@phosphor-icons/react";
 
 import { PairPicker } from "../components/PairPicker";
-import type { CoinFees } from "../lib/client";
-import { DEPLOYED, env, FEES } from "../lib/env";
+import { LP_FEES, type CoinFees } from "../lib/client";
+import { DEPLOYED, env, FEES, LP_ON } from "../lib/env";
 import { usd } from "../lib/format";
 import { useLaunchForm, type Mech } from "../lib/launchForm";
 import { WETH } from "../lib/stocks";
@@ -27,17 +27,33 @@ export default function Launch() {
   const { f, set, mech, setMech, SHARE, pairSym, symbol, splitOk, assigned, sample, ethUsd } = L;
   if (!DEPLOYED) return <main className="k-page k-narrow"><header className="k-phead"><h1>Not live yet</h1><p>The contracts are not on {env.chainName} yet. Launching opens as soon as they are.</p></header></main>;
 
-  const fees: CoinFees = { taxPct: mech.tax, creatorPct: mech.creator, holderPct: mech.holders, burnPct: mech.burn, lpPct: mech.lp, platformPct: FEES.platformPct, maxTxPct: mech.maxTx, antiMev: mech.antiMev };
-  const feeEth = sample * mech.tax / 100;
-  const parts: [string, number, string][] = [...KEYS.map((k) => [SHARE_UI[k].label.replace("You, the creator", "You"), mech[k], SHARE_UI[k].color] as [string, number, string]), ["Platform", FEES.platformPct, PLATFORM]];
-  const step = L.onlyEth ? [1, 0, 2, 3, 4] : [1, 2, 3, 4, 5];
+  const lpMode = L.lpMode;
+  const fees: CoinFees = lpMode ? LP_FEES : { taxPct: mech.tax, creatorPct: mech.creator, holderPct: mech.holders, burnPct: mech.burn, lpPct: mech.lp, platformPct: FEES.platformPct, maxTxPct: mech.maxTx, antiMev: mech.antiMev };
+  const taxPct = lpMode ? 3 : mech.tax;
+  const feeEth = sample * taxPct / 100;
+  const parts: [string, number, string][] = lpMode
+    ? [["LP positions", 100 / 3, "#22D3EE"], ["Platform", 200 / 3, PLATFORM]]
+    : [...KEYS.map((k) => [SHARE_UI[k].label.replace("You, the creator", "You"), mech[k], SHARE_UI[k].color] as [string, number, string]), ["Platform", FEES.platformPct, PLATFORM]];
+  const step = lpMode ? [1, 0, 2, 0, 3] : L.onlyEth ? [1, 0, 2, 3, 4] : [1, 2, 3, 4, 5];
+  const LP_ROWS = [
+    { Icon: Drop, c: "#60A5FA", t: "Buying gives a liquidity position", d: "About half of what a buyer pays buys the coin; both halves go into the pool as their position, an NFT." },
+    { Icon: HandCoins, c: "#34D399", t: "Positions earn 1% of every trade", d: "In ETH, shared by liquidity. Holders claim any time or get it when they exit." },
+    { Icon: Swap, c: "#FB923C", t: "Positions move with the price", d: "As the price rises a position turns into more ETH; as it falls, into more of the coin." },
+    { Icon: LockSimple, c: "#A78BFA", t: "Launch liquidity is locked", d: "The whole supply goes into the pool and no one can take it out, the platform included." },
+  ];
 
   return (
     <main className="k-page k-narrow k-launch">
       <header className="k-phead">
         <h1>Launch a coin</h1>
-        <p>One transaction creates the coin and its pool. The fee and what it does are set here once, and nobody can change them afterwards.</p>
+        <p>One transaction creates the coin and its pool. {lpMode ? "Everything about it is fixed from the start." : "The fee and what it does are set here once, and nobody can change them afterwards."}</p>
       </header>
+      {LP_ON && (
+        <div className="k-kind" role="radiogroup" aria-label="Coin type">
+          <button type="button" role="radio" aria-checked={!lpMode} className={!lpMode ? "on" : ""} onClick={() => L.setKind("holders")}><HandCoins weight="fill" /><div><b>Your own fee</b><span>Pick the fee and where it goes: holders, you, burn, liquidity.</span></div></button>
+          <button type="button" role="radio" aria-checked={lpMode} className={lpMode ? "on" : ""} onClick={() => L.setKind("lp")}><Stack weight="fill" /><div><b>LP coin</b><span>Buyers get a liquidity position that earns 1% of every trade.</span></div></button>
+        </div>
+      )}
 
       <div className="k-lgrid">
         <form id="golive" className="k-lform" onSubmit={L.submit} noValidate>
@@ -64,7 +80,22 @@ export default function Launch() {
             </div>
           </section>
 
-          {!L.onlyEth && (
+          {lpMode && (
+            <section className="k-panel k-sec">
+              <h2><span>{step[2]}</span>How it works</h2>
+              <p className="k-sec-p">Paired with ETH. 3% on every buy and sell: 1% to positions, 2% to the platform. Nothing to set.</p>
+              {LP_ROWS.map((r) => (
+                <div className="k-share fixed" key={r.t} style={v(r.c)}>
+                  <i><r.Icon weight="fill" /></i>
+                  <div><b>{r.t}</b><span>{r.d}</span></div>
+                  <span />
+                  <em />
+                </div>
+              ))}
+            </section>
+          )}
+
+          {!lpMode && !L.onlyEth && (
             <section className="k-panel k-sec">
               <h2><span>{step[1]}</span>Paired with</h2>
               <p className="k-sec-p">The pool holds the coin on one side and this on the other. Fees and holder rewards are paid in it.</p>
@@ -81,6 +112,7 @@ export default function Launch() {
             </section>
           )}
 
+          {!lpMode && (<>
           <section className="k-panel k-sec">
             <h2><span>{step[2]}</span>The fee</h2>
             <p className="k-sec-p">Every buy and sell pays it. Start from a preset, then move the shares until they suit the coin.</p>
@@ -124,27 +156,28 @@ export default function Launch() {
               <div className="k-seg">{[0, 0.5, 1, 2, 2.5].map((n) => <button type="button" key={n} className={mech.maxTx === n ? "on" : ""} onClick={() => setMech({ ...mech, maxTx: n })}>{n === 0 ? "No cap" : `${n}%`}</button>)}</div>
             </div>
           </section>
+          </>)}
 
           <section className="k-panel k-sec">
             <h2><span>{step[4]}</span>Your first buy <small>optional</small></h2>
-            <p className="k-sec-p">{L.canDevBuy ? `Bought in the same transaction at the ${mech.tax}% fee, so you hold from the first block. Everyone can see it.` : "Not available for a pair without an ETH route."}</p>
-            <label className="k-f amt"><input inputMode="decimal" value={f.devBuy} onChange={set("devBuy")} placeholder="0.0" disabled={!L.canDevBuy} aria-label="First buy in ETH" /><em>ETH</em>{L.dev && ethUsd > 0 && <small>{usd(Number(L.dev) * ethUsd)}</small>}</label>
+            <p className="k-sec-p">{lpMode ? "Becomes your own LP position in the same transaction, at the plain 3% fee. Everyone can see it." : L.canDevBuy ? `Bought in the same transaction at the ${mech.tax}% fee, so you hold from the first block. Everyone can see it.` : "Not available for a pair without an ETH route."}</p>
+            <label className="k-f amt"><input inputMode="decimal" value={f.devBuy} onChange={set("devBuy")} placeholder="0.0" disabled={!lpMode && !L.canDevBuy} aria-label="First buy in ETH" /><em>ETH</em>{L.dev && ethUsd > 0 && <small>{usd(Number(L.dev) * ethUsd)}</small>}</label>
           </section>
 
-          <button className="k-btn p lg k-go" type="submit" disabled={L.busy || (L.isConnected && (!f.name.trim() || !splitOk))}>{L.cta}</button>
-          <p className="k-fine">Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. <Link to="/docs">Read how it works</Link></p>
+          <button className="k-btn p lg k-go" type="submit" disabled={L.busy || (L.isConnected && (!f.name.trim() || (!lpMode && !splitOk)))}>{L.cta}</button>
+          <p className="k-fine">{lpMode ? "The whole supply goes into the pool and stays there: no one can remove the launch liquidity, the platform included. " : "Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. "}<Link to="/docs">Read how it works</Link></p>
         </form>
 
         <aside className="k-lside">
           <div className="k-card k-prev">
             <div className="k-card-art">
               <Cover src={L.logo || undefined} name={f.name || "Your coin"} symbol={symbol} />
-              <span className="k-fee">{mech.tax}% fee</span>
+              <span className="k-fee">{taxPct}% fee</span>
             </div>
             <div className="k-card-b">
               <div className="k-card-n"><b>{f.name || "Your coin"}</b></div>
               <div className="k-card-t">${symbol}</div>
-              <div className="k-card-p">Paired with <b>{pairSym}</b></div>
+              <div className="k-card-p">Paired with <b>{lpMode ? "ETH" : pairSym}</b></div>
               <div className="k-card-two">
                 <div><span>Supply</span><b>1B</b><em>all in the pool</em></div>
                 <div><span>Starts near</span><b>$3.0K</b><em>market cap</em></div>
@@ -155,10 +188,10 @@ export default function Launch() {
 
           <div className="k-panel k-flow">
             <div className="k-flow-h"><h2>On a trade of</h2><div className="k-seg">{[0.1, 1, 5].map((n) => <button type="button" key={n} className={sample === n ? "on" : ""} onClick={() => L.setSample(n)}>{n} ETH</button>)}</div></div>
-            <div className="k-flow-fee"><b>{+feeEth.toFixed(4)} ETH</b><span>{mech.tax}% fee{ethUsd > 0 ? ` · ${usd(feeEth * ethUsd)}` : ""}</span></div>
+            <div className="k-flow-fee"><b>{+feeEth.toFixed(4)} ETH</b><span>{taxPct}% fee{ethUsd > 0 ? ` · ${usd(feeEth * ethUsd)}` : ""}</span></div>
             <div className="k-stack" aria-hidden>{parts.filter(([, n]) => n > 0).map(([label, n, c]) => <i key={label} style={{ width: `${n}%`, background: c }} />)}</div>
             {parts.filter(([, n]) => n > 0).map(([label, n, c]) => (
-              <div className="k-flow-r" key={label}><i style={{ background: c }} /><span>{label}</span><small>{n}%</small><em>{+(feeEth * n / 100).toFixed(5)} ETH</em></div>
+              <div className="k-flow-r" key={label}><i style={{ background: c }} /><span>{label}</span><small>{+n.toFixed(1)}%</small><em>{+(feeEth * n / 100).toFixed(5)} ETH</em></div>
             ))}
           </div>
         </aside>

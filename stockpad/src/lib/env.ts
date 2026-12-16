@@ -47,6 +47,8 @@ const GEN = BASE
       pinned: [] as string[],
       // Eqty Inu: the test launch paired with ETH, kept off the feed; its page still opens.
       hidden: ["0x6259b74f706b920ca89849b9bdc22ed04197521b"],
+      // LP coins (contracts/v4/lp): buying gives a liquidity position. Not deployed yet.
+      lp: { hook: "0x0000000000000000000000000000000000000000", positions: "0x0000000000000000000000000000000000000000", startBlock: "0" },
     }
   : PRO
   ? {
@@ -136,7 +138,15 @@ export const ADDRESSES = {
   stateView: addr("VITE_STATE_VIEW", NET.stateView),
   weth: addr("VITE_WETH", NET.weth),
   ethUsdFeed: addr("VITE_ETH_USD_FEED", NET.ethUsdFeed),
+  /** LP coins' hook (launcher, pools, positions' rewards) and their position NFTs; zero where not deployed. */
+  lpHook: addr("VITE_LP_HOOK", (GEN as { lp?: { hook: string } }).lp?.hook ?? "0x0000000000000000000000000000000000000000"),
+  lpPositions: addr("VITE_LP_POSITIONS", (GEN as { lp?: { positions: string } }).lp?.positions ?? "0x0000000000000000000000000000000000000000"),
 };
+
+/** LP coins are live on this build. */
+export const LP_ON = ADDRESSES.lpHook !== "0x0000000000000000000000000000000000000000";
+/** LP hook deploy block, the lower bound for its log scans. */
+export const LP_START_BLOCK = BigInt((GEN as { lp?: { startBlock: string } }).lp?.startBlock ?? "0");
 
 /** Preview build with sample coins (VITE_DEMO=1): reads come from src/lib/demo.ts, writes are refused. */
 export const DEMO = !!import.meta.env.VITE_DEMO;

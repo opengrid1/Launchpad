@@ -5,7 +5,8 @@
 //   direct   the tx deployed the contract itself (input = creation code + args)
 //   create2  the tx called HookDeployer.deploy(salt, initCode)
 //   coin     the tx was factory.launch(...): the coin's arguments are rebuilt
-//   ETHERSCAN_KEY_FILE=... CHAIN_ID=8453 RPC_URL=... node scripts/verify-etherscan.cjs <ContractName> <address> <creationTx> <direct|create2|coin>
+//   lpcoin   the tx was the LP hook's launch(...): the LP coin's arguments are rebuilt
+//   ETHERSCAN_KEY_FILE=... CHAIN_ID=8453 RPC_URL=... node scripts/verify-etherscan.cjs <ContractName> <address> <creationTx> <direct|create2|coin|lpcoin>
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 const [name, address, txHash, mode] = process.argv.slice(2);
@@ -38,7 +39,13 @@ const abi = build.output.contracts[source][name].abi;
     const ctor = abi.find((x) => x.type === "constructor");
     args = ethers.AbiCoder.defaultAbiCoder().encode(ctor.inputs.map((i) => i.type),
       [lp.name, lp.symbol, lp.metadataURI, supply, tx.from, tx.to, pair, pm, lp.creatorBps, lp.holderBps, lp.burnBps, lp.lpBps]).slice(2);
-  } else throw new Error("mode must be direct, create2 or coin");
+  } else if (mode === "lpcoin") {
+    const hAbi = JSON.parse(fs.readFileSync(path.join(root, "v4", "lp", "EqtyLpHook.sol", "EqtyLpHook.json"))).abi;
+    const [n, sym, uri] = new ethers.Interface(hAbi).decodeFunctionData("launch", tx.data);
+    const supply = await new ethers.Contract(tx.to, hAbi, p).SUPPLY();
+    const ctor = abi.find((x) => x.type === "constructor");
+    args = ethers.AbiCoder.defaultAbiCoder().encode(ctor.inputs.map((i) => i.type), [n, sym, uri, tx.from, supply, tx.to]).slice(2);
+  } else throw new Error("mode must be direct, create2, coin or lpcoin");
   const form = new URLSearchParams({
     apikey: key, module: "contract", action: "verifysourcecode", contractaddress: address,
     sourceCode: JSON.stringify(build.input), codeformat: "solidity-standard-json-input",

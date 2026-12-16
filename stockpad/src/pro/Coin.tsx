@@ -12,6 +12,7 @@ import { TvChart } from "../ink/TvChart";
 import { Cover } from "./Cover";
 import { PairDot, pairName } from "./Explore";
 import { MECHS, MechChips, mechsOf } from "./mech";
+import { LpMine, LpPositions, LpTicket, LpWhat } from "./Lp";
 
 const INTERVALS: CandleInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 
@@ -38,7 +39,11 @@ function Coin({ t }: { t: Token }) {
   const chg = t.priceChange24hPct;
   const links = [t.metadata?.website && { l: "Website", u: t.metadata.website }, t.metadata?.twitter && { l: "X", u: t.metadata.twitter }, t.metadata?.telegram && { l: "Telegram", u: t.metadata.telegram }].filter(Boolean) as { l: string; u: string }[];
   const paid = t.rewards ? t.rewards.holders : 0n;
-  const ticket = (initial?: "buy" | "sell") => <TradePanel token={t.address} symbol={t.symbol} priceWei={BigInt(t.priceWei || "0")} pair={pair} ethUsd={ethUsd} initial={initial} fees={t.fees} />;
+  const lp = !!t.fees.lpCoin;
+  const priceEth = Number(t.priceWei || "0") / 1e18;
+  const ticket = (initial?: "buy" | "sell") => lp
+    ? <LpTicket coin={t.address} symbol={t.symbol} priceEth={priceEth} ethUsd={ethUsd} initial={initial} />
+    : <TradePanel token={t.address} symbol={t.symbol} priceWei={BigInt(t.priceWei || "0")} pair={pair} ethUsd={ethUsd} initial={initial} fees={t.fees} />;
   /** What each of the coin's mechanics has done so far, where there is a number for it. */
   const done: Record<string, string | undefined> = {
     holders: `${usd(wei(paid) * pair.usd, { compact: true })} paid so far`,
@@ -87,31 +92,33 @@ function Coin({ t }: { t: Token }) {
             <div><dt>Trades 24h</dt><dd>{num(t.txCount24h, 0)}</dd></div>
             <div><dt>Holders</dt><dd>{num(t.holderCount, 0)}</dd></div>
             <div><dt>In the pool</dt><dd>{t.reserves ? usd(wei(t.reserves.pair) * pair.usd, { compact: true }) : usd(wei(t.liquidityWei) * pair.usd, { compact: true })}</dd></div>
-            <div><dt>Paid to holders</dt><dd>{usd(wei(paid) * pair.usd, { compact: true })}</dd></div>
+            {lp ? <div><dt>Positions earn</dt><dd>1% of trades</dd></div> : <div><dt>Paid to holders</dt><dd>{usd(wei(paid) * pair.usd, { compact: true })}</dd></div>}
           </dl>
 
           <section className="k-panel k-lists">
-            <div className="k-seg lg"><button className={tab === "trades" ? "on" : ""} onClick={() => setTab("trades")}>Trades</button><button className={tab === "holders" ? "on" : ""} onClick={() => setTab("holders")}>Holders</button></div>
-            {tab === "trades" ? <Trades address={t.address} symbol={t.symbol} pair={pair} /> : <Holders address={t.address} creator={t.creator} />}
+            <div className="k-seg lg"><button className={tab === "trades" ? "on" : ""} onClick={() => setTab("trades")}>Trades</button><button className={tab === "holders" ? "on" : ""} onClick={() => setTab("holders")}>{lp ? "Positions" : "Holders"}</button></div>
+            {tab === "trades" ? <Trades address={t.address} symbol={t.symbol} pair={pair} /> : lp ? <LpPositions coin={t.address} symbol={t.symbol} priceEth={priceEth} ethUsd={ethUsd} creator={t.creator} /> : <Holders address={t.address} creator={t.creator} />}
           </section>
         </div>
 
         <aside className="k-cside">
           <div className="k-panel k-ticket">{ticket()}</div>
-          <Rewards token={t.address} pair={pair} fees={t.fees} />
+          {lp ? <LpMine coin={t.address} symbol={t.symbol} priceEth={priceEth} ethUsd={ethUsd} /> : <Rewards token={t.address} pair={pair} fees={t.fees} />}
           {tradeList?.[0] && <div className="k-last"><span>Last trade</span><b className={tradeList[0].isBuy ? "up" : "down"}>{tradeList[0].isBuy ? "Buy" : "Sell"} {usd(wei(tradeList[0].nativeAmountWei) * pair.usd)}</b></div>}
 
+          {lp ? <LpWhat symbol={t.symbol} /> : (
           <section className="k-panel k-what">
-            <h2>What this coin does</h2>
-            <div className="k-what-fee"><b>{t.fees.taxPct}%</b><span>fee on every buy and sell, taken in {unit} inside the pool</span></div>
-            {mechsOf(t.fees).map((k) => { const m = MECHS[k]; return (
-              <div className="k-what-row" key={k} style={{ ["--c" as string]: m.color }}>
-                <i><m.Icon weight="fill" /></i>
-                <div><b>{m.title}</b><span>{m.detail(t.fees)}{k === "holders" ? `, sent in ${unit}` : ""}</span>{done[k] && <em>{done[k]}</em>}</div>
-              </div>
-            ); })}
-            <div className="k-what-note">The platform keeps {t.fees.platformPct}% of the fee. All of this was fixed when the coin launched.</div>
-          </section>
+              <h2>What this coin does</h2>
+              <div className="k-what-fee"><b>{t.fees.taxPct}%</b><span>fee on every buy and sell, taken in {unit} inside the pool</span></div>
+              {mechsOf(t.fees).map((k) => { const m = MECHS[k]; return (
+                <div className="k-what-row" key={k} style={{ ["--c" as string]: m.color }}>
+                  <i><m.Icon weight="fill" /></i>
+                  <div><b>{m.title}</b><span>{m.detail(t.fees)}{k === "holders" ? `, sent in ${unit}` : ""}</span>{done[k] && <em>{done[k]}</em>}</div>
+                </div>
+              ); })}
+              <div className="k-what-note">The platform keeps {t.fees.platformPct}% of the fee. All of this was fixed when the coin launched.</div>
+            </section>
+          )}
 
           <section className="k-panel k-about">
             <h2>About</h2>
@@ -119,7 +126,7 @@ function Coin({ t }: { t: Token }) {
             <dl>
               <div><dt>Supply</dt><dd>1B at launch{t.burn && t.burn.coins > 0n ? `, ${cnum(wei(t.burn.coins))} burned` : ""}</dd></div>
               <div><dt>Launched</dt><dd>{dateShort(t.createdAt)} by <a href={`${env.explorerUrl}/address/${t.creator}`} target="_blank" rel="noreferrer">{short(t.creator)}</a></dd></div>
-              <div><dt>Liquidity</dt><dd>Held by the launchpad contract; the platform admin can remove it</dd></div>
+              <div><dt>Liquidity</dt><dd>{lp ? "The launch liquidity is locked in the pool for good; positions belong to their holders" : "Held by the launchpad contract; the platform admin can remove it"}</dd></div>
             </dl>
             <div className="k-links-row">
               <a href={`${env.explorerUrl}/token/${t.address}`} target="_blank" rel="noreferrer">{env.explorerName}<ArrowSquareOut weight="bold" /></a>
@@ -131,7 +138,7 @@ function Coin({ t }: { t: Token }) {
       </div>
 
       <div className="mobilebar">
-        <button className="big up" onClick={() => setSheet("buy")}>Buy</button>
+        <button className="big up" onClick={() => setSheet("buy")}>{lp ? "Buy position" : "Buy"}</button>
         <button className="big down" onClick={() => setSheet("sell")}>Sell</button>
       </div>
       {sheet && (<><div className="scrim" onClick={() => setSheet(null)} /><div className="sheet"><div className="grab" />{ticket(sheet)}</div></>)}
