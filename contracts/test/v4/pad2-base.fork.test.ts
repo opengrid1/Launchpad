@@ -117,6 +117,37 @@ describe("pad v2 on Base (fork): pairs with 8 decimals and Aerodrome routes", fu
     expect(await b.minAutoSend()).to.be.gt(0n);
   });
 
+  it("a hook reporting absurd fees cannot block transfers: the coin bounds its own books", async () => {
+    const [admin, creator, alice, bob] = await ethers.getSigners();
+    const { factory, router, hook } = await deployAll(admin);
+    const coin = await launch(factory, creator, WETH, 2, [20, 60, 0, 0], E("0.01"));
+    const coinAddr = await coin.getAddress();
+    await pastSnipe();
+    for (const w of [alice, bob]) await (await router.connect(w).buy(coinAddr, "0x", 0, { value: E("0.05") })).wait();
+    await network.provider.send("evm_mine", []);
+    // Act as the hook and report fees no trade could produce.
+    const hookAddr = await hook.getAddress();
+    await network.provider.send("hardhat_impersonateAccount", [hookAddr]);
+    await network.provider.send("hardhat_setBalance", [hookAddr, "0x56BC75E2D63100000"]);
+    const h = await ethers.getSigner(hookAddr);
+    await expect(coin.connect(h).accrue(1n << 129n, 0, 0, 0, 0)).to.be.revertedWithCustomError(coin, "BadAccrue");
+    const c0 = await coin.creatorFees();
+    await (await coin.connect(h).accrue(1n << 128n, 0, 0, 0, 0)).wait(); // the largest allowed, repeatedly
+    await (await coin.connect(h).accrue(1n << 128n, 0, 0, 0, 0)).wait();
+    await network.provider.send("evm_mine", []);
+    await network.provider.send("hardhat_stopImpersonatingAccount", [hookAddr]);
+    // Holders' books stay sane, every transfer and trade still goes through.
+    for (const w of [creator, alice, bob]) await coin.pendingRewards(w.address);
+    await (await coin.connect(alice).transfer(bob.address, 1000n)).wait();
+    await (await coin.connect(bob).transfer(alice.address, await coin.balanceOf(bob.address))).wait();
+    const bal = await coin.balanceOf(alice.address);
+    await (await coin.connect(alice).approve(await router.getAddress(), bal)).wait();
+    await (await router.connect(alice).sell(coinAddr, bal, "0x", 0)).wait();
+    await (await router.connect(bob).buy(coinAddr, "0x", 0, { value: E("0.01") })).wait();
+    // The reported fees were booked within bounds (the creator's share shows them).
+    expect((await coin.creatorFees()) - c0).to.be.gt(1n << 120n);
+  });
+
   it("cbBTC pair: launches at about $3,000, trades in ETH over Uniswap V3, pays holders in cbBTC and lets them claim as ETH", async () => {
     const [admin, creator, alice, bob] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);

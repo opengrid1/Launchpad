@@ -61,6 +61,14 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     uint256 private constant ACC_PRECISION = 1e24;
+    /// @dev Ceiling on the reward-per-share counter. Balances are below 2^90,
+    ///      so balance x counter stays below 2^250 and no holder's books can
+    ///      overflow, whatever amounts are ever reported to {accrue}. A share
+    ///      that would take the counter past it goes to the creator or the
+    ///      platform instead. Real fees stay many orders of magnitude below it.
+    uint256 private constant ACC_CAP = 1 << 160;
+    /// @dev Largest fee one {accrue} call takes: far above any real fee.
+    uint256 private constant MAX_ACCRUE = 1 << 128;
     uint16 internal constant BPS = 10_000;
 
     /// @dev Rotation limits when the factory names none: 8 holders looked at
@@ -187,6 +195,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
 
     error OnlyFactory();
     error OnlyHook();
+    error BadAccrue();
     error OnlyCreator();
     error AlreadyInit();
     error NoConverter();
@@ -304,6 +313,9 @@ contract PadV2Token is ERC20, ReentrancyGuard {
     ///         contract.
     function accrue(uint256 fee, uint256 extra, uint256 burnSpent, uint256 coinsBurned, uint256 lpSpent) external {
         if (msg.sender != hook) revert OnlyHook();
+        // Amounts no real trade can produce are refused; that stops the swap
+        // reporting them, never a transfer.
+        if (fee > MAX_ACCRUE || extra > MAX_ACCRUE || coinsBurned > MAX_ACCRUE) revert BadAccrue();
         _release();
         if (fee == 0 && extra == 0) return;
         uint256 holderFee = (fee * holderBps) / BPS;
@@ -354,8 +366,7 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         uint256 acc = accRewardPerShare;
         uint256 pendingAcc; // what releasing the held share would add, if it is due
         if (heldForHolders != 0 && block.number > heldBlock) {
-            uint256 weight = eligibleSupply - (_freshBlock == heldBlock ? _freshSupply : 0);
-            if (weight != 0) pendingAcc = (heldForHolders * ACC_PRECISION) / weight;
+            pendingAcc = _releaseAcc(heldForHolders);
             acc += pendingAcc;
         }
         uint256 accrued = (balanceOf(holder) * acc) / ACC_PRECISION;
@@ -572,11 +583,11 @@ contract PadV2Token is ERC20, ReentrancyGuard {
         uint256 amount = heldForHolders;
         if (amount == 0 || block.number <= heldBlock) return;
         heldForHolders = 0;
-        uint256 weight = eligibleSupply - (_freshBlock == heldBlock ? _freshSupply : 0);
-        if (weight == 0) {
-            // Nobody held through that block: the share goes where it goes when
-            // nobody holds at all, to the creator, or to the platform on a coin
-            // with no creator share.
+        uint256 d = _releaseAcc(amount);
+        if (d == 0) {
+            // Nobody held through that block (or the share could not be booked
+            // safely): it goes where it goes when nobody holds at all, to the
+            // creator, or to the platform on a coin with no creator share.
             totalHolderRewards -= amount;
             if (creatorBps == 0) {
                 platformFees += amount;
@@ -587,9 +598,17 @@ contract PadV2Token is ERC20, ReentrancyGuard {
             }
             return;
         }
-        uint256 d = (amount * ACC_PRECISION) / weight;
         accRewardPerShare += d;
         _releasedAcc[heldBlock] = d;
+    }
+
+    /// @dev What releasing `amount` adds to the reward-per-share counter: 0 when
+    ///      nobody held through the block, or when it would pass ACC_CAP.
+    function _releaseAcc(uint256 amount) private view returns (uint256 d) {
+        uint256 weight = eligibleSupply - (_freshBlock == heldBlock ? _freshSupply : 0);
+        if (weight == 0) return 0;
+        d = (amount * ACC_PRECISION) / weight;
+        if (d > ACC_CAP - accRewardPerShare) return 0;
     }
 
     /// @dev What `amount` of new coins would have earned from `d`, rounded up.
