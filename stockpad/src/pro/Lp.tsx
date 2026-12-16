@@ -154,7 +154,7 @@ export function LpWhat({ symbol }: { symbol: string }) {
     { Icon: Drop, c: "#60A5FA", t: "Buying gives you liquidity", d: `About half your ETH buys ${symbol}; both go into the pool as your position, an NFT you can transfer.` },
     { Icon: HandCoins, c: "#34D399", t: "Positions earn 1% of every trade", d: "Shared by liquidity, in ETH. Claim any time, or it is paid when you exit." },
     { Icon: Swap, c: "#FB923C", t: "It moves with the price", d: `As the price rises a position turns into more ETH; as it falls, into more ${symbol}.` },
-    { Icon: LockSimple, c: "#A78BFA", t: "Positions belong to their holders", d: "Only the NFT holder can exit a position or claim its rewards. The launch liquidity is held by the launchpad: the platform admin can remove it, taking its ETH; its coins are burned." },
+    { Icon: LockSimple, c: "#A78BFA", t: "Positions belong to their holders", d: "Only the NFT holder can exit a position or claim its rewards. The launch liquidity is held by the launchpad: the platform admin can remove it, taking its ETH (its coins are burned). After that, sells land only on positions and the coin takes no new ones." },
   ];
   return (
     <section className="k-panel k-what">
