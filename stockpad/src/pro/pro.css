@@ -485,3 +485,7 @@ html[data-skin="pro"] .k-trend h2{display:flex;align-items:center;gap:8px;font:6
 .k-wallet{background:rgba(var(--acc-rgb),.12);border-color:rgba(var(--acc-rgb),.35);color:var(--acc2)}
 .k-wallet:hover{background:rgba(var(--acc-rgb),.2);border-color:rgba(var(--acc-rgb),.55)}
 .k-wallet.on{color:var(--ink)}
+
+/* Eqty: the wordmark is set in Manrope 800, like the logo */
+html[data-pad="eqty"] .k-logo{font-family:Manrope,var(--body);font-weight:800;letter-spacing:-.04em;font-size:21px}
+html[data-pad="eqty"] .k-logo img{border-radius:8px}

@@ -12,7 +12,7 @@ const PAD_NAME = process.env.VITE_PAD_NAME ?? "Eqty";
 const B = PADBASE
   ? {
       skin: "pro", title: PAD_NAME, theme: "#09090B", url: "https://eqty-plum.vercel.app", dir: "public-pad",
-      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600",
+      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@800",
       description: "Launch a coin on Base in one transaction and choose what every trade's fee does: pay holders, buy back and burn, or deepen the pool.",
       share: "Meme coins paired with real stocks and Bitcoin, on Base.",
     }
@@ -35,7 +35,7 @@ const brandHtml: Plugin = {
   transformIndexHtml(html) {
     if (!INK && !BASE && !PADBASE) return html;
     return html
-      .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}>`)
+      .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}${PADBASE ? ' data-pad="eqty"' : ""}>`)
       .replace(/<meta name="color-scheme" content="[^"]*" \/>/, "<meta name=\"color-scheme\" content=\"dark\" />")
       .replace(/<meta name="theme-color" content="[^"]*" \/>/, `<meta name="theme-color" content="${B.theme}" />`)
       .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]*" \/>/, `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${B.fonts}&display=swap" />`)
