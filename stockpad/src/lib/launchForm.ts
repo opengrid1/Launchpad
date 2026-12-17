@@ -6,7 +6,7 @@ import { useAccount } from "wagmi";
 
 import { client } from "./client";
 import { PAD2 } from "./contracts";
-import { FEES } from "./env";
+import { FEES, INK } from "./env";
 import { friendlyError, runTx, setToast, useEthUsd, useQuotes } from "./hooks";
 import { WETH } from "./stocks";
 import { ensureWallet, openWalletModal } from "./wallet";
@@ -39,7 +39,8 @@ export function useLaunchForm() {
     { name: "Builder", say: "Funds the team, with part of it going into liquidity.", m: { tax: 2, creator: SHARE - 20, holders: 0, burn: 0, lp: 20, maxTx: 0, antiMev: false } },
     { name: "Simple", say: "A plain coin: 1% fee, nothing else going on.", m: { tax: 1, creator: SHARE, holders: 0, burn: 0, lp: 0, maxTx: 0, antiMev: false } },
   ];
-  const [mech, setMech] = useState<Mech>(PRESETS[0].m);
+  // Inkreum: the creator picks 1% or 3%; the creator gets everything but the platform's share.
+  const [mech, setMech] = useState<Mech>(INK ? { tax: 1, creator: SHARE, holders: 0, burn: 0, lp: 0, maxTx: 0, antiMev: false } : PRESETS[0].m);
   const [sample, setSample] = useState(0.1);
   const assigned = mech.creator + mech.holders + mech.burn + mech.lp;
   const splitOk = !PAD2 || assigned === SHARE;

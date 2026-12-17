@@ -3,7 +3,7 @@ import { Drop, Fire, Globe, HandCoins, ImageSquare, Info, Ruler, ShieldCheck, Te
 
 import { PairPicker } from "../components/PairPicker";
 import type { CoinFees } from "../lib/client";
-import { DEPLOYED, env, FEES } from "../lib/env";
+import { DEPLOYED, env, FEES, INK, LIQUIDITY_LOCKED } from "../lib/env";
 import { usd } from "../lib/format";
 import { useLaunchForm, type Mech } from "../lib/launchForm";
 import { WETH } from "../lib/stocks";
@@ -30,7 +30,7 @@ export default function Launch() {
   const fees: CoinFees = { taxPct: mech.tax, creatorPct: mech.creator, holderPct: mech.holders, burnPct: mech.burn, lpPct: mech.lp, platformPct: FEES.platformPct, maxTxPct: mech.maxTx, antiMev: mech.antiMev };
   const feeEth = sample * mech.tax / 100;
   const parts: [string, number, string][] = [...KEYS.map((k) => [SHARE_UI[k].label.replace("You, the creator", "You"), mech[k], SHARE_UI[k].color] as [string, number, string]), ["Platform", FEES.platformPct, PLATFORM]];
-  const step = L.onlyEth ? [1, 0, 2, 3, 4] : [1, 2, 3, 4, 5];
+  const step = INK ? (L.onlyEth ? [1, 0, 2, 0, 3] : [1, 2, 3, 0, 4]) : L.onlyEth ? [1, 0, 2, 3, 4] : [1, 2, 3, 4, 5];
 
   return (
     <main className="k-page k-narrow k-launch">
@@ -81,6 +81,18 @@ export default function Launch() {
             </section>
           )}
 
+          {INK && (
+            <section className="k-panel k-sec">
+              <h2><span>{step[2]}</span>The fee</h2>
+              <p className="k-sec-p">Every buy and sell pays it. {SHARE}% of it is yours, the creator's, to claim any time; the platform keeps {FEES.platformPct}%.</p>
+              <div className="k-feerow">
+                <div><b>Trade fee</b><span>Charged on every buy and sell</span></div>
+                <div className="k-seg">{[1, 3].map((n) => <button type="button" key={n} className={mech.tax === n ? "on" : ""} onClick={() => setMech({ ...mech, tax: n })}>{n}%</button>)}</div>
+              </div>
+            </section>
+          )}
+
+          {!INK && (<>
           <section className="k-panel k-sec">
             <h2><span>{step[2]}</span>The fee</h2>
             <p className="k-sec-p">Every buy and sell pays it. Start from a preset, then move the shares until they suit the coin.</p>
@@ -124,6 +136,7 @@ export default function Launch() {
               <div className="k-seg">{[0, 0.5, 1, 2, 2.5].map((n) => <button type="button" key={n} className={mech.maxTx === n ? "on" : ""} onClick={() => setMech({ ...mech, maxTx: n })}>{n === 0 ? "No cap" : `${n}%`}</button>)}</div>
             </div>
           </section>
+          </>)}
 
           <section className="k-panel k-sec">
             <h2><span>{step[4]}</span>Your first buy <small>optional</small></h2>
@@ -132,7 +145,7 @@ export default function Launch() {
           </section>
 
           <button className="k-btn p lg k-go" type="submit" disabled={L.busy || (L.isConnected && (!f.name.trim() || !splitOk))}>{L.cta}</button>
-          <p className="k-fine">The whole supply goes into the pool at launch and the liquidity is locked for good. <Link to="/docs">Read how it works</Link></p>
+          <p className="k-fine">{LIQUIDITY_LOCKED ? "The whole supply goes into the pool at launch and the liquidity is locked for good. " : "Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. "}<Link to="/docs">Read how it works</Link></p>
         </form>
 
         <aside className="k-lside">

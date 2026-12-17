@@ -220,3 +220,7 @@ export const THEME = PADBASE
   : BASE
   ? { acc: "#1F5BFF", accRgb: "31,91,255", accInk: "#8FB0FF", accInkRgb: "143,176,255", bg: "#05070D", line2: "#1F2A42", ink3: "#6B7690" }
   : { acc: "#7C4DFF", accRgb: "124,77,255", accInk: "#B8A2FF", accInkRgb: "184,162,255", bg: "#07060B", line2: "#27223A", ink3: "#746E86" };
+
+/** The live factory has no admin liquidity removal. False while it has `collect` (Eqty and Inkreum today):
+ *  the site then says plainly that the platform admin can remove a coin's launch liquidity. */
+export const LIQUIDITY_LOCKED = false;

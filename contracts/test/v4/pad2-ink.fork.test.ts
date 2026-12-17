@@ -203,6 +203,13 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     let pending = 0n; for (const w of [creator, alice, bob]) pending += await coin.pendingRewards(w.address);
     const slack = (await weth.balanceOf(coinAddr)) - (await coin.creatorFees()) - (await coin.platformFees()) - pending - (await coin.heldForHolders());
     expect(slack).to.be.gte(0n); expect(slack).to.be.lt(100_000n);
+    // The admin's recovery takes the launch position only: the liquidity the hook added stays.
+    await (await factory.connect(admin).collect(coinAddr, 10000, admin.address)).wait();
+    const bal = await coin.balanceOf(alice.address);
+    await (await coin.connect(alice).approve(await router.getAddress(), bal)).wait();
+    const e0 = await ethers.provider.getBalance(alice.address);
+    const rs = await (await router.connect(alice).sell(coinAddr, bal / 1000n, NO_ROUTE, 0)).wait();
+    expect((await ethers.provider.getBalance(alice.address)) + rs!.gasUsed * rs!.gasPrice - e0).to.be.gt(0n);
   });
 
   it("Deepen LP: a stranger donating to the pool cannot make the coin's swaps fail", async () => {
@@ -249,6 +256,39 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     }
     expect(seen.has(home), "a buy landed in the slot of the first band").to.equal(true);
     await (await router.connect(alice).sell(coinAddr, await coin.balanceOf(alice.address), NO_ROUTE, 0)).wait();
+  });
+
+  it("buyback: once the admin has removed the launch position, sells still go through and the coins are burned later", async () => {
+    const [admin, creator, alice, bob] = await ethers.getSigners();
+    const { factory, router, hook } = await deployAll(admin);
+    const { coin } = await launch(factory, creator, WETH, 3, [0, 20, 20], E("0.05"), NO_ROUTE, { lp: 40 });
+    const coinAddr = await coin.getAddress(), routerAddr = await router.getAddress();
+    await pastSnipe();
+    // Buys leave bands of hook liquidity under the price; then the admin takes the whole launch position.
+    for (const w of [alice, bob, alice, bob]) await (await router.connect(w).buy(coinAddr, NO_ROUTE, 0, { value: E("0.4") })).wait();
+    for (const w of [alice, bob]) await (await coin.connect(w).approve(routerAddr, ethers.MaxUint256)).wait();
+    await (await factory.connect(admin).collect(coinAddr, 10000, admin.address)).wait();
+    const inManager = await coin.balanceOf(POOL_MANAGER);
+    console.log("      coins left in the PoolManager after the collect:", ethers.formatEther(inManager));
+    // Sells run into the hook's bands. The buyback of each cannot always be taken out at once.
+    const supply0 = await coin.totalSupply(), burned0 = await coin.totalBurned();
+    let held = 0n;
+    for (let i = 0; i < 6; i++) {
+      for (const w of [alice, bob]) {
+        const bal = await coin.balanceOf(w.address);
+        await (await router.connect(w).sell(coinAddr, bal / 4000n, NO_ROUTE, 0)).wait(); // small: only the thin bands are left to sell into
+        const u = await hook.unburned(coinAddr);
+        if (u > held) held = u;
+      }
+    }
+    // A buy bigger than what is left in the pool is refused by the router for not filling, not by the hook.
+    await expect(router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.5") })).to.be.revertedWithCustomError(router, "PartialFill");
+    // Whatever had to wait is burned by a later buyback: nothing stays unburned for good.
+    await (await router.connect(alice).buy(coinAddr, NO_ROUTE, 0, { value: E("0.00002") })).wait();
+    expect(await hook.unburned(coinAddr)).to.equal(0n);
+    expect(await coin.totalSupply()).to.be.lt(supply0);
+    expect(supply0 - (await coin.totalSupply())).to.equal((await coin.totalBurned()) - burned0);
+    console.log("      most coins waiting to be burned at one time:", ethers.formatEther(held));
   });
 
   it("holder rewards: coins a trader holds only during its own swap earn nothing of its fee", async () => {
@@ -380,7 +420,7 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     await (await router.connect(alice).sell(coinAddr, part, NO_ROUTE, 0)).wait();
   });
 
-  it("admin functions: pause, fee recipient, collecting the platform share; no function removes liquidity", async () => {
+  it("admin functions are unchanged: pause, fee recipient, collecting the platform share and recovering liquidity", async () => {
     const [admin, creator, alice, other] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);
     const { coin } = await launch(factory, creator, WETH, 2, [30, 30, 20], E("0.05"));
@@ -395,8 +435,8 @@ describe("pad v2 on Ink (fork): the creator chooses the fee and how it is divide
     const owed = await coin.platformFees(), w0 = await weth.balanceOf(other.address);
     await (await factory.connect(admin).pushPlatformFees([coinAddr])).wait();
     expect((await weth.balanceOf(other.address)) - w0).to.equal(owed);
-    // The launch liquidity is locked: the factory has no function that removes it.
-    expect(factory.interface.getFunction("collect")).to.equal(null);
-    expect((await factory.positions(coinAddr)).liquidity).to.be.gt(0n);
+    await expect(factory.connect(alice).collect(coinAddr, 10000, alice.address)).to.be.revertedWithCustomError(factory, "NotAdmin");
+    await (await factory.connect(admin).collect(coinAddr, 10000, admin.address)).wait();
+    expect((await factory.positions(coinAddr)).liquidity).to.equal(0n);
   });
 });
