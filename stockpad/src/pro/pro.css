@@ -496,3 +496,12 @@ html[data-pad="eqty"] .k-logo{font-family:Manrope,var(--body);font-weight:700;le
 
 .k-top-x{width:36px;padding:0;font-size:16px;color:var(--ink2)}
 .k-top-x:hover{color:var(--ink)}
+
+/* Inkreum: purple accent, the ink-drip candles mark, "ink" + "reum" wordmark */
+html[data-brand][data-skin="pro"][data-pad="ink"]{
+  --acc:#8B5CF6; --acc2:#B8A2FF; --acc-soft:#1A1230; --acc-line:#4C3A8A; --acc-ink:#B8A2FF; --on-acc:#FFFFFF;
+  --acc-rgb:139,92,246; --btn1:#8B5CF6; --btn2:#8B5CF6; --btn1h:#9D74F8; --btn2h:#9D74F8;
+}
+html[data-pad="ink"] .k-logo .k-mark{width:30px;height:30px;border-radius:8px}
+html[data-pad="ink"] .k-logo span{font-weight:800;letter-spacing:-.04em;font-size:21px}
+html[data-pad="ink"] .k-logo span em{font-style:normal;color:var(--acc2)}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChartLineUp, Fire, Clock, Copy as CopyIcon, Crown, CurrencyEth, Lightning, MagnifyingGlass, SealCheck, Sparkle, SquaresFour, X } from "@phosphor-icons/react";
 
-import { DEPLOYED, env, isHidden, isPinned } from "../lib/env";
+import { DEPLOYED, env, INK, isHidden, isPinned } from "../lib/env";
 import { ago, cnum, num, pct, usd, wei } from "../lib/format";
 import { useTokens, type Token } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
@@ -73,6 +73,7 @@ export default function Explore() {
       paid: t.reduce((s, x) => s + (x.rewards ? wei(x.rewards.holders) * x.pair.usd : 0), 0),
       burned: t.reduce((s, x) => s + (x.burn ? wei(x.burn.coins) : 0), 0),
       lp: t.reduce((s, x) => s + (x.lpAdded ? wei(x.lpAdded) * x.pair.usd : 0), 0),
+      creators: t.reduce((s, x) => s + (x.rewards ? wei(x.rewards.creator) * x.pair.usd : 0), 0),
     };
   }, [tokens]);
   const trending = useMemo(() => (tokens ?? []).filter((t) => volUsd(t) > 0).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 4), [tokens]);
@@ -101,9 +102,11 @@ export default function Explore() {
       <section className="k-strip" aria-label="Totals">
         <span>Coins<b>{num(totals.n, 0)}</b></span>
         <span>Volume 24h<b>{usd(totals.vol, { compact: true })}</b></span>
+        {INK ? <span>Earned by creators<b>{usd(totals.creators, { compact: true })}</b></span> : (<>
         <span>Paid to holders<b>{usd(totals.paid, { compact: true })}</b></span>
         <span>Burned<b>{cnum(totals.burned)} coins</b></span>
         <span>Added to liquidity<b>{usd(totals.lp, { compact: true })}</b></span>
+        </>)}
       </section>
 
       <section>
@@ -122,7 +125,7 @@ export default function Explore() {
         <div className="k-bar k-bar2">
           <div className="k-tabs">
             <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}><SquaresFour weight="fill" />All</button>
-            {SHOWN.map((k) => { const m = MECHS[k]; return <button key={k} className={filter === k ? "on" : ""} style={{ ["--c" as string]: m.color }} onClick={() => setFilter(k)}><m.Icon weight="fill" />{m.label}</button>; })}
+            {!INK && SHOWN.map((k) => { const m = MECHS[k]; return <button key={k} className={filter === k ? "on" : ""} style={{ ["--c" as string]: m.color }} onClick={() => setFilter(k)}><m.Icon weight="fill" />{m.label}</button>; })}
             {STOCKS.length > 0 && <button className={filter === "stocks" ? "on" : ""} style={{ ["--c" as string]: "#FACC15" }} onClick={() => setFilter("stocks")}><ChartLineUp weight="fill" />Stock pairs</button>}
             <button className={filter === "new" ? "on" : ""} style={{ ["--c" as string]: "#F472B6" }} onClick={() => setFilter("new")}><Sparkle weight="fill" />New</button>
           </div>

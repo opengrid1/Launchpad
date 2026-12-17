@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChartLineDown, ClockCountdown, LockKey, Stairs } from "@phosphor-icons/react";
 
-import { FEES, isHidden, LIQUIDITY_LOCKED } from "../lib/env";
+import { FEES, INK, isHidden, LIQUIDITY_LOCKED } from "../lib/env";
 import { useTokens } from "../lib/hooks";
 import { MECHS, MECH_KEYS } from "./mech";
 
@@ -17,6 +17,37 @@ const NEXT = [
 export default function Mechanics() {
   const { data: all } = useTokens();
   const tokens = useMemo(() => (all ?? []).filter((t) => !isHidden(t.address)), [all]);
+  if (INK) return (
+    <main className="k-page k-narrow">
+      <header className="k-phead">
+        <h1>How the fee works</h1>
+        <p>One rule for every coin on Inkreum. The creator picks the fee at launch; nobody can change it after.</p>
+      </header>
+      <div className="k-mgrid">
+        <article className="k-mcard" style={{ ["--c" as string]: "#8B5CF6" }}>
+          <h2>{100 - FEES.platformPct}% to the creator</h2>
+          <p>Every buy and sell pays the fee, in ETH or the paired stock. Most of it goes to whoever launched the coin.</p>
+          <p className="how">It adds up in the coin and the creator claims it whenever they like.</p>
+        </article>
+        <article className="k-mcard" style={{ ["--c" as string]: "#52525B" }}>
+          <h2>{FEES.platformPct}% to the platform</h2>
+          <p>The same for every coin.</p>
+          <p className="how">It is sent to the platform's wallet; anyone can push it there.</p>
+        </article>
+      </div>
+      <section className="k-fixed">
+        <h2>The same for every coin</h2>
+        <dl>
+          <div><dt>Trade fee</dt><dd>1% or 3%, chosen by the creator</dd></div>
+          <div><dt>Creator</dt><dd>{100 - FEES.platformPct}% of every fee</dd></div>
+          <div><dt>Platform</dt><dd>{FEES.platformPct}% of every fee</dd></div>
+          <div><dt>First 20 seconds</dt><dd>The fee starts at 99% and falls to the coin's own fee. The extra goes to the platform</dd></div>
+          <div><dt>Supply</dt><dd>1,000,000,000, all placed in the pool at launch</dd></div>
+          <div><dt>Liquidity</dt><dd>{LIQUIDITY_LOCKED ? "Locked in the pool for good" : "Held by the launchpad contract. It is not locked: the platform admin can remove it"}</dd></div>
+        </dl>
+      </section>
+    </main>
+  );
   return (
     <main className="k-page k-narrow">
       <header className="k-phead">

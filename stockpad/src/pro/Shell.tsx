@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, RocketLaunch, SlidersHorizontal, Wallet, XLogo } from "@phosphor-icons/react";
 
-import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, PADBASE } from "../lib/env";
+import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, INK, PADBASE } from "../lib/env";
 import { short } from "../lib/format";
 import { useIsAdmin } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
@@ -19,7 +19,9 @@ const EqtyMark = () => (
 const InkMark = () => (
   <svg viewBox="0 0 32 32" className="k-mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)" /><path d="M16 6.5c3.6 4.3 6.2 7.7 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.300 2.600-6.7 6.2-11Z" fill="var(--on-acc, #0A0A0A)" /><circle cx="13.7" cy="18.3" r="1.5" fill="var(--acc)" /></svg>
 );
-export const Mark = () => (PADBASE ? <EqtyMark /> : <InkMark />);
+/** Inkreum's logo: three rising candles drawn in ink (public-ink/icon.svg). */
+const InkreumMark = () => <img src="/icon.svg" alt="" className="k-mark" />;
+export const Mark = () => (PADBASE ? <EqtyMark /> : INK ? <InkreumMark /> : <InkMark />);
 
 /** Inkreum's frame: a top bar with the sections and search, a dock on phones, a footer. */
 export function Shell({ children }: { children: ReactNode }) {
@@ -36,7 +38,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="k">
       <header className="k-top">
-        <Link to="/" className="k-logo"><Mark />{!PADBASE && <span>{BRAND.name.toLowerCase()}</span>}</Link>
+        <Link to="/" className="k-logo"><Mark />{INK ? <span>ink<em>reum</em></span> : !PADBASE && <span>{BRAND.name.toLowerCase()}</span>}</Link>
         <nav className="k-links">
           {links.map(({ to, label }) => <NavLink key={to} to={to} end={to === "/"} className={cls}>{label}</NavLink>)}
           {isConnected && <NavLink to="/portfolio" className={cls}>Portfolio</NavLink>}

@@ -35,7 +35,7 @@ const brandHtml: Plugin = {
   transformIndexHtml(html) {
     if (!INK && !BASE && !PADBASE) return html;
     return html
-      .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}${PADBASE ? ' data-pad="eqty"' : ""}>`)
+      .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}${PADBASE ? ' data-pad="eqty"' : INK ? ' data-pad="ink"' : ""}>`)
       .replace(/<meta name="color-scheme" content="[^"]*" \/>/, "<meta name=\"color-scheme\" content=\"dark\" />")
       .replace(/<meta name="theme-color" content="[^"]*" \/>/, `<meta name="theme-color" content="${B.theme}" />`)
       .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]*" \/>/, `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${B.fonts}&display=swap" />`)

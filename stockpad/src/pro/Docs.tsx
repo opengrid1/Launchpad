@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowsLeftRight, Check, Coins, RocketLaunch, X as XIcon } from "@phosphor-icons/react";
 
 import { Copy } from "../components/Copy";
-import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, FEES, LIQUIDITY_LOCKED } from "../lib/env";
+import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, FEES, INK, LIQUIDITY_LOCKED } from "../lib/env";
 import { useQuotes } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
 import { MECH_KEYS, MECHS } from "./mech";
@@ -24,7 +24,7 @@ export default function Docs() {
 
       <div className="k-dgrid">
         <nav className="k-toc" aria-label="On this page">
-          {SECTIONS.filter(([id]) => id !== "contracts" || live).map(([id, t]) => <a key={id} href={`#${id}`}>{t}</a>)}
+          {SECTIONS.filter(([id]) => (id !== "contracts" || live) && !(INK && (id === "mechanics" || id === "payouts"))).map(([id, t]) => <a key={id} href={`#${id}`}>{t}</a>)}
         </nav>
 
         <div className="k-dmain">
@@ -33,21 +33,21 @@ export default function Docs() {
             <div className="k-steps">
               <div><i><RocketLaunch weight="fill" /></i><b>Launch</b><p>One transaction creates a coin with a supply of 1,000,000,000 and its Uniswap V4 pool, paired with {hasStocks ? "ETH or a tokenized stock" : "ETH"}. The whole supply goes into the pool.</p></div>
               <div><i><ArrowsLeftRight weight="fill" /></i><b>Trade</b><p>Every buy and sell pays the coin's fee. It is taken inside the pool, in {hasStocks ? "ETH or the paired stock" : "ETH"}, never in the coin.</p></div>
-              <div><i><Coins weight="fill" /></i><b>The fee does its job</b><p>Right after each trade the fee is divided the way the creator set it: to holders, to the creator, into a buyback, into the pool.</p></div>
+              <div><i><Coins weight="fill" /></i><b>The fee does its job</b><p>{INK ? `Right after each trade the fee is divided: ${100 - FEES.platformPct}% to the creator, ${FEES.platformPct}% to the platform.` : "Right after each trade the fee is divided the way the creator set it: to holders, to the creator, into a buyback, into the pool."}</p></div>
             </div>
           </section>
 
           <section id="fee">
             <h2>The fee</h2>
             <dl className="k-dl">
-              <div><dt>Trade fee</dt><dd>1%, 2% or 3%. The creator picks one at launch.</dd></div>
+              <div><dt>Trade fee</dt><dd>{INK ? "1% or 3%" : "1%, 2% or 3%"}. The creator picks one at launch.</dd></div>
               <div><dt>Platform</dt><dd>{FEES.platformPct}% of every fee, the same for every coin.</dd></div>
-              <div><dt>The other {100 - FEES.platformPct}%</dt><dd>Divided by the creator between holders, the creator, buyback and burn, and deeper liquidity, in steps of 5%.</dd></div>
+              <div><dt>The other {100 - FEES.platformPct}%</dt><dd>{INK ? "To the creator, who claims it any time." : "Divided by the creator between holders, the creator, buyback and burn, and deeper liquidity, in steps of 5%."}</dd></div>
               <div><dt>After launch</dt><dd>Fixed. Neither the creator nor the platform can change a coin's fee or how it is divided.</dd></div>
             </dl>
           </section>
 
-          <section id="mechanics">
+          {!INK && <section id="mechanics">
             <h2>Mechanics</h2>
             <p className="k-dp">A coin can have any mix of these. Its page lists which it has and what each has done so far.</p>
             <div className="k-dmechs">
@@ -56,9 +56,9 @@ export default function Docs() {
               ); })}
             </div>
             <Link to="/mechanics" className="k-more">See coins by mechanic<ArrowRight weight="bold" /></Link>
-          </section>
+          </section>}
 
-          <section id="payouts">
+          {!INK && <section id="payouts">
             <h2>Holder payouts</h2>
             <dl className="k-dl">
               <div><dt>Paid in</dt><dd>{hasStocks ? "ETH, or the stock for a stock-paired coin" : "ETH"}. Smart-contract wallets receive wrapped ETH (WETH).</dd></div>
@@ -66,7 +66,7 @@ export default function Docs() {
               <div><dt>When</dt><dd>On your own trades and transfers, and in turn on every swap: up to {env.paidPerSwap} holders are paid per swap. There is nothing to claim.</dd></div>
               <div><dt>Smallest payout</dt><dd>About ${env.minSendUsd.toFixed(2)}. Less than that waits in the coin until it adds up.</dd></div>
             </dl>
-          </section>
+          </section>}
 
           <section id="open">
             <h2>The first 20 seconds</h2>
