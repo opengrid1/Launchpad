@@ -1,11 +1,26 @@
-<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B6BFF"/><stop offset=".55" stop-color="#7334F2"/><stop offset="1" stop-color="#4C18C4"/></linearGradient></defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <!-- three rising candles, bold enough to read small; the tallest leaves one drop of ink -->
-  <g fill="#fff">
-    <rect x="13.5" y="31" width="9" height="14" rx="3"/><rect x="17" y="27.5" width="2" height="21" rx="1"/>
-    <rect x="27.5" y="24" width="9" height="18" rx="3"/><rect x="31" y="20" width="2" height="25.5" rx="1"/>
-    <rect x="41.5" y="16" width="9" height="22" rx="3"/><rect x="45" y="12" width="2" height="29" rx="1"/>
-    <path d="M46 39.5c1.9 2.6 3 4.2 3 5.6a3 3 0 0 1-6 0c0-1.4 1.1-3 3-5.6Z"/>
+<svg viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B4DFF"/><stop offset=".55" stop-color="#6A2BF0"/><stop offset="1" stop-color="#4313B8"/></linearGradient>
+    <filter id="goo" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11"/></filter>
+  </defs>
+  <rect width="800" height="800" rx="180" fill="url(#bg)"/>
+  <!-- three rising candles, drawn in ink: the bodies run and drip -->
+  <g fill="#fff" filter="url(#goo)">
+    <!-- wicks -->
+    <rect x="232" y="372" width="16" height="250" rx="8"/>
+    <rect x="392" y="262" width="16" height="330" rx="8"/>
+    <rect x="552" y="150" width="16" height="400" rx="8"/>
+    <!-- bodies -->
+    <rect x="186" y="420" width="108" height="150" rx="26"/>
+    <rect x="346" y="318" width="108" height="210" rx="26"/>
+    <rect x="506" y="206" width="108" height="280" rx="26"/>
+    <!-- runs and drips -->
+    <rect x="204" y="540" width="22" height="92" rx="11"/><circle cx="215" cy="652" r="17"/>
+    <rect x="258" y="540" width="16" height="48" rx="8"/>
+    <rect x="364" y="500" width="24" height="150" rx="12"/><circle cx="376" cy="676" r="20"/>
+    <rect x="420" y="500" width="16" height="70" rx="8"/>
+    <rect x="526" y="460" width="20" height="96" rx="10"/><circle cx="536" cy="574" r="15"/>
+    <rect x="574" y="460" width="26" height="170" rx="13"/><circle cx="587" cy="664" r="22"/>
+    <circle cx="587" cy="722" r="11"/>
   </g>
 </svg>
