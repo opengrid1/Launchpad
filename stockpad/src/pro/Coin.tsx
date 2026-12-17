@@ -42,7 +42,7 @@ function Coin({ t }: { t: Token }) {
   /** What each of the coin's mechanics has done so far, where there is a number for it. */
   const done: Record<string, string | undefined> = {
     holders: `${usd(wei(paid) * pair.usd, { compact: true })} paid so far`,
-    burn: t.burn ? `${cnum(wei(t.burn.coins))} ${t.symbol} burned so far` : undefined,
+    burn: t.burn ? `${cnum(wei(t.burn.coins))} ${t.symbol} burned so far${t.burn.dead ? ` (${cnum(wei(t.burn.byFees ?? 0n))} by fees, ${cnum(wei(t.burn.dead))} sent to the dead address)` : ""}` : undefined,
     lp: t.lpAdded !== undefined ? `${hype(wei(t.lpAdded), 4)} ${unit} added so far` : undefined,
     creator: t.rewards ? `${hype(wei(t.rewards.creator), 4)} ${unit} earned so far` : undefined,
   };
@@ -87,7 +87,9 @@ function Coin({ t }: { t: Token }) {
             <div><dt>Trades 24h</dt><dd>{num(t.txCount24h, 0)}</dd></div>
             <div><dt>Holders</dt><dd>{num(t.holderCount, 0)}</dd></div>
             <div><dt>In the pool</dt><dd>{t.reserves ? usd(wei(t.reserves.pair) * pair.usd, { compact: true }) : usd(wei(t.liquidityWei) * pair.usd, { compact: true })}</dd></div>
-            <div><dt>Paid to holders</dt><dd>{usd(wei(paid) * pair.usd, { compact: true })}</dd></div>
+            {t.fees.holderPct === 0 && t.burn && t.burn.coins > 0n
+              ? <div><dt>Burned</dt><dd>{cnum(wei(t.burn.coins))} · {(Number(wei(t.burn.coins)) / 1e7).toFixed(2)}%</dd></div>
+              : <div><dt>Paid to holders</dt><dd>{usd(wei(paid) * pair.usd, { compact: true })}</dd></div>}
           </dl>
 
           <section className="k-panel k-lists">
@@ -117,7 +119,7 @@ function Coin({ t }: { t: Token }) {
             <h2>About</h2>
             {t.metadata?.description && <p>{t.metadata.description}</p>}
             <dl>
-              <div><dt>Supply</dt><dd>1B at launch{t.burn && t.burn.coins > 0n ? `, ${cnum(wei(t.burn.coins))} burned` : ""}</dd></div>
+              <div><dt>Supply</dt><dd>1B at launch{t.burn && t.burn.coins > 0n ? `, ${cnum(wei(t.burn.coins))} burned (${(Number(wei(t.burn.coins)) / 1e7).toFixed(2)}%)` : ""}</dd></div>
               <div><dt>Launched</dt><dd>{dateShort(t.createdAt)} by <a href={`${env.explorerUrl}/address/${t.creator}`} target="_blank" rel="noreferrer">{short(t.creator)}</a></dd></div>
               <div><dt>Liquidity</dt><dd>Locked in the pool for good</dd></div>
             </dl>
