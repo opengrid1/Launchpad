@@ -52,7 +52,7 @@ export function InkShell({ children }: { children: ReactNode }) {
     <div className="ir">
       <header className="ir-cmd">
         <Link to="/" className="ir-brand" aria-label={BRAND.name}>
-          <img src="/icon.svg" alt="" />
+          <img src="/mark.svg" alt="" />
           <span>ink<em>reum</em></span>
         </Link>
         <div className="ir-cmd-r">
