@@ -164,3 +164,18 @@ html[data-pad="ink"] .k-facts dd{white-space:nowrap;overflow:visible}
 .ir-win-bar .ir-find{flex:1;max-width:380px;height:32px;margin:0 auto 0 18px;border-radius:7px;background:var(--bg2)}
 .ir-win-bar .ir-find input{font-size:12.5px}
 @media (max-width:900px){.ir-win-bar{flex-wrap:wrap;height:auto;padding:10px}.ir-win-bar .ir-find{order:3;flex-basis:100%;max-width:none;margin:8px 0 0}.ir-crumb span,.ir-crumb i{display:none}}
+
+/* header across the top: the logo and name, then the actions; the rail sits under it */
+.ir{grid-template-columns:232px minmax(0,1fr);grid-template-rows:64px 1fr}
+.ir > .ir-cmd{grid-column:1 / -1;grid-row:1;padding:0 22px 0 18px}
+.ir > .ir-cmd .ir-brand{padding:0 8px}
+.ir-rail{grid-row:2;top:64px;height:calc(100vh - 64px);padding-top:16px}
+.ir-main{grid-row:2}
+@media (max-width:900px){
+  .ir{grid-template-columns:minmax(0,1fr);grid-template-rows:60px 1fr}
+  .ir > .ir-cmd{height:60px;padding:0 12px}
+  .ir > .ir-cmd .ir-brand{padding:0}
+  .ir > .ir-cmd .ir-brand span{font-size:20px}
+  .ir > .ir-cmd .ir-btn.p{display:none}
+  .ir-main{grid-row:2}
+}

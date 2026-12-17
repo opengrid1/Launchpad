@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, GearSix, RocketLaunch, Wallet, XLogo } from "@phosphor-icons/react";
 
@@ -35,11 +35,10 @@ function useClock() {
 export function InkShell({ children }: { children: ReactNode }) {
   const { address, isConnected } = useAccount();
   const admin = useIsAdmin();
-  const loc = useLocation();
   const block = useBlock();
   const now = useClock();
   const links = [
-    { to: "/", label: "Screener", Icon: Compass },
+    { to: "/", label: "Explore", Icon: Compass },
     { to: "/launch", label: "Launch", Icon: RocketLaunch },
     { to: "/mechanics", label: "Fees", Icon: Cube },
     ...(STOCKS.length > 0 ? [{ to: "/stocks", label: "Stocks", Icon: ChartLineUp }] : []),
@@ -49,14 +48,19 @@ export function InkShell({ children }: { children: ReactNode }) {
     ...(admin ? [{ to: "/admin", label: "Admin", Icon: GearSix }] : []),
   ];
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
-  const here = loc.pathname.startsWith("/t/") ? "coin" : (links.find((l) => l.to !== "/" && loc.pathname.startsWith(l.to))?.label ?? "Screener").toLowerCase();
   return (
     <div className="ir">
-      <aside className="ir-rail">
+      <header className="ir-cmd">
         <Link to="/" className="ir-brand" aria-label={BRAND.name}>
           <img src="/icon.svg" alt="" />
           <span>ink<em>reum</em></span>
         </Link>
+        <div className="ir-cmd-r">
+          <Link to="/launch" className="ir-btn p"><RocketLaunch weight="fill" />Launch a coin</Link>
+          <button className={"ir-btn" + (isConnected ? " on" : "")} onClick={() => openWalletModal()}><Wallet weight="duotone" />{isConnected && address ? short(address) : "Connect"}</button>
+        </div>
+      </header>
+      <aside className="ir-rail">
         <nav className="ir-nav">
           {links.map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === "/"} className={cls}><Icon weight="duotone" /><span>{label}</span></NavLink>)}
         </nav>
@@ -72,13 +76,6 @@ export function InkShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="ir-main">
-        <header className="ir-cmd">
-          <div className="ir-crumb"><span>inkreum</span><i>/</i><b>{here}</b></div>
-          <div className="ir-cmd-r">
-            <Link to="/launch" className="ir-btn p"><RocketLaunch weight="fill" />Launch a coin</Link>
-            <button className={"ir-btn" + (isConnected ? " on" : "")} onClick={() => openWalletModal()}><Wallet weight="duotone" />{isConnected && address ? short(address) : "Connect"}</button>
-          </div>
-        </header>
         <div className="ir-page">{children}</div>
         <footer className="ir-status">
           <span><i className={block ? "live" : ""} />{env.chainName} · {env.chainId}</span>

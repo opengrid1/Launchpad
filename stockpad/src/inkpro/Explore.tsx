@@ -77,7 +77,7 @@ export default function InkExplore() {
 
       <section className="ir-win">
         <div className="ir-win-bar">
-          <span className="ir-win-t">screener</span>
+          <span className="ir-win-t">coins</span>
           <form className="ir-find" onSubmit={(e) => { e.preventDefault(); if (/^0x[0-9a-fA-F]{40}$/.test(find.trim())) nav(`/t/${find.trim()}`); }}>
             <span>›</span>
             <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="find a coin, ticker or address" aria-label="Find a coin" />
