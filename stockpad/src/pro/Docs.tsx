@@ -89,9 +89,9 @@ export default function Docs() {
               <div className="no">
                 <h3>Nobody can</h3>
                 <ul>
-                  <li><XIcon weight="bold" />Change a coin's fee or its split after launch</li>
+                  <li><XIcon weight="bold" />{INK ? "Change a coin's fee after launch" : "Change a coin's fee or its split after launch"}</li>
                   <li><XIcon weight="bold" />Create more of a coin</li>
-                  <li><XIcon weight="bold" />{LIQUIDITY_LOCKED ? "Remove a coin's liquidity" : "Take out liquidity added by Deepen LP"}</li>
+                  {(LIQUIDITY_LOCKED || !INK) && <li><XIcon weight="bold" />{LIQUIDITY_LOCKED ? "Remove a coin's liquidity" : "Take out liquidity added by Deepen LP"}</li>}
                   <li><XIcon weight="bold" />Blacklist a wallet</li>
                 </ul>
               </div>

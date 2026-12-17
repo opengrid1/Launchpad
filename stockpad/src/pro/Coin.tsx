@@ -4,7 +4,7 @@ import type { CandleInterval } from "@launchpad/sdk";
 import { ArrowLeft, ArrowSquareOut, SealCheck } from "@phosphor-icons/react";
 
 import { Copy } from "../components/Copy";
-import { env, isPinned, LIQUIDITY_LOCKED } from "../lib/env";
+import { env, INK, isPinned, LIQUIDITY_LOCKED } from "../lib/env";
 import { cnum, dateShort, hype, num, pct, short, usd, wei } from "../lib/format";
 import { useCandles, useEthUsd, useToken, useTrades, type Token } from "../lib/hooks";
 import { Holders, Rewards, TradePanel, Trades } from "../pages/Token";
@@ -12,6 +12,7 @@ import { TvChart } from "../ink/TvChart";
 import { Cover } from "./Cover";
 import { PairDot, pairName } from "./Explore";
 import { MECHS, MechChips, mechsOf } from "./mech";
+import { CreatorPanel } from "./CreatorPanel";
 
 const INTERVALS: CandleInterval[] = ["5m", "15m", "1h", "4h", "1d"];
 
@@ -89,7 +90,7 @@ function Coin({ t }: { t: Token }) {
             <div><dt>In the pool</dt><dd>{t.reserves ? usd(wei(t.reserves.pair) * pair.usd, { compact: true }) : usd(wei(t.liquidityWei) * pair.usd, { compact: true })}</dd></div>
             {t.fees.holderPct === 0 && t.burn && t.burn.coins > 0n
               ? <div><dt>Burned</dt><dd>{cnum(wei(t.burn.coins))} · {(Number(wei(t.burn.coins)) / 1e7).toFixed(2)}%</dd></div>
-              : <div><dt>Paid to holders</dt><dd>{usd(wei(paid) * pair.usd, { compact: true })}</dd></div>}
+              : INK ? <div><dt>Creator earned</dt><dd>{usd(wei(t.rewards?.creator ?? 0n) * pair.usd, { compact: true })}</dd></div> : <div><dt>Paid to holders</dt><dd>{usd(wei(paid) * pair.usd, { compact: true })}</dd></div>}
           </dl>
 
           <section className="k-panel k-lists">
@@ -100,7 +101,7 @@ function Coin({ t }: { t: Token }) {
 
         <aside className="k-cside">
           <div className="k-panel k-ticket">{ticket()}</div>
-          <Rewards token={t.address} pair={pair} fees={t.fees} />
+          {INK ? <CreatorPanel token={t.address} pair={pair} creator={t.creator} /> : <Rewards token={t.address} pair={pair} fees={t.fees} />}
           {tradeList?.[0] && <div className="k-last"><span>Last trade</span><b className={tradeList[0].isBuy ? "up" : "down"}>{tradeList[0].isBuy ? "Buy" : "Sell"} {usd(wei(tradeList[0].nativeAmountWei) * pair.usd)}</b></div>}
 
           <section className="k-panel k-what">

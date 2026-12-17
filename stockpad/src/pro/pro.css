@@ -505,3 +505,13 @@ html[data-brand][data-skin="pro"][data-pad="ink"]{
 html[data-pad="ink"] .k-logo .k-mark{width:30px;height:30px;border-radius:8px}
 html[data-pad="ink"] .k-logo span{font-weight:800;letter-spacing:-.04em;font-size:21px}
 html[data-pad="ink"] .k-logo span em{font-style:normal;color:var(--acc2)}
+
+.k-creator{padding:16px;margin-top:12px}
+.k-creator-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.k-creator-h span{font:500 12px var(--mono);color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+.k-creator-h b{font:600 20px var(--mono);color:var(--ink)}
+.k-creator-h small{font-size:13px;color:var(--ink3)}
+.k-creator p{margin:8px 0 0;font-size:13px;color:var(--ink2)}
+.k-creator-c{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2);font-size:13px;color:var(--ink2)}
+.k-creator-c b{color:var(--acc2)}
+.k-creator-c div{display:flex;gap:6px}

@@ -25,7 +25,8 @@ export default function InkExplore() {
   const { data: all, isLoading } = useTokens();
   const nav = useNavigate();
   const [params] = useSearchParams();
-  const q = (params.get("q") ?? "").trim().toLowerCase();
+  const [find, setFind] = useState(params.get("q") ?? "");
+  const q = find.trim().toLowerCase();
   const [col, setCol] = useState<Col>("mcap");
   const [tab, setTab] = useState<"all" | "new" | "stocks">("all");
   const tokens = useMemo(() => (all ?? []).filter((t) => !isHidden(t.address)), [all]);
@@ -76,7 +77,11 @@ export default function InkExplore() {
 
       <section className="ir-win">
         <div className="ir-win-bar">
-          <span className="ir-win-t">screener{q ? ` · "${q}"` : ""}</span>
+          <span className="ir-win-t">screener</span>
+          <form className="ir-find" onSubmit={(e) => { e.preventDefault(); if (/^0x[0-9a-fA-F]{40}$/.test(find.trim())) nav(`/t/${find.trim()}`); }}>
+            <span>›</span>
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="find a coin, ticker or address" aria-label="Find a coin" />
+          </form>
           <div className="ir-tabs">
             <button className={tab === "all" ? "on" : ""} onClick={() => setTab("all")}>all</button>
             <button className={tab === "new" ? "on" : ""} onClick={() => setTab("new")}>new 24h</button>

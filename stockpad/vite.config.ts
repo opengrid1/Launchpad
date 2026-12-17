@@ -26,8 +26,8 @@ const B = PADBASE
   : {
       skin: "pro", title: "Inkreum", theme: "#09090B", url: "https://www.inkreum.fun", dir: "public-ink",
       fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600",
-      description: "Launch a coin on Ink paired with ETH or a tokenized stock. Trade it in plain ETH. Every swap pays the holders, straight to their wallets.",
-      share: "Coins paired with real stocks, on Ink.",
+      description: "Launch a coin on Ink in one transaction. Pick a 1% or 3% trade fee and keep 80% of it, from the first trade.",
+      share: "Launch on Ink. Keep 80% of every fee.",
     };
 
 const brandHtml: Plugin = {

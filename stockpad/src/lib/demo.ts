@@ -63,6 +63,7 @@ if (import.meta.env.VITE_PADBASE) SEEDS.forEach((s, i) => { const [e, a, b] = BA
 const DEMO_SPLITS: [number, number, number, number, number, number, boolean][] = [[2, 20, 20, 20, 20, 0, true], [1, 80, 0, 0, 0, 0, false], [3, 0, 0, 40, 40, 1, true], [2, 10, 70, 0, 0, 1, false], [2, 0, 0, 80, 0, 0, false], [1, 20, 60, 0, 0, 2, true], [3, 0, 40, 20, 20, 0, true], [2, 0, 60, 20, 0, 0, false], [1, 80, 0, 0, 0, 0, false], [2, 10, 50, 0, 20, 1, true]];
 const demoFees = (i: number) => {
   if (!import.meta.env.VITE_INK && !import.meta.env.VITE_PADBASE) return { ...FEES, burnPct: 0, lpPct: 0, maxTxPct: 0, antiMev: false };
+  if (import.meta.env.VITE_INK) return { taxPct: i % 3 === 0 ? 3 : 1, creatorPct: 80, holderPct: 0, burnPct: 0, lpPct: 0, maxTxPct: 0, antiMev: false, platformPct: 20 };
   const [taxPct, creatorPct, holderPct, burnPct, lpPct, maxTxPct, antiMev] = DEMO_SPLITS[i % DEMO_SPLITS.length];
   return { taxPct, creatorPct, holderPct, burnPct, lpPct, maxTxPct, antiMev, platformPct: 100 - creatorPct - holderPct - burnPct - lpPct };
 };
@@ -87,7 +88,7 @@ function build(s: Seed, i: number): StockToken {
     fees: demoFees(i), burn: demoFees(i).burnPct > 0 ? { spent: parseEther(String(((s.vol / s.pair.usd) * 0.02 * demoFees(i).burnPct) / 100)), coins: parseEther(String(Math.round(s.vol * 180))) } : undefined,
     lpAdded: demoFees(i).lpPct > 0 ? parseEther(String(((s.vol / s.pair.usd) * 0.02 * demoFees(i).lpPct) / 100)) : undefined,
     pair: s.pair, poolId: hexOf(0xab12 + i), launchBlock: 25_910_000 + i * 40,
-    rewards: { holders: toWei(paid * 0.3), creator: toWei(paid * 0.5), platform: toWei(paid * 0.2) },
+    rewards: import.meta.env.VITE_INK ? { holders: 0n, creator: toWei(paid * 0.8), platform: toWei(paid * 0.2) } : { holders: toWei(paid * 0.3), creator: toWei(paid * 0.5), platform: toWei(paid * 0.2) },
   };
 }
 const TOKENS = SEEDS.map(build);

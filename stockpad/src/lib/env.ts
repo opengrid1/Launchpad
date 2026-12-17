@@ -53,7 +53,7 @@ const GEN = BASE
       // Not deployed on Ink. On this contract set every coin has its own fee
       // and division of it; only the platform's share is the same for all.
       factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
-      startBlock: "0", fees: { taxPct: 2, creatorPct: 0, holderPct: 0, platformPct: 20 },
+      startBlock: "0", fees: { taxPct: 1, creatorPct: 80, holderPct: 0, platformPct: 20 },
       pinned: [] as string[],
       hidden: [] as string[],
     }

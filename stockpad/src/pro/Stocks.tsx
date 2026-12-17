@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle, MinusCircle, Warning } from "@phosphor-icons/react";
 
-import { env, isHidden } from "../lib/env";
+import { env, isHidden, INK } from "../lib/env";
 import { usd } from "../lib/format";
 import { useQuotes, useTokens } from "../lib/hooks";
 import { STOCKS, stockByAddress } from "../lib/stocks";
@@ -18,7 +18,7 @@ export default function Stocks() {
     <main className="k-page k-narrow">
       <header className="k-phead">
         <h1>{STOCKS.some((s) => s.kind === "crypto") ? "Stocks and Bitcoin" : "Stocks"}</h1>
-        <p>Pair a coin with {STOCKS.some((s) => s.kind === "crypto") ? "Bitcoin or " : ""}one of these tokenized stocks on {env.chainName}. Its pool is priced in that asset, and holder rewards are paid in it. A paired coin is not the asset itself.</p>
+        <p>Pair a coin with {STOCKS.some((s) => s.kind === "crypto") ? "Bitcoin or " : ""}one of these tokenized stocks on {env.chainName}. Its pool is priced in that asset, and {INK ? "the creator\u2019s fees are paid in it" : "holder rewards are paid in it"}. A paired coin is not the asset itself.</p>
       </header>
       <div className="k-panel k-stocks">
         <div className="k-srow h"><span>Stock</span><span>Price</span><span>Pool</span><span>Buy with ETH</span><span>Coins</span><span /></div>
