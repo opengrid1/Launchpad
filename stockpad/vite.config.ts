@@ -25,7 +25,7 @@ const B = PADBASE
     }
   : {
       skin: "pro", title: "Inkreum", theme: "#09090B", url: "https://www.inkreum.fun", dir: "public-ink",
-      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600",
+      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600",
       description: "Launch a coin on Ink paired with ETH or a tokenized stock. Trade it in plain ETH. Every swap pays the holders, straight to their wallets.",
       share: "Coins paired with real stocks, on Ink.",
     };

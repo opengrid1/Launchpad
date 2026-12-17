@@ -36,7 +36,7 @@ export default function Launch() {
     <main className="k-page k-narrow k-launch">
       <header className="k-phead">
         <h1>Launch a coin</h1>
-        <p>One transaction creates the coin and its pool. The fee and what it does are set here once, and nobody can change them afterwards.</p>
+        <p>{INK ? "One transaction creates the coin and its pool. You pick the fee once; 80% of it is yours from the first trade." : "One transaction creates the coin and its pool. The fee and what it does are set here once, and nobody can change them afterwards."}</p>
       </header>
 
       <div className="k-lgrid">
@@ -67,7 +67,7 @@ export default function Launch() {
           {!L.onlyEth && (
             <section className="k-panel k-sec">
               <h2><span>{step[1]}</span>Paired with</h2>
-              <p className="k-sec-p">The pool holds the coin on one side and this on the other. Fees and holder rewards are paid in it.</p>
+              <p className="k-sec-p">The pool holds the coin on one side and this on the other. {INK ? "Fees are paid in it." : "Fees and holder rewards are paid in it."}</p>
               <PairPicker
                 pairs={L.pairs}
                 value={L.pair?.address ?? WETH}
