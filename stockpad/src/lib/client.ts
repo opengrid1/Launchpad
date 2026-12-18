@@ -929,6 +929,13 @@ export class StockPadClient {
     return wc.writeContract({ address: ADDRESSES.factory, abi: factoryAbi, functionName: fn as any, args: args as any, chain: wc.chain, account: wc.account! });
   }
 
+  /** Inkreum's Furnace (flywheel): admin setters. */
+  async furnaceCall(furnace: Address, fn: "setKeeper" | "setTarget" | "setLimits" | "setFloor", args: unknown[]): Promise<Hex> {
+    const wc = this.wallet();
+    const abi = parseAbi(["function setKeeper(address)", "function setTarget(address,address)", "function setLimits(uint256,uint256)", "function setFloor(uint16)"]);
+    return wc.writeContract({ address: furnace, abi, functionName: fn as any, args: args as any, chain: wc.chain, account: wc.account! });
+  }
+
   /** Holders of a coin with unclaimed rewards, largest first (in pair-asset wei). */
   async holdersWithPending(token: Address): Promise<{ address: Address; pending: bigint }[]> {
     const holders = await this.getHolders(token, { limit: 2000 });

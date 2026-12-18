@@ -7,7 +7,8 @@ import { useAccount } from "wagmi";
 import { Art } from "../components/Art";
 import { Copy } from "../components/Copy";
 import { client, type QuoteView } from "../lib/client";
-import { ADDRESSES, env, FEES, isHidden } from "../lib/env";
+import { ADDRESSES, env, FEES, FURNACE, INK, isHidden } from "../lib/env";
+import { FurnaceAdmin } from "../inkpro/Flywheel";
 import { hype, num, short, usd, wei } from "../lib/format";
 import { runTx, useConfig, useIsAdmin, useQuotes, useTokens, type Token } from "../lib/hooks";
 import { ensureWallet, openWalletModal } from "../lib/wallet";
@@ -62,6 +63,11 @@ export default function Admin() {
           </div>
         </div>
       </section>
+      {INK && FURNACE && <FurnaceAdmin run={(label, fn, args) => async () => {
+        if (!isConnected) return openWalletModal();
+        await ensureWallet();
+        await runTx(label, () => client.furnaceCall(FURNACE as Address, fn, args), async () => { await qc.invalidateQueries(); });
+      }} />}
       <section className="sec">
         <Fees tokens={tokens} call={call} />
       </section>

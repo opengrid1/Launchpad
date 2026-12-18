@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { parseAbi, type Address } from "viem";
 
@@ -81,4 +82,66 @@ export function Flywheel({ compact = false }: { compact?: boolean }) {
 export function FurnaceAddress() {
   if (!FURNACE) return null;
   return <div><dt>Furnace</dt><dd><Copy value={FURNACE} full /></dd></div>;
+}
+
+const ADMIN_ABI = parseAbi([
+  "function keeper() view returns (address)",
+  "function router() view returns (address)",
+  "function coin() view returns (address)",
+  "function maxPerBurn() view returns (uint256)",
+  "function minInterval() view returns (uint256)",
+  "function floorBps() view returns (uint16)",
+]);
+/** The Inkreum keeper wallet the Vercel cron signs with. */
+export const KEEPER_WALLET = "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26";
+type FurnaceFn = "setKeeper" | "setTarget" | "setLimits" | "setFloor";
+
+/** /admin: the Furnace's settings and its admin actions (the admin wallet signs). */
+export function FurnaceAdmin({ run }: { run: (label: string, fn: FurnaceFn, args: unknown[]) => () => Promise<void> }) {
+  const { data: f } = useFurnace();
+  const { data: s } = useQuery({
+    queryKey: ["furnace-admin", FURNACE],
+    enabled: !!FURNACE,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const a = FURNACE as Address;
+      const [keeper, router, coin, maxPerBurn, minInterval, floorBps] = (await publicClient.multicall({ allowFailure: false, contracts: (["keeper", "router", "coin", "maxPerBurn", "minInterval", "floorBps"] as const).map((functionName) => ({ address: a, abi: ADMIN_ABI, functionName })) })) as [Address, Address, Address, bigint, bigint, number];
+      return { keeper, router, coin, maxPerBurn, minInterval: Number(minInterval), floorBps: Number(floorBps) };
+    },
+  });
+  const [t, setT] = useState({ router: "", coin: "", max: "", mins: "" });
+  if (!FURNACE) return null;
+  const isAddr = (v: string) => /^0x[0-9a-fA-F]{40}$/.test(v);
+  const keeperOk = !!s && s.keeper.toLowerCase() === KEEPER_WALLET.toLowerCase();
+  const paceOk = Number(t.max) > 0 && Number(t.max) <= 0.05 && Number(t.mins) >= 5 && Number(t.mins) <= 1440;
+  return (
+    <section className="sec">
+      <div className="sec-h"><h2>Flywheel</h2><span className={"tag " + (f?.running ? "up" : "")}>{f?.running ? "receiving fees" : "not receiving fees"}</span></div>
+      <div className="panel"><dl className="kv">
+        <dt>Furnace</dt><dd><Copy value={FURNACE} full /></dd>
+        <dt>Buys and burns</dt><dd>{s ? <>{f?.symbol ? `$${f.symbol} ` : ""}<Copy value={s.coin} /></> : "…"}</dd>
+        <dt>Router</dt><dd>{s ? <Copy value={s.router} /> : "…"}</dd>
+        <dt>Keeper</dt><dd>{s ? <><Copy value={s.keeper} />{keeperOk ? <span className="up"> · automatic burns on</span> : <span className="down"> · not the cron wallet</span>}</> : "…"}</dd>
+        <dt>Pace</dt><dd>{s ? `up to ${hype(wei(s.maxPerBurn), 4)} ETH every ${Math.round(s.minInterval / 60)} min` : "…"}</dd>
+        <dt>Stock swap floor</dt><dd>{s ? `${s.floorBps / 100}% of the reference price` : "…"}</dd>
+        <dt>Burned so far</dt><dd>{f ? `${num(wei(f.burned))} ${f.symbol} · ${hype(wei(f.spent), 6)} ETH · ${f.burns} buys` : "…"}</dd>
+      </dl></div>
+      <div className="steps two">
+        <div className="step">
+          <div className="step-h"><h3>Automatic burns</h3></div>
+          {keeperOk ? <p className="note">On. The cron wallet {short(KEEPER_WALLET)} runs push, convert and burn every 10 minutes.</p> : <button className="btn acc" onClick={run("Turn on automatic burns", "setKeeper", [KEEPER_WALLET])}>Turn on automatic burns</button>}
+          <p className="note">Makes the cron wallet {short(KEEPER_WALLET)} the Furnace keeper. It can only run the flywheel within its limits; it cannot withdraw anything.</p>
+        </div>
+        <div className="step">
+          <div className="step-h"><h3>Pace</h3></div>
+          <div className="row"><input className="inp" placeholder="max ETH per buy, up to 0.05" value={t.max} onChange={(e) => setT({ ...t, max: e.target.value })} /><input className="inp" placeholder="minutes apart, 5 or more" value={t.mins} onChange={(e) => setT({ ...t, mins: e.target.value })} /><button className="btn" disabled={!paceOk} onClick={run("Set flywheel pace", "setLimits", [BigInt(Math.round(Number(t.max) * 1e18)), BigInt(Math.round(Number(t.mins) * 60))])}>Set</button></div>
+        </div>
+        <div className="step">
+          <div className="step-h"><h3>After a launchpad redeploy</h3></div>
+          <div className="row"><input className="inp" placeholder="new router 0x…" value={t.router} onChange={(e) => setT({ ...t, router: e.target.value })} /><input className="inp" placeholder="platform coin 0x…" value={t.coin} onChange={(e) => setT({ ...t, coin: e.target.value })} /><button className="btn" disabled={!isAddr(t.router) || !isAddr(t.coin)} onClick={run("Point the flywheel", "setTarget", [t.router, t.coin])}>Set</button></div>
+          <p className="note">Points this same Furnace at the new router and the coin to buy back (an ETH-paired coin of that launchpad). Then set the new factory's fee recipient to the Furnace.</p>
+        </div>
+      </div>
+    </section>
+  );
 }

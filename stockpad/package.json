@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "build:v1": "tsc -p tsconfig.json && VITE_LEGACY=1 vite build --base /v1/ --outDir dist/v1 --emptyOutDir false",
     "build:all": "npm run build && npm run build:v1 && cp vercel.json dist/vercel.json",
-    "build:ink": "tsc -p tsconfig.json && VITE_INK=1 vite build --outDir dist-ink && cp vercel.ink.json dist-ink/vercel.json",
+    "build:ink": "tsc -p tsconfig.json && VITE_INK=1 vite build --outDir dist-ink && cp vercel.ink.json dist-ink/vercel.json && cp -r vercel-ink/. dist-ink/",
     "build:base": "tsc -p tsconfig.json && VITE_BASE=1 vite build --outDir dist-base && cp vercel.ink.json dist-base/vercel.json",
     "build:padbase": "tsc -p tsconfig.json && VITE_PADBASE=1 vite build --outDir dist-padbase && cp vercel.ink.json dist-padbase/vercel.json"
   },
