@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, GearSix, RocketLaunch, Wallet, XLogo } from "@phosphor-icons/react";
 
@@ -33,6 +33,7 @@ function useClock() {
 
 /** Inkreum's frame: a command bar, a side rail, the page, and a live status bar. */
 export function InkShell({ children }: { children: ReactNode }) {
+  const onCoin = useLocation().pathname.startsWith("/t/");
   const { address, isConnected } = useAccount();
   const admin = useIsAdmin();
   const block = useBlock();
@@ -85,9 +86,9 @@ export function InkShell({ children }: { children: ReactNode }) {
         </footer>
       </div>
 
-      <nav className="ir-dock">
+      {!onCoin && <nav className="ir-dock">
         {links.filter((l) => ["/", "/launch", "/mechanics", "/stats", "/docs"].includes(l.to)).map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === "/"} className={cls}><Icon weight="duotone" /><span>{label}</span></NavLink>)}
-      </nav>
+      </nav>}
     </div>
   );
 }

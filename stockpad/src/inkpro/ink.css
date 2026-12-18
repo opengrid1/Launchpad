@@ -145,8 +145,26 @@ html[data-pad="ink"] .ir-page .k-page{padding-top:26px}
 .ir-split-r em{font:400 12.5px var(--body);font-style:normal;color:var(--ink3)}
 .ir-split-r.dim b{color:var(--ink2)}
 /* coin page: the number row in the narrower column */
-html[data-pad="ink"] .k-facts{grid-template-columns:repeat(3,1fr)}
-html[data-pad="ink"] .k-facts dd{white-space:nowrap;overflow:visible}
+html[data-pad="ink"] .k-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-pad="ink"] .k-facts div{min-width:0;border-right:1px solid var(--line2)!important;border-top:1px solid var(--line2)}
+html[data-pad="ink"] .k-facts div:nth-child(-n+3){border-top:0}
+html[data-pad="ink"] .k-facts div:nth-child(3n){border-right:0!important}
+html[data-pad="ink"] .k-facts dd{margin:5px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:820px){
+  html[data-pad="ink"] .k-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-pad="ink"] .k-facts div{padding:12px 14px;border-top:1px solid var(--line2);border-right:1px solid var(--line2)!important}
+  html[data-pad="ink"] .k-facts div:nth-child(3){border-top:1px solid var(--line2)}
+  html[data-pad="ink"] .k-facts div:nth-child(-n+2){border-top:0}
+  html[data-pad="ink"] .k-facts div:nth-child(even){border-right:0!important}
+  html[data-pad="ink"] .k-facts dd{font-size:14px}
+  /* trades: the address gives way so the amounts never run into it */
+  html[data-pad="ink"] .log .li{grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;padding:10px 12px}
+  html[data-pad="ink"] .log .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html[data-pad="ink"] .log .r{white-space:nowrap}
+  /* room at the end for the buy/sell bar and the dock */
+  html[data-pad="ink"] .k-coin{padding-bottom:220px}
+}
+@media (max-width:400px){html[data-pad="ink"] .log .t{display:none}html[data-pad="ink"] .log .li{grid-template-columns:auto minmax(0,1fr) auto}}
 @media (max-width:1100px){.ir-hero{grid-template-columns:1fr}.ir-split{max-width:520px}}
 @media (max-width:900px){.ir-wrap{overflow:hidden}.ir-tiles{grid-template-columns:repeat(2,1fr)}.ir-hero-cta .ir-btn{flex:1}}
 
@@ -178,4 +196,10 @@ html[data-pad="ink"] .k-facts dd{white-space:nowrap;overflow:visible}
   .ir > .ir-cmd .ir-brand span{font-size:20px}
   .ir > .ir-cmd .ir-btn.p{display:none}
   .ir-main{grid-row:2}
+}
+
+/* coin page on phones: no dock, so buy/sell sits at the bottom */
+@media (max-width:820px){
+  html[data-pad="ink"] .k-coin .mobilebar{bottom:calc(10px + env(safe-area-inset-bottom))!important;left:12px;right:12px}
+  html[data-pad="ink"] .k-coin{padding-bottom:120px}
 }
