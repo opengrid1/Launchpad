@@ -27,6 +27,12 @@ const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;
 const ERC20 = ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)"];
 const E = ethers.parseEther;
+const LIVE = { factory: "0x1a08a4624E291F376447e325D17a46615ED1433b", router: "0x6431243E8d0de43CB1fdc86901223247FFDf1069", admin: "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b", inu: "0xfd92e22ddcE44137B848cDC64DF3323203Cfd839" };
+async function impersonate(a: string) {
+  await network.provider.send("hardhat_impersonateAccount", [a]);
+  await network.provider.send("hardhat_setBalance", [a, "0x56BC75E2D63100000"]);
+  return ethers.getSigner(a);
+}
 
 async function deployAll(admin: any) {
   const c2 = await (await ethers.getContractFactory("HookDeployer")).deploy();
@@ -67,7 +73,7 @@ describe("PadV2Furnace on Ink (fork): every coin's platform fee buys back and bu
   this.timeout(1_800_000);
   before(function () { if (process.env.FORK !== "1") this.skip(); });
 
-  it("fees from an ETH coin and a stock coin flow in, are turned into ETH and burn the platform coin; caps, pace and roles hold", async () => {
+  it("fees from an ETH coin and a stock coin flow in, are turned into ETH and burn the platform coin; caps, pace, floor and roles hold", async () => {
     const [admin, keeper, creator, alice, bob, mallory] = await ethers.getSigners();
     const { factory, router } = await deployAll(admin);
     const routerAddr = await router.getAddress();
@@ -76,14 +82,18 @@ describe("PadV2Furnace on Ink (fork): every coin's platform fee buys back and bu
     const stockCoin = await launch(factory, creator, WNVDAX, 3, "Nvdacoin");
     const ethCoin = await launch(factory, creator, WETH, 3, "Ethcoin");
     const Furnace = await ethers.getContractFactory("PadV2Furnace");
-    const furnace = await Furnace.deploy(routerAddr, WETH, admin.address, keeper.address, E("0.005"), 600);
+    await expect(Furnace.deploy(WETH, admin.address, keeper.address, E("0.06"), 600)).to.be.revertedWithCustomError(Furnace, "BadLimits");
+    await expect(Furnace.deploy(WETH, admin.address, keeper.address, E("0.005"), 60)).to.be.revertedWithCustomError(Furnace, "BadLimits");
+    const furnace = await Furnace.deploy(WETH, admin.address, keeper.address, E("0.005"), 600);
     const fAddr = await furnace.getAddress();
     await (await factory.connect(admin).setFeeRecipient(fAddr)).wait();
-    await (await furnace.connect(admin).setCoin(await platform.getAddress())).wait();
-    await expect(furnace.connect(admin).setCoin(await ethCoin.getAddress())).to.be.revertedWithCustomError(furnace, "AlreadySet");
+    // only an ETH-paired coin of the router's own factory can be the target
+    await expect(furnace.connect(admin).setTarget(routerAddr, await stockCoin.getAddress())).to.be.revertedWithCustomError(furnace, "NotPlatformCoin");
+    await expect(furnace.connect(admin).setTarget(routerAddr, WNVDAX)).to.be.revertedWithCustomError(furnace, "NotPlatformCoin");
+    await expect(furnace.connect(mallory).setTarget(routerAddr, await platform.getAddress())).to.be.revertedWithCustomError(furnace, "NotAdmin");
+    await (await furnace.connect(admin).setTarget(routerAddr, await platform.getAddress())).wait();
     await later(30);
 
-    // trading on all three coins makes platform fees
     for (const w of [alice, bob]) {
       await (await router.connect(w).buy(await platform.getAddress(), "0x", 0, { value: E("0.3") })).wait();
       await (await router.connect(w).buy(await ethCoin.getAddress(), "0x", 0, { value: E("0.5") })).wait();
@@ -95,59 +105,113 @@ describe("PadV2Furnace on Ink (fork): every coin's platform fee buys back and bu
       await (await router.connect(w).sell(await c.getAddress(), bal / 2n, r, 0)).wait();
     }
 
-    // anyone pushes the platform share of every coin into the furnace
     await (await factory.connect(mallory).pushPlatformFees([await platform.getAddress(), await ethCoin.getAddress(), await stockCoin.getAddress()])).wait();
     const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
     const nvda = new ethers.Contract(WNVDAX, ERC20, ethers.provider);
     const wIn = await weth.balanceOf(fAddr), nIn = await nvda.balanceOf(fAddr);
-    console.log("      furnace received", ethers.formatEther(wIn), "WETH and", ethers.formatEther(nIn), "wNVDAx");
+    console.log("      furnace received", ethers.formatEther(wIn), "WETH and", ethers.formatUnits(nIn, 18), "wNVDAx");
     expect(wIn).to.be.gt(0n);
     expect(nIn).to.be.gt(0n);
 
-    // roles: only the keeper (or the admin) runs it
-    await expect(furnace.connect(mallory).burn(0, 0)).to.be.revertedWithCustomError(furnace, "NotKeeper");
-    await expect(furnace.connect(mallory).convert(WNVDAX, nIn, 0, NVDA_ROUTE)).to.be.revertedWithCustomError(furnace, "NotKeeper");
-    await expect(furnace.connect(keeper).convert(WETH, 1, 0, "0x")).to.be.revertedWithCustomError(furnace, "BadPair");
-    await expect(furnace.connect(admin).setKeeper(mallory.address)).to.not.be.reverted;
-    await (await furnace.connect(admin).setKeeper(keeper.address)).wait();
-    await expect(furnace.connect(mallory).setLimits(E("10"), 0)).to.be.revertedWithCustomError(furnace, "NotAdmin");
+    // roles
+    await expect(furnace.connect(mallory).burn(0, 1)).to.be.revertedWithCustomError(furnace, "NotKeeper");
+    await expect(furnace.connect(mallory).convert(WNVDAX, nIn, 0)).to.be.revertedWithCustomError(furnace, "NotKeeper");
+    await expect(furnace.connect(keeper).convert(WETH, 1, 0)).to.be.revertedWithCustomError(furnace, "BadPair");
+    await expect(furnace.connect(mallory).setRoute(WNVDAX, NVDA_ROUTE)).to.be.revertedWithCustomError(furnace, "NotAdmin");
+    await expect(furnace.connect(mallory).setLimits(E("0.01"), 600)).to.be.revertedWithCustomError(furnace, "NotAdmin");
+    await expect(furnace.connect(admin).setLimits(E("0.06"), 600)).to.be.revertedWithCustomError(furnace, "BadLimits");
+    await expect(furnace.connect(admin).setLimits(E("0.01"), 299)).to.be.revertedWithCustomError(furnace, "BadLimits");
+    await expect(furnace.connect(admin).setFloor(4999)).to.be.revertedWithCustomError(furnace, "BadLimits");
 
-    // the stock becomes ETH held by the furnace
+    // the keeper cannot choose a route: none set means no conversion
+    await expect(furnace.connect(keeper).convert(WNVDAX, nIn, 0)).to.be.revertedWithCustomError(furnace, "NoRoute");
+    await (await furnace.connect(admin).setRoute(WNVDAX, NVDA_ROUTE)).wait();
+    // the reference floor holds even when the keeper asks for nothing: with a 99% floor
+    // against a price set far too high, the swap is refused
+    await (await factory.connect(admin).setQuoteAsset(WNVDAX, true, NVDA_USD_8 * 3n, ethers.ZeroAddress)).wait();
+    await expect(furnace.connect(keeper).convert(WNVDAX, nIn, 0)).to.be.reverted;
+    await (await factory.connect(admin).setQuoteAsset(WNVDAX, true, NVDA_USD_8, ethers.ZeroAddress)).wait();
+    const ref = await furnace.referenceEth(WNVDAX, nIn);
     const e0 = await ethers.provider.getBalance(fAddr);
-    await (await furnace.connect(keeper).convert(WNVDAX, nIn, 0, NVDA_ROUTE)).wait();
+    await (await furnace.connect(keeper).convert(WNVDAX, nIn, 0)).wait();
     expect(await nvda.balanceOf(fAddr)).to.equal(0n);
     const fromStock = (await ethers.provider.getBalance(fAddr)) - e0;
-    console.log("      wNVDAx turned into", ethers.formatEther(fromStock), "ETH");
-    expect(fromStock).to.be.gt(0n);
+    console.log("      wNVDAx turned into", ethers.formatEther(fromStock), "ETH (reference", ethers.formatEther(ref), ")");
+    expect(fromStock).to.be.gte((ref * 9000n) / 10000n);
 
-    // burn: capped at maxPerBurn, coins really destroyed (total supply falls by what was bought)
+    // a donation of the coin is burned with the next buyback
+    const gift = (await platform.balanceOf(alice.address)) / 10n;
+    await (await platform.connect(alice).transfer(fAddr, gift)).wait();
+
+    await expect(furnace.connect(keeper).burn(0, 0)).to.be.revertedWithCustomError(furnace, "BadMin");
     const pend0 = await furnace.pending();
     const s0 = await platform.totalSupply();
-    await (await furnace.connect(keeper).burn(0, 0)).wait();
+    await (await furnace.connect(keeper).burn(0, 1)).wait();
     const burned1 = await furnace.totalBurned();
     const spent1 = await furnace.totalEthSpent();
-    console.log("      burn 1: spent", ethers.formatEther(spent1), "ETH, burned", ethers.formatEther(burned1), "coins");
+    console.log("      burn 1: spent", ethers.formatEther(spent1), "ETH, burned", ethers.formatEther(burned1), "coins (incl. gift", ethers.formatEther(gift), ")");
     expect(spent1).to.equal(pend0 < E("0.005") ? pend0 : E("0.005"));
+    expect(burned1).to.be.gt(gift);
     expect(await platform.totalSupply()).to.equal(s0 - burned1);
     expect(await platform.balanceOf(fAddr)).to.equal(0n);
     expect(await furnace.pending()).to.equal(pend0 - spent1);
 
-    // pace: one burn per 10 minutes
-    await expect(furnace.connect(keeper).burn(0, 0)).to.be.revertedWithCustomError(furnace, "TooSoon");
+    await expect(furnace.connect(keeper).burn(0, 1)).to.be.revertedWithCustomError(furnace, "TooSoon");
     await later(601);
-    // a minimum the pool cannot meet is refused and changes nothing
     await expect(furnace.connect(keeper).burn(0, 2n ** 255n)).to.be.reverted;
     expect(await furnace.totalBurned()).to.equal(burned1);
-    await (await furnace.connect(keeper).burn(0, 0)).wait();
+    await (await furnace.connect(keeper).burn(0, 1)).wait();
     expect(await furnace.burns()).to.equal(2n);
-    console.log("      burn 2: total burned", ethers.formatEther(await furnace.totalBurned()), "; ETH waiting", ethers.formatEther(await furnace.pending()));
 
-    // the admin can raise the cap; nothing can take the ETH out except a burn
-    await (await furnace.connect(admin).setLimits(E("10"), 0)).wait();
-    await (await furnace.connect(admin).burn(0, 0)).wait();
-    expect(await furnace.pending()).to.equal(0n);
+    await (await furnace.connect(admin).setLimits(E("0.05"), 300)).wait();
+    while ((await furnace.pending()) > 0n) { await later(301); await (await furnace.connect(keeper).burn(0, 1)).wait(); }
     expect(await platform.totalSupply()).to.equal(s0 - (await furnace.totalBurned()));
+    console.log("      all burned:", ethers.formatEther(await furnace.totalBurned()), "coins over", String(await furnace.burns()), "burns");
     const hasWithdraw = Furnace.interface.fragments.some((f: any) => f.type === "function" && /withdraw|sweep|rescue|transfer/i.test(f.name));
     expect(hasWithdraw).to.equal(false);
+  });
+
+  it("on the live Inkreum factory with the INU test coin, then moved to a redeployed launchpad", async () => {
+    const [deployer, keeper, alice, creator] = await ethers.getSigners();
+    const admin = await impersonate(LIVE.admin);
+    const liveFactory = await ethers.getContractAt("PadV2Factory", LIVE.factory);
+    const liveRouter = await ethers.getContractAt("PadV2Router", LIVE.router);
+    const inu = await ethers.getContractAt("PadV2Token", LIVE.inu);
+
+    const furnace = await (await ethers.getContractFactory("PadV2Furnace")).connect(deployer).deploy(WETH, LIVE.admin, keeper.address, E("0.005"), 300);
+    const fAddr = await furnace.getAddress();
+    await (await furnace.connect(admin).setTarget(LIVE.router, LIVE.inu)).wait();
+    await (await liveFactory.connect(admin).setFeeRecipient(fAddr)).wait();
+    expect(await liveFactory.feeRecipient()).to.equal(fAddr);
+
+    await (await liveRouter.connect(alice).buy(LIVE.inu, "0x", 0, { value: E("0.2") })).wait();
+    await (await liveFactory.connect(alice).pushPlatformFees([LIVE.inu])).wait();
+    const pend = await furnace.pending();
+    console.log("      live factory: furnace received", ethers.formatEther(pend), "WETH from INU trades");
+    expect(pend).to.be.gt(0n);
+    const s0 = await inu.totalSupply();
+    await (await furnace.connect(keeper).burn(0, 1)).wait();
+    expect(await inu.totalSupply()).to.equal(s0 - (await furnace.totalBurned()));
+    console.log("      live factory: burned", ethers.formatEther(await furnace.totalBurned()), "INU");
+
+    // the launchpad is redeployed: the same furnace is pointed at the new router and its platform coin
+    const { factory: newFactory, router: newRouter } = await deployAll(admin);
+    const coin = await launch(newFactory, creator, WETH, 1, "Inkreum");
+    await expect(furnace.connect(admin).setTarget(await newRouter.getAddress(), LIVE.inu)).to.be.revertedWithCustomError(furnace, "NotPlatformCoin");
+    await (await furnace.connect(admin).setTarget(await newRouter.getAddress(), await coin.getAddress())).wait();
+    await (await newFactory.connect(admin).setFeeRecipient(fAddr)).wait();
+    await later(30);
+    await (await newRouter.connect(alice).buy(await coin.getAddress(), "0x", 0, { value: E("0.2") })).wait();
+    await (await newFactory.connect(alice).pushPlatformFees([await coin.getAddress()])).wait();
+    // fees still arriving from the old factory go into the same burn
+    await (await liveRouter.connect(alice).buy(LIVE.inu, "0x", 0, { value: E("0.05") })).wait();
+    await (await liveFactory.connect(alice).pushPlatformFees([LIVE.inu])).wait();
+    await later(301);
+    const c0 = await coin.totalSupply();
+    const before = await furnace.totalBurned();
+    await (await furnace.connect(keeper).burn(0, 1)).wait();
+    const now = (await furnace.totalBurned()) - before;
+    expect(await coin.totalSupply()).to.equal(c0 - now);
+    console.log("      after redeploy: burned", ethers.formatEther(now), "of the new platform coin");
   });
 });
