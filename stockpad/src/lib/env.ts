@@ -55,7 +55,8 @@ const GEN = BASE
       // ETH pairs only until each xStock route is checked.
       factory: "0x1a08a4624E291F376447e325D17a46615ED1433b", hook: "0xA4Cd2C6a16a7c5Da8cf8A47bcDF902bf76E5c0cC", router: "0x6431243E8d0de43CB1fdc86901223247FFDf1069",
       startBlock: "64069264", fees: { taxPct: 1, creatorPct: 80, holderPct: 0, platformPct: 20 },
-      pinned: [] as string[],
+      // inkreum.fun ($INKREUM), the official coin: 1%, 80% buyback and burn, 20% to the Furnace.
+      pinned: ["0xe53717e4fcefd5d43c4b1a2aa33220e307217c62"] as string[],
       // Inkreum Inu: the test launch, kept off the feed; its page still opens.
       hidden: ["0xfd92e22ddce44137b848cdc64df3323203cfd839"],
     }
@@ -228,6 +229,11 @@ export const THEME = PADBASE
  *  launching from the site is held (LAUNCH_HOLD) until the new factory is live, so no coin is launched under it early. */
 export const LIQUIDITY_LOCKED = INK;
 export const LAUNCH_HOLD = INK;
+/** Every Inkreum coin so far is on the factory that still has `collect`, so a coin's own page says so,
+ *  whatever the platform-wide wording (LIQUIDITY_LOCKED) describes. */
+export const COIN_LIQUIDITY_LOCKED = LIQUIDITY_LOCKED && !INK;
+/** Inkreum's official coin, the flywheel's target. */
+export const INK_OFFICIAL = "0xE53717e4FcEFd5d43c4B1A2Aa33220E307217C62";
 /** Inkreum's flywheel (PadV2Furnace: the platform share buys the platform coin and burns it).
  *  The site reads it on-chain and calls it running only while the factory's fee recipient is the Furnace. */
 export const FURNACE = (INK ? String(import.meta.env.VITE_FURNACE ?? "0x549f3CE544cc4fd64B8aA581A830dFc3AA4D7b8c") : "") as `0x${string}` | "";

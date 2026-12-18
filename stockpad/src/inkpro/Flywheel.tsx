@@ -4,7 +4,7 @@ import { parseAbi, type Address } from "viem";
 
 import { Copy } from "../components/Copy";
 import { publicClient } from "../lib/client";
-import { ADDRESSES, env, FEES, FURNACE } from "../lib/env";
+import { ADDRESSES, env, FEES, FURNACE, INK_OFFICIAL } from "../lib/env";
 import { hype, num, short, wei } from "../lib/format";
 
 const FURNACE_ABI = parseAbi([
@@ -132,6 +132,11 @@ export function FurnaceAdmin({ run }: { run: (label: string, fn: FurnaceFn, args
           {keeperOk ? <p className="note">On. The cron wallet {short(KEEPER_WALLET)} runs push, convert and burn every 10 minutes.</p> : <button className="btn acc" onClick={run("Turn on automatic burns", "setKeeper", [KEEPER_WALLET])}>Turn on automatic burns</button>}
           <p className="note">Makes the cron wallet {short(KEEPER_WALLET)} the Furnace keeper. It can only run the flywheel within its limits; it cannot withdraw anything.</p>
         </div>
+        {s && s.coin.toLowerCase() !== INK_OFFICIAL.toLowerCase() && <div className="step">
+          <div className="step-h"><h3>Burn $INKREUM</h3></div>
+          <button className="btn acc" onClick={run("Point the flywheel at $INKREUM", "setTarget", [ADDRESSES.router, INK_OFFICIAL])}>Point the flywheel at $INKREUM</button>
+          <p className="note">From now on the Furnace buys and burns inkreum.fun ({short(INK_OFFICIAL)}) instead of the test coin.</p>
+        </div>}
         <div className="step">
           <div className="step-h"><h3>Pace</h3></div>
           <div className="row"><input className="inp" placeholder="max ETH per buy, up to 0.05" value={t.max} onChange={(e) => setT({ ...t, max: e.target.value })} /><input className="inp" placeholder="minutes apart, 5 or more" value={t.mins} onChange={(e) => setT({ ...t, mins: e.target.value })} /><button className="btn" disabled={!paceOk} onClick={run("Set flywheel pace", "setLimits", [BigInt(Math.round(Number(t.max) * 1e18)), BigInt(Math.round(Number(t.mins) * 60))])}>Set</button></div>

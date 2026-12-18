@@ -613,22 +613,23 @@ export class StockPadClient {
     // Supply left: coins destroyed by fee buybacks are gone from totalSupply; coins sent to the dead address are counted as burned too.
     let supplyLeft = TOTAL_SUPPLY;
     let dead = 0n;
+    let destroyed = 0n; // gone from totalSupply: fee buybacks and coins burned by anyone (e.g. Inkreum's Furnace)
     try {
       const [ts, d] = (await this.pc.multicall({ allowFailure: false, contracts: [
         { address: core.address, abi: tokenAbi, functionName: "totalSupply" },
         { address: core.address, abi: tokenAbi, functionName: "balanceOf", args: [DEAD_ADDR] },
       ] })) as [bigint, bigint];
-      supplyLeft = ts - d; dead = d;
+      supplyLeft = ts - d; dead = d; destroyed = TOTAL_SUPPLY > ts ? TOTAL_SUPPLY - ts : 0n;
     } catch { /* keep 1B */ }
     if (PAD2 && (core.fees.burnPct > 0 || core.fees.lpPct > 0)) {
       try {
         const [spent, coins, lp] = (await this.pc.multicall({ allowFailure: false, contracts: (["totalBurnSpent", "totalBurned", "totalLpAdded"] as const).map((functionName) => ({ address: core.address, abi: pad2.tokenAbi, functionName })) })) as [bigint, bigint, bigint];
         const k = pairScale(core.pair);
-        if (core.fees.burnPct > 0 || dead > 0n) burn = { spent: spent * k, coins: coins + dead, byFees: coins, dead };
+        if (core.fees.burnPct > 0 || dead > 0n) burn = { spent: spent * k, coins: (destroyed > coins ? destroyed : coins) + dead, byFees: coins, dead };
         if (core.fees.lpPct > 0) lpAdded = lp * k;
       } catch { /* optional */ }
     }
-    if (!burn && dead > 0n) burn = { spent: 0n, coins: dead, byFees: 0n, dead };
+    if (!burn && (dead > 0n || destroyed > 0n)) burn = { spent: 0n, coins: destroyed + dead, byFees: 0n, dead };
 
     return {
       address: core.address, name: core.name, symbol: core.symbol, creator: core.creator, pool: ADDRESSES.poolManager, feeTier: core.taxBps,
