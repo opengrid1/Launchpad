@@ -230,4 +230,4 @@ export const LIQUIDITY_LOCKED = INK;
 export const LAUNCH_HOLD = INK;
 /** Inkreum's flywheel (PadV2Furnace: the platform share buys the platform coin and burns it).
  *  The site reads it on-chain and calls it running only while the factory's fee recipient is the Furnace. */
-export const FURNACE = (INK ? String(import.meta.env.VITE_FURNACE ?? "") : "") as `0x${string}` | "";
+export const FURNACE = (INK ? String(import.meta.env.VITE_FURNACE ?? "0x549f3CE544cc4fd64B8aA581A830dFc3AA4D7b8c") : "") as `0x${string}` | "";
