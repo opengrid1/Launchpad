@@ -13,12 +13,13 @@ interface Row { time: UTCTimestamp; open: number; high: number; low: number; clo
 /** Inkreum's chart: TradingView Lightweight Charts, dressed for this page.
  *  Candles or a line, volume at the foot, and a legend that follows the crosshair.
  *  The library draws its own TradingView mark in the corner, which is the attribution its licence asks for. */
-export function TvChart({ candles, pairUsd, mode, kind, fitKey }: { candles: Candle[]; pairUsd: number; mode: "mcap" | "price"; kind: "candles" | "line"; fitKey: string }) {
+/** `supply`: coins left (1B minus burned and dead), so the chart's market cap matches the header's. */
+export function TvChart({ candles, pairUsd, mode, kind, fitKey, supply = SUPPLY }: { candles: Candle[]; pairUsd: number; mode: "mcap" | "price"; kind: "candles" | "line"; fitKey: string; supply?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const api = useRef<{ chart: IChartApi; candle: ISeriesApi<"Candlestick">; area: ISeriesApi<"Area">; vol: ISeriesApi<"Histogram"> } | null>(null);
   const fitted = useRef("");
   const [hover, setHover] = useState<Row | null>(null);
-  const scale = (mode === "mcap" ? SUPPLY : 1) * pairUsd;
+  const scale = (mode === "mcap" ? supply : 1) * pairUsd;
   const rows = useMemo<Row[]>(() => candles
     .map((c) => ({ time: c.time as UTCTimestamp, open: Number(c.open) * scale, high: Number(c.high) * scale, low: Number(c.low) * scale, close: Number(c.close) * scale, volume: Number(c.volume) * pairUsd }))
     .filter((r) => isFinite(r.close) && r.close > 0), [candles, scale, pairUsd]);

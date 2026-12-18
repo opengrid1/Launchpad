@@ -79,7 +79,7 @@ function Coin({ t }: { t: Token }) {
                 <div className="k-seg"><button className={view === "mcap" ? "on" : ""} onClick={() => setView("mcap")}>Mcap</button><button className={view === "price" ? "on" : ""} onClick={() => setView("price")}>Price</button></div>
               </div>
             </div>
-            <TvChart candles={candles ?? []} pairUsd={pair.usd} mode={view} kind={kind} fitKey={`${t.address}-${interval}-${view}`} />
+            <TvChart candles={candles ?? []} pairUsd={pair.usd} mode={view} kind={kind} fitKey={`${t.address}-${interval}-${view}`} supply={Number(t.priceUsd) > 0 && Number(t.marketCapUsd) > 0 ? Number(t.marketCapUsd) / Number(t.priceUsd) : undefined} />
           </section>
 
           <dl className="k-facts">
