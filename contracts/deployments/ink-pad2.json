@@ -7,7 +7,62 @@
     "factory": "0x1a08a4624E291F376447e325D17a46615ED1433b",
     "router": "0x6431243E8d0de43CB1fdc86901223247FFDf1069"
   },
-  "quotes": [],
+  "quotes": [
+    {
+      "symbol": "WSPYX",
+      "address": "0xe7e553cd128f0011777323a0b44a7b96ea1cb540",
+      "usd": 723.24,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "WQQQX",
+      "address": "0x4c1ae29c159838fc1b224636e28e086eb69101f7",
+      "usd": 666.53,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "wMSTRx",
+      "address": "0x30987adf0b11dc698438a99ba04ec3a1ab2c7eab",
+      "usd": 56.62,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "wSPCXx",
+      "address": "0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072",
+      "usd": 151.74,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "wANTx",
+      "address": "0xabec6aeab037b77c09a2a99264f9c81a35b02649",
+      "usd": 138.27,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "wNFLXx",
+      "address": "0x7d87fd6a379714194a797c0bbb8b40c30d250856",
+      "usd": 613.77,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "wPLTRx",
+      "address": "0x4a2df09536f62341c9f946427d16414c04e21342",
+      "usd": 194.15,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "wNVDAx",
+      "address": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
+      "usd": 135.77,
+      "fillAt03Eth": 99.9
+    },
+    {
+      "symbol": "wTSLAx",
+      "address": "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171",
+      "usd": 375.64,
+      "fillAt03Eth": 99.9
+    }
+  ],
   "deployBlock": 64069264,
   "deployedAt": "2026-12-18T04:21:17.384Z",
   "chainId": 57073,
