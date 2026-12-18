@@ -50,12 +50,14 @@ const GEN = BASE
     }
   : PRO
   ? {
-      // Not deployed on Ink. On this contract set every coin has its own fee
-      // and division of it; only the platform's share is the same for all.
-      factory: "0x0000000000000000000000000000000000000000", hook: "0x0000000000000000000000000000000000000000", router: "0x0000000000000000000000000000000000000000",
-      startBlock: "0", fees: { taxPct: 1, creatorPct: 80, holderPct: 0, platformPct: 20 },
+      // Inkreum on Ink (contracts/deployments/ink-pad2.json), deployed 2026-12-18: the same contracts as
+      // Eqty; every coin 1% or 3%, 80% to its creator, 20% to the platform. Source on Sourcify.
+      // ETH pairs only until each xStock route is checked.
+      factory: "0x1a08a4624E291F376447e325D17a46615ED1433b", hook: "0xA4Cd2C6a16a7c5Da8cf8A47bcDF902bf76E5c0cC", router: "0x6431243E8d0de43CB1fdc86901223247FFDf1069",
+      startBlock: "64069264", fees: { taxPct: 1, creatorPct: 80, holderPct: 0, platformPct: 20 },
       pinned: [] as string[],
-      hidden: [] as string[],
+      // Inkreum Inu: the test launch, kept off the feed; its page still opens.
+      hidden: ["0xfd92e22ddce44137b848cdc64df3323203cfd839"],
     }
   : LEGACY
   ? {

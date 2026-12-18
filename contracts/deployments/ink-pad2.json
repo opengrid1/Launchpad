@@ -1,0 +1,47 @@
+{
+  "contracts": {
+    "hookDeployer": "0xbb70DE3EA4aa40d0DA1Cb3a00556924Db364d757",
+    "hookSalt": "0x000000000000000000000000000000000000000000000000000000000000f51f",
+    "hook": "0xA4Cd2C6a16a7c5Da8cf8A47bcDF902bf76E5c0cC",
+    "tokenDeployer": "0x65Bdaee5138F2ad5a0f95109Fc998a8D10f72ADf",
+    "factory": "0x1a08a4624E291F376447e325D17a46615ED1433b",
+    "router": "0x6431243E8d0de43CB1fdc86901223247FFDf1069"
+  },
+  "quotes": [],
+  "deployBlock": 64069264,
+  "deployedAt": "2026-12-18T04:21:17.384Z",
+  "chainId": 57073,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "deployer": "0x814962F466d327da98CED00bc39e43FfCd68E5DB",
+  "ethUsd8": "142631420960",
+  "uniswap": {
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "swapRouter02": "0x177778F19E89dD1012BdBe603F144088A95C4B53"
+  },
+  "fees": {
+    "platformBps": 2000,
+    "perCoin": "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator"
+  },
+  "payoutLimits": {
+    "visits": 50,
+    "sends": 25,
+    "minSendUsd8": 1000000
+  },
+  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+  "testCoin": {
+    "name": "Inkreum Inu",
+    "symbol": "INU",
+    "address": "0xfd92e22ddcE44137B848cDC64DF3323203Cfd839",
+    "tx": "0x0bec09a5eda9f72630357aac7e2ec95099753769b114dfd25373bdbd0b9ab80d",
+    "block": 64069320,
+    "note": "test launch (1% fee, 80% creator), hidden from the feed"
+  },
+  "creationTxs": {
+    "hook": "0x4ff9ec3add2abd81b36520c1cb25fba7c8be68788a4ad9bff0b8dd013aa38c7c",
+    "tokenDeployer": "0x19d4a2dc55ab60ab0ade9f374bba3d13a14c3e991b48adb24eceab019dd040b3",
+    "factory": "0x0370320229048bee19b230a27e2da3dd3d3b257f869cda6a05fcec9663f5b2c0",
+    "router": "0x932e678bd155134dcad40f52091a7bf1bb15df391a7e95a23633c5f940fa3458"
+  }
+}

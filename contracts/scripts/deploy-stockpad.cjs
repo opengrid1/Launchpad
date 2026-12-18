@@ -10,7 +10,7 @@
 // created without it. Plain ethers, resumable: every step is recorded in
 // DEPLOY_FILE and skipped when already done. Build first with the size config:
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
-//   CHAIN=ink|base|basepad RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
+//   CHAIN=ink|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
@@ -188,7 +188,8 @@ const A = {
   const stillOwner = (await factory.owner()) === wallet.address;
   if (process.env.QUOTES !== "0" && stillOwner) {
     if (((await factory.quoteAssets(WETH)).feed).toLowerCase() !== ETH_USD_FEED.toLowerCase()) await send("WETH priced by Chainlink", data(factory, "setQuoteAsset", [WETH, true, price, ETH_USD_FEED]));
-    const quotes = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", C.quotes), "utf8")).quotes;
+    // STOCKS=0: only WETH now; stock pairs are approved later, once their routes are checked.
+    const quotes = process.env.STOCKS === "0" ? [] : JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", C.quotes), "utf8")).quotes;
     const todo = [];
     for (const q of quotes) {
       if (!(q.usd > 0)) continue;
