@@ -57,6 +57,7 @@ export function InkShell({ children }: { children: ReactNode }) {
           <span>ink<em>reum</em></span>
         </Link>
         <div className="ir-cmd-r">
+          {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" className="ir-btn ir-x" aria-label="Inkreum on X" title="@inkreum on X"><XLogo weight="fill" /></a>}
           <Link to="/launch" className="ir-btn p"><RocketLaunch weight="fill" />Launch a coin</Link>
           <button className={"ir-btn" + (isConnected ? " on" : "")} onClick={() => openWalletModal()}><Wallet weight="duotone" />{isConnected && address ? short(address) : "Connect"}</button>
         </div>

@@ -178,9 +178,9 @@ export const BRAND = PADBASE
       name: "Inkreum",
       tagline: "Coins paired with real stocks.",
       url: "https://www.inkreum.fun",
-      x: "", // set once the Inkreum account exists
+      x: "https://x.com/inkreum",
       xSuspended: false,
-      description: "Launch a coin on Ink paired with ETH or a tokenized stock. Trade it in plain ETH. Every swap pays the holders, straight to their wallets.",
+      description: "Launch a coin on Ink in one transaction. Pick a 1% or 3% trade fee and keep 80% of it, from the first trade.",
     }
   : {
       name: "STONKREUM",
