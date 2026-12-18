@@ -6,8 +6,9 @@ import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, FEES, INK, LIQUIDITY_LOCKED } fr
 import { useQuotes } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
 import { MECH_KEYS, MECHS } from "./mech";
+import { Flywheel, FurnaceAddress } from "../inkpro/Flywheel";
 
-const SECTIONS = [["start", "How a coin works"], ["fee", "The fee"], ["mechanics", "Mechanics"], ["payouts", "Holder payouts"], ["open", "The first 20 seconds"], ["control", "Who controls what"], ["contracts", "Contracts"]] as const;
+const SECTIONS = [["start", "How a coin works"], ["fee", "The fee"], ["mechanics", "Mechanics"], ["payouts", "Holder payouts"], ["flywheel", "The flywheel"], ["open", "The first 20 seconds"], ["control", "Who controls what"], ["contracts", "Contracts"]] as const;
 
 /** Inkreum's docs: what happens to a coin and its fee, and who can do what. */
 export default function Docs() {
@@ -24,7 +25,7 @@ export default function Docs() {
 
       <div className="k-dgrid">
         <nav className="k-toc" aria-label="On this page">
-          {SECTIONS.filter(([id]) => (id !== "contracts" || live) && !(INK && (id === "mechanics" || id === "payouts"))).map(([id, t]) => <a key={id} href={`#${id}`}>{t}</a>)}
+          {SECTIONS.filter(([id]) => (id !== "contracts" || live) && !(INK && (id === "mechanics" || id === "payouts")) && !(!INK && id === "flywheel")).map(([id, t]) => <a key={id} href={`#${id}`}>{t}</a>)}
         </nav>
 
         <div className="k-dmain">
@@ -33,7 +34,7 @@ export default function Docs() {
             <div className="k-steps">
               <div><i><RocketLaunch weight="fill" /></i><b>Launch</b><p>One transaction creates a coin with a supply of 1,000,000,000 and its Uniswap V4 pool, paired with {hasStocks ? "ETH or a tokenized stock" : "ETH"}. The whole supply goes into the pool.</p></div>
               <div><i><ArrowsLeftRight weight="fill" /></i><b>Trade</b><p>Every buy and sell pays the coin's fee. It is taken inside the pool, in {hasStocks ? "ETH or the paired stock" : "ETH"}, never in the coin.</p></div>
-              <div><i><Coins weight="fill" /></i><b>The fee does its job</b><p>{INK ? `Right after each trade the fee is divided: ${100 - FEES.platformPct}% to the creator, ${FEES.platformPct}% to the platform.` : "Right after each trade the fee is divided the way the creator set it: to holders, to the creator, into a buyback, into the pool."}</p></div>
+              <div><i><Coins weight="fill" /></i><b>{INK ? "Where the fee goes" : "The fee does its job"}</b><p>{INK ? `Right after each trade the fee is divided: ${100 - FEES.platformPct}% to the creator, ${FEES.platformPct}% to the platform.` : "Right after each trade the fee is divided the way the creator set it: to holders, to the creator, into a buyback, into the pool."}</p></div>
             </div>
           </section>
 
@@ -68,6 +69,8 @@ export default function Docs() {
             </dl>
           </section>}
 
+          {INK && <section id="flywheel"><Flywheel /></section>}
+
           <section id="open">
             <h2>The first 20 seconds</h2>
             <p className="k-dp">For the first 20 seconds after launch the fee starts at 99% and falls steadily to the coin's own fee. The extra goes to the platform. It makes buying in the launch block expensive for bots; no buy is refused.</p>
@@ -83,6 +86,7 @@ export default function Docs() {
                   {!LIQUIDITY_LOCKED && <li><Check weight="bold" />Remove a coin's launch liquidity from its pool</li>}
                   <li><Check weight="bold" />Pause and resume new launches</li>
                   <li><Check weight="bold" />Choose the wallet the platform share is sent to</li>
+                  {INK && <li><Check weight="bold" />Point the flywheel at a new launchpad router and coin, and set its pace within fixed limits</li>}
                   {hasStocks && <li><Check weight="bold" />Add or remove stocks that new coins can pair with</li>}
                 </ul>
               </div>
@@ -106,6 +110,7 @@ export default function Docs() {
                 <div><dt>Factory</dt><dd><Copy value={ADDRESSES.factory} full /></dd></div>
                 <div><dt>Hook</dt><dd><Copy value={ADDRESSES.hook} full /></dd></div>
                 <div><dt>Router</dt><dd><Copy value={ADDRESSES.router} full /></dd></div>
+                {INK && <FurnaceAddress />}
                 <div><dt>Network</dt><dd>{env.chainName} · {env.chainId}</dd></div>
                 {BRAND.x && <div><dt>X</dt><dd><a href={BRAND.x} target="_blank" rel="noreferrer">{BRAND.x.replace("https://x.com/", "@")}</a></dd></div>}
               </dl>

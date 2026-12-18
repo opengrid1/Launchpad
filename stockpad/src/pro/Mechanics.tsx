@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ChartLineDown, ClockCountdown, LockKey, Stairs } from "@phosphor-icons/react";
 
 import { FEES, INK, isHidden, LIQUIDITY_LOCKED } from "../lib/env";
+import { Flywheel } from "../inkpro/Flywheel";
 import { useTokens } from "../lib/hooks";
 import { MECHS, MECH_KEYS } from "./mech";
 
@@ -32,15 +33,16 @@ export default function Mechanics() {
         <article className="k-mcard" style={{ ["--c" as string]: "#52525B" }}>
           <h2>{FEES.platformPct}% to the platform</h2>
           <p>The same for every coin.</p>
-          <p className="how">It is sent to the platform's wallet; anyone can push it there.</p>
+          <p className="how">It feeds the flywheel: it buys the platform coin and burns it.</p>
         </article>
       </div>
+      <Flywheel />
       <section className="k-fixed">
         <h2>The same for every coin</h2>
         <dl>
           <div><dt>Trade fee</dt><dd>1% or 3%, chosen by the creator</dd></div>
           <div><dt>Creator</dt><dd>{100 - FEES.platformPct}% of every fee</dd></div>
-          <div><dt>Platform</dt><dd>{FEES.platformPct}% of every fee</dd></div>
+          <div><dt>Platform</dt><dd>{FEES.platformPct}% of every fee, into the flywheel</dd></div>
           <div><dt>First 20 seconds</dt><dd>The fee starts at 99% and falls to the coin's own fee. The extra goes to the platform</dd></div>
           <div><dt>Supply</dt><dd>1,000,000,000, all placed in the pool at launch</dd></div>
           <div><dt>Liquidity</dt><dd>{LIQUIDITY_LOCKED ? "Locked in the pool for good" : "Held by the launchpad contract. It is not locked: the platform admin can remove it"}</dd></div>

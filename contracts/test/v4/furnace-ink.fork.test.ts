@@ -82,9 +82,9 @@ describe("PadV2Furnace on Ink (fork): every coin's platform fee buys back and bu
     const stockCoin = await launch(factory, creator, WNVDAX, 3, "Nvdacoin");
     const ethCoin = await launch(factory, creator, WETH, 3, "Ethcoin");
     const Furnace = await ethers.getContractFactory("PadV2Furnace");
-    await expect(Furnace.deploy(WETH, admin.address, keeper.address, E("0.06"), 600)).to.be.revertedWithCustomError(Furnace, "BadLimits");
-    await expect(Furnace.deploy(WETH, admin.address, keeper.address, E("0.005"), 60)).to.be.revertedWithCustomError(Furnace, "BadLimits");
-    const furnace = await Furnace.deploy(WETH, admin.address, keeper.address, E("0.005"), 600);
+    await expect(Furnace.deploy(WETH, admin.address, keeper.address, E("0.06"), 600, ethers.ZeroAddress, ethers.ZeroAddress, [], [])).to.be.revertedWithCustomError(Furnace, "BadLimits");
+    await expect(Furnace.deploy(WETH, admin.address, keeper.address, E("0.005"), 60, ethers.ZeroAddress, ethers.ZeroAddress, [], [])).to.be.revertedWithCustomError(Furnace, "BadLimits");
+    const furnace = await Furnace.deploy(WETH, admin.address, keeper.address, E("0.005"), 600, ethers.ZeroAddress, ethers.ZeroAddress, [], []);
     const fAddr = await furnace.getAddress();
     await (await factory.connect(admin).setFeeRecipient(fAddr)).wait();
     // only an ETH-paired coin of the router's own factory can be the target
@@ -178,9 +178,11 @@ describe("PadV2Furnace on Ink (fork): every coin's platform fee buys back and bu
     const liveRouter = await ethers.getContractAt("PadV2Router", LIVE.router);
     const inu = await ethers.getContractAt("PadV2Token", LIVE.inu);
 
-    const furnace = await (await ethers.getContractFactory("PadV2Furnace")).connect(deployer).deploy(WETH, LIVE.admin, keeper.address, E("0.005"), 300);
+    const furnace = await (await ethers.getContractFactory("PadV2Furnace")).connect(deployer).deploy(WETH, LIVE.admin, keeper.address, E("0.005"), 300, LIVE.router, LIVE.inu, [WNVDAX], [NVDA_ROUTE]);
     const fAddr = await furnace.getAddress();
-    await (await furnace.connect(admin).setTarget(LIVE.router, LIVE.inu)).wait();
+    expect(await furnace.coin()).to.equal(LIVE.inu);
+    expect(await furnace.routeOf(WNVDAX)).to.equal(NVDA_ROUTE);
+    await expect((await ethers.getContractFactory("PadV2Furnace")).deploy(WETH, LIVE.admin, keeper.address, E("0.005"), 300, LIVE.router, WNVDAX, [], [])).to.be.reverted;
     await (await liveFactory.connect(admin).setFeeRecipient(fAddr)).wait();
     expect(await liveFactory.feeRecipient()).to.equal(fAddr);
 

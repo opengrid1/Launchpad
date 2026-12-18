@@ -96,7 +96,19 @@ contract PadV2Furnace is ReentrancyGuard {
     error BadLimits();
     error BadMin();
 
-    constructor(address weth_, address admin_, address keeper_, uint256 maxPerBurn_, uint256 minInterval_) {
+    /// @param router_ Optional: the router and `coin_` to start with (zero for none).
+    /// @param pairs Optional: stocks and the routes they are swapped to ETH along.
+    constructor(
+        address weth_,
+        address admin_,
+        address keeper_,
+        uint256 maxPerBurn_,
+        uint256 minInterval_,
+        IFurnaceRouter router_,
+        address coin_,
+        address[] memory pairs,
+        bytes[] memory routes
+    ) {
         if (weth_ == address(0) || admin_ == address(0)) revert ZeroAddress();
         _checkLimits(maxPerBurn_, minInterval_);
         weth = weth_;
@@ -105,6 +117,9 @@ contract PadV2Furnace is ReentrancyGuard {
         maxPerBurn = maxPerBurn_;
         minInterval = minInterval_;
         floorBps = 9_000;
+        if (address(router_) != address(0)) _setTarget(router_, coin_);
+        if (pairs.length != routes.length) revert BadPair();
+        for (uint256 i; i < pairs.length; ++i) _setRoute(pairs[i], routes[i]);
     }
 
     receive() external payable {}
@@ -127,19 +142,12 @@ contract PadV2Furnace is ReentrancyGuard {
     /// @notice The router to swap through and the coin to buy back, which must
     ///         be an ETH-paired coin launched by that router's factory.
     function setTarget(IFurnaceRouter router_, address coin_) external onlyAdmin {
-        if (address(router_) == address(0) || coin_ == address(0)) revert ZeroAddress();
-        (, address pair,, uint64 createdAt,) = IFurnaceFactory(router_.factory()).listings(coin_);
-        if (pair != weth || createdAt == 0) revert NotPlatformCoin();
-        router = router_;
-        coin = coin_;
-        emit TargetSet(address(router_), coin_);
+        _setTarget(router_, coin_);
     }
 
     /// @notice The route a stock is swapped to ETH along (empty to stop converting it).
     function setRoute(address pair, bytes calldata route) external onlyAdmin {
-        if (pair == address(0) || pair == weth || pair == coin) revert BadPair();
-        routeOf[pair] = route;
-        emit RouteSet(pair, route);
+        _setRoute(pair, route);
     }
 
     function setKeeper(address keeper_) external onlyAdmin {
@@ -225,6 +233,21 @@ contract PadV2Furnace is ReentrancyGuard {
         uint256 ethUsd8 = f.pairUsdPrice(weth);
         uint256 unit = 10 ** IERC20Metadata(pair).decimals();
         return Math.mulDiv(amount, pairUsd8 * 1e18, unit * ethUsd8);
+    }
+
+    function _setTarget(IFurnaceRouter router_, address coin_) internal {
+        if (address(router_) == address(0) || coin_ == address(0)) revert ZeroAddress();
+        (, address pair,, uint64 createdAt,) = IFurnaceFactory(router_.factory()).listings(coin_);
+        if (pair != weth || createdAt == 0) revert NotPlatformCoin();
+        router = router_;
+        coin = coin_;
+        emit TargetSet(address(router_), coin_);
+    }
+
+    function _setRoute(address pair, bytes memory route) internal {
+        if (pair == address(0) || pair == weth || pair == coin) revert BadPair();
+        routeOf[pair] = route;
+        emit RouteSet(pair, route);
     }
 
     function _checkLimits(uint256 maxPerBurn_, uint256 minInterval_) internal pure {

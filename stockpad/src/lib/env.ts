@@ -228,3 +228,6 @@ export const THEME = PADBASE
  *  launching from the site is held (LAUNCH_HOLD) until the new factory is live, so no coin is launched under it early. */
 export const LIQUIDITY_LOCKED = INK;
 export const LAUNCH_HOLD = INK;
+/** Inkreum's flywheel (PadV2Furnace: the platform share buys the platform coin and burns it).
+ *  The site reads it on-chain and calls it running only while the factory's fee recipient is the Furnace. */
+export const FURNACE = (INK ? String(import.meta.env.VITE_FURNACE ?? "") : "") as `0x${string}` | "";
