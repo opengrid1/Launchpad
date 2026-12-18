@@ -135,7 +135,7 @@ export function FurnaceAdmin({ run }: { run: (label: string, fn: FurnaceFn, args
         {s && s.coin.toLowerCase() !== INK_OFFICIAL.toLowerCase() && <div className="step">
           <div className="step-h"><h3>Burn $INKREUM</h3></div>
           <button className="btn acc" onClick={run("Point the flywheel at $INKREUM", "setTarget", [ADDRESSES.router, INK_OFFICIAL])}>Point the flywheel at $INKREUM</button>
-          <p className="note">From now on the Furnace buys and burns inkreum.fun ({short(INK_OFFICIAL)}) instead of the test coin.</p>
+          <p className="note">From now on the Furnace buys and burns inkreum.fun ({short(INK_OFFICIAL)}) , the official coin.</p>
         </div>}
         <div className="step">
           <div className="step-h"><h3>Pace</h3></div>

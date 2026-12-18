@@ -16,17 +16,20 @@ const { ethers } = require("ethers");
   const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
   const depFile = path.join(__dirname, "..", "deployments", "ink-pad2.json");
   const dep = JSON.parse(fs.readFileSync(depFile, "utf8"));
-  if (dep.officialCoin) throw new Error(`already launched: ${dep.officialCoin.address}`);
+  // RELAUNCH=1 retires the recorded official coin (kept on-chain, hidden on the site).
+  if (dep.officialCoin && process.env.RELAUNCH !== "1") throw new Error(`already launched: ${dep.officialCoin.address}`);
+  if (dep.officialCoin) { (dep.retiredOfficialCoins ??= []).push({ ...dep.officialCoin, retiredAt: new Date().toISOString() }); delete dep.officialCoin; }
+  const CREATOR_BPS = Number(process.env.CREATOR_BPS ?? "0"), BURN_BPS = 8000 - CREATOR_BPS;
   const abi = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", "v4", "pad2", "PadV2Factory.sol", "PadV2Factory.json"), "utf8")).abi;
   const factory = new ethers.Contract(dep.contracts.factory, abi, wallet);
 
   const meta = JSON.stringify({
-    description: "The official coin of Inkreum, the launchpad on Ink. Every trade's 1% fee buys back and burns it.",
+    description: process.env.DESCRIPTION ?? "The official coin of Inkreum, the launchpad on Ink. Every trade's 1% fee buys back and burns it.",
     twitter: "https://x.com/inkreum",
     website: "https://www.inkreum.fun",
     logo: "data:image/webp;base64," + fs.readFileSync(LOGO_WEBP).toString("base64"),
   });
-  const p = { name: "inkreum.fun", symbol: "INKREUM", metadataURI: meta, pair: dep.uniswap.weth, taxBps: 100, creatorBps: 0, holderBps: 0, burnBps: 8000, lpBps: 0, maxTxBps: 0, antiMev: false };
+  const p = { name: "inkreum.fun", symbol: "INKREUM", metadataURI: meta, pair: dep.uniswap.weth, taxBps: 100, creatorBps: CREATOR_BPS, holderBps: 0, burnBps: BURN_BPS, lpBps: 0, maxTxBps: 0, antiMev: false };
   const salt = ethers.hexlify(ethers.randomBytes(32));
   console.log("launcher", wallet.address, "balance", ethers.formatEther(await provider.getBalance(wallet.address)), "metadata", meta.length, "bytes");
   const gas = await factory.launch.estimateGas(p, salt, "0x");
@@ -36,6 +39,6 @@ const { ethers } = require("ethers");
   const ev = rc.logs.map((l) => { try { return factory.interface.parseLog(l); } catch { return null; } }).find((e) => e && e.name === "Launched");
   const token = ev.args.token;
   console.log("INKREUM", token, "block", rc.blockNumber);
-  dep.officialCoin = { name: p.name, symbol: p.symbol, address: token, tx: tx.hash, block: rc.blockNumber, fees: "1%: 80% buyback and burn, 20% platform (the Furnace buys back and burns it too); no anti-MEV; no first buy" };
+  dep.officialCoin = { name: p.name, symbol: p.symbol, address: token, tx: tx.hash, block: rc.blockNumber, creator: wallet.address, fees: `1%: ${CREATOR_BPS / 100}% creator, ${BURN_BPS / 100}% buyback and burn, 20% platform (the Furnace); no anti-MEV; no first buy` };
   fs.writeFileSync(depFile, JSON.stringify(dep, null, 2) + "\n");
 })().catch((e) => { console.error(e.shortMessage || e.message); process.exit(1); });
