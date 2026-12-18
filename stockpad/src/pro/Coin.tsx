@@ -101,7 +101,7 @@ function Coin({ t }: { t: Token }) {
 
         <aside className="k-cside">
           <div className="k-panel k-ticket">{ticket()}</div>
-          {INK ? <CreatorPanel token={t.address} pair={pair} creator={t.creator} /> : <Rewards token={t.address} pair={pair} fees={t.fees} />}
+          {INK ? (t.fees.creatorPct > 0 ? <CreatorPanel token={t.address} pair={pair} creator={t.creator} /> : null) : <Rewards token={t.address} pair={pair} fees={t.fees} />}
           {tradeList?.[0] && <div className="k-last"><span>Last trade</span><b className={tradeList[0].isBuy ? "up" : "down"}>{tradeList[0].isBuy ? "Buy" : "Sell"} {usd(wei(tradeList[0].nativeAmountWei) * pair.usd)}</b></div>}
 
           <section className="k-panel k-what">
