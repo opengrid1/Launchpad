@@ -3,7 +3,7 @@ import { Drop, Fire, Globe, HandCoins, ImageSquare, Info, Ruler, ShieldCheck, Te
 
 import { PairPicker } from "../components/PairPicker";
 import type { CoinFees } from "../lib/client";
-import { DEPLOYED, env, FEES, INK, LIQUIDITY_LOCKED } from "../lib/env";
+import { DEPLOYED, env, FEES, INK, LAUNCH_HOLD, LIQUIDITY_LOCKED } from "../lib/env";
 import { usd } from "../lib/format";
 import { useLaunchForm, type Mech } from "../lib/launchForm";
 import { WETH } from "../lib/stocks";
@@ -40,7 +40,7 @@ export default function Launch() {
       </header>
 
       <div className="k-lgrid">
-        <form id="golive" className="k-lform" onSubmit={L.submit} noValidate>
+        <form id="golive" className="k-lform" onSubmit={LAUNCH_HOLD ? (e) => e.preventDefault() : L.submit} noValidate>
           <section className="k-panel k-sec">
             <h2><span>{step[0]}</span>The coin</h2>
             <div className="k-idrow">
@@ -144,7 +144,7 @@ export default function Launch() {
             <label className="k-f amt"><input inputMode="decimal" value={f.devBuy} onChange={set("devBuy")} placeholder="0.0" disabled={!L.canDevBuy} aria-label="First buy in ETH" /><em>ETH</em>{L.dev && ethUsd > 0 && <small>{usd(Number(L.dev) * ethUsd)}</small>}</label>
           </section>
 
-          <button className="k-btn p lg k-go" type="submit" disabled={L.busy || (L.isConnected && (!f.name.trim() || !splitOk))}>{L.cta}</button>
+          <button className="k-btn p lg k-go" type="submit" disabled={LAUNCH_HOLD || L.busy || (L.isConnected && (!f.name.trim() || !splitOk))}>{LAUNCH_HOLD ? "Launches open soon" : L.cta}</button>
           <p className="k-fine">{LIQUIDITY_LOCKED ? "The whole supply goes into the pool at launch and the liquidity is locked for good. " : "Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it. "}<Link to="/docs">Read how it works</Link></p>
         </form>
 
