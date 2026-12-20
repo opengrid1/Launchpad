@@ -412,3 +412,9 @@ h1 .hero-inky{width:74px;height:auto;flex:none;margin-left:-6px;filter:drop-shad
 }
 @media (max-width:360px){header>div.ml-auto>div.relative.flex>button:first-child>span:last-child{max-width:74px}}
 @media (max-width:639px){h1 .hero-row{margin-left:-2px;max-width:100%}h1 .hero-wm{max-width:calc(100% - 80px)}}
+/* phones: the profile's numbers sit in two columns instead of a row that runs off the screen */
+@media (max-width:639px){
+  div.overflow-x-auto.items-stretch:has(#pfTotal){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px!important;overflow:visible}
+  div.overflow-x-auto.items-stretch:has(#pfTotal)>div{min-width:0}
+  div.overflow-x-auto.items-stretch:has(#pfTotal)>div>div{overflow:hidden;text-overflow:ellipsis}
+}

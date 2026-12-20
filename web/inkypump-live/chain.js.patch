@@ -1,0 +1,4 @@
+4073c4073
+< return{trades:t,holdings:n.filter(x=>x.bal>0||x.pend>0).map(x=>{let m=i[Zt.indexOf(x.x)]
+---
+> return{trades:t,holdings:n.filter(x=>x.bal>0||x.pend>0).map(x=>{let m=i[Zt.indexOf(x.x)]||{units:0,basis:0}
