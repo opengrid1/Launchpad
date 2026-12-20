@@ -95,7 +95,7 @@ const NET = ON_BASE
     }
   : INK
   ? {
-      chainId: 57073, chainName: "Ink", stockIssuer: "xStocks", rpcs: INK_RPCS, logRpcs: INK_RPCS,
+      chainId: 57073, chainName: "Ink", stockIssuer: "xStocks", rpcs: INK_RPCS, logRpcs: ["https://rpc-qnd.inkonchain.com", "https://rpc-gel.inkonchain.com"],
       explorerUrl: "https://explorer.inkonchain.com", explorerName: "Ink Explorer", dexscreenerChain: "ink", secondsPerBlock: 1,
       poolManager: "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32", stateView: "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990",
       weth: "0x4200000000000000000000000000000000000006", ethUsdFeed: "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5",

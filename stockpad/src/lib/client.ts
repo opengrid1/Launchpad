@@ -33,10 +33,10 @@ const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 // Log scans ask for wide spans and halve any span an endpoint refuses (range or
 // result caps), so the whole history comes back in a handful of requests.
 // Base's free endpoints serve at most 10,000 blocks per log query.
-// Ink's endpoints refuse more than 1,000 blocks, so Ink asks for exactly that, many at once.
-const LOG_SPAN = env.chainId === 57073 ? 1_000n : env.chainId === 8453 ? 10_000n : 100_000n;
+// Ink's QuickNode endpoint serves 10,000 blocks a query (the other, 1,000: a refused span is halved).
+const LOG_SPAN = env.chainId === 57073 ? 10_000n : env.chainId === 8453 ? 10_000n : 100_000n;
 const LOG_SPAN_MIN = env.chainId === 57073 ? 250n : 1_000n;
-const LOG_PARALLEL = env.chainId === 57073 ? 16 : 6;
+const LOG_PARALLEL = env.chainId === 57073 ? 8 : 6;
 /** Saved history is thrown away and rescanned after this long. */
 const HISTORY_TTL_MS = 7 * 86_400_000;
 const HISTORY_VERSION = 1;
