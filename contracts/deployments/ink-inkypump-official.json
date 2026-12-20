@@ -1,0 +1,13 @@
+{
+  "chainId": 57073,
+  "factory": "0x0E4C3A944d86243c4463045Ba704645608C865f4",
+  "officialCoin": {
+    "name": "inkypump.fun",
+    "symbol": "INKYPUMP",
+    "address": "0x734302F83b012f58641BbF7C55F8E6213bA823D9",
+    "tx": "0xf874e7ccc6417387cd97248758cdec801fd3ca91ec8618e9153d45f88e4ec81e",
+    "block": 64276731,
+    "creator": "0x832c1d0fb24fbD70C3C9F1dF879D1B9B63e4c45a",
+    "fees": "2%: holder rewards off, so creator 60%; ETH pair; no first buy"
+  }
+}
