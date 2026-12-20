@@ -177,7 +177,7 @@ export const BRAND = PADBASE
     }
   : INK
   ? {
-      name: "Inkreum",
+      name: "Octink",
       tagline: "Coins paired with real stocks.",
       url: "https://www.inkreum.fun",
       x: "https://x.com/inkreum",

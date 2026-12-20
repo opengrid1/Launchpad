@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChartLineDown, ClockCountdown, LockKey, Stairs } from "@phosphor-icons/react";
 
-import { FEES, INK, isHidden, LIQUIDITY_LOCKED } from "../lib/env";
+import { BRAND, FEES, INK, isHidden, LIQUIDITY_LOCKED } from "../lib/env";
 import { Flywheel } from "../inkpro/Flywheel";
 import { useTokens } from "../lib/hooks";
 import { MECHS, MECH_KEYS } from "./mech";
@@ -22,7 +22,7 @@ export default function Mechanics() {
     <main className="k-page k-narrow">
       <header className="k-phead">
         <h1>How the fee works</h1>
-        <p>One rule for every coin on Inkreum. The creator picks the fee at launch; nobody can change it after.</p>
+        <p>One rule for every coin on {BRAND.name}. The creator picks the fee at launch; nobody can change it after.</p>
       </header>
       <div className="k-mgrid">
         <article className="k-mcard" style={{ ["--c" as string]: "#8B5CF6" }}>

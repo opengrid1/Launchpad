@@ -4,7 +4,7 @@ import { parseAbi, type Address } from "viem";
 
 import { Copy } from "../components/Copy";
 import { publicClient } from "../lib/client";
-import { ADDRESSES, env, FEES, FURNACE, INK_OFFICIAL } from "../lib/env";
+import { ADDRESSES, BRAND, env, FEES, FURNACE, INK_OFFICIAL } from "../lib/env";
 import { hype, num, short, wei } from "../lib/format";
 
 const FURNACE_ABI = parseAbi([
@@ -57,7 +57,7 @@ export function Flywheel({ compact = false }: { compact?: boolean }) {
   return (
     <section className={"k-fixed k-fly" + (compact ? " compact" : "")}>
       <h2>The flywheel</h2>
-      <p className="k-fly-lead">The platform's {FEES.platformPct}% of every fee, on every coin, buys {sym} and burns it. More trading on Inkreum means more of it bought and burned.</p>
+      <p className="k-fly-lead">The platform's {FEES.platformPct}% of every fee, on every coin, buys {sym} and burns it. More trading on {BRAND.name} means more of it bought and burned.</p>
       {f && (
         <dl className="k-fly-nums">
           <div><dt>Burned</dt><dd>{num(wei(f.burned))} {f.symbol}</dd></div>
@@ -71,7 +71,7 @@ export function Flywheel({ compact = false }: { compact?: boolean }) {
         <p className="k-note">
           Furnace <a className="acc" href={`${env.explorerUrl}/address/${f.address}`} target="_blank" rel="noreferrer">{short(f.address)}</a>
           {f.running ? ` · receiving the platform share · buying ${sym}` : " · not yet receiving the platform share"}
-          {f.symbol === "INU" ? ". It is being tested with INU, the test coin, until the Inkreum coin launches." : "."}
+          {f.symbol === "INU" ? ". It is being tested with INU, the test coin, until the official coin launches." : "."}
         </p>
       )}
     </section>
