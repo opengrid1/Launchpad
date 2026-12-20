@@ -21,3 +21,6 @@ page's head carries twitter:site @inkypump_fun (see app.js.patch).
 above the market. chain.js now takes ETH/USD from Coinbase (spot, then exchange ticker) and falls
 back to the factory price only if both fail (see chain.js.patch). Stock prices still come from the
 factory's hand-set prices.
+
+2026-12-20, fifth: every page loads its scripts and stylesheets with ?v=20261220b, so browsers
+(wallet in-app browsers included) fetch the new files instead of a cached copy.
