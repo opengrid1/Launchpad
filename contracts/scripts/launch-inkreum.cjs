@@ -25,11 +25,11 @@ const { ethers } = require("ethers");
 
   const meta = JSON.stringify({
     description: process.env.DESCRIPTION ?? "The official coin of Inkreum, the launchpad on Ink. Every trade's 1% fee buys back and burns it.",
-    twitter: "https://x.com/inkreum",
-    website: "https://www.inkreum.fun",
+    twitter: process.env.TWITTER ?? "https://x.com/inkreum",
+    website: process.env.WEBSITE ?? "https://www.inkreum.fun",
     logo: "data:image/webp;base64," + fs.readFileSync(LOGO_WEBP).toString("base64"),
   });
-  const p = { name: "inkreum.fun", symbol: "INKREUM", metadataURI: meta, pair: dep.uniswap.weth, taxBps: 100, creatorBps: CREATOR_BPS, holderBps: 0, burnBps: BURN_BPS, lpBps: 0, maxTxBps: 0, antiMev: false };
+  const p = { name: process.env.COIN_NAME ?? "inkreum.fun", symbol: process.env.SYMBOL ?? "INKREUM", metadataURI: meta, pair: dep.uniswap.weth, taxBps: 100, creatorBps: CREATOR_BPS, holderBps: 0, burnBps: BURN_BPS, lpBps: 0, maxTxBps: 0, antiMev: false };
   const salt = ethers.hexlify(ethers.randomBytes(32));
   console.log("launcher", wallet.address, "balance", ethers.formatEther(await provider.getBalance(wallet.address)), "metadata", meta.length, "bytes");
   const gas = await factory.launch.estimateGas(p, salt, "0x");
@@ -38,7 +38,7 @@ const { ethers } = require("ethers");
   const rc = await tx.wait();
   const ev = rc.logs.map((l) => { try { return factory.interface.parseLog(l); } catch { return null; } }).find((e) => e && e.name === "Launched");
   const token = ev.args.token;
-  console.log("INKREUM", token, "block", rc.blockNumber);
+  console.log(p.symbol, token, "block", rc.blockNumber);
   dep.officialCoin = { name: p.name, symbol: p.symbol, address: token, tx: tx.hash, block: rc.blockNumber, creator: wallet.address, fees: `1%: ${CREATOR_BPS / 100}% creator, ${BURN_BPS / 100}% buyback and burn, 20% platform (the Furnace); no anti-MEV; no first buy` };
   fs.writeFileSync(depFile, JSON.stringify(dep, null, 2) + "\n");
 })().catch((e) => { console.error(e.shortMessage || e.message); process.exit(1); });
