@@ -21,6 +21,7 @@ const G = {
   n: { w: 0.98, s: [line(0, 0, 0, 1), [[0, 0.62], ...arc(0.49, 0.58, 0.49, 0.42, 180, 0, 30).slice(1), [0.98, 0]]], drip: [] },
   k: { w: 0.82, s: [line(0, 0, 0, 1.5), line(0.78, 1.0, 0.04, 0.42), line(0.26, 0.6, 0.82, 0)], drip: [[0.8, 0.02, 0.6]] },
 };
+if (P.get('heavy')) { G.o.drip = [[0.95, 0.12, 1.15], [0.3, 0.1, 0.75], [0.62, 0.0, 1.6]]; }
 const GAP = +(P.get('gap') || 0.42), letters = [...WORD], R = +(P.get('rad') || 0.2), SC = 0.62;
 const total = letters.reduce((a, ch) => a + G[ch].w, 0) + GAP * (letters.length - 1);
 const grp = new THREE.Group(); scene.add(grp);
@@ -54,6 +55,8 @@ letters.forEach((ch, li) => { const g = G[ch], mat = li === BLACK ? dark : purpl
     const m = new THREE.Mesh(new THREE.LatheGeometry(prof.reverse(), 64), mat); m.position.copy(V3(x + dx, dy + R * 0.35)); grp.add(m);
   }
   x += g.w + GAP; });
+if (P.get('heavy')) { const sp = (px, py, rr) => { const m = new THREE.Mesh(new THREE.SphereGeometry(rr * SC, 48, 32), BLACK === 0 ? dark : purple); m.position.copy(V3(px, py)); m.scale.z = 0.7; grp.add(m); };
+  const ox = -total / 2; [[1.55, 1.3, 0.12], [1.75, 0.95, 0.07], [-0.35, 1.25, 0.09], [-0.5, 0.2, 0.06], [1.5, -0.35, 0.08], [0.18, -1.55, 0.07]].forEach(([px, py, rr]) => sp(ox + px, py, rr)); }
 grp.rotation.y = -0.18; grp.rotation.x = 0.08;
 scene.add(new THREE.HemisphereLight(0xffffff, 0xC9B8FF, 0.6));
 const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-4, 6, 7); scene.add(key);
