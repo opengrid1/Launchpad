@@ -53,8 +53,7 @@ export function InkShell({ children }: { children: ReactNode }) {
     <div className="ir">
       <header className="ir-cmd">
         <Link to="/" className="ir-brand" aria-label={BRAND.name}>
-          <img src="/icon.svg" alt="" />
-          <span>oct<em>ink</em></span>
+          <img src="/brand/wordmark.png" alt="Octink" className="ir-wm" />
         </Link>
         <div className="ir-cmd-r">
           {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" className="ir-btn ir-x" aria-label={`${BRAND.name} on X`} title="@inkreum on X"><XLogo weight="fill" /></a>}

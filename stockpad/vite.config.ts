@@ -24,7 +24,7 @@ const B = PADBASE
       share: "Hold the coin. Get paid on every trade. On Base.",
     }
   : {
-      skin: "pro", title: "Octink", theme: "#09090B", url: "https://www.inkreum.fun", dir: "public-ink",
+      skin: "pro", title: "Octink", theme: "#FCFAFF", url: "https://www.inkreum.fun", dir: "public-ink",
       fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600",
       description: "Launch a coin on Ink in one transaction. Pick a 1% or 3% trade fee and keep 80% of it, from the first trade.",
       share: "Launch on Ink. Keep 80% of every fee.",

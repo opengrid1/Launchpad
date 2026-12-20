@@ -7,7 +7,8 @@ import { THEME } from "../lib/env";
 import { usd } from "../lib/format";
 
 const SUPPLY = 1_000_000_000;
-const UP = "#3DDC97", DOWN = "#FF6B6B";
+const T = THEME as typeof THEME & { grid?: string; up?: string; down?: string };
+const UP = T.up ?? "#3DDC97", DOWN = T.down ?? "#FF6B6B";
 interface Row { time: UTCTimestamp; open: number; high: number; low: number; close: number; volume: number }
 
 /** Inkreum's chart: TradingView Lightweight Charts, dressed for this page.
@@ -32,7 +33,7 @@ export function TvChart({ candles, pairUsd, mode, kind, fitKey, supply = SUPPLY 
     const chart = createChart(box.current, {
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: THEME.ink3, fontFamily: "'Geist Mono', ui-monospace, monospace", fontSize: 11 },
-      grid: { vertLines: { visible: false }, horzLines: { color: "rgba(255,255,255,0.045)", style: LineStyle.Solid } },
+      grid: { vertLines: { visible: false }, horzLines: { color: T.grid ?? "rgba(255,255,255,0.045)", style: LineStyle.Solid } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.24 }, entireTextOnly: true },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 3, barSpacing: 10, minBarSpacing: 3, fixLeftEdge: true },
       crosshair: {
@@ -60,7 +61,7 @@ export function TvChart({ candles, pairUsd, mode, kind, fitKey, supply = SUPPLY 
     a.area.applyOptions({ visible: kind === "line" });
     a.candle.setData(rows.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
     a.area.setData(rows.map(({ time, close }) => ({ time, value: close })));
-    a.vol.setData(rows.map((r) => ({ time: r.time, value: r.volume, color: r.close >= r.open ? "rgba(61,220,151,0.32)" : "rgba(255,107,107,0.32)" })));
+    a.vol.setData(rows.map((r) => ({ time: r.time, value: r.volume, color: r.close >= r.open ? (T.up ? "rgba(22,181,122,0.3)" : "rgba(61,220,151,0.32)") : (T.down ? "rgba(239,68,68,0.3)" : "rgba(255,107,107,0.32)") })));
     // Fit once per coin, interval and scale; after that the reader's own zoom stays put.
     if (rows.length && fitted.current !== fitKey) { fitted.current = fitKey; a.chart.timeScale().fitContent(); }
   }, [rows, kind, fitKey]);

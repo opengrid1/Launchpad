@@ -223,6 +223,8 @@ export const THEME = PADBASE
   ? { acc: "#C6F432", accRgb: "198,244,50", accInk: "#D4FF5C", accInkRgb: "212,255,92", bg: "#09090B", line2: "#1F1F25", ink3: "#71717A" }
   : BASE
   ? { acc: "#1F5BFF", accRgb: "31,91,255", accInk: "#8FB0FF", accInkRgb: "143,176,255", bg: "#05070D", line2: "#1F2A42", ink3: "#6B7690" }
+  : INK
+  ? { acc: "#6D28F0", accRgb: "109,40,240", accInk: "#5A1FE0", accInkRgb: "90,31,224", bg: "#FFFFFF", line2: "#E5DAFA", ink3: "#7C7493", grid: "rgba(70,40,140,0.07)", up: "#16B57A", down: "#EF4444" }
   : { acc: "#7C4DFF", accRgb: "124,77,255", accInk: "#B8A2FF", accInkRgb: "184,162,255", bg: "#07060B", line2: "#27223A", ink3: "#746E86" };
 
 /** The live factory has no admin liquidity removal. Eqty's factory still has `collect`, so it stays false there.
