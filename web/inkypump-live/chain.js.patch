@@ -6,6 +6,14 @@
 > if(v>100&&v<1e5)return v}}catch{}for(const u of["https://api.coinbase.com/v2/prices/ETH-USD/spot","https://api.exchange.coinbase.com/products/ETH-USD/ticker"])try{const r=await fetch(u,{cache:"no-store"})
 > if(r.ok){const j=await r.json(),v=Number(j&&j.data?j.data.amount:j.price)
 > if(v>0)return v}}catch{}return Number(await Xr.pairUsdPrice(Zr))/1e8})}async function ku(r){return r=re(r),r===Zr?Eu():Zd("usd:"+r,3e5,async()=>Number(await Xr.pairUsdPrice(r))/1e8)}async function Xd(r){let e=BigInt(bw(r)),[t,n]=await Promise.all([$m.extsload(K.toBeHex(e,32)),$m.extsload(K.toBeHex(e+3n,32))]),s=BigInt(t),i=s&(1n<<160n)-1n,o=Number(s>>160n&0xffffffn)
+3989c3993
+< return sc.set(fb,k0),m}async function lb(r,e){let t=await kw(r),n=Yt(r),[s,i,o,a,c]=await Promise.all([Xr.hidden(r),Xd(t.poolId),n.totalHolderRewards(),n.totalCreatorFees(),ku(t.pairAddr)]),f=gw(i.sqrtPriceX96,t.tokenIs0),l=f*c,d=e.filter(T=>T.token===t.addr),x=Yd(),m=T=>d.filter(I=>I.ts>=x-T).reduce((I,G)=>I+Number(G.pair)/1e18*c,0),y=T=>{let I=[...d].reverse().find(S=>S.ts<=x-T),G=I?mu(I)*c:t.createdAt>x-T?3e3/bu:l
+---
+> return sc.set(fb,k0),m}async function lb(r,e){let t=await kw(r),n=Yt(r),[s,i,o,a,c,LP0]=await Promise.all([Xr.hidden(r),Xd(t.poolId),n.totalHolderRewards(),n.totalCreatorFees(),ku(t.pairAddr),Xr.pairUsdPrice(t.pairAddr).then(v=>Number(v)>0?3e3/bu/(Number(v)/1e8):0).catch(()=>0)]),f=gw(i.sqrtPriceX96,t.tokenIs0),l=f*c,d=e.filter(T=>T.token===t.addr),x=Yd(),m=T=>d.filter(I=>I.ts>=x-T).reduce((I,G)=>I+Number(G.pair)/1e18*c,0),y=T=>{let I=[...d].reverse().find(S=>S.ts<=x-T),G=I?mu(I)*c:t.createdAt>x-T?(LP0>0?LP0*c:3e3/bu):l
+3991c3995
+< return{...t,mc:l*bu,px:l,pxPair:f,pairUsd:c,hidden:s,age:ob(t.createdAt),vol:m(86400),volAll:d.reduce((T,I)=>T+Number(I.pair)/1e18*c,0),feeUsd:E,tx:d.filter(T=>T.ts>=x-86400).length,trades:d.length,c5:y(300),c1:y(3600),c24:y(86400),liq:g*c,liqPair:g,h:k?k.h:0,traders:new Set(d.map(T=>T.wallet)).size,rew24:t.holderBps>0?m(86400)*.02*t.holderBps/1e4:0,cre24:m(86400)*.02*t.creatorBps/1e4,totalHolderRewards:Number(o)/1e18,totalCreatorFees:Number(a)/1e18,sqrtPriceX96:i.sqrtPriceX96.toString(),liquidity:i.liquidity.toString()}}var Wd={}
+---
+> return{...t,launchPx:LP0,mc:l*bu,px:l,pxPair:f,pairUsd:c,hidden:s,age:ob(t.createdAt),vol:m(86400),volAll:d.reduce((T,I)=>T+Number(I.pair)/1e18*c,0),feeUsd:E,tx:d.filter(T=>T.ts>=x-86400).length,trades:d.length,c5:y(300),c1:y(3600),c24:y(86400),liq:g*c,liqPair:g,h:k?k.h:0,traders:new Set(d.map(T=>T.wallet)).size,rew24:t.holderBps>0?m(86400)*.02*t.holderBps/1e4:0,cre24:m(86400)*.02*t.creatorBps/1e4,totalHolderRewards:Number(o)/1e18,totalCreatorFees:Number(a)/1e18,sqrtPriceX96:i.sqrtPriceX96.toString(),liquidity:i.liquidity.toString()}}var Wd={}
 3999c4003
 < return!r||!Array.isArray(r.list)||!r.list.length?!1:(Zt=r.list.map(e=>({...e,age:ob(e.createdAt)})),Ye=Object.fromEntries(Zt.map(e=>[e.addr,e])),r.eth>0&&!Hs.ethusd&&(Hs.ethusd={v:r.eth,t:Date.now()-5e4}),!0)}async function Nw(r){let e=await Gs(),t=await lb(r,e)
 ---
@@ -14,3 +22,7 @@
 < return{trades:t,holdings:n.filter(x=>x.bal>0||x.pend>0).map(x=>{let m=i[Zt.indexOf(x.x)]
 ---
 > return{trades:t,holdings:n.filter(x=>x.bal>0||x.pend>0).map(x=>{let m=i[Zt.indexOf(x.x)]||{units:0,basis:0}
+4079c4083
+< let c=3e3/bu/s.pairUsd,f={},l=0
+---
+> let c=s.launchPx>0?s.launchPx:3e3/bu/s.pairUsd,f={},l=0

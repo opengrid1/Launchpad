@@ -30,3 +30,9 @@ on the factory's stale price. ETH/USD now comes first from Ink itself: the spot 
 USDC/WETH Uniswap V4 pool (xStock hook, pool id 0xa440c7fd…350a) read from the PoolManager, then
 Coinbase, then the factory. The ETH price cached in the browser is no longer reused. Assets are
 loaded with ?v=20261220c.
+
+2026-12-20, seventh: verified trades against the PoolManager Swap events (18 of 18, coin amounts
+exact; ETH shown gross of the 2% fee on buys, net on sells). The chart's first candle and the 1h/24h
+change started from "$3,000 / live ETH price", which is not the price the coin launched at once ETH
+is priced live. The launch price now comes from the factory's pair price (the one it seeded the
+pool with), so the first candle opens at the real launch price. Assets load with ?v=20261220d.
