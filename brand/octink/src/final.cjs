@@ -8,7 +8,7 @@ const jobs = [
   ['pfp.png', 1024, 1024, 2, `<div style="${white}width:1024px;height:1024px;display:grid;place-items:center"><img src="${O}" style="height:700px;transform:translateY(20px)"></div>`],
   ['icon-512.png', 512, 512, 1, `<div style="${white}width:512px;height:512px;border-radius:114px;display:grid;place-items:center"><img src="${O}" style="height:380px;transform:translateY(10px)"></div>`],
   ['og.png', 1200, 630, 1, `<div style="${white}width:1200px;height:630px;display:flex;flex-direction:column;align-items:center;justify-content:center"><img src="${WM}" style="width:820px">${tag(34)}</div>`],
-  ['banner-x.png', 1500, 500, 2, `<div style="${white}width:1500px;height:500px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:10px;box-sizing:border-box"><img src="${WM}" style="width:760px">${tag(28)}</div>`],
+  ['banner-x.png', 1500, 500, 2, `<div style="${white}width:1500px;height:500px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box"><img src="${WM}" style="width:820px;transform:translateY(14px)"></div>`],
 ];
 (async () => { const b = await chromium.launch();
   for (const [name, w, h, dsf, html] of jobs) { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dsf });
