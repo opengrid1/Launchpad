@@ -24,7 +24,7 @@ const B = PADBASE
       share: "Hold the coin. Get paid on every trade. On Base.",
     }
   : {
-      skin: "pro", title: "Octink", theme: "#FCFAFF", url: "https://www.inkreum.fun", dir: "public-ink",
+      skin: "pro", title: "Octink", theme: "#FCFAFF", url: "https://octink.fun", dir: "public-ink",
       fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600",
       description: "Launch a coin on Ink in one transaction. Pick a 1% or 3% trade fee and keep 80% of it, from the first trade.",
       share: "Launch on Ink. Keep 80% of every fee.",
@@ -43,7 +43,9 @@ const brandHtml: Plugin = {
       .replace(/(<meta name="description" content=")[^"]*/, `$1${B.description}`)
       .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*/g, `$1${B.title}`)
       .replace(/(<meta (?:property="og:description"|name="twitter:description") content=")[^"]*/g, `$1${B.share}`)
-      .replace(/https:\/\/www\.stonkreum\.fun/g, B.url || "");
+      .replace(/https:\/\/www\.stonkreum\.fun/g, B.url || "")
+      // a new file name for Octink's share image, so X and others fetch it fresh instead of the cached Inkreum card
+      .replace(/\/og\.png/g, INK ? "/og-octink.png" : "/og.png");
   },
 };
 

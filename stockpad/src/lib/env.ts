@@ -179,7 +179,7 @@ export const BRAND = PADBASE
   ? {
       name: "Octink",
       tagline: "Coins paired with real stocks.",
-      url: "https://www.inkreum.fun",
+      url: "https://octink.fun",
       x: "https://x.com/octink_fun",
       xSuspended: false,
       description: "Launch a coin on Ink in one transaction. Pick a 1% or 3% trade fee and keep 80% of it, from the first trade.",
