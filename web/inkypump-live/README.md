@@ -16,3 +16,8 @@ the profile's numbers sit in a two-column grid instead of a row running off the 
 
 2026-12-20, third: the menu drawer has a Community section linking X (@inkypump_fun), and every
 page's head carries twitter:site @inkypump_fun (see app.js.patch).
+
+2026-12-20, fourth: USD values used the factory's hand-set WETH price ($2,700.19, no feed), far
+above the market. chain.js now takes ETH/USD from Coinbase (spot, then exchange ticker) and falls
+back to the factory price only if both fail (see chain.js.patch). Stock prices still come from the
+factory's hand-set prices.
