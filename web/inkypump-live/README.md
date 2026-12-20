@@ -24,3 +24,9 @@ factory's hand-set prices.
 
 2026-12-20, fifth: every page loads its scripts and stylesheets with ?v=20261220b, so browsers
 (wallet in-app browsers included) fetch the new files instead of a cached copy.
+
+2026-12-20, sixth: Coinbase is not reachable from every phone or wallet browser, which left those
+on the factory's stale price. ETH/USD now comes first from Ink itself: the spot price of the
+USDC/WETH Uniswap V4 pool (xStock hook, pool id 0xa440c7fd…350a) read from the PoolManager, then
+Coinbase, then the factory. The ETH price cached in the browser is no longer reused. Assets are
+loaded with ?v=20261220c.

@@ -1,10 +1,16 @@
-3954c3954,3956
+3954c3954,3958
 < return e<60?e+"s":e<3600?Math.floor(e/60)+"m":e<86400?Math.floor(e/3600)+"h":Math.floor(e/86400)+"d"}function bw(r){return K.keccak256(K.concat([r,K.zeroPadValue("0x06",32)]))}async function Eu(){return Zd("ethusd",6e4,async()=>Number(await Xr.pairUsdPrice(Zr))/1e8)}async function ku(r){return r=re(r),r===Zr?Eu():Zd("usd:"+r,3e5,async()=>Number(await Xr.pairUsdPrice(r))/1e8)}async function Xd(r){let e=BigInt(bw(r)),[t,n]=await Promise.all([$m.extsload(K.toBeHex(e,32)),$m.extsload(K.toBeHex(e+3n,32))]),s=BigInt(t),i=s&(1n<<160n)-1n,o=Number(s>>160n&0xffffffn)
 ---
-> return e<60?e+"s":e<3600?Math.floor(e/60)+"m":e<86400?Math.floor(e/3600)+"h":Math.floor(e/86400)+"d"}function bw(r){return K.keccak256(K.concat([r,K.zeroPadValue("0x06",32)]))}async function Eu(){return Zd("ethusd",6e4,async()=>{for(const u of["https://api.coinbase.com/v2/prices/ETH-USD/spot","https://api.exchange.coinbase.com/products/ETH-USD/ticker"])try{const r=await fetch(u,{cache:"no-store"})
+> return e<60?e+"s":e<3600?Math.floor(e/60)+"m":e<86400?Math.floor(e/3600)+"h":Math.floor(e/86400)+"d"}function bw(r){return K.keccak256(K.concat([r,K.zeroPadValue("0x06",32)]))}async function Eu(){return Zd("ethusd",6e4,async()=>{try{const w=BigInt(await $m.extsload(bw("0xa440c7fd3cf42fdb083109ee84da8ac6bf05aa3e736a587a6d1c0855a2f8350a"))),sp=w&((1n<<160n)-1n)
+> if(sp>0n){const v=1e12/(Number(sp)**2/2**192)
+> if(v>100&&v<1e5)return v}}catch{}for(const u of["https://api.coinbase.com/v2/prices/ETH-USD/spot","https://api.exchange.coinbase.com/products/ETH-USD/ticker"])try{const r=await fetch(u,{cache:"no-store"})
 > if(r.ok){const j=await r.json(),v=Number(j&&j.data?j.data.amount:j.price)
 > if(v>0)return v}}catch{}return Number(await Xr.pairUsdPrice(Zr))/1e8})}async function ku(r){return r=re(r),r===Zr?Eu():Zd("usd:"+r,3e5,async()=>Number(await Xr.pairUsdPrice(r))/1e8)}async function Xd(r){let e=BigInt(bw(r)),[t,n]=await Promise.all([$m.extsload(K.toBeHex(e,32)),$m.extsload(K.toBeHex(e+3n,32))]),s=BigInt(t),i=s&(1n<<160n)-1n,o=Number(s>>160n&0xffffffn)
-4073c4075
+3999c4003
+< return!r||!Array.isArray(r.list)||!r.list.length?!1:(Zt=r.list.map(e=>({...e,age:ob(e.createdAt)})),Ye=Object.fromEntries(Zt.map(e=>[e.addr,e])),r.eth>0&&!Hs.ethusd&&(Hs.ethusd={v:r.eth,t:Date.now()-5e4}),!0)}async function Nw(r){let e=await Gs(),t=await lb(r,e)
+---
+> return!r||!Array.isArray(r.list)||!r.list.length?!1:(Zt=r.list.map(e=>({...e,age:ob(e.createdAt)})),Ye=Object.fromEntries(Zt.map(e=>[e.addr,e])),!0)}async function Nw(r){let e=await Gs(),t=await lb(r,e)
+4073c4077
 < return{trades:t,holdings:n.filter(x=>x.bal>0||x.pend>0).map(x=>{let m=i[Zt.indexOf(x.x)]
 ---
 > return{trades:t,holdings:n.filter(x=>x.bal>0||x.pend>0).map(x=>{let m=i[Zt.indexOf(x.x)]||{units:0,basis:0}
