@@ -13,3 +13,6 @@ only this stylesheet (Vercel API: POST /v2/files, then POST /v13/deployments).
 'm.units')") when a held coin had no ledger position in the loaded list (e.g. after coins
 were hidden); chain.js now treats a missing position as zero (see chain.js.patch). On phones
 the profile's numbers sit in a two-column grid instead of a row running off the screen.
+
+2026-12-20, third: the menu drawer has a Community section linking X (@inkypump_fun), and every
+page's head carries twitter:site @inkypump_fun (see app.js.patch).
