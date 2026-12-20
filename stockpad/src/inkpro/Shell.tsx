@@ -56,7 +56,7 @@ export function InkShell({ children }: { children: ReactNode }) {
           <img src="/brand/wordmark.png" alt="Octink" className="ir-wm" />
         </Link>
         <div className="ir-cmd-r">
-          {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" className="ir-btn ir-x" aria-label={`${BRAND.name} on X`} title="@inkreum on X"><XLogo weight="fill" /></a>}
+          {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" className="ir-btn ir-x" aria-label={`${BRAND.name} on X`} title={`@${BRAND.x.split("/").pop()} on X`}><XLogo weight="fill" /></a>}
           <Link to="/launch" className="ir-btn p"><RocketLaunch weight="fill" />Launch a coin</Link>
           <button className={"ir-btn" + (isConnected ? " on" : "")} onClick={() => openWalletModal()}><Wallet weight="duotone" />{isConnected && address ? short(address) : "Connect"}</button>
         </div>

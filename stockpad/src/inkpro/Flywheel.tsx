@@ -53,14 +53,17 @@ const STEPS = [
 /** The flywheel explained, with the Furnace's live numbers when it is set up. */
 export function Flywheel({ compact = false }: { compact?: boolean }) {
   const { data: f } = useFurnace();
-  const sym = f?.symbol ? `$${f.symbol}` : "the platform coin";
+  // The coins burned so far are from before the rebrand; they are not named until Octink's own coin is live.
+  const named = !!f?.symbol && !/^(INU|INKREUM)$/.test(f.symbol);
+  const sym = named ? `$${f!.symbol}` : "the platform coin";
+  const unit = named ? f!.symbol : "coins";
   return (
     <section className={"k-fixed k-fly" + (compact ? " compact" : "")}>
       <h2>The flywheel</h2>
       <p className="k-fly-lead">The platform's {FEES.platformPct}% of every fee, on every coin, buys {sym} and burns it. More trading on {BRAND.name} means more of it bought and burned.</p>
       {f && (
         <dl className="k-fly-nums">
-          <div><dt>Burned</dt><dd>{num(wei(f.burned))} {f.symbol}</dd></div>
+          <div><dt>Burned</dt><dd>{num(wei(f.burned))} {unit}</dd></div>
           <div><dt>ETH spent on buybacks</dt><dd>{hype(wei(f.spent), 5)} ETH</dd></div>
           <div><dt>Buybacks</dt><dd>{num(f.burns, 0)}</dd></div>
           <div><dt>Waiting for the next buy</dt><dd>{hype(wei(f.pending), 5)} ETH</dd></div>
@@ -71,7 +74,7 @@ export function Flywheel({ compact = false }: { compact?: boolean }) {
         <p className="k-note">
           Furnace <a className="acc" href={`${env.explorerUrl}/address/${f.address}`} target="_blank" rel="noreferrer">{short(f.address)}</a>
           {f.running ? ` · receiving the platform share · buying ${sym}` : " · not yet receiving the platform share"}
-          {f.symbol === "INU" ? ". It is being tested with INU, the test coin, until the official coin launches." : "."}
+          .
         </p>
       )}
     </section>
@@ -119,12 +122,12 @@ export function FurnaceAdmin({ run }: { run: (label: string, fn: FurnaceFn, args
       <div className="sec-h"><h2>Flywheel</h2><span className={"tag " + (f?.running ? "up" : "")}>{f?.running ? "receiving fees" : "not receiving fees"}</span></div>
       <div className="panel"><dl className="kv">
         <dt>Furnace</dt><dd><Copy value={FURNACE} full /></dd>
-        <dt>Buys and burns</dt><dd>{s ? <>{f?.symbol ? `$${f.symbol} ` : ""}<Copy value={s.coin} /></> : "…"}</dd>
+        <dt>Buys and burns</dt><dd>{s ? <Copy value={s.coin} /> : "…"}</dd>
         <dt>Router</dt><dd>{s ? <Copy value={s.router} /> : "…"}</dd>
         <dt>Keeper</dt><dd>{s ? <><Copy value={s.keeper} />{keeperOk ? <span className="up"> · automatic burns on</span> : <span className="down"> · not the cron wallet</span>}</> : "…"}</dd>
         <dt>Pace</dt><dd>{s ? `up to ${hype(wei(s.maxPerBurn), 4)} ETH every ${Math.round(s.minInterval / 60)} min` : "…"}</dd>
         <dt>Stock swap floor</dt><dd>{s ? `${s.floorBps / 100}% of the reference price` : "…"}</dd>
-        <dt>Burned so far</dt><dd>{f ? `${num(wei(f.burned))} ${f.symbol} · ${hype(wei(f.spent), 6)} ETH · ${f.burns} buys` : "…"}</dd>
+        <dt>Burned so far</dt><dd>{f ? `${num(wei(f.burned))} coins · ${hype(wei(f.spent), 6)} ETH · ${f.burns} buys` : "…"}</dd>
       </dl></div>
       <div className="steps two">
         <div className="step">
@@ -133,9 +136,9 @@ export function FurnaceAdmin({ run }: { run: (label: string, fn: FurnaceFn, args
           <p className="note">Makes the cron wallet {short(KEEPER_WALLET)} the Furnace keeper. It can only run the flywheel within its limits; it cannot withdraw anything.</p>
         </div>
         {s && s.coin.toLowerCase() !== INK_OFFICIAL.toLowerCase() && <div className="step">
-          <div className="step-h"><h3>Burn $INKREUM</h3></div>
-          <button className="btn acc" onClick={run("Point the flywheel at $INKREUM", "setTarget", [ADDRESSES.router, INK_OFFICIAL])}>Point the flywheel at $INKREUM</button>
-          <p className="note">From now on the Furnace buys and burns inkreum.fun ({short(INK_OFFICIAL)}), the official coin.</p>
+          <div className="step-h"><h3>Burn the official coin</h3></div>
+          <button className="btn acc" onClick={run("Point the flywheel at the official coin", "setTarget", [ADDRESSES.router, INK_OFFICIAL])}>Point the flywheel at the official coin</button>
+          <p className="note">From now on the Furnace buys and burns the official coin ({short(INK_OFFICIAL)}).</p>
         </div>}
         <div className="step">
           <div className="step-h"><h3>Pace</h3></div>
