@@ -1,4 +1,3 @@
-import { useFurnace } from "./Flywheel";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { SealCheck } from "@phosphor-icons/react";
@@ -23,7 +22,6 @@ const val: Record<Col, (t: Token) => number> = {
 
 /** Inkreum's home: every coin in one screener, sortable by any column. */
 export default function InkExplore() {
-  const { data: fly } = useFurnace();
   const { data: all, isLoading } = useTokens();
   const nav = useNavigate();
   const [params] = useSearchParams();
@@ -62,12 +60,7 @@ export default function InkExplore() {
             <Link to="/mechanics" className="ir-btn lg">How the fee works</Link>
           </div>
         </div>
-        <div className="ir-split" aria-label="Where every fee goes">
-          <div className="ir-split-h"><span>where every fee goes</span><span>1% or 3%</span></div>
-          <div className="ir-split-bar"><i style={{ width: "80%" }} /><i style={{ width: "20%" }} /></div>
-          <div className="ir-split-r"><b>80%</b><span>creator</span><em>claims any time</em></div>
-          <div className="ir-split-r dim"><b>20%</b><span>platform</span><em>{fly?.running ? <Link to="/mechanics" className="acc">buys back and burns the platform coin</Link> : "same for every coin"}</em></div>
-        </div>
+        <img className="ir-hero-banner" src="/brand/banner-x@2x.png" alt="Octink" />
       </section>
 
       <section className="ir-tiles">
