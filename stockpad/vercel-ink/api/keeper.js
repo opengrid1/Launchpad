@@ -91,10 +91,12 @@ export default async function handler(req, res) {
     else if (last !== 0n && now < last + interval) log.push(`next burn in ${Number(last + interval - now)}s`);
     else {
       // the burn also destroys coins already sitting in the Furnace; the minimum is for the buy alone
-      const held = await pc.readContract({ address: coin, abi: eAbi, functionName: "balanceOf", args: [FURNACE] });
-      const { result } = await pc.simulateContract({ address: FURNACE, abi: uAbi, functionName: "burn", args: [0n, 1n], account });
-      const bought = result > held ? result - held : 0n;
-      await send(`burn (~${formatEther(result)} coins)`, { address: FURNACE, abi: uAbi, functionName: "burn", args: [0n, (bought * 97n) / 100n || 1n] });
+      try {
+        const held = await pc.readContract({ address: coin, abi: eAbi, functionName: "balanceOf", args: [FURNACE] });
+        const { result } = await pc.simulateContract({ address: FURNACE, abi: uAbi, functionName: "burn", args: [0n, 1n], account });
+        const bought = result > held ? result - held : 0n;
+        await send(`burn (~${formatEther(result)} coins)`, { address: FURNACE, abi: uAbi, functionName: "burn", args: [0n, (bought * 97n) / 100n || 1n] });
+      } catch (e) { log.push(`burn waits: ${e.shortMessage || e.message}`.slice(0, 200)); } // e.g. the target pool cannot take the buy; the ETH stays for the next target
     }
     const gas = await pc.getBalance({ address: account.address });
     log.push(`keeper gas left ${formatEther(gas)} ETH`);

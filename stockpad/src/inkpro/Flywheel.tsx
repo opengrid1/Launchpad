@@ -18,6 +18,11 @@ const FURNACE_ABI = parseAbi([
 const COIN_ABI = parseAbi(["function symbol() view returns (string)"]);
 const FACTORY_ABI = parseAbi(["function feeRecipient() view returns (address)"]);
 
+/** The Furnace's lifetime totals when the launchpad became Octink (block 64265119): the burns before
+ *  were of the Inkreum coins, so the site counts from here. The contract's own totals are unchanged. */
+const BASE = { burned: 3526349385642604249313792n, spent: 24753412049119963n, burns: 12 };
+const since = (v: bigint, b: bigint) => (v > b ? v - b : 0n);
+
 export type FurnaceView = { address: Address; coin: Address; symbol: string; burned: bigint; spent: bigint; burns: number; pending: bigint; lastBurn: number; running: boolean };
 
 /** The Furnace, read on-chain. `running` only while the factory sends the platform share to it. */
@@ -38,7 +43,7 @@ export function useFurnace() {
         { address: ADDRESSES.factory, abi: FACTORY_ABI, functionName: "feeRecipient" },
       ] })) as [Address, bigint, bigint, bigint, bigint, bigint, Address];
       const symbol = (await publicClient.readContract({ address: coin, abi: COIN_ABI, functionName: "symbol" }).catch(() => "")) as string;
-      return { address: f, coin, symbol, burned, spent, burns: Number(burns), pending, lastBurn: Number(lastBurn), running: recipient.toLowerCase() === f.toLowerCase() };
+      return { address: f, coin, symbol, burned: since(burned, BASE.burned), spent: since(spent, BASE.spent), burns: Math.max(0, Number(burns) - BASE.burns), pending, lastBurn: Number(lastBurn), running: recipient.toLowerCase() === f.toLowerCase() };
     },
   });
 }
