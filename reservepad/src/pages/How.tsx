@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { BRAND, CHAIN } from "../brand";
 import { pct } from "../format";
 import { RULES } from "../sim/engine";
+import { KIND } from "../components/bits";
 
 export function How() {
   const R = RULES;
@@ -18,7 +19,7 @@ export function How() {
 
       <h2>The three moves</h2>
       <div className="rule k-catch">
-        <h3>Catch</h3>
+        <h3><i aria-hidden="true">{KIND.catch.glyph}</i>Catch</h3>
         <p>When one sale drops the price by {pct(R.catchTrigger, 1)} or more, the reserve buys in the same transaction.</p>
         <ul>
           <li>It buys back up to {pct(R.catchShare, 0)} of what was sold.</li>
@@ -27,7 +28,7 @@ export function How() {
         </ul>
       </div>
       <div className="rule k-burn">
-        <h3>Burn</h3>
+        <h3><i aria-hidden="true">{KIND.burn.glyph}</i>Burn</h3>
         <p>{pct(R.burnShare, 0)} of everything the reserve earns goes to a burn budget instead of the reserve.</p>
         <ul>
           <li>The budget rides on the next catch: it buys coins and they are destroyed at once.</li>
@@ -35,7 +36,7 @@ export function How() {
         </ul>
       </div>
       <div className="rule k-release">
-        <h3>Release</h3>
+        <h3><i aria-hidden="true">{KIND.release.glyph}</i>Release</h3>
         <p>When one buy lifts the price by {pct(R.releaseTrigger, 1)} or more, and the coin is more than {pct(R.releaseMinCoinShare, 0)} of the reserve, the reserve sells.</p>
         <ul>
           <li>It sells up to {pct(R.releaseShare, 0)} of that buy, from coins it caught earlier.</li>

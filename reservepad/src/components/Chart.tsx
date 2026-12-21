@@ -3,8 +3,8 @@ import { ColorType, createChart, CrosshairMode, type IChartApi, type ISeriesApi,
 import { candles, ETH_USD, SUPPLY, type Ev, type Sim } from "../sim/engine";
 import { usd } from "../format";
 
-/** The chart draws people in ink and the reserve in colour. Canvas cannot read the stylesheet, so the colours are repeated here. */
-const C = { paper: "#FBF9F4", ink: "#14130F", muted: "#8A8576", hair: "#E4DFD2", catch: "#0E8F6E", release: "#2F5BD3", burn: "#E4572E" };
+/** The chart draws people in black (a hollow candle up, a filled one down) and the reserve in colour. Canvas cannot read the stylesheet, so the colours are repeated here. */
+const C = { bg: "#FFFFFF", fg: "#14101F", muted: "#8E88A3", hair: "#F0EDF7", label: "#14101F", catch: "#7132F5", release: "#0B9E86" };
 /** Burns ride on catches, so the chart marks the catch and leaves the burn to the feed. */
 const MARK: Partial<Record<Ev["kind"], { color: string; position: "belowBar" | "aboveBar"; shape: "arrowUp" | "arrowDown" }>> = {
   catch: { color: C.catch, position: "belowBar", shape: "arrowUp" },
@@ -22,15 +22,15 @@ export function Chart({ sim, version, secs, marks = true, compact = false }: { s
   useEffect(() => {
     const c = createChart(box.current!, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: C.muted, fontFamily: '"Geist Mono", ui-monospace, monospace', fontSize: 11 },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: C.muted, attributionLogo: true, fontFamily: '"Geist Mono", ui-monospace, monospace', fontSize: 11 },
       grid: { vertLines: { visible: false }, horzLines: { color: C.hair } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.1 } },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: compact ? 1 : 3, visible: !compact },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: C.muted, labelBackgroundColor: C.ink }, horzLine: { color: C.muted, labelBackgroundColor: C.ink } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: C.muted, labelBackgroundColor: C.label }, horzLine: { color: C.muted, labelBackgroundColor: C.label } },
       handleScroll: !compact, handleScale: !compact,
       localization: { priceFormatter: (v: number) => (v < 0 ? "" : v < 1 ? "$0" : usd(v)) },
     });
-    const s = c.addCandlestickSeries({ upColor: C.paper, borderUpColor: C.ink, wickUpColor: C.ink, downColor: C.ink, borderDownColor: C.ink, wickDownColor: C.ink, priceLineColor: C.muted, priceFormat: { type: "price", precision: 0, minMove: 1 } });
+    const s = c.addCandlestickSeries({ upColor: C.bg, borderUpColor: C.fg, wickUpColor: C.fg, downColor: C.fg, borderDownColor: C.fg, wickDownColor: C.fg, priceLineColor: C.muted, lastValueVisible: !compact, priceFormat: { type: "price", precision: 0, minMove: 1 } });
     chart.current = c; series.current = s;
     return () => { c.remove(); chart.current = undefined; series.current = undefined; };
   }, [compact]);

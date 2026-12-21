@@ -26,7 +26,7 @@ export function Launch() {
       </header>
 
       <form className="form" onSubmit={(e) => e.preventDefault()} noValidate>
-        <fieldset className="panel">
+        <fieldset>
           <legend>The coin</legend>
           <div className="row2">
             <label className="field"><span>Name</span><input value={f.name} onChange={set("name")} placeholder="Paper Boat" maxLength={32} /></label>
@@ -39,7 +39,7 @@ export function Launch() {
           </div>
         </fieldset>
 
-        <fieldset className="panel">
+        <fieldset>
           <legend>The fee</legend>
           <div className="choice">
             <div><b>Trade fee</b><p>Paid in ETH on every buy and sell by people. The reserve's own trades pay none.</p></div>
@@ -56,10 +56,10 @@ export function Launch() {
               <span className="s-platform" style={{ flexGrow: PLATFORM }}>{PLATFORM}%</span>
             </div>
             <dl className="facts">
-              <div><dt><i className="dot d-catch" />Reserve</dt><dd>{reserve}% · {per(reserve)} of a $100 trade</dd></div>
-              <div><dt><i className="dot d-burn" />of which, to burn</dt><dd>{pct(RULES.burnShare, 0)} of it · {per(reserve * RULES.burnShare)}</dd></div>
-              <div><dt><i className="dot d-creator" />You</dt><dd>{creator}% · {per(creator)}</dd></div>
-              <div><dt><i className="dot d-platform" />Platform</dt><dd>{PLATFORM}% · {per(PLATFORM)}</dd></div>
+              <div><dt><i className="d-catch" />Reserve</dt><dd>{reserve}% · {per(reserve)} of a $100 trade</dd></div>
+              <div><dt><i className="d-burn" />of which, to burn</dt><dd>{pct(RULES.burnShare, 0)} of it · {per(reserve * RULES.burnShare)}</dd></div>
+              <div><dt><i className="d-creator" />You</dt><dd>{creator}% · {per(creator)}</dd></div>
+              <div><dt><i className="d-platform" />Platform</dt><dd>{PLATFORM}% · {per(PLATFORM)}</dd></div>
             </dl>
           </div>
         </fieldset>

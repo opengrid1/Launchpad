@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Chart } from "../components/Chart";
-import { Disc, Feed, KIND, Meter } from "../components/bits";
+import { Big, Disc, Feed, Legend, Meter } from "../components/bits";
 import { coins, eth, ethUsd, pct, signedPct, usd } from "../format";
 import { RULES, SUPPLY, type Ev } from "../sim/engine";
 import { trade, useCoin } from "../sim/store";
@@ -39,9 +39,9 @@ export function Coin() {
   return (
     <section className="page coin">
       <header className="coin-h">
-        <Disc def={def} size={52} />
+        <Disc def={def} size={44} />
         <div className="coin-id">
-          <h1>{def.name} <span className="tag">sample</span></h1>
+          <h1>{def.name}<span className="tag">sample</span></h1>
           <p>{def.symbol} · {def.about}</p>
         </div>
         <div className="coin-px">
@@ -50,28 +50,24 @@ export function Coin() {
         </div>
       </header>
 
-      <dl className="stats">
-        <div><dt>Reserve</dt><dd>{eth(sim.reserveTotal)} <small>ETH</small></dd><p>{ethUsd(sim.reserveTotal)}</p></div>
-        <div className="k-catch"><dt>Caught</dt><dd>{eth(sim.tot.caught, 2)} <small>ETH</small></dd><p>{sim.tot.catches} sells met</p></div>
-        <div className="k-burn"><dt>Burned</dt><dd>{pct(sim.burned / SUPPLY)}</dd><p>{coins(sim.burned)} {def.symbol}</p></div>
-        <div className="k-release"><dt>Released</dt><dd>{eth(sim.tot.released, 2)} <small>ETH</small></dd><p>{sim.tot.releases} buys sold into</p></div>
+      <dl className="counters four">
+        <div><dt>Reserve</dt><dd><Big v={sim.reserveTotal} digits={4} dim={2} unit="ETH" /></dd><p>{ethUsd(sim.reserveTotal)}</p></div>
+        <div className="k-catch"><dt>Caught</dt><dd><Big v={sim.tot.caught} digits={4} dim={2} unit="ETH" /></dd><p>{sim.tot.catches} sells met</p></div>
+        <div className="k-burn"><dt>Burned</dt><dd><Big v={(sim.burned / SUPPLY) * 100} digits={4} dim={2} unit="%" /></dd><p>{Math.round(sim.burned).toLocaleString("en-US")} {def.symbol}</p></div>
+        <div className="k-release"><dt>Released</dt><dd><Big v={sim.tot.released} digits={4} dim={2} unit="ETH" /></dd><p>{sim.tot.releases} buys sold into</p></div>
       </dl>
 
       <div className="coin-grid">
-        <div className="panel chart-panel">
-          <div className="panel-h">
-            <h2>Market cap</h2>
-            <div className="seg" role="group" aria-label="Candle size">
-              {SPANS.map((s) => <button key={s.secs} className={s.secs === secs ? "on" : ""} onClick={() => setSecs(s.secs)}>{s.label}</button>)}
-            </div>
+        <div className="coin-chart">
+          <div className="seg" role="group" aria-label="Candle size">
+            {SPANS.map((s) => <button key={s.secs} className={s.secs === secs ? "on" : ""} onClick={() => setSecs(s.secs)}>{s.label}</button>)}
           </div>
           <Chart sim={sim} version={version} secs={secs} />
-          <p className="key"><span><i className="sw sw-people" />People</span><span><i className="dot d-catch" />Largest catches</span><span><i className="dot d-release" />Largest releases</span></p>
         </div>
 
         <aside className="side">
-          <div className="panel try">
-            <h2>Try it</h2>
+          <section className="try">
+            <h2 className="label">Try it</h2>
             <p className="hint">Trade against this coin with pretend ETH and see what its reserve does.</p>
             <div className="seg wide" role="group" aria-label="Trade size">
               {SIZES.map((s) => <button key={s} className={s === size ? "on" : ""} onClick={() => setSize(s)}>{s} ETH</button>)}
@@ -80,30 +76,32 @@ export function Coin() {
               <button className="btn solid" onClick={go("sell")}>Sell</button>
               <button className="btn" onClick={go("buy")}>Buy</button>
             </div>
-            <p className="said" aria-live="polite">{said || `A sale has to drop the price ${pct(RULES.catchTrigger, 1)} to be caught. On this pool ${eth(sim.poolEth * RULES.catchTrigger / 2, 3)} ETH is enough.`}</p>
-          </div>
+            <p className="said" aria-live="polite">{said || `A sale has to drop the price ${pct(RULES.catchTrigger, 1)} to be caught. On this pool about ${eth(sim.poolEth * RULES.catchTrigger / 2, 3)} ETH is enough.`}</p>
+          </section>
 
-          <div className="panel">
-            <h2>What the reserve holds</h2>
+          <section>
+            <h2 className="label">What the reserve holds</h2>
             <Meter sim={sim} />
             <dl className="facts">
               <div><dt>Waiting to burn</dt><dd>{eth(sim.burnBudget, 4)} ETH</dd></div>
               <div><dt>Fees paid so far</dt><dd>{eth(sim.tot.fees, 3)} ETH</dd></div>
               <div><dt>Trade fee</dt><dd>{def.taxBps / 100}%</dd></div>
-              <div className="stack"><dt>Where the fee goes</dt><dd>{split.reserve}% reserve · {split.creator}% creator · {split.platform}% platform</dd></div>
+              <div><dt>Reserve share</dt><dd>{split.reserve}%</dd></div>
+              <div><dt>Creator share</dt><dd>{split.creator}%</dd></div>
+              <div><dt>Platform share</dt><dd>{split.platform}%</dd></div>
             </dl>
-          </div>
+          </section>
         </aside>
       </div>
 
-      <div className="panel">
-        <div className="panel-h">
-          <h2>Trades</h2>
+      <section className="trades">
+        <div className="trades-h">
+          <h2 className="label">Trades</h2>
           <label className="check"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Reserve only</label>
         </div>
-        <Feed events={events} symbol={def.symbol} limit={30} now={Date.now() / 1000} />
-        <p className="key small">{(["buy", "sell"] as const).map((k) => <span key={k} className={KIND[k].cls}><span className="chip">{KIND[k].label}</span></span>)} are people. The rest is the reserve.</p>
-      </div>
+        <Feed events={events} limit={30} />
+        <Legend />
+      </section>
     </section>
   );
 }
