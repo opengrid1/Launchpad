@@ -13,8 +13,8 @@ export function Privacy() {
       <h2>What the site handles</h2>
       <h3>What you do on the pages</h3>
       <p>The sample coins, their trades and the trades you make with pretend ETH are worked out in your browser. They are not sent anywhere, and they are gone when you close or reload the page.</p>
-      <h3>What you type into the launch form</h3>
-      <p>The form is not connected to anything. What you type stays on the page and is not sent or saved.</p>
+      <h3>What you give the launch form</h3>
+      <p>The form is not connected to anything. What you type, and the picture you choose, drop or paste, stay on the page: the picture is shown from your browser's own memory and is not uploaded, sent or saved.</p>
       <h3>Your network address</h3>
       <p>Every request to a website carries the sender's IP address. The site itself does nothing with it. The hosting provider that serves the pages may log requests, IP addresses included, under its own policy.</p>
 

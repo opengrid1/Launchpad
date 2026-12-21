@@ -18,6 +18,9 @@ export function Terms() {
       <h2>The operator</h2>
       <p>{BRAND} is a working title. The operator's name and contact details will be published here before launch.</p>
 
+      <h2 id="who">Who may use it</h2>
+      <p>You must be 18 or older. You must not be in a place where launching or trading tokens like these is prohibited, or be a person the law bars from doing so. Checking that is on you.</p>
+
       <h2>Your wallet</h2>
       <p>The preview never asks you to connect a wallet, and it never asks for a private key, a seed phrase or a password. A page that carries this name and asks for any of them is not this site.</p>
 

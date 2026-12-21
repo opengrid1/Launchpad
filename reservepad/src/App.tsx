@@ -15,7 +15,12 @@ export const FEATURED = "boat";
 
 export function App() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  // A link to a part of a page ("/terms#who") goes to that part; any other change of page starts at the top.
+  const { hash } = useLocation();
+  useEffect(() => {
+    const at = hash ? document.getElementById(hash.slice(1)) : null;
+    if (at) at.scrollIntoView(); else window.scrollTo(0, 0);
+  }, [pathname, hash]);
   return (
     <Shell>
       <Routes>
