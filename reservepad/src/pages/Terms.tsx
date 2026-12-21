@@ -16,7 +16,7 @@ export function Terms() {
       <p>The preview lets you look at how a reserve would behave and try it with pretend ETH. It does not let you launch, buy, sell or hold anything, with or without a wallet connected.</p>
 
       <h2>The operator</h2>
-      <p>{BRAND} is a working title. The operator's name and contact details will be published here before launch.</p>
+      <p>The operator's name and contact details will be published here before launch.</p>
 
       <h2 id="who">Who may use it</h2>
       <p>You must be 18 or older. You must not be in a place where launching or trading tokens like these is prohibited, or be a person the law bars from doing so. Checking that is on you.</p>

@@ -31,7 +31,8 @@ i { font-style: normal; }
 .notice { padding: 7px var(--pad); border-bottom: 1px solid var(--hair); color: var(--muted); font-size: 12.5px; line-height: 1.4; text-align: center; }
 .notice b { color: var(--ink-hi); font-weight: 600; }
 .top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 20px; padding: 14px var(--pad) 0; }
-.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+.brand { display: inline-flex; align-items: center; }
+.brand img { display: block; height: 38px; width: auto; margin: 2px 0 -8px; }
 .mark { display: block; flex: none; }
 .chain { display: inline-flex; align-items: center; gap: 7px; font: 500 11.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
 .chain::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
