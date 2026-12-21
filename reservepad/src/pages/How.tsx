@@ -1,60 +1,75 @@
 import { Link } from "react-router-dom";
 import { BRAND, CHAIN } from "../brand";
 import { pct } from "../format";
-import { RULES } from "../sim/engine";
 import { KIND } from "../components/bits";
+import { RULES } from "../sim/engine";
 
 export function How() {
-  const R = RULES;
+  const R = RULES, S = R.split;
   return (
     <section className="page narrow doc">
-      <header className="page-top">
-        <h1 className="page-h">How the reserve works</h1>
-        <p className="lede">A coin on {BRAND} keeps part of its own trade fee. That money has three jobs, and each has a rule with a number in it. These are the numbers the preview runs on.</p>
+      <header>
+        <h1 className="page-h">How a reserve trades</h1>
+        <p className="lede">A coin on {BRAND} trades with its own fees. Most of its reserve's trades are ticks: small trades that keep a continuous market in the coin. The reserve also buys when people sell, burns part of what it buys, and sells into people's buys on the way back up.</p>
       </header>
 
       <h2>Where the money comes from</h2>
-      <p>Every buy and sell by people pays the coin's trade fee: 1, 2 or 3%, in ETH, chosen at launch. The platform keeps 20% of it. The creator divides the rest between the coin's reserve and themselves, once, at launch.</p>
-      <p>The reserve belongs to the coin. It is not a wallet anyone holds a key to: the plan is for it to live in the pool's own contract on {CHAIN}, which makes the three moves below by itself, inside the trade that calls for them.</p>
+      <p>Every buy and sell by people pays the coin's trade fee: 1, 2 or 3%, in ETH, chosen at launch. {pct(S.reserve, 0)} of it goes to the coin's reserve, {pct(S.platform, 0)} to the platform and {pct(S.creator, 0)} to the creator. The split is the same for every coin and cannot be changed.</p>
+      <p>A coin that people barely trade earns little, so its reserve has little to work with. It waits, and starts again when new fees come in.</p>
 
-      <h2>The three moves</h2>
+      <h2>Why a reserve trades</h2>
+      <p>Every trade of a reserve is one of these four.</p>
+
+      <div className="rule k-tick">
+        <h3><i aria-hidden="true">{KIND.tick.glyph}</i>Tick: keeping the coin trading</h3>
+        <p>Small trades, buys and sells, between the other moves. Most of a reserve's trades are ticks. How often depends on people:</p>
+        <ul>
+          <li>every {R.tickActive} second while people trade the coin in {R.activeSeconds} or more of the last 60 seconds;</li>
+          <li>every {R.tickRecent} seconds while people traded it in the last minute;</li>
+          <li>every {R.tickHour} seconds while people traded it in the last hour;</li>
+          <li>every {R.tickIdle / 60} minutes after that.</li>
+        </ul>
+        <p>At the every-second pace, a reserve whose ticks of the last 10 minutes reached {pct(R.tickVolumeCap, 0)} of people's volume of the same 10 minutes ticks every {R.tickSlowed} seconds instead, until they fall below it again. A tick is {pct(R.tickSize[0], 1)} to {pct(R.tickSize[1], 1)} of the reserve and moves the price by at most {pct(R.tickMove, 1)}. When nobody has traded for {R.quietAfter} seconds it is {pct(R.quietSize[0], 1)} to {pct(R.quietSize[1], 0)} and moves the price by at most {pct(R.quietMove, 1)}.</p>
+      </div>
+
       <div className="rule k-catch">
-        <h3><i aria-hidden="true">{KIND.catch.glyph}</i>Catch</h3>
-        <p>When one sale drops the price by {pct(R.catchTrigger, 1)} or more, the reserve buys in the same transaction.</p>
+        <h3><i aria-hidden="true">{KIND.catch.glyph}</i>Catch: buying when people sell</h3>
+        <p>When sales drop the price by {pct(R.catchTrigger, 1)} or more within {R.catchWindow} seconds, the reserve buys.</p>
         <ul>
           <li>It buys back up to {pct(R.catchShare, 0)} of what was sold.</li>
-          <li>One catch spends at most {pct(R.catchMaxCash, 0)} of the reserve's ETH.</li>
-          <li>The coin is never more than {pct(R.maxCoinShare, 0)} of the reserve, so it always keeps ETH for the next one.</li>
-        </ul>
-      </div>
-      <div className="rule k-burn">
-        <h3><i aria-hidden="true">{KIND.burn.glyph}</i>Burn</h3>
-        <p>{pct(R.burnShare, 0)} of everything the reserve earns goes to a burn budget instead of the reserve.</p>
-        <ul>
-          <li>The budget rides on the next catch: it buys coins and they are destroyed at once.</li>
-          <li>One catch carries at most {pct(R.burnPerCatch, 0)} of the sale as burn. The rest waits.</li>
-        </ul>
-      </div>
-      <div className="rule k-release">
-        <h3><i aria-hidden="true">{KIND.release.glyph}</i>Release</h3>
-        <p>When one buy lifts the price by {pct(R.releaseTrigger, 1)} or more, and the coin is more than {pct(R.releaseMinCoinShare, 0)} of the reserve, the reserve sells.</p>
-        <ul>
-          <li>It sells up to {pct(R.releaseShare, 0)} of that buy, from coins it caught earlier.</li>
-          <li>The ETH goes back into the reserve, ready for the next sale.</li>
+          <li>One catch spends at most {pct(R.catchMaxCash, 0)} of the reserve's ETH, and the coin is never more than {pct(R.maxCoinShare, 0)} of the reserve.</li>
+          <li>After a catch the reserve mostly buys for a while: {R.buyWindowPerPct} seconds for every 1% the price fell, at most {R.buyWindowMax / 60} minutes. About {pct(R.buyWindowBuys, 0)} of its ticks are buys, and it makes no release.</li>
         </ul>
       </div>
 
-      <h2>What it does not do</h2>
+      <div className="rule k-burn">
+        <h3><i aria-hidden="true">{KIND.burn.glyph}</i>Burn: part of every catch</h3>
+        <p>{pct(R.burnShare, 0)} of what the reserve earns goes to a burn budget. So does idle ETH above the {R.idleCap} ETH the reserve keeps for trading.</p>
+        <ul>
+          <li>The next catch carries the budget: the coins bought with it are destroyed in the same move, up to {pct(R.burnPerCatch, 0)} of the sale.</li>
+          <li>A budget that waits more than {R.burnWait / 60} minutes is burned in trades of its own: at most {R.burnTradeMax} ETH each, moving the price by at most {pct(R.burnTradeMove, 0)}, {R.burnGap[0]} seconds to {R.burnGap[1] / 60} minutes apart, and only when nobody has traded for {R.burnQuiet} seconds.</li>
+        </ul>
+      </div>
+
+      <div className="rule k-release">
+        <h3><i aria-hidden="true">{KIND.release.glyph}</i>Release: selling into the rebound</h3>
+        <p>When a buy lifts the price by {pct(R.releaseTrigger, 1)} or more, or spends {R.releaseMinBuy} ETH or more, and the coin is more than {pct(R.releaseMinCoinShare, 0)} of the reserve, the reserve sells up to {pct(R.releaseShare, 0)} of that buy from its own stock. The ETH goes back into the reserve.</p>
+      </div>
+
+      <h2>Volume shown here</h2>
+      <p>A reserve's trades count in its coin's volume. This site shows them apart: the purple part of the volume bars, the filled marks in the trades, and the figure "Volume by the reserve". They are automated trades made with the coin's own fees. They are not demand from buyers, and they are not a sign that anyone else is buying. Other sites would count them like any other trade.</p>
+
+      <h2>What a reserve does not do</h2>
       <ul className="plain">
-        <li>It does not hold a price. It meets part of a sale; it does not stop a dump.</li>
-        <li>It does not trade on a timer. With nobody trading, the reserve does nothing, so it adds no volume of its own between people's trades.</li>
-        <li>It does not promise you can sell at any price, or that a coin will last. Most coins lose most of their value.</li>
-        <li>It can be traded against. Someone can sell to set off a catch and then sell into it. The limits above cap what that costs the reserve; they do not remove it.</li>
+        <li>It does not hold a price or defend a level. It softens a dump with part of the sale; it does not stop one.</li>
+        <li>It does not promise that you can sell, at any price.</li>
+        <li>It does not make a coin succeed. Most coins lose most of their value.</li>
+        <li>It does not trade for anyone's profit, and it can lose the ETH it trades with. Other bots can buy before a catch lands or sell into it.</li>
       </ul>
 
       <h2>What is real today</h2>
-      <p>Nothing on chain. The contracts are not deployed, the coins on this site are samples, and their trades come from a simulated crowd in your browser. The rules and the numbers can change before launch.</p>
-      <p><Link className="btn solid" to="/c/boat">Try the reserve on a sample coin</Link></p>
+      <p>Nothing on {CHAIN} yet. The contracts are not deployed, the coins on this site are samples, and their trades come from a simulated crowd in your browser. Still open: how the ticks will be sent (they need something that acts on a timer, which a contract cannot do by itself) and who holds the key for it. The rules and the numbers can change before launch.</p>
+      <p><Link className="btn solid" to="/">Watch a reserve trade</Link></p>
     </section>
   );
 }
