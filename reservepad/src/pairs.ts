@@ -17,7 +17,7 @@ export const PAIRS: Pair[] = [
   ETH,
   stock("WSPYX", "SPY", "S&P 500", "0xe7e553cd128f0011777323a0b44a7b96ea1cb540", true),
   stock("WQQQX", "QQQ", "Nasdaq 100", "0x4c1ae29c159838fc1b224636e28e086eb69101f7", true),
-  stock("wMSTRx", "MSTR", "MicroStrategy", "0x30987adf0b11dc698438a99ba04ec3a1ab2c7eab", true),
+  stock("wMSTRx", "MSTR", "Strategy", "0x30987adf0b11dc698438a99ba04ec3a1ab2c7eab", true),
   stock("wSPCXx", "SPCX", "SpaceX", "0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072", true),
   stock("wANTx", "ANT", "Anthropic", "0xabec6aeab037b77c09a2a99264f9c81a35b02649", true),
   stock("wNFLXx", "NFLX", "Netflix", "0x7d87fd6a379714194a797c0bbb8b40c30d250856", true),

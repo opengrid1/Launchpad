@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Pair } from "../pairs";
 
 /** Ether's mark: the white diamond on its blue disc. */
@@ -17,13 +18,18 @@ export function EthLogo({ size = 22 }: { size?: number }) {
   );
 }
 
-/** A stock has no logo here: a tile in a hue of its own with its ticker, so two stocks are told apart at a glance. */
-function StockTile({ ticker, size }: { ticker: string; size: number }) {
+/**
+ * A tokenized stock's icon: the one its issuer publishes for the token (the xStocks icons, kept in
+ * public/pairs/ so the page asks no other site for them). If one is missing, a tile with the ticker.
+ */
+function StockLogo({ pair, size }: { pair: Pair; size: number }) {
+  const [failed, setFailed] = useState(false);
+  if (!failed) return <img className="logo stock-logo" src={`/pairs/${pair.id}.webp`} width={size} height={size} alt="" loading="lazy" onError={() => setFailed(true)} />;
   let hue = 0;
-  for (const c of ticker) hue = (hue * 31 + c.charCodeAt(0)) % 360;
-  return <span className="logo stock-tile" style={{ width: size, height: size, fontSize: size * (ticker.length > 3 ? 0.3 : 0.36), background: `oklch(0.32 0.08 ${hue})`, color: `oklch(0.9 0.08 ${hue})` }} aria-hidden="true">{ticker}</span>;
+  for (const c of pair.ticker) hue = (hue * 31 + c.charCodeAt(0)) % 360;
+  return <span className="logo stock-tile" style={{ width: size, height: size, fontSize: size * (pair.ticker.length > 3 ? 0.3 : 0.36), background: `oklch(0.32 0.08 ${hue})`, color: `oklch(0.9 0.08 ${hue})` }} aria-hidden="true">{pair.ticker}</span>;
 }
 
 export function PairLogo({ pair, size = 22 }: { pair: Pair; size?: number }) {
-  return pair.kind === "native" ? <EthLogo size={size} /> : <StockTile ticker={pair.ticker} size={size} />;
+  return pair.kind === "native" ? <EthLogo size={size} /> : <StockLogo pair={pair} size={size} />;
 }
