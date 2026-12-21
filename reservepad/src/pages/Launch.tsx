@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { CHAIN } from "../brand";
 import { pct } from "../format";
+import { PairPicker } from "../components/PairPicker";
+import { PairLogo } from "../components/logos";
+import { ETH } from "../pairs";
 import { RULES } from "../sim/engine";
 import { openWalletModal, short } from "../wallet";
 
@@ -14,6 +17,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 export function Launch() {
   const [f, setF] = useState({ symbol: "", name: "", about: "", x: "", site: "", tg: "", creator: "" });
   const [fee, setFee] = useState(2);
+  const [pair, setPair] = useState(ETH);
   const [first, setFirst] = useState("none");
   const [custom, setCustom] = useState("");
   const [ok, setOk] = useState(false);
@@ -40,7 +44,14 @@ export function Launch() {
   useEffect(() => () => { if (pic) URL.revokeObjectURL(pic); }, [pic]);
 
   const symbol = f.symbol.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 10);
-  const buy = Number(custom) > 0 ? `${custom.trim()} ETH` : first === "none" ? "none" : `${first} ETH`;
+  // A first buy is paid in ETH. A stock that ETH cannot be swapped into on chain cannot take one.
+  const canBuy = pair.ethRoute;
+  const buy = !canBuy ? "none" : Number(custom) > 0 ? `${custom.trim()} ETH` : first === "none" ? "none" : `${first} ETH`;
+  const paysIn = pair.kind === "native"
+    ? "Buyers pay ETH. The fee and the reserve are in ETH."
+    : pair.ethRoute
+      ? `Buyers pay ETH, which is swapped into ${pair.ticker} on the way. The fee and the reserve are in ${pair.ticker}.`
+      : `Buyers must already hold ${pair.ticker}: ETH cannot be swapped into it on Ink yet. The fee and the reserve are in ${pair.ticker}.`;
   const S = RULES.split;
 
   return (
@@ -81,18 +92,19 @@ export function Launch() {
           </div>
           <label className="field"><span>Creator address <em>optional · gets {pct(S.creator, 0)} of the trade fees</em></span><input className="mono" value={f.creator} onChange={set("creator")} placeholder={isConnected && address ? short(address) : "Your connected wallet"} maxLength={42} /></label>
 
-          <div className="field"><span>Pair</span>
-            <div className="pair"><i aria-hidden="true">Ξ</i><b>ETH</b><span>Ether on {CHAIN}</span></div>
+          <div className="field"><span>Pair <em>ETH, or a tokenized stock in the list</em></span>
+            <PairPicker value={pair} onChange={setPair} />
+            <p className="field-say">{paysIn}</p>
           </div>
-          <div className="field"><span>Trade fee <em>paid in ETH on every buy and sell by people</em></span>
+          <div className="field"><span>Trade fee <em>paid in {pair.ticker} on every buy and sell by people</em></span>
             <div className="opts" role="group" aria-label="Trade fee">
               {FEES.map((v) => <button type="button" key={v} className={v === fee ? "on" : ""} onClick={() => setFee(v)}>{v}%</button>)}
             </div>
           </div>
           <div className="field"><span>First buy</span>
             <div className="opts" role="group" aria-label="First buy">
-              {FIRST.map((v) => <button type="button" key={v} className={!custom && v === first ? "on" : ""} onClick={() => { setFirst(v); setCustom(""); }}>{v === "none" ? v : `${v} ETH`}</button>)}
-              <input value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="custom" inputMode="decimal" aria-label="A first buy of your own size, in ETH" />
+              {FIRST.map((v) => <button type="button" key={v} disabled={!canBuy && v !== "none"} className={(canBuy ? !custom && v === first : v === "none") ? "on" : ""} onClick={() => { setFirst(v); setCustom(""); }}>{v === "none" ? v : `${v} ETH`}</button>)}
+              <input value={canBuy ? custom : ""} disabled={!canBuy} onChange={(e) => setCustom(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="custom" inputMode="decimal" aria-label="A first buy of your own size, in ETH" />
             </div>
           </div>
         </div>
@@ -102,7 +114,7 @@ export function Launch() {
             <div className="preview-h">
               <span className="preview-pic">{pic ? <img src={pic} alt="" /> : <i aria-hidden="true">{(symbol || "T")[0]}</i>}</span>
               <span className="preview-id"><b>{f.name.trim() || "Coin name"}</b><small>${symbol || "TICKER"}</small></span>
-              <span className="preview-pair">{symbol || "TICKER"}/ETH</span>
+              <span className="preview-pair"><PairLogo pair={pair} size={16} />{symbol || "TICKER"}/{pair.ticker}</span>
             </div>
             <div className="split" aria-hidden="true">
               <span className="s-reserve" style={{ flexGrow: S.reserve }} />

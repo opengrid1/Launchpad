@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Chart } from "../components/Chart";
 import { Big, Disc, Feed, Legend, NextTick } from "../components/bits";
 import { FootLinks } from "../components/Shell";
+import { EthLogo } from "../components/logos";
 import { coins, eth, ethUsd, pct, signedPct, usd } from "../format";
 import { RULES, SUPPLY, type Ev } from "../sim/engine";
 import { trade, useCoin } from "../sim/store";
@@ -46,7 +47,7 @@ export function Coin({ id: fixed }: { id?: string }) {
         </Link>
         <div className="pill reserve-pill" title={`The coin is never more than ${pct(RULES.maxCoinShare, 0)} of the reserve`}>
           <span className="pill-label">Reserve</span>
-          <span><b>{eth(sim.reserveEth)}</b> ETH <small>{ethUsd(sim.reserveEth)}</small></span>
+          <span><EthLogo size={15} /><b>{eth(sim.reserveEth)}</b> ETH <small>{ethUsd(sim.reserveEth)}</small></span>
           <i aria-hidden="true" />
           <span><b>{coins(sim.reserveCoins)}</b> {def.symbol} <small>{ethUsd(sim.reserveCoinValue)}</small></span>
         </div>

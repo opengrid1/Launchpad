@@ -58,6 +58,10 @@ export function Disclosures() {
         <p>When a buy lifts the price by {pct(R.releaseTrigger, 1)} or more, or spends {R.releaseMinBuy} ETH or more, and the coin is more than {pct(R.releaseMinCoinShare, 0)} of the reserve, the reserve sells up to {pct(R.releaseShare, 0)} of that buy from its own stock. The ETH goes back into the reserve.</p>
       </div>
 
+      <h2>Coins paired with a tokenized stock</h2>
+      <p>A coin can be paired with ether or with a tokenized stock on {CHAIN}. A coin paired with a stock trades against that stock: its trade fee comes in the stock, its reserve holds the stock in place of ETH, and every rule above reads the same with the stock where it says ETH.</p>
+      <p>Where ETH can be swapped into the stock on chain, buyers pay ETH and it is swapped on the way. Where it cannot, buyers must already hold the stock. A tokenized stock is a token issued by a third party and meant to track a share. It can stop tracking it, be paused or frozen by its issuer, or lose its pool; a coin paired with it carries that with it.</p>
+
       <h2>Volume shown here</h2>
       <p>A reserve's trades count in its coin's volume. This site shows them apart: the purple part of the volume bars, the filled marks in the trades, and the figure "Volume by the reserve". They are automated trades made with the coin's own fees. They are not demand from buyers, and they are not a sign that anyone else is buying. Other sites would count them like any other trade.</p>
 
