@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && cp vercel.json dist/vercel.json && VERCEL_ORG_ID=team_lk1ckVdpYplOMlYBlWsSZ5u2 VERCEL_PROJECT_ID=prj_vMSywYmoCC2ujZK6ZCYyYvYxDPHn vercel deploy dist --prod --yes"
   },
   "dependencies": {
     "lightweight-charts": "^4.2.0",
