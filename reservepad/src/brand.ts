@@ -1,3 +1,5 @@
-/** The site's name is a working title, set by VITE_BRAND_NAME in .env; nothing else names it. */
-export const BRAND = String(import.meta.env.VITE_BRAND_NAME ?? "Keel");
+import brand from "../brand.json";
+
+/** The site's name is a working title. It is set in brand.json, and nothing else names the site. */
+export const BRAND = brand.name;
 export const CHAIN = "Ink";
