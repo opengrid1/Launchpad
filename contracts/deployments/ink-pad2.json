@@ -132,15 +132,25 @@
       "creator": "0x064DF02FCD3616EbD61e31dF376CdBa2647cE314",
       "fees": "1%: 80% creator, 0% buyback and burn, 20% platform (the Furnace); no anti-MEV; no first buy",
       "retiredAt": "2026-12-20T12:20:31.831Z"
+    },
+    {
+      "name": "octink.fun",
+      "symbol": "OCTINK",
+      "address": "0x956da6b833cf2864b5E7bD4E125FbB102E0DD0e2",
+      "tx": "0x745d1bbd001b1ce7730ac78fad86218ac6376522ba51676839ae667ff9a25d0f",
+      "block": 64270823,
+      "creator": "0xA314E3A23c06282BFb9aB7da12546e6eeed433e8",
+      "fees": "1%: 80% creator, 0% buyback and burn, 20% platform (the Furnace); no anti-MEV; no first buy",
+      "retiredAt": "2026-12-21T12:38:11.863Z"
     }
   ],
   "officialCoin": {
     "name": "octink.fun",
     "symbol": "OCTINK",
-    "address": "0x956da6b833cf2864b5E7bD4E125FbB102E0DD0e2",
-    "tx": "0x745d1bbd001b1ce7730ac78fad86218ac6376522ba51676839ae667ff9a25d0f",
-    "block": 64270823,
-    "creator": "0xA314E3A23c06282BFb9aB7da12546e6eeed433e8",
-    "fees": "1%: 80% creator, 0% buyback and burn, 20% platform (the Furnace); no anti-MEV; no first buy"
+    "address": "0x0e1b4f8fA5144188bD68D17581d3979eF225d4f2",
+    "tx": "0x40d16b3b55cbb84681c627ee4f38187fc3550a5a5bcf22110e338b371cb14ef4",
+    "block": 64358283,
+    "creator": "0xB03bfd69F396dC09FA40cB8AAa85DDaFF1a8a453",
+    "fees": "3%: 80% creator, 0% buyback and burn, 20% platform (the Furnace); no anti-MEV; no first buy"
   }
 }

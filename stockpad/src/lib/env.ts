@@ -55,8 +55,9 @@ const GEN = BASE
       // ETH pairs only until each xStock route is checked.
       factory: "0x1a08a4624E291F376447e325D17a46615ED1433b", hook: "0xA4Cd2C6a16a7c5Da8cf8A47bcDF902bf76E5c0cC", router: "0x6431243E8d0de43CB1fdc86901223247FFDf1069",
       startBlock: "64069264", fees: { taxPct: 1, creatorPct: 80, holderPct: 0, platformPct: 20 },
-      // No official coin is pinned: the octink.fun ($OCTINK) of 2026-12-20 is off the feed until the next one is launched.
-      pinned: [] as string[],
+      // octink.fun ($OCTINK), the official coin, launched 2026-12-21: 3%, 80% to its creator, 20% to the platform (the Furnace).
+      // It replaced the octink.fun of 2026-12-20 (1%), which is off the feed below.
+      pinned: ["0x0e1b4f8fa5144188bd68d17581d3979ef225d4f2"] as string[],
       // Kept off the feed; their pages still open. Inkreum Inu: the test launch.
       // The first inkreum.fun ($INKREUM, 80% buyback and burn): retired when the official coin was relaunched.
       // Then the second $INKREUM, the first $OCTINK, Octink Cat (OCAT) and OctinkInu (OINU), as on the live site.
@@ -239,7 +240,7 @@ export const LAUNCH_HOLD = false;
  *  whatever the platform-wide wording (LIQUIDITY_LOCKED) describes. */
 export const COIN_LIQUIDITY_LOCKED = LIQUIDITY_LOCKED && !INK;
 /** Inkreum's official coin, the flywheel's target. */
-export const INK_OFFICIAL = "0x956da6b833cf2864b5E7bD4E125FbB102E0DD0e2";
+export const INK_OFFICIAL = "0x0e1b4f8fA5144188bD68D17581d3979eF225d4f2";
 /** Inkreum's flywheel (PadV2Furnace: the platform share buys the platform coin and burns it).
  *  The site reads it on-chain and calls it running only while the factory's fee recipient is the Furnace. */
 export const FURNACE = (INK ? String(import.meta.env.VITE_FURNACE ?? "0x549f3CE544cc4fd64B8aA581A830dFc3AA4D7b8c") : "") as `0x${string}` | "";
