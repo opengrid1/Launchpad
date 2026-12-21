@@ -34,8 +34,14 @@ i { font-style: normal; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
 .mark { display: block; flex: none; }
 .chain { display: inline-flex; align-items: center; gap: 7px; font: 500 11.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
-.chain { grid-column: 2; grid-row: 1; }
 .chain::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.top-end { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; gap: 12px; }
+.wallet { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 600; font-size: 13.5px; white-space: nowrap; transition: background 0.12s ease, border-color 0.12s ease; }
+.wallet:hover { background: #8246FF; border-color: #8246FF; }
+.wallet.on { background: transparent; border-color: var(--hair); color: var(--fg); font: 500 12.5px var(--mono); }
+.wallet.on:hover { background: var(--raise); border-color: var(--faint); }
+.wallet.on svg { color: var(--ink-hi); }
+@media (max-width: 420px) { .chain { display: none; } }
 .nav { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 12px calc(var(--pad) * -1) 0; padding: 0 calc(var(--pad) - 8px); border-bottom: 1px solid var(--hair); }
 .nav a { position: relative; padding: 11px 8px 12px; color: var(--muted); font-weight: 500; text-align: center; white-space: nowrap; transition: color 0.12s ease; }
 .nav a:hover { color: var(--fg); }
@@ -53,7 +59,7 @@ main { flex: 1 1 auto; min-height: 0; padding: 0 var(--pad) 40px; }
   .nav a:hover { background: var(--field); }
   .nav a.active { background: var(--raise); }
   .nav a.active::after { left: 12px; right: 12px; bottom: 3px; }
-  .chain { grid-column: 3; }
+  .top-end { grid-column: 3; }
 }
 
 /* -- shared pieces ----------------------------------------------------- */

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAccount } from "wagmi";
 import { CHAIN } from "../brand";
 import { pct } from "../format";
 import { RULES } from "../sim/engine";
+import { openWalletModal, short } from "../wallet";
 
 const FEES = [1, 2, 3];
 const FIRST = ["none", "0.01", "0.05", "0.1"];
@@ -19,6 +21,7 @@ export function Launch() {
   const [picError, setPicError] = useState("");
   const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const { address, isConnected } = useAccount();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   // The picture never leaves the page: it is shown from the browser's own memory.
@@ -76,7 +79,7 @@ export function Launch() {
             <label className="field"><span>Website <em>optional</em></span><input value={f.site} onChange={set("site")} placeholder="https://…" maxLength={200} inputMode="url" /></label>
             <label className="field"><span>Telegram <em>optional</em></span><input value={f.tg} onChange={set("tg")} placeholder="https://t.me/…" maxLength={200} inputMode="url" /></label>
           </div>
-          <label className="field"><span>Creator address <em>optional · gets {pct(S.creator, 0)} of the trade fees</em></span><input className="mono" value={f.creator} onChange={set("creator")} placeholder="Your connected wallet" maxLength={42} /></label>
+          <label className="field"><span>Creator address <em>optional · gets {pct(S.creator, 0)} of the trade fees</em></span><input className="mono" value={f.creator} onChange={set("creator")} placeholder={isConnected && address ? short(address) : "Your connected wallet"} maxLength={42} /></label>
 
           <div className="field"><span>Pair</span>
             <div className="pair"><i aria-hidden="true">Ξ</i><b>ETH</b><span>Ether on {CHAIN}</span></div>
@@ -118,8 +121,10 @@ export function Launch() {
             <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
             <span>I accept the <Link to="/terms">Terms</Link> and the <Link to="/disclosures">Disclosures</Link>. I am 18 or older and not in a <Link to="/terms#who">restricted place</Link>.</span>
           </label>
-          <button className="btn solid big" type="submit" disabled>Connect wallet · not open yet</button>
-          <p className="note faint">Launching opens when the contracts are deployed. Nothing on this form is sent or saved.</p>
+          {isConnected
+            ? <button className="btn solid big" type="submit" disabled>Launch {symbol ? `$${symbol}` : "the coin"} · not open yet</button>
+            : <button className="btn solid big" type="button" disabled={!ok} onClick={() => void openWalletModal()}>Connect wallet</button>}
+          <p className="note faint">{isConnected ? `Connected as ${address ? short(address) : "your wallet"}. ` : ""}Launching opens when the contracts are deployed. Nothing on this form is sent or saved, and your wallet is not asked to sign anything.</p>
         </aside>
       </form>
     </section>

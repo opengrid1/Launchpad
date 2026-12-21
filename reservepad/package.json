@@ -10,10 +10,15 @@
     "deploy": "npm run build && cp vercel.json dist/vercel.json && VERCEL_ORG_ID=team_lk1ckVdpYplOMlYBlWsSZ5u2 VERCEL_PROJECT_ID=prj_vMSywYmoCC2ujZK6ZCYyYvYxDPHn vercel deploy dist --prod --yes"
   },
   "dependencies": {
+    "@reown/appkit": "^1.8.22",
+    "@reown/appkit-adapter-wagmi": "^1.8.22",
+    "@tanstack/react-query": "^5.59.0",
     "lightweight-charts": "^4.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0"
+    "react-router-dom": "^6.26.0",
+    "viem": "^2.21.0",
+    "wagmi": "^2.12.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.0",
@@ -21,5 +26,8 @@
     "@vitejs/plugin-react": "^4.3.0",
     "typescript": "~5.8.3",
     "vite": "^5.4.0"
+  },
+  "overrides": {
+    "@wagmi/connectors": "6.2.0"
   }
 }
