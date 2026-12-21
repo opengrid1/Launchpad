@@ -108,7 +108,7 @@ export class Sim {
   reserveEth = 0;
   reserveCoins = 0;
   burnBudget = 0;
-  tot = { fees: 0, toReserve: 0, creator: 0, platform: 0, caught: 0, released: 0, burnSpent: 0, volPeople: 0, volReserve: 0, volTicks: 0, catches: 0, releases: 0, burns: 0, ticks: 0 };
+  tot = { fees: 0, toReserve: 0, creator: 0, platform: 0, caught: 0, released: 0, burnSpent: 0, volPeople: 0, volReserve: 0, volTicks: 0, trades: 0, catches: 0, releases: 0, burns: 0, ticks: 0 };
   events: Ev[] = [];
   ticks: Tick[] = [];
 
@@ -255,6 +255,7 @@ export class Sim {
     this.tot.volPeople += ethIn;
     const move = this.price / p0 - 1;
     this.log(t, "buy", 1, ethIn, coins, move, by);
+    this.tot.trades++;
     this.people(t);
     this.release(ethIn, move, t);
     return this.events.filter((e) => e.id >= from);
@@ -270,6 +271,7 @@ export class Sim {
     this.tot.volPeople += gross;
     this.drop.sold += gross;
     this.log(t, "sell", -1, gross, coins, this.price / p0 - 1, by);
+    this.tot.trades++;
     this.people(t);
     const fell = 1 - this.price / this.drop.price;
     if (fell >= RULES.catchTrigger) { this.catch(this.drop.sold, fell, t); this.drop = { t: -Infinity, price: 0, sold: 0 }; }

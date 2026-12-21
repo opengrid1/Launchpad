@@ -15,7 +15,8 @@ export function Mark({ size = 24 }: { size?: number }) {
 const NAV = [
   { to: "/launch", label: "Launch" },
   { to: "/coins", label: "Coins" },
-  { to: "/how", label: "How it works" },
+  { to: "/stats", label: "Stats" },
+  { to: "/burn", label: "Burn" },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -36,7 +37,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {!fit && (
         <footer className="foot">
           <span>{BRAND} is a working title. No contracts are deployed and no real trades are shown.</span>
-          <span>The rules shown here can change before launch.</span>
+          <span className="foot-links"><Link to="/how">How it works</Link><span>Simulated preview</span></span>
         </footer>
       )}
     </div>
