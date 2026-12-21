@@ -1,53 +1,85 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Big, Disc, Legend } from "../components/bits";
-import { coins, eth, ethUsd, pct, usd } from "../format";
-import { SUPPLY } from "../sim/engine";
+import { Disc } from "../components/bits";
+import { eth, pct, usd } from "../format";
+import { candles, SUPPLY, type Sim } from "../sim/engine";
 import { useCoins } from "../sim/store";
 
+type Row = ReturnType<typeof useCoins>[number];
 const SORTS = {
   volume: { label: "Most volume by the reserve", cmp: (a: Row, b: Row) => b.sim.tot.volReserve - a.sim.tot.volReserve },
   newest: { label: "Newest", cmp: (a: Row, b: Row) => a.def.hours - b.def.hours },
   cap: { label: "Market cap", cmp: (a: Row, b: Row) => b.sim.marketCapUsd - a.sim.marketCapUsd },
   fees: { label: "Most fees", cmp: (a: Row, b: Row) => b.sim.tot.fees - a.sim.tot.fees },
 };
-type Row = ReturnType<typeof useCoins>[number];
+
+const BARS = 64, W = 320, H = 92;
+
+/** A coin's whole life in 64 candles, with no axes: white up, grey down, as on its own chart. */
+function Spark({ sim, beat }: { sim: Sim; beat: number }) {
+  const bars = useMemo(() => {
+    const first = sim.ticks[0]?.t ?? 0, last = sim.ticks[sim.ticks.length - 1]?.t ?? 1;
+    const all = candles(sim.ticks, Math.max(1, (last - first) / BARS), (p) => p);
+    const lo = Math.min(...all.map((c) => c.low)), hi = Math.max(...all.map((c) => c.high)), span = hi - lo || 1;
+    const y = (v: number) => 4 + (1 - (v - lo) / span) * (H - 8), step = W / Math.max(all.length, 1);
+    return all.map((c, i) => ({ x: i * step + step * 0.18, w: step * 0.64, top: y(Math.max(c.open, c.close)), h: Math.max(1.2, Math.abs(y(c.open) - y(c.close))), up: c.close >= c.open }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sim, beat]);
+  return (
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      {bars.map((b, i) => <rect key={i} x={b.x} y={b.top} width={b.w} height={b.h} className={b.up ? "up" : "dn"} />)}
+    </svg>
+  );
+}
 
 export function Coins() {
   const all = useCoins();
-  const sum = (pick: (s: (typeof all)[number]["sim"]) => number) => all.reduce((n, c) => n + pick(c.sim), 0);
-  const held = sum((s) => s.reserveTotal), byReserve = sum((s) => s.tot.volReserve), burned = sum((s) => s.burned);
   const [by, setBy] = useState<keyof typeof SORTS>("volume");
-  const rows = [...all].sort(SORTS[by].cmp);
+  const [q, setQ] = useState("");
+  // The cards' charts and order are redrawn every two seconds, not on every trade.
+  const [beat, setBeat] = useState(0);
+  useEffect(() => { const id = setInterval(() => setBeat((n) => n + 1), 2000); return () => clearInterval(id); }, []);
+  const rows = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return all.filter(({ def }) => !s || `${def.name} ${def.symbol}`.toLowerCase().includes(s)).sort(SORTS[by].cmp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, by, beat]);
+  const now = Date.now() / 1000;
+
   return (
     <section className="page">
-      <h1 className="label">Sample coins, trading against a simulated crowd right now</h1>
-      <dl className="counters">
-        <div><dt>Reserves hold</dt><dd><Big v={held} digits={3} dim={1} unit="ETH" /></dd><p>{ethUsd(held)} across {all.length} coins</p></div>
-        <div><dt>Volume by the reserves</dt><dd><Big v={byReserve} digits={3} dim={1} unit="ETH" /></dd><p>{ethUsd(byReserve)} of {ethUsd(byReserve + sum((s) => s.tot.volPeople))} in all</p></div>
-        <div className="k-burn"><dt>Burned</dt><dd><Big v={burned / 1e6} digits={3} dim={1} unit="M" /></dd><p>coins, in {sum((s) => s.tot.burns).toLocaleString("en-US")} burns</p></div>
-      </dl>
-      <div className="seg sorts" role="group" aria-label="Sort by">
-        {(Object.keys(SORTS) as (keyof typeof SORTS)[]).map((k) => <button key={k} className={k === by ? "on" : ""} onClick={() => setBy(k)}>{SORTS[k].label}</button>)}
+      <h1 className="page-h">Coins</h1>
+      <div className="coins-bar">
+        <span className="coins-n">{rows.length} sample {rows.length === 1 ? "coin" : "coins"}</span>
+        <input className="coins-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or ticker" aria-label="Search the coins" />
+        <select className="coins-sort" value={by} onChange={(e) => setBy(e.target.value as keyof typeof SORTS)} aria-label="Sort the coins">
+          {(Object.keys(SORTS) as (keyof typeof SORTS)[]).map((k) => <option key={k} value={k}>{SORTS[k].label}</option>)}
+        </select>
       </div>
-      <div className="table-wrap">
-        <table className="coins">
-          <thead><tr><th>Coin</th><th>Market cap</th><th className="wide-only">Fees</th><th className="wide-only">Reserve</th><th className="wide-only">By the reserve</th><th>Burned</th></tr></thead>
-          <tbody>
-            {rows.map(({ def, sim }) => (
-              <tr key={def.id}>
-                <td><Link to={`/c/${def.id}`} className="coin-cell"><Disc def={def} size={32} /><span><b>{def.name}</b><small>{def.symbol}</small></span></Link></td>
-                <td>{usd(sim.marketCapUsd)}</td>
-                <td className="wide-only">{eth(sim.tot.fees)} <small>ETH</small></td>
-                <td className="wide-only">{eth(sim.reserveTotal)} <small>ETH</small></td>
-                <td className="wide-only">{eth(sim.tot.volReserve, 2)} <small>ETH</small></td>
-                <td className="k-burn">{pct(sim.burned / SUPPLY)} <small className="wide-only">{coins(sim.burned)}</small></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Legend />
+
+      {rows.length === 0 ? <p className="empty">No coin matches "{q}".</p> : (
+        <div className="cards">
+          {rows.map(({ def, sim }) => {
+            const level = sim.pace(now).level;
+            return (
+              <Link key={def.id} to={`/c/${def.id}`} className="card">
+                <div className="card-h">
+                  <Disc def={def} size={44} />
+                  <span className="card-id"><b>{def.name}</b><small>${def.symbol}</small></span>
+                  <span className="card-cap"><b>{usd(sim.marketCapUsd)}</b><small>market cap</small></span>
+                </div>
+                <Spark sim={sim} beat={beat} />
+                <p className="card-state">{level === "calm" || level === "idle" ? "Reserve resting" : "\u00a0"}</p>
+                <dl className="card-facts">
+                  <div><dt>Volume by the reserve</dt><dd>{eth(sim.tot.volReserve, 2)} ETH</dd></div>
+                  <div><dt>Trade fees</dt><dd>{eth(sim.tot.fees, 3)} ETH</dd></div>
+                  <div className="k-burn"><dt>Burned</dt><dd>{pct(sim.burned / SUPPLY)}</dd></div>
+                </dl>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
