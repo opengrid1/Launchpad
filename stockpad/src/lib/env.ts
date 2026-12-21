@@ -227,11 +227,13 @@ export const THEME = PADBASE
   ? { acc: "#6D28F0", accRgb: "109,40,240", accInk: "#5A1FE0", accInkRgb: "90,31,224", bg: "#FFFFFF", line2: "#E5DAFA", ink3: "#7C7493", grid: "rgba(70,40,140,0.07)", up: "#16B57A", down: "#EF4444" }
   : { acc: "#7C4DFF", accRgb: "124,77,255", accInk: "#B8A2FF", accInkRgb: "184,162,255", bg: "#07060B", line2: "#27223A", ink3: "#746E86" };
 
-/** The live factory has no admin liquidity removal. Eqty's factory still has `collect`, so it stays false there.
- *  Inkreum shows the locked wording while its factory is being replaced by one without `collect`;
- *  launching from the site is held (LAUNCH_HOLD) until the new factory is live, so no coin is launched under it early. */
-export const LIQUIDITY_LOCKED = INK;
-export const LAUNCH_HOLD = INK;
+/** True only for a factory with no admin liquidity removal. Octink's live factory (like Eqty's) still has
+ *  `collect`, so the site says the liquidity is not locked. Set this to INK only once Octink runs on a
+ *  factory without `collect`.
+ *  LAUNCH_HOLD shuts the launch form ("Launches open soon"); it was on while the locked wording was shown
+ *  over a factory that could not back it. Launches are open again on the live factory. */
+export const LIQUIDITY_LOCKED = false;
+export const LAUNCH_HOLD = false;
 /** Every Inkreum coin so far is on the factory that still has `collect`, so a coin's own page says so,
  *  whatever the platform-wide wording (LIQUIDITY_LOCKED) describes. */
 export const COIN_LIQUIDITY_LOCKED = LIQUIDITY_LOCKED && !INK;
