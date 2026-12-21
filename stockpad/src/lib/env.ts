@@ -55,11 +55,12 @@ const GEN = BASE
       // ETH pairs only until each xStock route is checked.
       factory: "0x1a08a4624E291F376447e325D17a46615ED1433b", hook: "0xA4Cd2C6a16a7c5Da8cf8A47bcDF902bf76E5c0cC", router: "0x6431243E8d0de43CB1fdc86901223247FFDf1069",
       startBlock: "64069264", fees: { taxPct: 1, creatorPct: 80, holderPct: 0, platformPct: 20 },
-      // octink.fun ($OCTINK), the official coin: 1%, 80% to its creator, 20% to the platform (the Furnace).
-      pinned: ["0x956da6b833cf2864b5e7bd4e125fbb102e0dd0e2"] as string[],
+      // No official coin is pinned: the octink.fun ($OCTINK) of 2026-12-20 is off the feed until the next one is launched.
+      pinned: [] as string[],
       // Kept off the feed; their pages still open. Inkreum Inu: the test launch.
       // The first inkreum.fun ($INKREUM, 80% buyback and burn): retired when the official coin was relaunched.
-      hidden: ["0xfd92e22ddce44137b848cdc64df3323203cfd839", "0xe53717e4fcefd5d43c4b1a2aa33220e307217c62", "0x6d31c04e73c20db04f7a79a22f34d44f90354946"],
+      // Then the second $INKREUM, the first $OCTINK, Octink Cat (OCAT) and OctinkInu (OINU), as on the live site.
+      hidden: ["0xfd92e22ddce44137b848cdc64df3323203cfd839", "0xe53717e4fcefd5d43c4b1a2aa33220e307217c62", "0x6d31c04e73c20db04f7a79a22f34d44f90354946", "0x956da6b833cf2864b5e7bd4e125fbb102e0dd0e2", "0x18a614c47878759a8481c17df60b607f0a7f7c03", "0x7121186a1cdac3ea1c99124cc648ba9add96c164"],
     }
   : LEGACY
   ? {
