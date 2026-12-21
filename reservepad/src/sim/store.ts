@@ -66,11 +66,38 @@ export function useCoins() {
   return all.map((l) => ({ def: l.def, sim: l.sim }));
 }
 
-/** The visitor's own trade on a sample coin. `eth` is the size either way. */
-export function trade(id: string, side: "buy" | "sell", eth: number): Ev[] {
+/** The visitor's pretend wallet: ETH to start with, and what it holds of each sample coin and paid for it. Gone on reload. */
+const wallet = { eth: 5, held: new Map<string, { coins: number; cost: number }>() };
+
+/** The pretend wallet's ETH and its holding of one coin. Read it inside a component that already follows that coin. */
+export function usePosition(id: string) {
+  const h = wallet.held.get(id);
+  return { eth: wallet.eth, coins: h?.coins ?? 0, cost: h?.cost ?? 0 };
+}
+
+/** The visitor's own trade on a sample coin, from the pretend wallet. `amount` is ETH for a buy and coins for a sell. */
+export function trade(id: string, side: "buy" | "sell", amount: number): Ev[] {
   const l = live(id);
-  if (!l) return [];
-  const evs = side === "buy" ? l.sim.buy(eth, "You", now()) : l.sim.sell(eth / l.sim.price, "You", now());
+  if (!l || !(amount > 0)) return [];
+  const h = wallet.held.get(id) ?? { coins: 0, cost: 0 };
+  let evs: Ev[];
+  if (side === "buy") {
+    if (amount > wallet.eth + 1e-12) return [];
+    evs = l.sim.buy(amount, "You", now());
+    const mine = evs.find((e) => e.by === "You");
+    wallet.eth = Math.max(0, wallet.eth - amount);
+    h.coins += mine?.coins ?? 0; h.cost += amount;
+  } else {
+    // Selling all but a whole coin's worth of rounding sells all of it.
+    const coins = amount >= h.coins - 1 ? h.coins : amount;
+    if (!(coins > 0)) return [];
+    evs = l.sim.sell(coins, "You", now());
+    const gross = evs.find((e) => e.by === "You")?.eth ?? 0;
+    wallet.eth += gross * (1 - l.def.taxBps / 10_000);
+    h.cost *= 1 - coins / h.coins; h.coins -= coins;
+    if (h.coins < 1) { h.coins = 0; h.cost = 0; }
+  }
+  wallet.held.set(id, h);
   bump(l);
   return evs;
 }

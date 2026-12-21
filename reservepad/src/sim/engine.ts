@@ -125,9 +125,11 @@ export class Sim {
   private lastBurn: number;
   private nextBurnTrade = -Infinity;
   private lastIdleMove: number;
+  /** The latest moment this simulation has been run to. */
+  private clock: number;
 
   constructor(readonly fees: Fees, private r: () => number, start: number) {
-    this.lastTick = this.lastBurn = this.lastIdleMove = start;
+    this.lastTick = this.lastBurn = this.lastIdleMove = this.clock = start;
   }
 
   /** ETH per coin. */
@@ -172,7 +174,7 @@ export class Sim {
     for (const v of this.vol10) v.t += dt;
     this.recent = this.recent.map((t) => t + dt);
     this.lastTick += dt; this.lastPeople += dt; this.buyWindowUntil += dt; this.drop.t += dt;
-    this.lastBurn += dt; this.nextBurnTrade += dt; this.lastIdleMove += dt;
+    this.lastBurn += dt; this.nextBurnTrade += dt; this.lastIdleMove += dt; this.clock += dt;
   }
 
   /** How often the reserve ticks at time `t`, and why. */
@@ -198,6 +200,7 @@ export class Sim {
 
   /** Let time pass to `to`: the reserve makes every tick that came due, and keeps its books. */
   advance(to: number) {
+    this.clock = Math.max(this.clock, to);
     for (let guard = 0; guard < 200000; guard++) {
       const due = this.nextTick();
       if (due > to) break;
@@ -243,6 +246,27 @@ export class Sim {
     this.tot.burnSpent += eth; this.tot.burns++;
     this.lastBurn = t;
     this.log(t, "burn", 1, eth, coins, this.price / p0 - 1, "Reserve");
+  }
+
+  /**
+   * What a trade by a person would do right now, without making it. `amount` is ETH for a buy and
+   * coins for a sell. `out` is what the trader gets (coins, or ETH after the fee), `move` the change
+   * in price, and `reserve` what the reserve would answer with by the rules above.
+   */
+  quote(side: "buy" | "sell", amount: number): { out: number; fee: number; move: number; reserve: { kind: "catch" | "release" | "none"; eth: number } } {
+    const k = this.poolEth * this.poolCoins, p0 = this.price, none = { kind: "none" as const, eth: 0 };
+    if (side === "buy") {
+      const fee = (amount * this.fees.taxBps) / 10_000, poolEth = this.poolEth + amount - fee, poolCoins = k / poolEth;
+      const move = poolEth / poolCoins / p0 - 1, out = this.poolCoins - poolCoins;
+      const sells = this.clock >= this.buyWindowUntil && this.reserveCoinShare > RULES.releaseMinCoinShare && (move >= RULES.releaseTrigger || amount >= RULES.releaseMinBuy);
+      const worth = Math.min(this.reserveCoinValue, amount * RULES.releaseShare);
+      return { out, fee, move, reserve: sells && worth > 1e-7 ? { kind: "release", eth: worth } : none };
+    }
+    const poolCoins = this.poolCoins + amount, poolEth = k / poolCoins, gross = this.poolEth - poolEth;
+    const fee = (gross * this.fees.taxBps) / 10_000, move = poolEth / poolCoins / p0 - 1;
+    const room = RULES.maxCoinShare * this.reserveTotal - this.reserveCoinValue;
+    const spend = Math.max(0, Math.min(gross * RULES.catchShare, this.reserveEth * RULES.catchMaxCash, room));
+    return { out: gross - fee, fee, move, reserve: -move >= RULES.catchTrigger && spend > 1e-7 ? { kind: "catch", eth: spend } : none };
   }
 
   /** Someone buys with `ethIn`. Returns the events this caused, the reserve's answer included. */

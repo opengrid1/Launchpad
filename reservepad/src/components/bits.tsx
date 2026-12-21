@@ -41,12 +41,11 @@ export function NextTick({ sim }: { sim: Sim }) {
     : pace.level === "calm" ? "Nobody has traded for a minute."
     : "Nobody has traded for an hour.";
   return (
-    <section className="next">
+    <section className="next" title={`${why} Ticks are ${share} of people's volume (10 min).`}>
       <h2 className="label">Next tick</h2>
-      <p className="next-n"><Big v={left} digits={left >= 100 ? 0 : 2} dim={1} unit="s" /></p>
+      <p className="next-n">{left >= 100 ? Math.round(left) : left.toFixed(1)}<small>s</small></p>
       <p className="next-bar" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < lit ? "on" : ""} />)}</p>
       <p className="next-pace">{LEVEL[pace.level]} · {every(pace.every)}</p>
-      <p className="next-why">{why} Ticks are {share} of people's volume (10 min).</p>
     </section>
   );
 }
