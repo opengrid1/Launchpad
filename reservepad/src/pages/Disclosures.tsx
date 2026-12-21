@@ -3,12 +3,14 @@ import { BRAND, CHAIN } from "../brand";
 import { pct } from "../format";
 import { KIND } from "../components/bits";
 import { RULES } from "../sim/engine";
+import { VERSION } from "../components/Shell";
 
-export function How() {
+export function Disclosures() {
   const R = RULES, S = R.split;
   return (
     <section className="page narrow doc">
       <header>
+        <p className="doc-kind">Risk and mechanics disclosures · {VERSION}</p>
         <h1 className="page-h">How a reserve trades</h1>
         <p className="lede">A coin on {BRAND} trades with its own fees. Most of its reserve's trades are ticks: small trades that keep a continuous market in the coin. The reserve also buys when people sell, burns part of what it buys, and sells into people's buys on the way back up.</p>
       </header>
@@ -65,6 +67,17 @@ export function How() {
         <li>It does not promise that you can sell, at any price.</li>
         <li>It does not make a coin succeed. Most coins lose most of their value.</li>
         <li>It does not trade for anyone's profit, and it can lose the ETH it trades with. Other bots can buy before a catch lands or sell into it.</li>
+      </ul>
+
+      <h2>Risks</h2>
+      <ul className="plain">
+        <li>Memecoins are extremely volatile and can lose all their value in minutes.</li>
+        <li>Anyone will be able to launch a coin. Nobody vets coins or the people who launch them.</li>
+        <li>Other bots trade around a reserve: they can buy before a catch lands, or sell into it.</li>
+        <li>Software can have faults. A fault in a reserve's rules or in the contracts that hold it can lose the ETH and the coins it holds.</li>
+        <li>Whatever sends the ticks holds a key. If that key is stolen or lost, what it controls can go with it.</li>
+        <li>{CHAIN}, its sequencer and the services a site like this depends on can fail, stall or change.</li>
+        <li>Nothing on this site is advice. A figure shown here is a figure from a simulation.</li>
       </ul>
 
       <h2>What is real today</h2>

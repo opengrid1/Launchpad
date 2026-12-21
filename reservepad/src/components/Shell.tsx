@@ -12,6 +12,21 @@ export function Mark({ size = 24 }: { size?: number }) {
   );
 }
 
+/** The version and date the Terms, the Privacy Policy and the Disclosures carry. */
+export const VERSION = "Version 0.1 · Preview · 21 December 2026";
+
+/** The same links under every page. */
+export function FootLinks() {
+  return (
+    <span className="foot-links">
+      <Link to="/terms">Terms</Link>
+      <Link to="/privacy">Privacy</Link>
+      <Link to="/disclosures">Disclosures</Link>
+      <a href="https://inkonchain.com" target="_blank" rel="noreferrer">built on {CHAIN}</a>
+    </span>
+  );
+}
+
 const NAV = [
   { to: "/launch", label: "Launch" },
   { to: "/coins", label: "Coins" },
@@ -37,7 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {!fit && (
         <footer className="foot">
           <span>{BRAND} is a working title. No contracts are deployed and no real trades are shown.</span>
-          <span className="foot-links"><Link to="/how">How it works</Link><span>Simulated preview</span></span>
+          <FootLinks />
         </footer>
       )}
     </div>

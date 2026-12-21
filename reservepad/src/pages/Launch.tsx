@@ -77,7 +77,7 @@ export function Launch() {
         </fieldset>
 
         <button className="btn solid big" type="submit" disabled>Launch {symbol} · not open yet</button>
-        <p className="fine">Launching opens when the contracts are deployed. Nothing is sent and no wallet is asked for. <Link to="/how">Read how the reserve works</Link></p>
+        <p className="fine">Launching opens when the contracts are deployed. Nothing is sent and no wallet is asked for. Launching will mean accepting the <Link to="/terms">Terms</Link> and the <Link to="/disclosures">Disclosures</Link>.</p>
       </form>
     </section>
   );

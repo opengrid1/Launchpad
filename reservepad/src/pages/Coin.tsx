@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Chart } from "../components/Chart";
 import { Big, Disc, Feed, Legend, NextTick } from "../components/bits";
+import { FootLinks } from "../components/Shell";
 import { coins, eth, ethUsd, pct, signedPct, usd } from "../format";
 import { RULES, SUPPLY, type Ev } from "../sim/engine";
 import { trade, useCoin } from "../sim/store";
@@ -93,7 +94,7 @@ export function Coin({ id: fixed }: { id?: string }) {
 
       <footer className="screen-foot">
         <Legend />
-        <p className="screen-links"><Link to="/how">How it works</Link><span>Simulated preview</span></p>
+        <FootLinks />
       </footer>
     </div>
   );
