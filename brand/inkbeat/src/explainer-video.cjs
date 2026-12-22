@@ -53,7 +53,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
   <div class="chartbox"><div class="head"><span>$COIN / ETH</span><span id="supply"></span></div><svg id="chart" width="728" height="470" viewBox="0 0 728 470"></svg></div>
   <div class="gauge"><span>Reserve</span><span style="color:#F4F3F8">ETH</span><div class="g"><i id="cash"></i></div><span style="color:#A78BFF">coin</span></div>
 </div>
-<div class="scene center" id="s4"><img src="${img("inkbeat-wordmark-on-dark.png")}" alt=""><h1>Launch a coin that <em>trades itself</em>.</h1><p>LIVE ON INK</p></div>
+<div class="scene center" id="s4"><img src="${img("inkbeat-wordmark-on-dark.png")}" alt=""><h1>Launch a coin that <em>trades itself</em>.</h1><p>COMING SOON ON INK</p></div>
 <script>
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (a, b, t) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); };
