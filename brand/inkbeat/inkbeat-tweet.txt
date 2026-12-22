@@ -2,7 +2,7 @@ INKBEAT LAUNCH POST
 Attach: inkbeat-explainer.mp4 (the animation, 21 s) or inkbeat-explainer-3200x1800.png (the still banner).
 
 === MAIN POST ===
-Introducing Inkbeat: a launchpad on @inkonchain where every coin has a reserve that trades it.
+Inkbeat is live on @inkonchain: a launchpad where every coin has a reserve that trades it.
 
 75% of a coin's trade fees stay with the coin. Its reserve:
 • ticks, up to every second
@@ -10,9 +10,9 @@ Introducing Inkbeat: a launchpad on @inkonchain where every coin has a reserve t
 ◆ burns supply
 ▼ releases into buys
 
-No one can withdraw it.
+Nobody can withdraw it.
 
-Live now: reservepad.vercel.app
+reservepad.vercel.app
 
 === REPLY 1 ===
 How it works:
