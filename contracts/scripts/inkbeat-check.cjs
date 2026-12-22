@@ -8,7 +8,7 @@ const { ethers } = require("ethers");
 const art = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", "v4", "inkbeat", `${name}.sol`, `${name}.json`), "utf8"));
 
 (async () => {
-  const dep = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", "ink-inkbeat.json"), "utf8"));
+  const dep = JSON.parse(fs.readFileSync((process.env.DEPLOY_FILE ?? path.join(__dirname, "..", "deployments", "ink-inkbeat.json")), "utf8"));
   const provider = new ethers.JsonRpcProvider(process.env.RPC_URL ?? "https://rpc-gel.inkonchain.com", undefined, { staticNetwork: true });
   const c = dep.contracts;
   const hook = new ethers.Contract(c.hook, art("InkbeatHook").abi, provider);

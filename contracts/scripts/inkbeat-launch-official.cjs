@@ -11,7 +11,7 @@ const art = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "art
   const { RPC_URL, PRIVATE_KEY, NAME, SYMBOL, META } = process.env;
   if (!RPC_URL || !PRIVATE_KEY || !NAME || !SYMBOL || !META) throw new Error("RPC_URL, PRIVATE_KEY, NAME, SYMBOL and META are required");
   const taxBps = Number(process.env.TAX_BPS ?? 300), first = ethers.parseEther(process.env.FIRST_ETH ?? "0");
-  const depFile = path.join(__dirname, "..", "deployments", "ink-inkbeat.json");
+  const depFile = (process.env.DEPLOY_FILE ?? path.join(__dirname, "..", "deployments", "ink-inkbeat.json"));
   const dep = JSON.parse(fs.readFileSync(depFile, "utf8"));
   if (dep.officialCoin) throw new Error(`an official coin is already recorded: ${dep.officialCoin.address}`);
   const meta = JSON.parse(fs.readFileSync(META, "utf8"));

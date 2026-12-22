@@ -12,7 +12,7 @@ const eth = ethers.formatEther;
 
 (async () => {
   const [step, amount] = process.argv.slice(2);
-  const dep = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", "ink-inkbeat.json"), "utf8"));
+  const dep = JSON.parse(fs.readFileSync((process.env.DEPLOY_FILE ?? path.join(__dirname, "..", "deployments", "ink-inkbeat.json")), "utf8"));
   const provider = new ethers.JsonRpcProvider(process.env.RPC_URL ?? "https://rpc-gel.inkonchain.com", undefined, { staticNetwork: true, batchMaxCount: 1 });
   const signer = process.env.PRIVATE_KEY ? new ethers.Wallet(process.env.PRIVATE_KEY, provider) : provider;
   const hook = new ethers.Contract(dep.contracts.hook, art("InkbeatHook").abi, signer);

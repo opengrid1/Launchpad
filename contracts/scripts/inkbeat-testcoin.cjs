@@ -12,7 +12,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const { RPC_URL, PRIVATE_KEY } = process.env;
   if (!RPC_URL || !PRIVATE_KEY) throw new Error("RPC_URL and PRIVATE_KEY are required");
-  const depFile = path.join(__dirname, "..", "deployments", "ink-inkbeat.json");
+  const depFile = (process.env.DEPLOY_FILE ?? path.join(__dirname, "..", "deployments", "ink-inkbeat.json"));
   const dep = JSON.parse(fs.readFileSync(depFile, "utf8"));
   if (dep.testCoin) throw new Error(`a test coin is already recorded: ${dep.testCoin.address}`);
   const provider = new ethers.JsonRpcProvider(RPC_URL, undefined, { staticNetwork: true, batchMaxCount: 1 });
