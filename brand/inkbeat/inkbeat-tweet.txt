@@ -42,3 +42,40 @@ Every coin has a pulse.
 Inkbeat is live on @inkonchain: a launchpad where 75% of a coin's trade fees fill its own reserve, and the reserve trades the coin for it. It ticks, catches sell-offs, burns supply and sells into buys.
 
 Launch one: reservepad.vercel.app
+
+=== LONG POST (for an account that can post long) ===
+Inkbeat is live on @inkonchain.
+
+It is a launchpad where every coin has a reserve that trades it.
+
+The problem with most launchpad coins: the fees leave. Every trade pays the platform and the creator, the coin gets nothing back, and when people stop trading, so does the chart.
+
+On Inkbeat, 75% of every coin's trade fees stay with that coin, in a reserve held by the contract. Not the creator, not us: no one can withdraw it. The reserve does one thing. It trades its own coin, by fixed rules, on chain.
+
+It has four moves:
+
+• Tick
+Small buys and sells that keep the coin trading. Up to one a second while people are trading it, slower when they are not.
+
+▲ Catch
+When sales drop the price 1.5% or more, the reserve buys back up to half of what was sold, inside the same transaction as the sale.
+
+◆ Burn
+A fifth of what the reserve earns goes to a burn budget. It buys coins and destroys them. Supply only goes down.
+
+▼ Release
+Once most of the reserve is coin, it sells part of it into the buys that follow, and the ETH goes back into the reserve for the next catch.
+
+It cannot be gamed with a quick pump. Each coin keeps slow reference prices of its own, so the reserve does not buy a price that was pushed up a moment ago and does not sell one that was just pushed down.
+
+The numbers:
+- Trade fee of 1, 2 or 3%, chosen at launch, paid in ETH
+- 75% to the coin's reserve, 20% to the platform, 5% to the creator
+- 1,000,000,000 supply, no owner, no mint, nothing that can block a transfer
+- Pair with ETH, or with a tokenized stock on Ink
+- One transaction to launch: the coin, its pool and its reserve
+
+What it is not: a price floor. A reserve softens a dump with part of the sale. It does not stop one, and coins here can still go to zero. The contracts are public and verified on chain, and they have not been audited yet. Read the disclosures before you trade.
+
+Launch a coin that trades itself:
+reservepad.vercel.app
