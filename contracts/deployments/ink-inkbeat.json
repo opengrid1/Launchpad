@@ -1,11 +1,11 @@
 {
   "contracts": {
-    "hookDeployer": "0x817E12916d54F53afc29f97F7982798f818c6C0c",
-    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000018de6",
-    "hook": "0x979E554cd84e1AA53912D4a487cB71510AE828CC",
-    "tokenDeployer": "0xf47e8fE7fa37174AB570C890cC51B3cc50543143",
-    "factory": "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF",
-    "router": "0xB76852e3D6412E61940abdBA4aEb98ab429ED738"
+    "hookDeployer": "0xbb38DbAE86e0dA3B400B80eADC5D5B2125B951ed",
+    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000000267",
+    "hook": "0xAC17d88E695e0c253FE1b9bdb703D24905bf68cc",
+    "tokenDeployer": "0x527D83A2f321896A23FB50Ef90aCbc4adcDB9F23",
+    "factory": "0xA194D855EDdB1D117df232C9451521Bd4dA5d27e",
+    "router": "0x7B6b66D864e92c2797419c408b1A85A0DF6A65F7"
   },
   "quotes": [
     {
@@ -87,13 +87,13 @@
       "usd8": "29552000000"
     }
   ],
-  "deployBlock": 64422107,
-  "deployedAt": "2026-12-22T06:21:59.866Z",
+  "deployBlock": 64430027,
+  "deployedAt": "2026-12-22T08:33:59.778Z",
   "chainId": 57073,
   "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
   "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
-  "deployer": "0x681887866Bf4A63Ae04f079c0981D76Eb6a1CcAa",
-  "ethUsd8": "146534718109",
+  "deployer": "0xae36B646B16CB790B0cF5E00cdc5B67FAD09ba6F",
+  "ethUsd8": "145957909661",
   "uniswap": {
     "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
     "weth": "0x4200000000000000000000000000000000000006",
@@ -107,32 +107,16 @@
   },
   "pair": "native ETH (the zero address), or an approved stock",
   "reserve": "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick",
-  "testCoin": {
-    "name": "Inkbeat Test",
-    "symbol": "IBTEST",
-    "address": "0x685a4D10A2A9dd3E9b7D1C2a65c20b1B47F1250a",
-    "tx": "0x887ba461c0c623d0c0dd8630df1243d2a91ea42e681271e0b2d45e3353bcae4a",
-    "block": 64423046,
-    "creator": "0x681887866Bf4A63Ae04f079c0981D76Eb6a1CcAa",
-    "note": "test launch (2% fee), shown on the site"
-  },
-  "siteTestCoin": {
-    "name": "Inkbeat Site Test",
-    "symbol": "IBSITE",
-    "address": "0x41CE697fA490D0e04261635F5C9cA6d097b28bcc",
-    "tx": "0xc300409d064bd296affef1b3398d56816c09e9bb02d28feba42f59f198e8b9b4",
-    "note": "launched through the site form to test it; left out of the site"
-  },
   "officialCoin": {
     "name": "Inkbeat.fun",
     "symbol": "INKBEAT",
-    "address": "0xfB3701Ec7Ea70fBeDB41461a8C39cEf7Faf4ae71",
+    "address": "0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0",
     "taxBps": 300,
     "pair": "ETH",
-    "creator": "0x681887866Bf4A63Ae04f079c0981D76Eb6a1CcAa",
-    "tx": "0xf392a866199c3a6f1a4a6352c6bd8333e2c103b54b5e8fd8858dcbe9d4395381",
-    "block": 64428849,
-    "firstBuyEth": "0.01",
-    "launchedAt": "2026-12-22T08:14:20.005Z"
+    "creator": "0xae36B646B16CB790B0cF5E00cdc5B67FAD09ba6F",
+    "tx": "0xc8da3cde0aabc14e87cc85c4fa6dbe51ac924a4ce5f19d9e116dbf20b6023aee",
+    "block": 64449306,
+    "firstBuyEth": "0.003",
+    "launchedAt": "2026-12-22T13:55:21.280Z"
   }
 }

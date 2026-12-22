@@ -93,6 +93,6 @@ $INKBEAT is live on @inkonchain.
 
 The official coin of Inkbeat. 3% trade fee, and 75% of it fills the coin's own reserve, which ticks, catches sell-offs and burns supply.
 
-CA: 0xfB3701Ec7Ea70fBeDB41461a8C39cEf7Faf4ae71
+CA: 0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0
 
 www.inkbeat.fun
