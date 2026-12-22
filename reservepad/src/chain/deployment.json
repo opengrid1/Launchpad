@@ -1,9 +1,7 @@
 {
-  "hook": "0x1e3f7080188bF5D6345812629b65394A258068CC",
-  "factory": "0x59209EECA7E8a33043608F8b110f8a5A1280283c",
-  "router": "0x41Caf65c00e76C08aDA84650a0Da46ee4Ae3Dd7e",
-  "deployBlock": 64420584,
-  "hidden": [
-    "0x9cefcc92c01074071cb38a61f45e190507300f14"
-  ]
+  "hook": "0x979E554cd84e1AA53912D4a487cB71510AE828CC",
+  "factory": "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF",
+  "router": "0xB76852e3D6412E61940abdBA4aEb98ab429ED738",
+  "deployBlock": 64422107,
+  "hidden": []
 }

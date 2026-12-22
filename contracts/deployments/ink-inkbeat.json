@@ -1,11 +1,11 @@
 {
   "contracts": {
-    "hookDeployer": "0x22cCF78C17050a4B32c0b0989ABC3AcBF6BecAF3",
-    "hookSalt": "0x00000000000000000000000000000000000000000000000000000000000056a2",
-    "hook": "0x1e3f7080188bF5D6345812629b65394A258068CC",
-    "tokenDeployer": "0x58c58A238418b6CfC58835a6cBb7cbBCD91751E7",
-    "factory": "0x59209EECA7E8a33043608F8b110f8a5A1280283c",
-    "router": "0x41Caf65c00e76C08aDA84650a0Da46ee4Ae3Dd7e"
+    "hookDeployer": "0x817E12916d54F53afc29f97F7982798f818c6C0c",
+    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000018de6",
+    "hook": "0x979E554cd84e1AA53912D4a487cB71510AE828CC",
+    "tokenDeployer": "0xf47e8fE7fa37174AB570C890cC51B3cc50543143",
+    "factory": "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF",
+    "router": "0xB76852e3D6412E61940abdBA4aEb98ab429ED738"
   },
   "quotes": [
     {
@@ -87,13 +87,13 @@
       "usd8": "29552000000"
     }
   ],
-  "deployBlock": 64420584,
-  "deployedAt": "2026-12-22T05:56:37.135Z",
+  "deployBlock": 64422107,
+  "deployedAt": "2026-12-22T06:21:59.866Z",
   "chainId": 57073,
   "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
   "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
-  "deployer": "0xB03bfd69F396dC09FA40cB8AAa85DDaFF1a8a453",
-  "ethUsd8": "145887000000",
+  "deployer": "0x681887866Bf4A63Ae04f079c0981D76Eb6a1CcAa",
+  "ethUsd8": "146534718109",
   "uniswap": {
     "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
     "weth": "0x4200000000000000000000000000000000000006",
@@ -106,13 +106,5 @@
     "perCoin": "trade fee 1, 2 or 3%, chosen by the coin's creator; its division is the same for every coin"
   },
   "pair": "native ETH (the zero address), or an approved stock",
-  "reserve": "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick",
-  "testCoin": {
-    "name": "Inkbeat Test",
-    "symbol": "IBTEST",
-    "address": "0x9CeFcC92c01074071cB38a61F45e190507300f14",
-    "tx": "0xbc185370661c0dccbc0d5de0a4c565c881d06a77c0e3fe307816cb4b28e05f1e",
-    "block": 64420676,
-    "note": "test launch (2% fee), left out of the site"
-  }
+  "reserve": "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick"
 }
