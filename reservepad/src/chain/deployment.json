@@ -1,12 +1,14 @@
 {
-  "hook": "0x979E554cd84e1AA53912D4a487cB71510AE828CC",
-  "factory": "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF",
-  "router": "0xB76852e3D6412E61940abdBA4aEb98ab429ED738",
-  "deployBlock": 64422107,
-  "hidden": [
-    "0x41ce697fa490d0e04261635f5c9ca6d097b28bcc",
-    "0x685a4d10a2a9dd3e9b7d1c2a65c20b1b47f1250a",
-    "0xfb3701ec7ea70fbedb41461a8c39cef7faf4ae71"
-  ],
-  "official": "0xfb3701ec7ea70fbedb41461a8c39cef7faf4ae71"
+  "hook": "0xAC17d88E695e0c253FE1b9bdb703D24905bf68cc",
+  "factory": "0xA194D855EDdB1D117df232C9451521Bd4dA5d27e",
+  "router": "0x7B6b66D864e92c2797419c408b1A85A0DF6A65F7",
+  "deployBlock": 64430027,
+  "hidden": [],
+  "official": "",
+  "also": [
+    {
+      "hook": "0x979E554cd84e1AA53912D4a487cB71510AE828CC",
+      "factory": "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF"
+    }
+  ]
 }

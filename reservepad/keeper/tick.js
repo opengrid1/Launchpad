@@ -29,8 +29,14 @@ async function run(key, deadline) {
   const account = privateKeyToAccount(key);
   const transport = http(RPC, { batch: { wait: 10 } });
   const pub = createPublicClient({ chain, transport }), wallet = createWalletClient({ account, chain, transport });
-  const n = Number(await pub.readContract({ address: dep.factory, abi: FACTORY, functionName: "totalTokens" }));
-  const coins = await Promise.all(Array.from({ length: n }, (_, i) => pub.readContract({ address: dep.factory, abi: FACTORY, functionName: "allTokens", args: [BigInt(i)] })));
+  // Every contract set this bot serves: the one the site shows, and earlier ones that still have coins.
+  const sets = [{ hook: dep.hook, factory: dep.factory }, ...(dep.also || [])];
+  const coins = (await Promise.all(sets.map(async (set) => {
+    const count = Number(await pub.readContract({ address: set.factory, abi: FACTORY, functionName: "totalTokens" }));
+    const list = await Promise.all(Array.from({ length: count }, (_, i) => pub.readContract({ address: set.factory, abi: FACTORY, functionName: "allTokens", args: [BigInt(i)] })));
+    return list.map((coin) => ({ coin, hook: set.hook }));
+  }))).flat();
+  const n = coins.length;
   // The due time each coin was last ticked for: the same answer again is a node that has not caught up, not a new tick.
   const ticked = new Map();
   const waiting = new Set(), out = { keeper: account.address, coins: n, live: 0, sent: 0, refused: 0, rounds: 0, why: "" };
@@ -40,20 +46,20 @@ async function run(key, deadline) {
     const now = Math.floor(Date.now() / 1000);
     const base = (await pub.getBlock()).baseFeePerGas ?? 0n;
     const fees = { maxPriorityFeePerGas: TIP, maxFeePerGas: base * 2n + TIP };
-    const state = await Promise.all(coins.map(async (coin) => {
+    const state = await Promise.all(coins.map(async ({ coin, hook }) => {
       const [[due], [r]] = await Promise.all([
-        pub.readContract({ address: dep.hook, abi: HOOK, functionName: "nextTick", args: [coin] }),
-        pub.readContract({ address: dep.hook, abi: HOOK, functionName: "reserveOf", args: [coin] }),
+        pub.readContract({ address: hook, abi: HOOK, functionName: "nextTick", args: [coin] }),
+        pub.readContract({ address: hook, abi: HOOK, functionName: "reserveOf", args: [coin] }),
       ]);
       // A reserve with nothing in it has nothing to do.
-      return { coin, due: Number(due), empty: r.cash === 0n && r.coins === 0n && r.burnBudget === 0n };
+      return { coin, hook, due: Number(due), empty: r.cash === 0n && r.coins === 0n && r.burnBudget === 0n };
     }));
     const live = state.filter((s) => !s.empty);
     out.live = live.length;
     for (const s of live) {
       if (waiting.has(s.coin) || s.due > now + 1 || ticked.get(s.coin) === s.due) continue;
       waiting.add(s.coin);
-      wallet.writeContract({ address: dep.hook, abi: HOOK, functionName: "tick", args: [s.coin], nonce: nonce++, ...fees })
+      wallet.writeContract({ address: s.hook, abi: HOOK, functionName: "tick", args: [s.coin], nonce: nonce++, ...fees })
         .then((hash) => { out.sent++; return pub.waitForTransactionReceipt({ hash, timeout: 20_000 }); })
         .then((rc) => { if (rc.status === "success") ticked.set(s.coin, s.due); else out.reverted = (out.reverted ?? 0) + 1; })
         .catch(async (e) => {

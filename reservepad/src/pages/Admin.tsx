@@ -13,6 +13,7 @@ import { openWalletModal, short } from "../wallet";
 const RETIRED: { name: string; factory: Address }[] = [
   { name: "First deployment (wrapped ETH)", factory: "0x5d267b0eeC587CB0020A8f2d9Ff357f7B45F2745" },
   { name: "Second deployment", factory: "0x59209EECA7E8a33043608F8b110f8a5A1280283c" },
+  { name: "Third deployment (the first $INKBEAT)", factory: "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF" },
 ];
 
 interface Quote { address: Address; ticker: string; approved: boolean; usd: number; feed: Address }
@@ -144,7 +145,7 @@ export function Admin() {
       </ul>
 
       <h2 className="label">Earlier deployments</h2>
-      <p className="admin-note">Two earlier versions of the contracts are still on Ink. This site does not use them, but anyone can still launch on them by calling them directly. The same admin wallet can close them to new launches.</p>
+      <p className="admin-note">Earlier deployments of the contracts are still on Ink. This site does not use them, but anyone can still launch on them by calling them directly. The same admin wallet can close them to new launches.</p>
       <ul className="admin-list">
         {RETIRED.map((r, i) => (
           <li key={r.factory}>
