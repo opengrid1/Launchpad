@@ -23,6 +23,7 @@ export function reason(e: unknown): string {
   if (/Slippage/.test(s)) return "The price moved while you were signing. Try again.";
   if (/NotAdmin/.test(s)) return "Only the admin wallet can do that.";
   if (/insufficient funds/i.test(s)) return "Not enough ETH for this and its gas.";
+  if (/reverted with the following (signature|reason)/i.test(s) && !/reason:\s*\S/.test(s)) return "The contract refused it. Nothing was spent but gas. Try again in a moment.";
   return s.split("\n")[0].slice(0, 160);
 }
 
@@ -51,15 +52,20 @@ export async function buy(coin: Address, pair: Address, eth: bigint): Promise<He
 export async function sell(coin: Address, pair: Address, amount: bigint, onStep: (s: string) => void): Promise<Hex> {
   const account = await onInk(), route = routeFor(pair);
   if (route === null) throw new Error("This coin's pair cannot be swapped back into ETH on Ink yet.");
-  const allowed = (await readContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "allowance", args: [account, ADDR.router], chainId: INK })) as bigint;
-  if (allowed < amount) {
+  const allowance = () => readContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "allowance", args: [account, ADDR.router], chainId: INK }) as Promise<bigint>;
+  if ((await allowance()) < amount) {
     onStep("Allow the router to take the coins: confirm in your wallet");
     const ok = await writeContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "approve", args: [ADDR.router, amount], chainId: INK } as any);
     await waitForTransactionReceipt(wagmiConfig, { hash: ok, chainId: INK });
+    // A node can answer from a block behind the one the approval is in. Wait until the approval shows.
+    onStep("Allowed. Preparing the sale");
+    for (let i = 0; i < 20 && (await allowance()) < amount; i++) await new Promise((r) => setTimeout(r, 700));
   }
   onStep("Confirm the sale in your wallet");
   const call = { address: ADDR.router, abi: ABI.router, functionName: "sell", chainId: INK } as const;
-  const trial = await simulateContract(wagmiConfig, { ...call, args: [coin, amount, route, 0n], account } as any);
+  const tryIt = () => simulateContract(wagmiConfig, { ...call, args: [coin, amount, route, 0n], account } as any);
+  // The same lag can still refuse the first try; a second, a moment later, settles it.
+  const trial = await tryIt().catch(async () => { await new Promise((r) => setTimeout(r, 1500)); return tryIt(); });
   const floor = ((trial.result as bigint) * (10_000n - SLIPPAGE_BPS)) / 10_000n;
   const hash = await writeContract(wagmiConfig, { ...call, args: [coin, amount, route, floor] } as any);
   await waitForTransactionReceipt(wagmiConfig, { hash, chainId: INK });
