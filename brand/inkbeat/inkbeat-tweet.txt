@@ -80,10 +80,9 @@ What it is not: a price floor. A reserve softens a dump with part of the sale. I
 Launch a coin that trades itself. Soon.
 
 === OFFICIAL COIN POST (attach inkbeat-token-inkbeat.mp4) ===
-$INKBEAT is the official coin of Inkbeat.
+$INKBEAT (Inkbeat.fun) is the official coin of Inkbeat.
 
-Name: Inkbeat.fun
-The first coin on the launchpad, and it works like every coin there: 75% of its trade fees fill its own reserve, which catches sell-offs and burns supply.
+The first coin on the launchpad. 75% of its trade fees fill its own reserve, which catches sell-offs and burns supply.
 
 No contract address yet. The only real one will be posted here.
 
