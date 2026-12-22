@@ -14,8 +14,9 @@
  */
 
 export const SUPPLY = 1_000_000_000;
-/** A fixed ETH price for the preview's dollar figures. */
-export const ETH_USD = 1500;
+/** The ETH price behind the dollar figures: the factory's own once it has been read, a round number before that. */
+export let ETH_USD = 1500;
+export function setEthUsd(v: number) { if (v > 0) ETH_USD = v; }
 
 export const RULES = {
   /** Where a coin's trade fee goes. */
@@ -57,6 +58,12 @@ export const RULES = {
   burnGap: [30, 300],
 
   /** A buy must lift the price by this much, or spend at least this much ETH, to be sold into. */
+  /** Each coin keeps a low and a high reference price, which follow its price slowly: the low one falls with a
+   *  time constant of `refFast` seconds and rises with `refSlow`; the high one the other way round. The reserve
+   *  buys only at or under the low one and sells only at or over the high one. Ticks and burn trades get a band. */
+  refSlow: 600,
+  refFast: 60,
+  refBand: 0.01,
   releaseTrigger: 0.015,
   releaseMinBuy: 0.004,
   /** The reserve sells up to this share of that buy, */
@@ -89,6 +96,18 @@ export type Kind = "buy" | "sell" | "tick" | "catch" | "release" | "burn";
 export interface Ev { id: number; t: number; kind: Kind; dir: 1 | -1; eth: number; coins: number; price: number; move: number; by: string }
 export interface Tick { t: number; p: number }
 export interface Fees { taxBps: number }
+/** What the pages read of a coin, whether it is a sample run by the simulation or a coin on chain. */
+export interface CoinView {
+  price: number; burned: number; supplyLeft: number; marketCapUsd: number;
+  reserveEth: number; reserveCoins: number; reserveCoinValue: number;
+  tot: { fees: number; toReserve: number; creator: number; platform: number; burnSpent: number; volPeople: number; volReserve: number; trades: number; catches: number; releases: number; burns: number; ticks: number };
+  events: Ev[]; ticks: Tick[];
+  /** False when the trades read do not go back to the coin's launch. */
+  whole?: boolean;
+  pace(t: number): Pace;
+  nextTick(): number;
+  quote(side: "buy" | "sell", amount: number): { out: number; fee: number; move: number; reserve: { kind: "catch" | "release" | "none"; eth: number } };
+}
 export type Level = "active" | "slowed" | "recent" | "calm" | "idle";
 export interface Pace { every: number; level: Level; activeSeconds: number; share: number }
 
@@ -126,6 +145,11 @@ export class Sim {
   private buyWindowUntil = -Infinity;
   /** The run of sales being measured for a catch: where the price stood before it, and what was sold. */
   private drop = { t: -Infinity, price: 0, sold: 0 };
+  /** The reference prices, when they last moved, and when a catch last fired. */
+  private refLo = 0;
+  private refHi = 0;
+  private refAt = -Infinity;
+  private caughtAt = -Infinity;
   /** When a catch last carried the burn budget (or the coin launched). */
   private lastBurn: number;
   private nextBurnTrade = -Infinity;
@@ -182,6 +206,7 @@ export class Sim {
     this.recent = this.recent.map((t) => t + dt);
     this.lastTick += dt; this.lastPeople += dt; this.buyWindowUntil += dt; this.drop.t += dt;
     this.lastBurn += dt; this.nextBurnTrade += dt; this.lastIdleMove += dt; this.clock += dt;
+    this.refAt += dt; this.caughtAt += dt;
   }
 
   /** How often the reserve ticks at time `t`, and why. */
@@ -279,12 +304,14 @@ export class Sim {
     const fee = (gross * this.fees.taxBps) / 10_000, move = poolEth / poolCoins / p0 - 1;
     const room = RULES.maxCoinShare * this.reserveTotal - this.reserveCoinValue;
     const spend = Math.max(0, Math.min(gross * RULES.catchShare, this.reserveEth * RULES.catchMaxCash, room));
-    return { out: gross - fee, fee, move, reserve: -move >= RULES.catchTrigger && spend > 1e-7 ? { kind: "catch", eth: spend } : none };
+    const after = poolEth / poolCoins, fell = 1 - after / Math.min(p0, this.refLo || p0);
+    return { out: gross - fee, fee, move, reserve: fell >= RULES.catchTrigger && this.clock - this.caughtAt >= RULES.catchWindow && spend > 1e-7 ? { kind: "catch", eth: spend } : none };
   }
 
   /** Someone buys with `ethIn`. Returns the events this caused, the reserve's answer included. */
   buy(ethIn: number, by: string, t: number): Ev[] {
     this.advance(t);
+    this.observe(t);
     const from = this.nextId, p0 = this.price;
     const fee = (ethIn * this.fees.taxBps) / 10_000;
     const coins = this.swapIn(ethIn - fee);
@@ -294,13 +321,26 @@ export class Sim {
     this.log(t, "buy", 1, ethIn, coins, move, by);
     this.tot.trades++;
     this.people(t);
-    this.release(ethIn, move, t);
+    this.release(ethIn, move, t, p0);
     return this.events.filter((e) => e.id >= from);
+  }
+
+  /** Move the reference prices toward the price that stood until `t`. */
+  private observe(t: number) {
+    const p = this.price;
+    if (!(this.refLo > 0)) { this.refLo = this.refHi = p; this.refAt = t; return; }
+    const dt = t - this.refAt;
+    if (!(dt > 0)) return;
+    const toward = (ref: number, tau: number) => { const x = dt / tau; return p + (ref - p) / (1 + x + (x * x) / 2); };
+    this.refLo = toward(this.refLo, p < this.refLo ? RULES.refFast : RULES.refSlow);
+    this.refHi = toward(this.refHi, p < this.refHi ? RULES.refSlow : RULES.refFast);
+    this.refAt = t;
   }
 
   /** Someone sells `coins`. Returns the events this caused, the reserve's answer included. */
   sell(coins: number, by: string, t: number): Ev[] {
     this.advance(t);
+    this.observe(t);
     const from = this.nextId, p0 = this.price;
     if (t - this.drop.t > RULES.catchWindow) this.drop = { t, price: p0, sold: 0 };
     const gross = this.swapOut(coins);
@@ -310,15 +350,26 @@ export class Sim {
     this.log(t, "sell", -1, gross, coins, this.price / p0 - 1, by);
     this.tot.trades++;
     this.people(t);
-    const fell = 1 - this.price / this.drop.price;
-    if (fell >= RULES.catchTrigger) { this.catch(this.drop.sold, fell, t); this.drop = { t: -Infinity, price: 0, sold: 0 }; }
+    // A fall is measured from the lower of the price before these sales and the low reference, and a coin is
+    // caught once in a window at most.
+    const start = Math.min(this.drop.price, this.refLo), fell = 1 - this.price / start;
+    if (fell >= RULES.catchTrigger && t - this.caughtAt >= RULES.catchWindow) {
+      this.caughtAt = t;
+      this.catch(this.drop.sold, fell, t, start);
+      this.drop = { t, price: this.price, sold: 0 };
+    }
     return this.events.filter((e) => e.id >= from);
   }
 
-  private catch(soldEth: number, fell: number, t: number) {
+  /** The ETH that would take the pool's price up to `price`. */
+  private upTo(price: number) { return Math.max(0, Math.sqrt(this.poolEth * this.poolCoins * price) - this.poolEth); }
+
+  private catch(soldEth: number, fell: number, t: number, start: number) {
     this.buyWindowUntil = t + Math.min(RULES.buyWindowMax, fell * 100 * RULES.buyWindowPerPct);
     const room = RULES.maxCoinShare * this.reserveTotal - this.reserveCoinValue;
-    const spend = Math.max(0, Math.min(soldEth * RULES.catchShare, this.reserveEth * RULES.catchMaxCash, room));
+    // Never past the price the fall was measured from; the budget's ride shares that limit.
+    const reach = this.upTo(start) * (1 - RULES.burnRide);
+    const spend = Math.max(0, Math.min(soldEth * RULES.catchShare, this.reserveEth * RULES.catchMaxCash, room, reach));
     if (spend > 1e-7) {
       const p0 = this.price, coins = this.swapIn(spend);
       this.reserveEth -= spend; this.reserveCoins += coins;
@@ -332,10 +383,14 @@ export class Sim {
     this.burn(ride, t);
   }
 
-  private release(boughtEth: number, rise: number, t: number) {
+  private release(boughtEth: number, rise: number, t: number, before: number) {
     if (t < this.buyWindowUntil || this.reserveCoinShare <= RULES.releaseMinCoinShare) return;
     if (rise < RULES.releaseTrigger && boughtEth < RULES.releaseMinBuy) return;
-    const coins = Math.min(this.reserveCoins, (boughtEth * RULES.releaseShare) / this.price);
+    // Not under the price before the buy, nor under the high reference.
+    const floor = Math.max(before, this.refHi);
+    if (this.price <= floor) return;
+    const most = Math.sqrt((this.poolEth * this.poolCoins) / floor) - this.poolCoins;
+    const coins = Math.min(this.reserveCoins, (boughtEth * RULES.releaseShare) / this.price, most);
     if (coins * this.price < 1e-7) return;
     const p0 = this.price, eth = this.swapOut(coins);
     this.reserveCoins -= coins; this.reserveEth += eth;

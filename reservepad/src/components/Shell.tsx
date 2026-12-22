@@ -5,7 +5,7 @@ import { BRAND, CHAIN } from "../brand";
 import { openWalletModal, short } from "../wallet";
 
 /** The version and date the Terms, the Privacy Policy and the Disclosures carry. */
-export const VERSION = "Version 0.3 · Preview · 22 December 2026";
+export const VERSION = "Version 1.0 · 22 December 2026";
 
 /** The same links under every page. */
 export function FootLinks() {
@@ -43,7 +43,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const fit = pathname === "/" || pathname.startsWith("/c/");
   return (
     <div className={`app${fit ? " fit" : ""}`}>
-      <p className="notice" role="note"><b>Preview.</b> The contracts are on Ink, but this site is not connected to them yet: every coin, trade and number here is simulated.</p>
+      <p className="notice" role="note"><b>Live on Ink.</b> The contracts are not audited. Coins marked "sample" are simulated and are not on chain.</p>
       <header className="top">
         {/* The wordmark in 3D ink (brand/inkbeat); its drips hang below the letters, so it sits a little low. */}
         <Link to="/" className="brand"><img src="/brand/wordmark.png" alt={BRAND} width={2304} height={699} /></Link>
@@ -55,7 +55,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main>{children}</main>
       {!fit && (
         <footer className="foot">
-          <span>{BRAND} is a preview. The coins and trades shown here are simulated.</span>
+          <span>{BRAND} runs on unaudited contracts on Ink. Trade only what you can afford to lose.</span>
           <FootLinks />
         </footer>
       )}

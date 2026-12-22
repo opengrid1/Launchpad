@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "tsc -p tsconfig.json && vite build && npm run build:keeper",
     "preview": "vite preview",
-    "deploy": "npm run build && cp vercel.json dist/vercel.json && VERCEL_ORG_ID=team_lk1ckVdpYplOMlYBlWsSZ5u2 VERCEL_PROJECT_ID=prj_vMSywYmoCC2ujZK6ZCYyYvYxDPHn vercel deploy dist --prod --yes"
+    "deploy": "npm run build && cp vercel.json dist/vercel.json && VERCEL_ORG_ID=team_lk1ckVdpYplOMlYBlWsSZ5u2 VERCEL_PROJECT_ID=prj_vMSywYmoCC2ujZK6ZCYyYvYxDPHn vercel deploy dist --prod --yes",
+    "build:keeper": "esbuild keeper/tick.js --bundle --platform=node --target=node20 --format=cjs --outfile=dist/api/tick.js --log-level=warning"
   },
   "dependencies": {
     "@reown/appkit": "^1.8.22",

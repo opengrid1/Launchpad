@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ETH_USD, SUPPLY, type Ev, type Kind, type Level, type Sim } from "../sim/engine";
+import { ETH_USD, SUPPLY, type CoinView, type Ev, type Kind, type Level } from "../sim/engine";
 import type { CoinDef } from "../sim/store";
 import { eth, pct, usd } from "../format";
 
@@ -13,8 +13,9 @@ export const KIND: Record<Kind, { label: string; glyph: string; cls: string }> =
   release: { label: "Release", glyph: "▼", cls: "k-release" },
 };
 
-/** A sample coin has no image: a disc in its own hue with its first letter. */
+/** A coin's picture; without one (every sample, and a coin launched without), a disc in its own hue with its first letter. */
 export function Disc({ def, size = 36 }: { def: CoinDef; size?: number }) {
+  if (def.image) return <img className="disc" src={def.image} alt="" width={size} height={size} style={{ width: size, height: size }} />;
   return <span className="disc" style={{ width: size, height: size, fontSize: size * 0.42, background: `oklch(0.3 0.07 ${def.hue})`, color: `oklch(0.88 0.09 ${def.hue})` }} aria-hidden="true">{def.symbol[0]}</span>;
 }
 
@@ -29,7 +30,7 @@ const LEVEL: Record<Level, string> = { active: "Active", slowed: "Slowed", recen
 const every = (s: number) => (s >= 60 ? `every ${Math.round(s / 60)} min` : `every ${s} s`);
 
 /** The countdown to the reserve's next tick, its pace, and what sets that pace. */
-export function NextTick({ sim }: { sim: Sim }) {
+export function NextTick({ sim }: { sim: CoinView }) {
   const [now, setNow] = useState(() => Date.now() / 1000);
   useEffect(() => { const id = setInterval(() => setNow(Date.now() / 1000), 100); return () => clearInterval(id); }, []);
   const pace = sim.pace(now), left = Math.max(0, sim.nextTick() - now);

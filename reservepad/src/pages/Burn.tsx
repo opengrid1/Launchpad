@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Big } from "../components/bits";
 import { ago, coins, eth, ethUsd } from "../format";
-import { useCoins } from "../sim/store";
+import { useLiveCoins } from "../coins";
 
 const DAY = 86400;
 
@@ -17,7 +17,7 @@ const Heat = memo(function Heat({ cells }: { cells: number[] }) {
 });
 
 export function Burn() {
-  const all = useCoins();
+  const { coins: all } = useLiveCoins();
   // The page recounts every five seconds, not on every trade.
   const [beat, setBeat] = useState(0);
   useEffect(() => { const id = setInterval(() => setBeat((n) => n + 1), 5000); return () => clearInterval(id); }, []);
@@ -33,7 +33,7 @@ export function Burn() {
     burns.sort((a, b) => b.t - a.t);
     return { now, cells, hour, day, last: burns[0], latest: burns.slice(0, 14) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [beat]);
+  }, [beat, all.length]);
   const total = all.reduce((n, c) => n + c.sim.tot.burnSpent, 0), count = all.reduce((n, c) => n + c.sim.tot.burns, 0);
 
   return (
@@ -41,7 +41,7 @@ export function Burn() {
       <header>
         <h1 className="label">Burned by the reserves</h1>
         <p className="burn-n k-burn"><Big v={total} digits={4} dim={2} unit="ETH" /></p>
-        <p className="burn-sub">{ethUsd(total)} spent buying coins that were destroyed, in {count.toLocaleString("en-US")} burns across {all.length} sample coins</p>
+        <p className="burn-sub">{ethUsd(total)} spent buying coins that were destroyed, in {count.toLocaleString("en-US")} burns across {all.length} {all.length === 1 ? "coin" : "coins"} on Ink, over the last two days</p>
       </header>
 
       <dl className="counters">
@@ -59,6 +59,7 @@ export function Burn() {
         </section>
         <section>
           <h2 className="label">Latest burns</h2>
+          {view.latest.length === 0 && <p className="empty">No burns yet.</p>}
           <ol className="feed burns">
             {view.latest.map((b) => (
               <li key={`${b.coin}:${b.id}`} className="k-burn in">

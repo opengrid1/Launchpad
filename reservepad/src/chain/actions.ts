@@ -1,0 +1,81 @@
+import { parseEventLogs, toHex, type Address, type Hex } from "viem";
+import { getAccount, getBalance, readContract, simulateContract, switchChain, waitForTransactionReceipt, writeContract } from "wagmi/actions";
+import { wagmiConfig } from "../wallet";
+import { ABI, ADDR, routeFor, ZERO } from "./coin";
+
+const INK = 57073;
+/** A trade is refused if it would give this much less than the same trade gives when it is sent. */
+const SLIPPAGE_BPS = 300n;
+
+/** The connected wallet, on Ink (the wallet is asked to change network when it is on another). */
+async function onInk(): Promise<Address> {
+  const a = getAccount(wagmiConfig);
+  if (!a.address) throw new Error("Connect a wallet first.");
+  if (a.chainId !== INK) await switchChain(wagmiConfig, { chainId: INK });
+  return a.address;
+}
+
+/** What a wallet's own words for a failure are worth showing: one line. */
+export function reason(e: unknown): string {
+  const x = e as { shortMessage?: string; message?: string };
+  const s = x?.shortMessage ?? x?.message ?? "It did not go through.";
+  if (/User rejected|denied/i.test(s)) return "You declined it in your wallet.";
+  if (/Slippage/.test(s)) return "The price moved while you were signing. Try again.";
+  if (/insufficient funds/i.test(s)) return "Not enough ETH for this and its gas.";
+  return s.split("\n")[0].slice(0, 160);
+}
+
+/** A wallet's ETH and its holding of one coin. */
+export async function balances(owner: Address, coin: Address): Promise<{ eth: bigint; coins: bigint }> {
+  const [eth, coins] = await Promise.all([
+    getBalance(wagmiConfig, { address: owner, chainId: INK }),
+    readContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "balanceOf", args: [owner], chainId: INK }) as Promise<bigint>,
+  ]);
+  return { eth: eth.value, coins };
+}
+
+/** Buy `coin` with `eth`. The trade is tried first without sending it, and sent with that result less the allowed slippage as its floor. */
+export async function buy(coin: Address, pair: Address, eth: bigint): Promise<Hex> {
+  const account = await onInk(), route = routeFor(pair);
+  if (route === null) throw new Error("ETH cannot be swapped into this coin's pair on Ink yet.");
+  const call = { address: ADDR.router, abi: ABI.router, functionName: "buy", value: eth, chainId: INK } as const;
+  const trial = await simulateContract(wagmiConfig, { ...call, args: [coin, route, 0n], account } as any);
+  const floor = ((trial.result as bigint) * (10_000n - SLIPPAGE_BPS)) / 10_000n;
+  const hash = await writeContract(wagmiConfig, { ...call, args: [coin, route, floor] } as any);
+  await waitForTransactionReceipt(wagmiConfig, { hash, chainId: INK });
+  return hash;
+}
+
+/** Sell `amount` of `coin` for ETH. The router is first allowed to take exactly that much, if it is not already. */
+export async function sell(coin: Address, pair: Address, amount: bigint, onStep: (s: string) => void): Promise<Hex> {
+  const account = await onInk(), route = routeFor(pair);
+  if (route === null) throw new Error("This coin's pair cannot be swapped back into ETH on Ink yet.");
+  const allowed = (await readContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "allowance", args: [account, ADDR.router], chainId: INK })) as bigint;
+  if (allowed < amount) {
+    onStep("Allow the router to take the coins: confirm in your wallet");
+    const ok = await writeContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "approve", args: [ADDR.router, amount], chainId: INK } as any);
+    await waitForTransactionReceipt(wagmiConfig, { hash: ok, chainId: INK });
+  }
+  onStep("Confirm the sale in your wallet");
+  const call = { address: ADDR.router, abi: ABI.router, functionName: "sell", chainId: INK } as const;
+  const trial = await simulateContract(wagmiConfig, { ...call, args: [coin, amount, route, 0n], account } as any);
+  const floor = ((trial.result as bigint) * (10_000n - SLIPPAGE_BPS)) / 10_000n;
+  const hash = await writeContract(wagmiConfig, { ...call, args: [coin, amount, route, floor] } as any);
+  await waitForTransactionReceipt(wagmiConfig, { hash, chainId: INK });
+  return hash;
+}
+
+/** Launch a coin, with a first buy of `firstBuy` wei in the same transaction. Returns the new coin's address. */
+export async function launch(p: { name: string; symbol: string; metadataURI: string; pair: Address; taxBps: number }, firstBuy: bigint): Promise<Address> {
+  await onInk();
+  const route = firstBuy > 0n ? routeFor(p.pair) : "0x";
+  if (route === null) throw new Error("A first buy is paid in ETH, and ETH cannot be swapped into this pair on Ink yet.");
+  const salt = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = await writeContract(wagmiConfig, { address: ADDR.factory, abi: ABI.factory, functionName: "launch", args: [p, salt, route], value: firstBuy, chainId: INK } as any);
+  const receipt = await waitForTransactionReceipt(wagmiConfig, { hash, chainId: INK });
+  const made = parseEventLogs({ abi: ABI.factory, logs: receipt.logs, eventName: "Launched" }) as any[];
+  if (!made.length) throw new Error("The launch was mined but no coin was found in it.");
+  return made[0].args.token as Address;
+}
+
+export { ZERO };

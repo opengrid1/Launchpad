@@ -36,7 +36,7 @@ export function openWalletModal(): Promise<void> {
         networks: [ink],
         defaultNetwork: ink,
         projectId: PROJECT_ID,
-        metadata: { name: BRAND, description: "A launchpad on Ink. Preview.", url: window.location.origin, icons: [`${window.location.origin}/icon.svg`] },
+        metadata: { name: BRAND, description: "A launchpad on Ink where every coin has a reserve that trades it.", url: window.location.origin, icons: [`${window.location.origin}/icon.svg`] },
         themeMode: "dark",
         themeVariables: { "--w3m-accent": "#7132F5", "--w3m-border-radius-master": "2px", "--w3m-font-family": "Geist, system-ui, sans-serif" },
         features: { analytics: false, email: false, socials: [], swaps: false, onramp: false, send: false, receive: false, history: false, pay: false },

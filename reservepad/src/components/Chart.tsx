@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ColorType, createChart, CrosshairMode, type IChartApi, type ISeriesApi, type SeriesMarker, type Time, type UTCTimestamp } from "lightweight-charts";
-import { candles, ETH_USD, SUPPLY, type Ev, type Sim } from "../sim/engine";
+import { candles, ETH_USD, SUPPLY, type CoinView, type Ev } from "../sim/engine";
 import { usd } from "../format";
 
 /** People's candles are white (up) and grey (down); the reserve is the colour. Canvas cannot read the stylesheet, so the colours are repeated here. */
@@ -13,7 +13,7 @@ const MARK: Partial<Record<Ev["kind"], { color: string; position: "belowBar" | "
 /** The time axis shows the visitor's own clock. */
 const TZ = -new Date().getTimezoneOffset() * 60;
 
-export function Chart({ sim, version, secs }: { sim: Sim; version: number; secs: number }) {
+export function Chart({ sim, version, secs }: { sim: CoinView; version: number; secs: number }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi>();
   const price = useRef<ISeriesApi<"Candlestick">>();

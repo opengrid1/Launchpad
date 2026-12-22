@@ -8,34 +8,37 @@ export function Terms() {
       <header>
         <p className="doc-kind">Terms of use · {VERSION}</p>
         <h1 className="page-h">Terms of use</h1>
-        <p className="lede">The rules for using this site while it is a preview. They will be replaced by full terms before anything on it can be launched or traded.</p>
+        <p className="lede">The rules for using this site. Read them with the Disclosures, which say how a reserve works and what can go wrong.</p>
       </header>
 
       <h2>The service</h2>
-      <p>{BRAND} is planned as a launchpad on {CHAIN} where every coin has a reserve that trades the coin with the coin's own fees. Its contracts are deployed on {CHAIN}, but this site is not connected to them yet: the coins it shows are samples that do not exist on any chain, and their trades come from a simulation that runs in your browser.</p>
-      <p>The preview lets you look at how a reserve would behave and try it with pretend ETH. It does not let you launch, buy, sell or hold anything, with or without a wallet connected.</p>
+      <p>{BRAND} is a launchpad on {CHAIN} where every coin has a reserve that trades the coin with the coin's own fees. This site is a way to use contracts that anyone can also use without it: it shows what they hold, and passes what you sign in your own wallet to them. It never holds your ETH, your coins or your keys.</p>
+      <p>Launching a coin, buying and selling are transactions on {CHAIN}. They are final: nobody, the operator included, can undo one or give back what it spent. The contracts have not been audited. The coins marked "sample" are not on chain; they are a simulation that runs in your browser with pretend ETH.</p>
 
       <h2>The operator</h2>
-      <p>The operator's name and contact details will be published here before launch.</p>
+      <p>{BRAND} is run by its team. The operator's legal name and contact details are not yet published here.</p>
 
       <h2 id="who">Who may use it</h2>
       <p>You must be 18 or older. You must not be in a place where launching or trading tokens like these is prohibited, or be a person the law bars from doing so. Checking that is on you.</p>
 
       <h2>Your wallet</h2>
-      <p>You can connect a wallet. Connecting shows the site your public address, which it displays in the header, and nothing else. The preview does not ask your wallet to sign or send anything: it is not connected to the contracts. If a wallet shows you a request to sign or pay that claims to come from this site, reject it.</p>
+      <p>You can connect a wallet. Connecting shows the site your public address, which it displays in the header. The site asks your wallet to send a transaction only when you press a button that says so: launching a coin, buying, selling, and allowing the router to take the coins you are selling. Your wallet shows each one before you confirm it; read what it shows. The site never asks for a signature that is not one of those transactions.</p>
       <p>The site never asks for a private key, a seed phrase or a password. A page that carries this name and asks for any of them is not this site.</p>
 
       <h2>What the figures are</h2>
-      <p>Every price, volume, fee, burn and market cap on this site is produced by a simulation. None of it is a record of a real trade, a forecast, or a promise of how a real coin would behave. The <Link to="/disclosures">Disclosures</Link> describe the rules the simulation follows.</p>
+      <p>The figures of a coin on {CHAIN} are read from the chain by your browser: prices, trades, fees, burns and reserves. They can be late, incomplete or wrong; the chain is the record, not this site. Volumes and trade lists go back two days at most. Dollar figures use the price of ETH the launchpad's contract reads. The figures of a coin marked "sample" are produced by a simulation and are not a record of any trade. None of it is a forecast or a promise. The <Link to="/disclosures">Disclosures</Link> describe the rules a reserve follows.</p>
 
       <h2>Not advice</h2>
       <p>Nothing on this site is financial, legal or tax advice, an offer to sell anything, or an invitation to buy anything.</p>
 
-      <h2>Plans</h2>
-      <p>Anything this site says about what will be built can change, be delayed or be dropped. The rules of the reserve and their numbers can change before launch.</p>
+      <h2>What can and cannot change</h2>
+      <p>The rules of a reserve and their numbers are fixed in the contracts and cannot be changed for a coin that exists. This site can change, and a later launchpad contract with other rules can replace this one for new coins. The admin's powers are listed in the <Link to="/disclosures">Disclosures</Link>.</p>
+
+      <h2>Coins and what their creators write</h2>
+      <p>Anyone can launch a coin. Its name, ticker, picture, description and links are written by its creator, are stored on chain, and cannot be edited or removed by anyone. The operator does not check them and is not responsible for them. This site may leave a coin out of its pages; that does not remove it from the chain.</p>
 
       <h2>No warranty</h2>
-      <p>The preview is provided as it is. It can be wrong, slow, interrupted or taken down at any time. As far as the law allows, the operator is not liable for losses that come from relying on it.</p>
+      <p>The site and the contracts are provided as they are. The site can be wrong, slow, interrupted or taken down at any time; the contracts can have faults. As far as the law allows, the operator is not liable for losses that come from using either.</p>
 
       <h2>Changes to these terms</h2>
       <p>The version and date at the top change with every edit. The terms that apply are the ones shown when you use the site.</p>

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { parseEther, type Address } from "viem";
 import { useAccount } from "wagmi";
+import { launch, reason } from "../chain/actions";
+import { refreshList } from "../coins";
 import { CHAIN } from "../brand";
 import { pct } from "../format";
 import { PairPicker } from "../components/PairPicker";
@@ -13,9 +16,30 @@ const FEES = [1, 2, 3];
 const FIRST = ["none", "0.01", "0.05", "0.1"];
 const TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 const MAX_BYTES = 4 * 1024 * 1024;
+/** The picture is kept in the coin itself, on chain, so it is made small: a square of this many bytes at most. */
+const PIC_BYTES = 12_000;
+
+/** A square crop of a picture as a small webp (or jpeg), tried at smaller sizes until it fits. */
+async function shrink(img: File): Promise<string> {
+  const bmp = await createImageBitmap(img);
+  const draw = (size: number, q: number) => {
+    const c = document.createElement("canvas"); c.width = c.height = size;
+    const side = Math.min(bmp.width, bmp.height);
+    c.getContext("2d")!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+    const w = c.toDataURL("image/webp", q);
+    return w.startsWith("data:image/webp") ? w : c.toDataURL("image/jpeg", q);
+  };
+  for (const [size, q] of [[128, 0.7], [96, 0.62], [72, 0.6], [56, 0.5]] as const) { const out = draw(size, q); if (out.length <= PIC_BYTES) return out; }
+  throw new Error("too large");
+}
+
+const link = (v: string) => { const s = v.trim(); return /^https:\/\/[^\s"'<>]{3,200}$/.test(s) ? s : ""; };
 
 export function Launch() {
-  const [f, setF] = useState({ symbol: "", name: "", about: "", x: "", site: "", tg: "", creator: "" });
+  const [f, setF] = useState({ symbol: "", name: "", about: "", x: "", site: "", tg: "" });
+  const [busy, setBusy] = useState("");
+  const [failed, setFailed] = useState("");
+  const navigate = useNavigate();
   const [fee, setFee] = useState(2);
   const [pair, setPair] = useState(ETH);
   const [first, setFirst] = useState("none");
@@ -28,20 +52,19 @@ export function Launch() {
   const { address, isConnected } = useAccount();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
-  // The picture never leaves the page: it is shown from the browser's own memory.
+  // The picture goes nowhere but into the coin: it is made small here and stored on chain with the coin's name.
   const take = useCallback((img: File | null | undefined) => {
     if (!img) return;
     if (!TYPES.includes(img.type)) return setPicError("That is not a png, jpg, gif or webp.");
     if (img.size > MAX_BYTES) return setPicError(`That picture is ${(img.size / 1048576).toFixed(1)} MB. The limit is 4 MB.`);
     setPicError("");
-    setPic((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(img); });
+    shrink(img).then(setPic).catch(() => setPicError("That picture could not be read. Try a png or jpg."));
   }, []);
   useEffect(() => {
     const paste = (e: ClipboardEvent) => { const img = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/")); if (img) { e.preventDefault(); take(img); } };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
   }, [take]);
-  useEffect(() => () => { if (pic) URL.revokeObjectURL(pic); }, [pic]);
 
   const symbol = f.symbol.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 10);
   // A first buy is paid in ETH. A stock that ETH cannot be swapped into on chain cannot take one.
@@ -53,6 +76,19 @@ export function Launch() {
       ? `Buyers pay ETH, which is swapped into ${pair.ticker} on the way. The fee and the reserve are in ${pair.ticker}.`
       : `Buyers must already hold ${pair.ticker}: ETH cannot be swapped into it on Ink yet. The fee and the reserve are in ${pair.ticker}.`;
   const S = RULES.split;
+  const firstBuy = !canBuy ? 0 : Number(custom) > 0 ? Number(custom) : first === "none" ? 0 : Number(first);
+  const missing = !symbol ? "Give the coin a ticker" : !f.name.trim() ? "Give the coin a name" : !pair.ethRoute ? `${pair.ticker} pairs cannot be traded from this site yet` : !ok ? "Accept the terms to launch" : "";
+  const submit = async () => {
+    if (missing || busy) return;
+    setFailed(""); setBusy("Confirm the launch in your wallet");
+    try {
+      const metadataURI = JSON.stringify({ description: f.about.trim(), image: pic, x: link(f.x), website: link(f.site), telegram: link(f.tg) });
+      const made = await launch({ name: f.name.trim(), symbol, metadataURI, pair: (pair.kind === "native" ? "0x0000000000000000000000000000000000000000" : pair.address) as Address, taxBps: fee * 100 }, parseEther(firstBuy.toFixed(18)));
+      setBusy("Launched. Opening the coin");
+      await refreshList();
+      navigate(`/c/${made.toLowerCase()}`);
+    } catch (e) { setFailed(reason(e)); setBusy(""); }
+  };
 
   return (
     <section className="page launch">
@@ -61,7 +97,7 @@ export function Launch() {
         <p className="lede">A trade on your coin every second, paid by its own trade fees.</p>
       </header>
 
-      <form className="launch-card" onSubmit={(e) => e.preventDefault()} noValidate>
+      <form className="launch-card" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
         <div className="launch-form">
           <div className="launch-title"><h2>Launch on {CHAIN}</h2><p>Connect a wallet and sign.</p></div>
 
@@ -74,7 +110,7 @@ export function Launch() {
             </label>
             <div className="pic-say">
               <b>Image</b>
-              <p>png, jpg, gif or webp, up to 4 MB. Choose, drop or paste.</p>
+              <p>png, jpg, gif or webp, up to 4 MB. Choose, drop or paste. It is stored on chain with the coin, as a small square.</p>
               {picError && <p className="pic-error" role="alert">{picError}</p>}
               {pic && <button type="button" className="txt" onClick={() => { setPic(""); setPicError(""); }}>Remove</button>}
             </div>
@@ -90,7 +126,7 @@ export function Launch() {
             <label className="field"><span>Website <em>optional</em></span><input value={f.site} onChange={set("site")} placeholder="https://…" maxLength={200} inputMode="url" /></label>
             <label className="field"><span>Telegram <em>optional</em></span><input value={f.tg} onChange={set("tg")} placeholder="https://t.me/…" maxLength={200} inputMode="url" /></label>
           </div>
-          <label className="field"><span>Creator address <em>optional · gets {pct(S.creator, 0)} of the trade fees</em></span><input className="mono" value={f.creator} onChange={set("creator")} placeholder={isConnected && address ? short(address) : "Your connected wallet"} maxLength={42} /></label>
+          <p className="field-say">The wallet that launches the coin is its creator and gets {pct(S.creator, 0)} of its trade fees{isConnected && address ? `: ${short(address)}` : ""}. That cannot be changed later.</p>
 
           <div className="field"><span>Pair <em>ETH, or a tokenized stock in the list</em></span>
             <PairPicker value={pair} onChange={setPair} />
@@ -134,9 +170,10 @@ export function Launch() {
             <span>I accept the <Link to="/terms">Terms</Link> and the <Link to="/disclosures">Disclosures</Link>. I am 18 or older and not in a <Link to="/terms#who">restricted place</Link>.</span>
           </label>
           {isConnected
-            ? <button className="btn solid big" type="submit" disabled>Launch {symbol ? `$${symbol}` : "the coin"} · not open yet</button>
-            : <button className="btn solid big" type="button" disabled={!ok} onClick={() => void openWalletModal()}>Connect wallet</button>}
-          <p className="note faint">{isConnected ? `Connected as ${address ? short(address) : "your wallet"}. ` : ""}Launching from this site opens when it is connected to the contracts. Nothing on this form is sent or saved, and your wallet is not asked to sign anything.</p>
+            ? <button className="btn solid big" type="button" disabled={!!missing || !!busy} onClick={() => void submit()}>{busy || missing || `Launch $${symbol}${firstBuy > 0 ? ` and buy ${firstBuy} ETH` : ""}`}</button>
+            : <button className="btn solid big" type="button" onClick={() => void openWalletModal()}>Connect wallet</button>}
+          {failed && <p className="pic-error" role="alert">{failed}</p>}
+          <p className="note faint">{isConnected ? `Connected as ${address ? short(address) : "your wallet"}. ` : ""}Launching costs gas only. The coin's name, picture and links are written on chain and cannot be changed. For 20 seconds after a launch the trade fee starts at 99% and falls to the coin's own; a first buy made here is not charged that.</p>
         </aside>
       </form>
     </section>

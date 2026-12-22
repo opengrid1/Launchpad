@@ -1,0 +1,75 @@
+// The bot that sends Inkbeat's ticks, as a function the host runs once a minute.
+//
+// A reserve cannot move by itself: someone has to call InkbeatHook.tick(coin) when a tick is due. Anyone may;
+// this makes sure someone does. It decides nothing. The contract refuses a tick that is not due and chooses the
+// trade itself, so the key here (KEEPER_KEY) controls only the ETH its wallet holds for gas, and the reserve
+// repays part of that gas in ETH.
+//
+// Each run looks at every coin for just under a minute, about once a second, and sends the ticks that are due.
+// It leaves at once when no coin has a tick due within the minute. The host calls it with CRON_SECRET, so
+// nobody else can keep it running.
+const { createPublicClient, createWalletClient, http, parseAbi } = require("viem");
+const { privateKeyToAccount } = require("viem/accounts");
+const dep = require("../src/chain/deployment.json");
+
+const RPC = process.env.INK_RPC_URL || "https://rpc-gel.inkonchain.com";
+const chain = { id: 57073, name: "Ink", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [RPC] } } };
+const HOOK = parseAbi([
+  "function nextTick(address token) view returns (uint256 due, uint256 secondsApart)",
+  "function tick(address token)",
+  "function reserveOf(address token) view returns ((uint128 cash, uint128 coins, uint128 burnBudget, uint128 idleMin, uint64 lastTick, uint64 lastPeople, uint64 buyWindowUntil, uint64 lastCarry, uint64 nextBurnTrade, uint64 lastIdleMove, uint64 dropAt, uint64 seenAt, uint160 dropSqrtPrice, uint64 seen, uint32 ticks, uint128 dropSold, uint128 unburned, uint64 spendAt, uint96 spendNow, uint96 spendBefore, uint160 preSqrtPrice, uint160 refLo, uint160 refHi, uint64 refAt, uint64 caughtAt) r, uint256 coinValue)",
+]);
+const FACTORY = parseAbi(["function totalTokens() view returns (uint256)", "function allTokens(uint256) view returns (address)"]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Send due ticks until `deadline` (ms). Returns what it did. */
+async function run(key, deadline) {
+  const account = privateKeyToAccount(key);
+  const transport = http(RPC, { batch: { wait: 10 } });
+  const pub = createPublicClient({ chain, transport }), wallet = createWalletClient({ account, chain, transport });
+  const n = Number(await pub.readContract({ address: dep.factory, abi: FACTORY, functionName: "totalTokens" }));
+  const coins = await Promise.all(Array.from({ length: n }, (_, i) => pub.readContract({ address: dep.factory, abi: FACTORY, functionName: "allTokens", args: [BigInt(i)] })));
+  const waiting = new Set(), out = { keeper: account.address, coins: n, live: 0, sent: 0, refused: 0, rounds: 0, why: "" };
+  let nonce = await pub.getTransactionCount({ address: account.address, blockTag: "pending" });
+  while (Date.now() < deadline) {
+    out.rounds++;
+    const now = Math.floor(Date.now() / 1000);
+    const state = await Promise.all(coins.map(async (coin) => {
+      const [[due], [r]] = await Promise.all([
+        pub.readContract({ address: dep.hook, abi: HOOK, functionName: "nextTick", args: [coin] }),
+        pub.readContract({ address: dep.hook, abi: HOOK, functionName: "reserveOf", args: [coin] }),
+      ]);
+      // A reserve with nothing in it has nothing to do.
+      return { coin, due: Number(due), empty: r.cash === 0n && r.coins === 0n && r.burnBudget === 0n };
+    }));
+    const live = state.filter((s) => !s.empty);
+    out.live = live.length;
+    for (const s of live) {
+      if (waiting.has(s.coin) || s.due > now + 1) continue;
+      waiting.add(s.coin);
+      wallet.writeContract({ address: dep.hook, abi: HOOK, functionName: "tick", args: [s.coin], nonce: nonce++ })
+        .then((hash) => { out.sent++; return pub.waitForTransactionReceipt({ hash, timeout: 20_000 }); })
+        .catch(async (e) => {
+          out.refused++; out.why = String(e.shortMessage || e.message || e).slice(0, 120);
+          nonce = await pub.getTransactionCount({ address: account.address, blockTag: "pending" }).catch(() => nonce);
+          // A wallet that cannot pay, or a tick the contract keeps refusing, is not worth a minute of retries.
+          await sleep(5_000);
+        })
+        .finally(() => waiting.delete(s.coin));
+    }
+    // Nothing due before this run ends: leave, and let the next run look again.
+    const next = Math.min(...live.map((s) => s.due), Infinity);
+    if (!waiting.size && next * 1000 > deadline) break;
+    await sleep(700);
+  }
+  for (let i = 0; i < 20 && waiting.size; i++) await sleep(250);
+  return out;
+}
+
+module.exports = async (req, res) => {
+  if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: "not the timer" });
+  if (!process.env.KEEPER_KEY) return res.status(500).json({ error: "KEEPER_KEY is not set" });
+  try { res.status(200).json(await run(process.env.KEEPER_KEY, Date.now() + 52_000)); }
+  catch (e) { res.status(500).json({ error: String(e.shortMessage || e.message || e).slice(0, 200) }); }
+};
+module.exports.run = run;

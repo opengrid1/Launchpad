@@ -7,7 +7,9 @@ import { TradePanel } from "../components/TradePanel";
 import { EthLogo } from "../components/logos";
 import { coins, eth, ethUsd, pct, usd } from "../format";
 import { RULES, SUPPLY } from "../sim/engine";
-import { useCoin } from "../sim/store";
+import { EXPLORER } from "../chain/coin";
+import { useCoin } from "../coins";
+import { short } from "../wallet";
 
 const SPANS = [{ label: "5s", secs: 5 }, { label: "15s", secs: 15 }, { label: "1m", secs: 60 }, { label: "5m", secs: 300 }, { label: "15m", secs: 900 }, { label: "1h", secs: 3600 }];
 
@@ -15,10 +17,11 @@ const SPANS = [{ label: "5s", secs: 5 }, { label: "15s", secs: 15 }, { label: "1
 export function Coin({ id: fixed }: { id?: string }) {
   const params = useParams();
   const id = fixed ?? params.id ?? "";
-  const coin = useCoin(id);
+  const { coin, status } = useCoin(id);
   const [secs, setSecs] = useState(60);
   const [only, setOnly] = useState(false);
-  if (!coin) return <section className="page narrow"><h1 className="page-h">No such coin</h1><p className="lede"><Link to="/coins">See the coins</Link></p></section>;
+  if (!coin && status === "loading") return <section className="page narrow"><p className="empty">Reading the coin from Ink…</p></section>;
+  if (!coin) return <section className="page narrow"><h1 className="page-h">{status === "failed" ? "Ink could not be reached" : "No such coin"}</h1><p className="lede"><Link to="/coins">See the coins</Link></p></section>;
   const { def, sim, version } = coin;
   const events = only ? sim.events.filter((e) => e.kind !== "buy" && e.kind !== "sell") : sim.events;
 
@@ -26,8 +29,17 @@ export function Coin({ id: fixed }: { id?: string }) {
     <div className="screen">
       <header className="coin-h">
         <Link to="/coins" className="pill coin-pill" title="See all coins">
-          <Disc def={def} size={22} /><b>${def.symbol}</b><span className="pill-name">{def.name}</span><span>{usd(sim.marketCapUsd)}</span><span className="tag">sample</span>
+          <Disc def={def} size={22} /><b>${def.symbol}</b><span className="pill-name">{def.name}</span><span>{usd(sim.marketCapUsd)}</span>{!def.live && <span className="tag">sample</span>}
         </Link>
+        {def.live && (
+          <p className="coin-links">
+            <a href={`${EXPLORER}/token/${def.address}`} target="_blank" rel="noreferrer" title="The coin's contract on the Ink explorer">{short(def.address ?? "")}</a>
+            <span>{def.symbol}/{def.pairTicker}</span>
+            {def.x && <a href={def.x} target="_blank" rel="noreferrer nofollow">X</a>}
+            {def.site && <a href={def.site} target="_blank" rel="noreferrer nofollow">Website</a>}
+            {def.tg && <a href={def.tg} target="_blank" rel="noreferrer nofollow">Telegram</a>}
+          </p>
+        )}
         <div className="pill reserve-pill" title={`The coin is never more than ${pct(RULES.maxCoinShare, 0)} of the reserve`}>
           <span className="pill-label">Reserve</span>
           <span><EthLogo size={15} /><b>{eth(sim.reserveEth)}</b> ETH <small>{ethUsd(sim.reserveEth)}</small></span>
@@ -38,7 +50,7 @@ export function Coin({ id: fixed }: { id?: string }) {
 
       <dl className="counters four">
         <div><dt>Trade fees</dt><dd><Big v={sim.tot.fees} digits={5} dim={3} unit="ETH" /></dd><p>{ethUsd(sim.tot.fees)} · {def.taxBps / 100}% a trade</p></div>
-        <div><dt>Volume by the reserve</dt><dd><Big v={sim.tot.volReserve} digits={3} dim={3} unit="ETH" /></dd><p>{ethUsd(sim.tot.volReserve)}</p></div>
+        <div><dt>Volume by the reserve</dt><dd><Big v={sim.tot.volReserve} digits={3} dim={3} unit="ETH" /></dd><p>{ethUsd(sim.tot.volReserve)}{sim.whole === false ? " · last 2 days" : ""}</p></div>
         <div className="k-burn"><dt>Burned</dt><dd><Big v={(sim.burned / SUPPLY) * 100} digits={4} dim={2} unit="%" /></dd><p>{Math.round(sim.burned).toLocaleString("en-US")} {def.symbol}</p></div>
         <div><dt>Total supply</dt><dd><Big v={sim.supplyLeft / 1e6} digits={3} dim={3} unit="M" /></dd><p>−{coins(sim.burned)} burned</p></div>
       </dl>
@@ -55,7 +67,7 @@ export function Coin({ id: fixed }: { id?: string }) {
         </div>
 
         <aside className="stage-side">
-          <TradePanel def={def} sim={sim} />
+          <TradePanel def={def} sim={sim} version={version} />
 
           <section className="trades">
             <div className="trades-h">

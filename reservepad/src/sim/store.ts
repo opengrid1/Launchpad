@@ -2,7 +2,11 @@ import { useSyncExternalStore } from "react";
 import { Crowd, history, rng, Sim, type Ev, type Fees } from "./engine";
 
 /** The sample coins of the preview. None of them exists anywhere. */
-export interface CoinDef extends Fees { id: string; name: string; symbol: string; seed: number; hue: number; hours: number; trades: number; about: string }
+export interface CoinDef extends Fees {
+  id: string; name: string; symbol: string; seed: number; hue: number; hours: number; trades: number; about: string;
+  /** Set for a coin on chain: its address, picture, pair, creator and links. A sample has none of these. */
+  live?: boolean; address?: string; image?: string; pairTicker?: string; pair?: string; creator?: string; x?: string; site?: string; tg?: string; createdAt?: number;
+}
 
 export const COINS: CoinDef[] = [
   { id: "boat", name: "Paper Boat", symbol: "BOAT", seed: 4127, hue: 268, hours: 9, trades: 640, taxBps: 200, about: "Folded from a receipt. Floats longer than it should." },
@@ -53,14 +57,14 @@ function subscribe(l: Live, f: () => void) {
 }
 
 /** A coin and its running simulation; re-renders the caller on every trade. */
-export function useCoin(id: string) {
+export function useSample(id: string) {
   const l = live(id);
   useSyncExternalStore((f) => (l ? subscribe(l, f) : () => {}), () => l?.version ?? 0);
   return l ? { def: l.def, sim: l.sim, version: l.version } : undefined;
 }
 
 /** Every sample coin, live. */
-export function useCoins() {
+export function useSamples() {
   const all = COINS.map((c) => live(c.id)!);
   useSyncExternalStore((f) => { const off = all.map((l) => subscribe(l, f)); return () => off.forEach((o) => o()); }, () => all.reduce((n, l) => n + l.version, 0));
   return all.map((l) => ({ def: l.def, sim: l.sim }));

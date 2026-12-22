@@ -4,12 +4,13 @@ import { pct } from "../format";
 import { KIND } from "../components/bits";
 import { RULES } from "../sim/engine";
 import { VERSION } from "../components/Shell";
+import { ADDR, EXPLORER } from "../chain/coin";
 
 /** The Inkbeat contracts on Ink (contracts/deployments/ink-inkbeat.json). */
 const CONTRACTS = [
-  ["Hook: the fee and every reserve", "0x77c3a3a8D0C29270173246212C0f490dE32040Cc"],
-  ["Factory: launches", "0x5d267b0eeC587CB0020A8f2d9Ff357f7B45F2745"],
-  ["Router: buying and selling", "0xc97eC9bC10C9580Ae1b6251073655c316d4351bD"],
+  ["Hook: the fee and every reserve", ADDR.hook],
+  ["Factory: launches", ADDR.factory],
+  ["Router: buying and selling", ADDR.router],
 ] as const;
 
 export function Disclosures() {
@@ -23,7 +24,7 @@ export function Disclosures() {
       </header>
 
       <h2>Where the money comes from</h2>
-      <p>Every buy and sell by people pays the coin's trade fee: 1, 2 or 3%, in ETH, chosen at launch. {pct(S.reserve, 0)} of it goes to the coin's reserve, {pct(S.platform, 0)} to the platform and {pct(S.creator, 0)} to the creator. The split is the same for every coin and cannot be changed.</p>
+      <p>Every buy and sell by people pays the coin's trade fee: 1, 2 or 3%, in ETH (plain ETH, not wrapped), chosen at launch. {pct(S.reserve, 0)} of it goes to the coin's reserve, {pct(S.platform, 0)} to the platform and {pct(S.creator, 0)} to the creator. The split is the same for every coin and cannot be changed.</p>
       <p>For the first 20 seconds after a launch the fee starts at 99% and falls in a straight line to the coin's own. That surcharge is the platform's; it is there to make sniping a launch cost more than it earns. A creator's first buy, made in the launch itself, pays only the coin's fee.</p>
       <p>A coin that people barely trade earns little, so its reserve has little to work with. It waits, and starts again when new fees come in.</p>
 
@@ -46,7 +47,9 @@ export function Disclosures() {
         <h3><i aria-hidden="true">{KIND.catch.glyph}</i>Catch: buying when people sell</h3>
         <p>When sales drop the price by {pct(R.catchTrigger, 1)} or more within {R.catchWindow} seconds, the reserve buys.</p>
         <ul>
-          <li>It buys back up to {pct(R.catchShare, 0)} of what was sold.</li>
+          <li>It buys back up to {pct(R.catchShare, 0)} of what was sold, and never lifts the price above where the fall was measured from.</li>
+          <li>The fall is measured from the lower of two prices: the price before those sales, and the coin's low reference price (below). Selling off a price that was only just bought up is not a fall, and is not caught.</li>
+          <li>A coin is caught once in {R.catchWindow} seconds at most. Sales in between add up toward the next catch.</li>
           <li>One catch spends at most {pct(R.catchMaxCash, 0)} of the reserve's ETH, and the coin is never more than {pct(R.maxCoinShare, 0)} of the reserve.</li>
           <li>After a catch the reserve mostly buys for a while: {R.buyWindowPerPct} seconds for every 1% the price fell, at most {R.buyWindowMax / 60} minutes. About {pct(R.buyWindowBuys, 0)} of its ticks are buys, and it makes no release.</li>
         </ul>
@@ -67,6 +70,14 @@ export function Disclosures() {
         <p>When a buy lifts the price by {pct(R.releaseTrigger, 1)} or more, or spends {R.releaseMinBuy} ETH or more, and the coin is more than {pct(R.releaseMinCoinShare, 0)} of the reserve, the reserve sells up to {pct(R.releaseShare, 0)} of that buy from its own stock. The ETH goes back into the reserve.</p>
       </div>
 
+      <h2>Reference prices</h2>
+      <p>A trader can push a pool's price anywhere for the length of one transaction. A reserve that took the price of the moment as its guide could be made to buy high and sell low. So each coin keeps two reference prices of its own, which follow its price slowly, once a second at most, from the price that stood until then:</p>
+      <ul className="plain">
+        <li>the <b>low reference</b> falls with the price quickly (a time constant of {R.refFast} seconds) and rises slowly ({R.refSlow / 60} minutes). The reserve buys only at or under it: catches up to it, ticks and burn trades up to {pct(R.refBand, 0)} above it.</li>
+        <li>the <b>high reference</b> rises quickly and falls slowly. The reserve sells only at or over it: releases down to it and never under the price before the buy, ticks down to {pct(R.refBand, 0)} under it.</li>
+      </ul>
+      <p>The effect: a reserve does not buy into a price that was just pumped, and does not sell into one that was just dumped. After a fast rise it waits to buy until the price has stood for some minutes; after a fall it waits to sell. Nothing a single transaction does moves either reference.</p>
+
       <h2>Coins paired with a tokenized stock</h2>
       <p>A coin can be paired with ether or with a tokenized stock on {CHAIN}. A coin paired with a stock trades against that stock: its trade fee comes in the stock, its reserve holds the stock in place of ETH, and every rule above reads the same with the stock where it says ETH.</p>
       <p>Where ETH can be swapped into the stock on chain, buyers pay ETH and it is swapped on the way. Where it cannot, buyers must already hold the stock. A tokenized stock is a token issued by a third party and meant to track a share. It can stop tracking it, be paused or frozen by its issuer, or lose its pool; a coin paired with it carries that with it.</p>
@@ -79,31 +90,33 @@ export function Disclosures() {
         <li>It does not hold a price or defend a level. It softens a dump with part of the sale; it does not stop one.</li>
         <li>It does not promise that you can sell, at any price.</li>
         <li>It does not make a coin succeed. Most coins lose most of their value.</li>
-        <li>It does not trade for anyone's profit, and it can lose the ETH it trades with. Other bots can buy before a catch lands or sell into it.</li>
+        <li>It does not trade for anyone's profit, and it can lose the ETH it trades with.</li>
+        <li>It does not treat sellers alike. Someone who has held a coin while its price stood, and sells in pieces {R.catchWindow} seconds apart, gets more of the catches than someone who sells at once. On a coin with a 1% fee and a full reserve that can be worth more than the fees they paid.</li>
       </ul>
 
       <h2>Risks</h2>
       <ul className="plain">
         <li>Memecoins are extremely volatile and can lose all their value in minutes.</li>
-        <li>Anyone will be able to launch a coin. Nobody vets coins or the people who launch them.</li>
-        <li>Other bots trade around a reserve: they can buy before a catch lands, or sell into it.</li>
-        <li>Software can have faults. A fault in a reserve's rules or in the contracts that hold it can lose the ETH and the coins it holds.</li>
-        <li>Whatever sends the ticks holds a key. If that key is stolen or lost, what it controls can go with it.</li>
+        <li>Anyone can launch a coin. Nobody vets coins or the people who launch them, and a coin's name, picture and links are whatever its creator wrote.</li>
+        <li>Other bots trade around a reserve. The rules above are public, and a bot that finds a way to profit from them will use it.</li>
+        <li><b>The contracts have not been audited.</b> They were reviewed and tested by their authors only, and an earlier version had a fault that review found. A fault in a reserve's rules or in the contracts that hold it can lose the ETH and the coins it holds, and yours.</li>
+        <li>The bot that sends the ticks holds a key to a wallet with a little ETH for gas. If it stops, ticks stop until anyone sends them.</li>
         <li>{CHAIN}, its sequencer and the services a site like this depends on can fail, stall or change.</li>
-        <li>Nothing on this site is advice. A figure shown here is a figure from a simulation.</li>
+        <li>Nothing on this site is advice. The figures of a coin marked "sample" are from a simulation; the others are read from {CHAIN} and can be late or wrong.</li>
       </ul>
 
       <h2>Who sends the ticks</h2>
       <p>A contract cannot act by itself, so a tick happens only when someone sends one. Anyone may: the contract refuses a tick that is not due, and it chooses the size and the side of the trade itself, so whoever sends it decides nothing. The reserve repays the sender a small, capped part of the gas. The platform runs a bot that sends them; its key holds only the ETH it pays gas with, and has no power over any reserve. If nobody sent ticks, a reserve would still catch, burn and release, because those happen inside people's own trades.</p>
 
       <h2>What the admin can do</h2>
-      <p>One admin wallet can pause new launches, choose where the platform's share is paid, and approve or re-price the assets a coin may be paired with. It can also remove a coin's launch liquidity from its pool: <b>the liquidity is held by the launchpad contract and is not locked.</b></p>
+      <p>One admin wallet can pause new launches, choose where the platform's share is paid, and approve or re-price the assets a coin may be paired with. It can also remove a coin's launch liquidity from its pool: <b>the liquidity is held by the launchpad contract and is not locked.</b> A coin whose liquidity has been removed cannot be traded, and its reserve stops with it.</p>
+      <p>Nobody else can add liquidity to a coin's pool or take any out: only the launchpad's factory can, and it adds a coin's liquidity once, at launch.</p>
       <p>The admin cannot take or move a reserve, change a coin's fee or how it is divided, or change any rule on this page: the contracts have no function for it. The deployer's own setup rights were given up after deployment.</p>
 
       <h2>What is real today</h2>
-      <p>The contracts are deployed on {CHAIN}. They have not been audited. This site is not connected to them yet: the coins it shows are samples, and their trades come from a simulated crowd in your browser, following the same rules.</p>
+      <p>The contracts are deployed on {CHAIN} and their source is published. They have not been audited. Coins launched here are real: they trade with real ETH, from your own wallet, and a transaction cannot be undone. The coins marked "sample" are not on chain; a simulation in your browser runs them by the same rules, with pretend ETH.</p>
       <dl className="facts addresses">
-        {CONTRACTS.map(([what, address]) => <div key={address}><dt>{what}</dt><dd><a href={`https://explorer.inkonchain.com/address/${address}`} target="_blank" rel="noreferrer">{address}</a></dd></div>)}
+        {CONTRACTS.map(([what, address]) => <div key={address}><dt>{what}</dt><dd><a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">{address}</a></dd></div>)}
       </dl>
       <p><Link className="btn solid" to="/">Watch a reserve trade</Link></p>
     </section>
