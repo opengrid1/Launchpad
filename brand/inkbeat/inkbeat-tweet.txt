@@ -1,0 +1,44 @@
+INKBEAT LAUNCH POST
+Attach: inkbeat-explainer.mp4 (the animation, 21 s) or inkbeat-explainer-3200x1800.png (the still banner).
+
+=== MAIN POST ===
+Introducing Inkbeat: a launchpad on @inkonchain where every coin has a reserve that trades it.
+
+75% of a coin's trade fees stay with the coin. Its reserve:
+• ticks, up to every second
+▲ catches sell-offs
+◆ burns supply
+▼ releases into buys
+
+No one can withdraw it.
+
+Live now: reservepad.vercel.app
+
+=== REPLY 1 ===
+How it works:
+
+• Tick: small buys and sells that keep the coin trading
+▲ Catch: sales drop the price 1.5%? The reserve buys back up to half
+◆ Burn: a fifth of what it earns buys coins and destroys them
+▼ Release: once most of the reserve is coin, it sells into the next buys
+
+=== REPLY 2 ===
+The trade fee is 1, 2 or 3%, paid in ETH and picked by the creator at launch.
+
+75% → the coin's own reserve
+20% → platform
+5% → creator
+
+The rules are fixed in the contract. Not the creator, not us: nobody can change them or take a reserve out.
+
+=== REPLY 3 ===
+Built on Uniswap v4 on Ink. Contracts are public and verified, and not audited yet. Coins are volatile and a reserve softens a dump, it does not stop one. Read the disclosures before you trade.
+
+reservepad.vercel.app/disclosures
+
+=== A SHORTER MAIN POST, IF YOU PREFER ===
+Every coin has a pulse.
+
+Inkbeat is live on @inkonchain: a launchpad where 75% of a coin's trade fees fill its own reserve, and the reserve trades the coin for it. It ticks, catches sell-offs, burns supply and sells into buys.
+
+Launch one: reservepad.vercel.app
