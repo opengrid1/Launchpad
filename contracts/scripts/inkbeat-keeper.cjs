@@ -2,7 +2,7 @@
 // Sends Inkbeat's ticks. A reserve cannot move by itself: something has to call InkbeatHook.tick(coin) when a tick
 // is due. Anyone may; this is the bot that makes sure someone does. It decides nothing: the contract refuses a
 // tick that is not due and chooses the trade itself, so this wallet's key controls only the ETH it holds for gas.
-// The reserve repays part of each tick's gas in the pair (wrapped ETH, or the stock for a stock pair).
+// The reserve repays part of each tick's gas in the pair (ETH, or the stock for a stock pair).
 //
 // It has to run all the time, on a machine that stays up (a serverless cron cannot tick every second):
 //   RPC_URL=https://rpc-gel.inkonchain.com PRIVATE_KEY=... [DEPLOY_FILE=...] [POLL_MS=1000] [COINS=0x..,0x..] node scripts/inkbeat-keeper.cjs

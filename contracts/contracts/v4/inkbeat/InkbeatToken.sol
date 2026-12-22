@@ -24,7 +24,8 @@ interface IInkbeatHookFlush {
 /// @notice An Inkbeat coin. Fixed 1B supply, no owner, no mint, no pause, metadata on-chain, and nothing
 ///         that refuses a transfer.
 ///
-///         Every swap in the coin's Uniswap V4 pool pays a fee in the PAIR asset (ETH or a tokenized stock).
+///         Every swap in the coin's Uniswap V4 pool pays a fee in the PAIR asset: native ETH (`pairAsset` is
+///         the zero address) or a tokenized stock.
 ///         The pool hook keeps most of it as the coin's reserve, which trades the coin by fixed rules (see
 ///         InkbeatHook), and hands the rest to this contract with {accrue}: CREATOR_BPS of the fee is the
 ///         creator's and what is left is the platform's. Both are claimed, in the pair or as ETH.
@@ -44,7 +45,7 @@ contract InkbeatToken is ERC20, ReentrancyGuard {
 
     /// @notice Wallet credited as the coin's creator, fixed at launch.
     address public creator;
-    /// @notice The coin's pair asset. Fees are paid in this.
+    /// @notice The coin's pair asset, zero for native ETH. Fees are paid in this.
     address public pairAsset;
     /// @notice The pool hook: the only caller of {accrue}.
     address public hook;
@@ -72,6 +73,7 @@ contract InkbeatToken is ERC20, ReentrancyGuard {
     error OnlyCreator();
     error AlreadyInit();
     error NoConverter();
+    error EthNotSent();
 
     constructor(string memory name_, string memory symbol_, string memory metadataURI_, uint256 supply_, address creator_, address factory_, address pairAsset_)
         ERC20(name_, symbol_)
@@ -82,6 +84,9 @@ contract InkbeatToken is ERC20, ReentrancyGuard {
         _metadataURI = metadataURI_;
         _mint(factory_, supply_);
     }
+
+    /// @dev The fees of a coin paired with ETH arrive here as ETH, from the PoolManager.
+    receive() external payable {}
 
     function metadataURI() external view returns (string memory) {
         return _metadataURI;
@@ -126,7 +131,10 @@ contract InkbeatToken is ERC20, ReentrancyGuard {
         if (amount == 0) return 0;
         creatorFees = 0;
         _ensure(amount);
-        if (asEth) {
+        if (pairAsset == address(0)) {
+            asEth = true;
+            _sendEth(creator, amount);
+        } else if (asEth) {
             address c = converter;
             if (c == address(0)) revert NoConverter();
             IERC20(pairAsset).forceApprove(c, amount);
@@ -144,7 +152,8 @@ contract InkbeatToken is ERC20, ReentrancyGuard {
         if (amount == 0) return 0;
         platformFees = 0;
         _ensure(amount);
-        IERC20(pairAsset).safeTransfer(to, amount);
+        if (pairAsset == address(0)) _sendEth(to, amount);
+        else IERC20(pairAsset).safeTransfer(to, amount);
         emit PlatformFeesClaimed(to, amount);
     }
 
@@ -156,6 +165,12 @@ contract InkbeatToken is ERC20, ReentrancyGuard {
     /// @dev Fees are credited the moment a swap happens, but the hook may still be holding the pair as a V4 claim
     ///      (see InkbeatHook). Pull it in before paying out.
     function _ensure(uint256 amount) private {
-        if (IERC20(pairAsset).balanceOf(address(this)) < amount && hook != address(0)) IInkbeatHookFlush(hook).flush(address(this));
+        uint256 held = pairAsset == address(0) ? address(this).balance : IERC20(pairAsset).balanceOf(address(this));
+        if (held < amount && hook != address(0)) IInkbeatHookFlush(hook).flush(address(this));
+    }
+
+    function _sendEth(address to, uint256 amount) private {
+        (bool ok,) = to.call{value: amount}("");
+        if (!ok) revert EthNotSent();
     }
 }

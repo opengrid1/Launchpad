@@ -35,7 +35,7 @@ interface IAggregatorV3 {
 
 /// @title InkbeatFactory
 /// @notice One-transaction launcher on Uniswap V4, the Octink factory (PadV2Factory)
-///         with Inkbeat's fee: a coin pairs against WETH or any approved tokenized
+///         with Inkbeat's fee: a coin pairs against native ETH or any approved tokenized
 ///         stock; the whole 1B supply seeds a single-sided, factory-held V4 position
 ///         at a $3,000 start cap, priced from the pair's Chainlink feed when one is
 ///         set and from the admin's USD price otherwise. Trading starts in the same
@@ -77,7 +77,6 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
 
     IPoolManager public immutable poolManager;
     InkbeatHook public immutable hook;
-    address public immutable weth;
     address public immutable admin;
     /// @notice Creates the coins, so this contract stays under the size limit.
     InkbeatTokenDeployer public immutable tokenDeployer;
@@ -122,7 +121,7 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
         string name;
         string symbol;
         string metadataURI;
-        /// @dev The pair: WETH (or zero for WETH) or an approved stock.
+        /// @dev The pair: zero for native ETH, or an approved stock.
         address pair;
         /// @dev Trade fee, bps: 100, 200 or 300.
         uint16 taxBps;
@@ -161,21 +160,20 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
         IPoolManager poolManager_,
         InkbeatHook hook_,
         InkbeatTokenDeployer tokenDeployer_,
-        address weth_,
         uint64 ethUsd8_
     ) {
         tokenDeployer = tokenDeployer_;
         owner = owner_;
-        if (admin_ == address(0) || weth_ == address(0)) revert ZeroAddress();
+        if (admin_ == address(0)) revert ZeroAddress();
         if (ethUsd8_ == 0) revert InvalidParams();
         admin = admin_;
         feeRecipient = admin_;
         poolManager = poolManager_;
         hook = hook_;
-        weth = weth_;
-        quoteAssets[weth_] = QuoteAsset({approved: true, usdPrice8: ethUsd8_, feed: address(0)});
-        quoteList.push(weth_);
-        emit QuoteAssetSet(weth_, true, ethUsd8_, address(0));
+        // Native ETH is the zero address, here and in every pool key.
+        quoteAssets[address(0)] = QuoteAsset({approved: true, usdPrice8: ethUsd8_, feed: address(0)});
+        quoteList.push(address(0));
+        emit QuoteAssetSet(address(0), true, ethUsd8_, address(0));
     }
 
     // ---------------------------------------------------------------------
@@ -207,17 +205,16 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
 
     /// @notice Approve, re-price, or retire a pair asset. `usdPrice8` is USD
     ///         per whole token (8 dp); `feed` an optional 8-decimal Chainlink USD feed.
-    ///         Pair assets may have 6 to 18 decimals (WETH 18, cbBTC and
-    ///         Coinbase's tokenized stocks 8).
+    ///         The zero address is native ETH, which can be re-priced but not retired. Other
+    ///         pair assets may have 6 to 18 decimals.
     function setQuoteAsset(address pair, bool approved, uint64 usdPrice8, address feed) external onlyAdminOrOwner {
-        if (pair == address(0)) revert ZeroAddress();
         if (approved && usdPrice8 == 0 && feed == address(0)) revert InvalidParams();
-        if (pair != weth && approved) {
+        if (pair != address(0) && approved) {
             uint8 d = IERC20Metadata(pair).decimals();
             if (d < 6 || d > 18) revert InvalidParams();
         }
         if (feed != address(0) && IAggregatorV3(feed).decimals() != 8) revert InvalidParams();
-        if (pair == weth && !approved) revert InvalidParams();
+        if (pair == address(0) && !approved) revert InvalidParams();
         if (!quoteAssets[pair].approved && quoteAssets[pair].usdPrice8 == 0 && quoteAssets[pair].feed == address(0)) quoteList.push(pair);
         quoteAssets[pair] = QuoteAsset({approved: approved, usdPrice8: usdPrice8, feed: feed});
         emit QuoteAssetSet(pair, approved, usdPrice8, feed);
@@ -235,17 +232,20 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
     // ---------------------------------------------------------------------
 
     /// @notice Launch a coin against `p.pair`, seeded single-sided. Any ETH sent
-    ///         is the creator's first buy: the router turns it into the pair
-    ///         along `route` (empty for WETH), it is swapped in the fresh pool,
-    ///         and the coins go to the creator.
+    ///         is the creator's first buy: for a stock pair the router turns it
+    ///         into the stock along `route`; it is swapped in the fresh pool, and
+    ///         the coins go to the creator.
     function launch(LaunchParams calldata p, bytes32 salt, bytes calldata route) external payable nonReentrant returns (address token, bytes32 poolId) {
         PoolKey memory key;
         bool tokenIsCurrency0;
         address pair;
         (token, poolId, key, tokenIsCurrency0, pair) = _launch(p, salt);
         if (msg.value > 0) {
-            if (converter == address(0)) revert InvalidParams();
-            uint256 pairIn = IPairRouter(converter).ethToPair{value: msg.value}(pair, route, address(this), 0);
+            uint256 pairIn = msg.value;
+            if (pair != address(0)) {
+                if (converter == address(0)) revert InvalidParams();
+                pairIn = IPairRouter(converter).ethToPair{value: msg.value}(pair, route, address(this), 0);
+            }
             bytes memory res = poolManager.unlock(abi.encode(uint8(1), abi.encode(key, tokenIsCurrency0, pairIn, msg.sender)));
             emit DevBought(token, msg.sender, msg.value, pairIn, abi.decode(res, (uint256)));
         }
@@ -258,19 +258,19 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
         if (launchesPaused) revert LaunchesPaused();
         if (bytes(p.name).length == 0 || bytes(p.symbol).length == 0) revert InvalidParams();
         if (p.taxBps < MIN_TAX_BPS || p.taxBps > MAX_TAX_BPS || p.taxBps % 100 != 0) revert InvalidParams();
-        pair = p.pair == address(0) ? weth : p.pair;
+        pair = p.pair;
         QuoteAsset memory q = quoteAssets[pair];
         if (!q.approved) revert QuoteNotApproved();
         uint256 pairUsd8 = pairUsdPrice(pair);
 
         token = tokenDeployer.deploy(salt, p.name, p.symbol, p.metadataURI, TOTAL_SUPPLY, msg.sender, pair);
-        InkbeatToken t = InkbeatToken(token);
+        InkbeatToken t = InkbeatToken(payable(token));
 
         (key, tokenIsCurrency0) = _key(token, pair);
 
         t.initHook(address(hook), converter);
 
-        uint256 pairUnit = 10 ** (pair == weth ? 18 : uint256(IERC20Metadata(pair).decimals()));
+        uint256 pairUnit = 10 ** (pair == address(0) ? 18 : uint256(IERC20Metadata(pair).decimals()));
         (uint160 sqrtPriceX96, int24 tickLower, int24 tickUpper) = _initialPosition(tokenIsCurrency0, _launchSqrtPrice(tokenIsCurrency0, pairUsd8, pairUnit));
         poolManager.initialize(key, sqrtPriceX96);
 
@@ -355,8 +355,12 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
         if (amount >= 0) return;
         uint256 owed = uint256(uint128(-amount));
         poolManager.sync(currency);
-        IERC20(Currency.unwrap(currency)).safeTransfer(address(poolManager), owed);
-        poolManager.settle();
+        if (Currency.unwrap(currency) == address(0)) {
+            poolManager.settle{value: owed}();
+        } else {
+            IERC20(Currency.unwrap(currency)).safeTransfer(address(poolManager), owed);
+            poolManager.settle();
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -451,7 +455,7 @@ contract InkbeatFactory is ReentrancyGuard, IUnlockCallback {
     function pushPlatformFees(address[] calldata tokens) external {
         for (uint256 i = 0; i < tokens.length; i++) {
             if (listings[tokens[i]].createdAt == 0) revert InvalidParams();
-            InkbeatToken(tokens[i]).claimPlatformFees();
+            InkbeatToken(payable(tokens[i])).claimPlatformFees();
         }
     }
 

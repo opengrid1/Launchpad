@@ -19,7 +19,7 @@ const art = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "art
   const check = (what, ok, shown) => { checks.push(ok); console.log(ok ? "  ok  " : "  FAIL", what, shown ?? ""); };
 
   // The deployed code is the code that was tested.
-  for (const [name, addr] of [["InkbeatHook", c.hook], ["InkbeatFactory", c.factory], ["InkbeatTokenDeployer", c.tokenDeployer]]) {
+  for (const [name, addr] of [["InkbeatHook", c.hook], ["InkbeatFactory", c.factory], ["InkbeatTokenDeployer", c.tokenDeployer], ["InkbeatRouter", c.router]]) {
     const code = await provider.getCode(addr), built = art(name).deployedBytecode;
     // Immutables are filled in at deploy, so compare lengths and the parts around them.
     check(`${name} is the tested build`, code.length === built.length && code.slice(0, 200) === built.slice(0, 200), `${(code.length - 2) / 2} bytes`);
@@ -36,12 +36,17 @@ const art = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "art
   check("split 75 / 20 / 5", (await factory.RESERVE_BPS()) === 7500n && (await factory.PLATFORM_BPS()) === 2000n && (await factory.CREATOR_BPS()) === 500n);
   check("hook keeps 75%, a fifth of it to burn", (await hook.RESERVE_BPS()) === 7500n && (await hook.BURN_SHARE_BPS()) === 2000n);
   check("catch at 1.5% within 15 s, half of the sale", (await hook.CATCH_TRIGGER_BPS()) === 150n && (await hook.CATCH_WINDOW()) === 15n && (await hook.CATCH_SHARE_BPS()) === 5000n);
+  check("reference prices: 600 s slow, 60 s fast, 1% band", (await hook.REF_SLOW()) === 600n && (await hook.REF_FAST()) === 60n && (await hook.REF_BAND_BPS()) === 100n);
+  const perms = await hook.getHookPermissions();
+  check("hook guards pool creation and liquidity", perms.beforeInitialize && perms.beforeAddLiquidity && perms.beforeSwap && perms.afterSwap);
+  const eth = await factory.quoteAssets(ethers.ZeroAddress);
+  check("ETH is the zero address, priced by Chainlink", eth.approved && eth.feed.toLowerCase() === "0x963d5d3ad2dfd3fe759d376ff62a0963176dbdf5", eth.feed);
   check("tick pace 1 / 5 / 30 / 1800 s", [await hook.TICK_ACTIVE(), await hook.TICK_RECENT(), await hook.TICK_HOUR(), await hook.TICK_IDLE()].join() === "1,5,30,1800");
   const n = Number(await factory.quoteCount());
   let approved = 0;
   for (let i = 0; i < n; i++) if ((await factory.quoteAssets(await factory.quoteList(i))).approved) approved++;
   check("pairs approved", approved === 14, `${approved} (ETH and 13 stocks)`);
-  console.log("coins launched:", (await factory.totalTokens()).toString(), "| ETH price the factory reads: $" + Number(await factory.pairUsdPrice(dep.uniswap.weth)) / 1e8);
+  console.log("coins launched:", (await factory.totalTokens()).toString(), "| ETH price the factory reads: $" + Number(await factory.pairUsdPrice(ethers.ZeroAddress)) / 1e8);
   console.log(checks.every(Boolean) ? "all checks passed" : "SOME CHECKS FAILED");
   if (!checks.every(Boolean)) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });

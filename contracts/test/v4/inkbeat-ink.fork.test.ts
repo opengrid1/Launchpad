@@ -1,11 +1,13 @@
 import { expect } from "chai";
 import { ethers, network } from "hardhat";
 
-// Inkbeat on an Ink mainnet fork: the real Uniswap V4 PoolManager, WETH and wrapped xStock pools.
+// Inkbeat on an Ink mainnet fork: the real Uniswap V4 PoolManager, native ETH and wrapped xStock pools.
 //   FORK=1 BASE_FORK_BLOCK=<recent block> ROBINHOOD_RPC_URL=https://rpc-gel.inkonchain.com ROBINHOOD_CHAIN_ID=57073 \
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat test test/v4/inkbeat-ink.fork.test.ts
 const POOL_MANAGER = "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32";
 const WETH = "0x4200000000000000000000000000000000000006";
+/** A coin traded against native ETH has the zero address as its pair. */
+const ETH = ethers.ZeroAddress;
 const ROUTER02 = "0x177778F19E89dD1012BdBe603F144088A95C4B53";
 const USDC = "0x2D270e6886d130D724215A266106e6832161EAEd";
 const USDG = "0xe343167631d89B6Ffc58B88d6b7fB0228795491D";
@@ -21,7 +23,8 @@ const NO_ROUTE = "0x";
 const ETH_USD_8 = 1_490n * 10n ** 8n;
 const NVDA_USD_8 = 136n * 10n ** 8n;
 
-const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
+// beforeInitialize | beforeAddLiquidity | beforeSwap | afterSwap | beforeSwapReturnDelta | afterSwapReturnDelta
+const HOOK_FLAGS = (1n << 13n) | (1n << 11n) | (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;
 const ERC20 = ["function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function totalSupply() view returns (uint256)"];
 const CLAIMS = ["function balanceOf(address owner, uint256 id) view returns (uint256)"];
@@ -45,9 +48,9 @@ async function deployAll(admin: any) {
   const hook = await ethers.getContractAt("InkbeatHook", hookAddr);
   const tokenDeployer = await (await ethers.getContractFactory("InkbeatTokenDeployer")).deploy();
   await tokenDeployer.waitForDeployment();
-  const factory = await (await ethers.getContractFactory("InkbeatFactory")).deploy(admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), WETH, ETH_USD_8);
+  const factory = await (await ethers.getContractFactory("InkbeatFactory")).deploy(admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), ETH_USD_8);
   await factory.waitForDeployment();
-  const router = await (await ethers.getContractFactory("PadV2Router")).deploy(POOL_MANAGER, await factory.getAddress(), WETH, ROUTER02);
+  const router = await (await ethers.getContractFactory("InkbeatRouter")).deploy(POOL_MANAGER, await factory.getAddress(), WETH, ROUTER02);
   await router.waitForDeployment();
   await (await factory.connect(admin).setConverter(await router.getAddress())).wait();
   await (await tokenDeployer.setFactory(await factory.getAddress())).wait();
@@ -58,13 +61,13 @@ async function deployAll(admin: any) {
 
 describe("Inkbeat on Ink (fork): every coin trades with its own fees", function () {
   this.timeout(1_800_000);
-  let admin: any, creator: any, alice: any, bob: any, keeper: any;
+  let admin: any, creator: any, alice: any, bob: any, keeper: any, carol: any;
   let hook: any, factory: any, router: any, routerAddr: string, hookAddr: string;
   const weth = new ethers.Contract(WETH, ERC20, ethers.provider);
   const claims = new ethers.Contract(POOL_MANAGER, CLAIMS, ethers.provider);
   const launched: string[] = [];
 
-  async function launch(fee: number, pair = WETH, ethIn = 0n, r = NO_ROUTE) {
+  async function launch(fee: number, pair = ETH, ethIn = 0n, r = NO_ROUTE) {
     const n = Number(await factory.totalTokens());
     const rc = await (await factory.connect(creator).launch({ name: "Beat Test", symbol: "BEATT", metadataURI: "{}", pair, taxBps: fee * 100 }, ethers.hexlify(ethers.randomBytes(32)), r, { value: ethIn })).wait();
     const coin = await ethers.getContractAt("InkbeatToken", await factory.allTokens(n));
@@ -78,26 +81,34 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     await (await coin.connect(who).approve(routerAddr, amount)).wait();
     return (await router.connect(who).sell(await coin.getAddress(), amount, r, 0)).wait();
   };
+  /**
+   * Let a coin's reference prices come to rest at its price: four hours pass, with two trades too small to matter.
+   * (The reserve buys only at or under its low reference and sells only at or over its high one; both follow the
+   * price slowly, so a price has to stand for a while before the reserve treats it as the coin's price.)
+   */
+  const settle = async (coin: string) => { for (let i = 0; i < 2; i++) { await wait(7_200); await buy(carol, coin, "0.000001"); } };
   /** The hook's events in a receipt, by name. */
   const events = (rc: any, name: string) => rc.logs.filter((l: any) => l.address.toLowerCase() === hookAddr.toLowerCase()).map((l: any) => hook.interface.parseLog(l)).filter((e: any) => e && e.name === name).map((e: any) => e.args);
   /** The coin's price in the pair, scaled by 1e18. */
   const price = async (coin: string) => { const [sq, pairIs0] = await hook.sqrtPriceOf(coin); const q = 1n << 96n; return pairIs0 ? (q * q * 10n ** 18n) / (sq * sq) : (sq * sq * 10n ** 18n) / (q * q); };
-  const reserve = async (coin: string) => { const [r, coinValue] = await hook.reserveOf(coin); return { cash: r.cash as bigint, coins: r.coins as bigint, budget: r.burnBudget as bigint, unburned: r.unburned as bigint, buyWindowUntil: r.buyWindowUntil as bigint, coinValue: coinValue as bigint }; };
-  /** Everything this hook owes in WETH and in each coin is backed, claim for claim, at the PoolManager. */
+  const reserve = async (coin: string) => { const [r, coinValue] = await hook.reserveOf(coin); return { caughtAt: r.caughtAt as bigint, refLo: r.refLo as bigint, refHi: r.refHi as bigint, cash: r.cash as bigint, coins: r.coins as bigint, budget: r.burnBudget as bigint, unburned: r.unburned as bigint, buyWindowUntil: r.buyWindowUntil as bigint, coinValue: coinValue as bigint }; };
+  /** Everything this hook owes in ETH and in each coin is backed, claim for claim, at the PoolManager. */
   async function backed() {
-    let wethOwed = 0n;
+    let ethOwed = 0n;
     for (const c of launched) {
-      if ((await hook.pairOf(c)).toLowerCase() !== WETH.toLowerCase()) continue;
+      if ((await hook.pairOf(c)) !== ETH) continue;
       const r = await reserve(c);
-      wethOwed += r.cash + r.budget + ((await hook.owed(c)) as bigint);
+      ethOwed += r.cash + r.budget + ((await hook.owed(c)) as bigint);
       expect(await claims.balanceOf(hookAddr, BigInt(c)), "coin claims").to.equal(r.coins + r.unburned);
     }
-    expect(await claims.balanceOf(hookAddr, BigInt(WETH)), "pair claims").to.equal(wethOwed);
+    // The claim id of native ETH is zero. The hook itself never holds ETH or wrapped ETH.
+    expect(await claims.balanceOf(hookAddr, 0n), "pair claims").to.equal(ethOwed);
+    expect(await ethers.provider.getBalance(hookAddr)).to.equal(0n);
     expect(await weth.balanceOf(hookAddr)).to.equal(0n);
   }
 
   before(async () => {
-    [admin, creator, alice, bob, keeper] = await ethers.getSigners();
+    [admin, creator, alice, bob, keeper, carol] = await ethers.getSigners();
     ({ hook, factory, router } = await deployAll(admin));
     routerAddr = await router.getAddress();
     hookAddr = await hook.getAddress();
@@ -117,21 +128,40 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     expect(r.cash).to.be.closeTo((fee * 60n) / 100n, tol);
     expect(r.budget).to.be.closeTo((fee * 15n) / 100n, tol);
     expect(r.coins).to.equal(0n);
-    // The creator's and the platform's parts are in the coin, in wrapped ETH, and can be claimed.
-    expect(await weth.balanceOf(addr)).to.equal((await coin.creatorFees()) + (await coin.platformFees()));
-    const c0 = await weth.balanceOf(creator.address), due = await coin.creatorFees();
-    await (await coin.connect(creator).claimCreatorFees(false, 0, NO_ROUTE)).wait();
-    expect((await weth.balanceOf(creator.address)) - c0).to.equal(due);
+    // The creator's and the platform's parts are in the coin, in ETH, and are paid out in ETH.
+    expect(await ethers.provider.getBalance(addr)).to.equal((await coin.creatorFees()) + (await coin.platformFees()));
+    const c0 = await ethers.provider.getBalance(creator.address), due = await coin.creatorFees();
+    const claim = await (await coin.connect(creator).claimCreatorFees(false, 0, NO_ROUTE)).wait();
+    expect((await ethers.provider.getBalance(creator.address)) - c0 + claim!.gasUsed * claim!.gasPrice).to.equal(due);
+    const a0 = await ethers.provider.getBalance(admin.address), platform = await coin.platformFees();
+    await (await factory.connect(alice).pushPlatformFees([addr])).wait();
+    expect((await ethers.provider.getBalance(admin.address)) - a0).to.equal(platform);
+    expect(await ethers.provider.getBalance(addr)).to.equal(0n);
+    // The pool is the coin against native ETH, which is always the first currency.
+    const key = await factory.poolKeyOf(addr);
+    expect(key.currency0).to.equal(ETH);
+    expect(key.currency1).to.equal(addr);
     await expect(coin.connect(alice).claimCreatorFees(false, 0, NO_ROUTE)).to.be.revertedWithCustomError(coin, "OnlyCreator");
     await backed();
   });
 
+  it("a creator's first buy, in the launch itself, is paid in ETH at the coin's own fee, with no launch surcharge", async () => {
+    const { coin, addr } = await launch(3, ETH, E("0.1"));
+    expect(await coin.balanceOf(creator.address)).to.be.gt(0n);
+    // 3% of 0.1 ETH, nothing more, though the launch surcharge is at its highest in this very second.
+    expect((await coin.totalReserveFees()) + (await coin.totalCreatorFees()) + (await coin.totalPlatformFees())).to.be.closeTo(E("0.003"), E("0.0000001"));
+    // The first buy is part of the launch: the reserve does not answer it.
+    expect((await reserve(addr)).coins).to.equal(0n);
+    expect(await ethers.provider.getBalance(await factory.getAddress())).to.equal(0n);
+    await backed();
+  });
+
   it("only 1%, 2% or 3% fees are accepted, and only the factory registers a pool", async () => {
-    const p = { name: "x", symbol: "X", metadataURI: "{}", pair: WETH, taxBps: 250 };
+    const p = { name: "x", symbol: "X", metadataURI: "{}", pair: ETH, taxBps: 250 };
     await expect(factory.connect(creator).launch(p, ethers.ZeroHash, NO_ROUTE)).to.be.revertedWithCustomError(factory, "InvalidParams");
     await expect(factory.connect(creator).launch({ ...p, taxBps: 400 }, ethers.ZeroHash, NO_ROUTE)).to.be.revertedWithCustomError(factory, "InvalidParams");
-    const k = { currency0: WETH, currency1: alice.address, fee: 0, tickSpacing: 60, hooks: hookAddr };
-    await expect(hook.connect(alice).registerPool(k, alice.address, WETH, 200)).to.be.revertedWithCustomError(hook, "NotFactory");
+    const k = { currency0: ETH, currency1: alice.address, fee: 0, tickSpacing: 60, hooks: hookAddr };
+    await expect(hook.connect(alice).registerPool(k, alice.address, ETH, 200)).to.be.revertedWithCustomError(hook, "NotFactory");
     await expect(hook.connect(admin).setFactory(alice.address)).to.be.revertedWithCustomError(hook, "AlreadySet");
   });
 
@@ -140,6 +170,13 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     await wait(30);
     await buy(bob, addr, "3");
     await buy(alice, addr, "1");
+    // Sold straight away, a price that was only just bought up is not a fall: the reserve stays out.
+    const snap = await network.provider.send("evm_snapshot", []);
+    const hasty = await sell(alice, coin, await coin.balanceOf(alice.address));
+    expect(events(hasty, "Caught").length, "a dump of a fresh pump").to.equal(0);
+    await network.provider.send("evm_revert", [snap]);
+    // Once the price has stood, it is the coin's price, and a fall from it is caught.
+    await settle(addr);
     const before = await reserve(addr), supply0 = (await coin.totalSupply()) as bigint, p0 = await price(addr);
     expect(before.coins).to.equal(0n);
     const rc = await sell(alice, coin, await coin.balanceOf(alice.address));
@@ -167,6 +204,13 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     expect(await price(addr)).to.be.lt(p0);
     // After a catch it mostly buys for a while, and makes no release.
     expect(after.buyWindowUntil).to.be.gt(BigInt(await now()));
+    // One catch in 15 seconds at most: a second large sale straight after is not caught, a later one is.
+    const half = ((await coin.balanceOf(bob.address)) as bigint) / 4n;
+    await sell(bob, coin, half);
+    expect((await reserve(addr)).caughtAt, "no second catch within 15 seconds").to.equal(after.caughtAt);
+    await wait(15);
+    await sell(bob, coin, half);
+    expect((await reserve(addr)).caughtAt, "a catch once 15 seconds have passed").to.be.gt(after.caughtAt);
     await backed();
   });
 
@@ -175,6 +219,7 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     await wait(30);
     await buy(bob, addr, "3");
     await buy(alice, addr, "1");
+    await settle(addr);
     const all = (await coin.balanceOf(alice.address)) as bigint;
     // Find the sale that drops the price by about 1%.
     const snap = await network.provider.send("evm_snapshot", []);
@@ -201,6 +246,7 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     await wait(30);
     await buy(bob, addr, "3");
     await buy(alice, addr, "2");
+    await settle(addr);
     const bal = (await coin.balanceOf(alice.address)) as bigint;
     await sell(alice, coin, bal / 2n);
     await wait(16);
@@ -212,8 +258,14 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     const early = await buy(bob, addr, "0.5");
     expect(events(early, "Released").length).to.equal(0);
     await wait(130);
+    // The buy window is over, but the price is still far under where it stood before the sales, and the reserve
+    // does not sell under its high reference: a buy now is not sold into either.
+    const low = await buy(bob, addr, "0.05");
+    expect(events(low, "Released").length, "no release under the high reference").to.equal(0);
+    await settle(addr);
     r = await reserve(addr);
-    if (r.coinValue * 2n <= r.cash + r.coinValue) return; // the early buy lifted nothing the reserve holds past half
+    expect(r.coinValue * 2n, "most of the reserve is still coin").to.be.gt(r.cash + r.coinValue);
+    const pBefore = await price(addr);
     const rc = await buy(bob, addr, "0.5");
     const released = events(rc, "Released");
     expect(released.length).to.equal(1);
@@ -223,6 +275,8 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     // Up to half of the buy, valued before the reserve's own sale moved the price.
     expect(released[0].pairReceived).to.be.lte(E("0.25"));
     console.log("      a 0.5 ETH buy was sold into for", ethers.formatEther(released[0].pairReceived), "ETH");
+    // The release does not take the price under where it stood before the buy.
+    expect(await price(addr)).to.be.gte(pBefore);
     await backed();
   });
 
@@ -231,20 +285,24 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     await wait(30);
     await buy(bob, addr, "3");
     await buy(alice, addr, "1");
+    await settle(addr);
+    await buy(bob, addr, "0.001");
     await sell(alice, coin, await coin.balanceOf(alice.address)); // a catch, so the reserve holds both sides
+    expect((await reserve(addr)).coins).to.be.gt(0n);
     const lim = await hook.limitsOf(addr);
     expect(lim.perEth).to.equal(E("1"));
     expect(lim.idleKeep).to.equal(E("0.08"));
 
     // People traded in three different seconds of the last minute: every second.
     expect((await hook.nextTick(addr)).secondsApart).to.equal(1n);
-    const k0 = await weth.balanceOf(keeper.address), r0 = await reserve(addr), p0 = await price(addr);
+    const k0 = await ethers.provider.getBalance(keeper.address), r0 = await reserve(addr), p0 = await price(addr);
     const rc = await (await hook.connect(keeper).tick(addr)).wait();
     console.log("      tick gas", rc!.gasUsed.toString());
     const ticked = events(rc, "Ticked");
     expect(ticked.length).to.equal(1);
     const r1 = await reserve(addr), p1 = await price(addr);
-    const refund = ((await weth.balanceOf(keeper.address)) as bigint) - (k0 as bigint);
+    // The refund is ETH, straight to whoever sent the tick.
+    const refund = ((await ethers.provider.getBalance(keeper.address)) as bigint) - (k0 as bigint) + rc!.gasUsed * rc!.gasPrice;
     expect(refund).to.be.gt(0n);
     expect(refund).to.be.lte(lim.refundMax);
     expect(events(rc, "TickRefunded")[0].amount).to.equal(refund);
@@ -260,7 +318,7 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
 
     // Ticks may not outrun people. Ten minutes on, the earlier volume no longer counts; three small trades in three
     // seconds make the pace every second again, and the ticks reach 35% of that small volume within a few seconds.
-    await wait(660);
+    await settle(addr);
     for (let i = 0; i < 3; i++) await buy(bob, addr, "0.001");
     expect((await hook.nextTick(addr)).secondsApart).to.equal(1n);
     // (The pace is read one block before the tick lands, so the tick that meets the slower pace is the one refused.)
@@ -298,7 +356,12 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     for (let i = 0; i < 3; i++) await buy(bob, addr, "4");
     const r0 = await reserve(addr), supply0 = (await coin.totalSupply()) as bigint;
     expect(r0.budget).to.be.gt(E("0.04"));
-    expect(r0.budget).to.be.gt(0n);
+    // Ten minutes after a price was bought up, the budget still waits: it does not buy that far over the low reference.
+    const snap = await network.provider.send("evm_snapshot", []);
+    await wait(601);
+    expect(events(await (await hook.connect(keeper).tick(addr)).wait(), "Burned").length, "no burn of a fresh pump").to.equal(0);
+    await network.provider.send("evm_revert", [snap]);
+    await settle(addr);
     await wait(601);
     const rc = await (await hook.connect(keeper).tick(addr)).wait();
     const burned = events(rc, "Burned");
@@ -313,8 +376,11 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     expect(r1.budget).to.be.gt(0n);
     await wait(1_800);
     const again = await (await hook.connect(keeper).tick(addr)).wait();
-    expect(events(again, "Burned").length).to.be.gte(1);
-    expect((await reserve(addr)).budget).to.be.lt(r1.budget);
+    const more = events(again, "Burned");
+    expect(more.length).to.be.gte(1);
+    // (Half an hour on, the reserve's idle ETH joined the budget, so the budget itself may have grown.)
+    expect(more[more.length - 1].pairSpent).to.be.lte(E("0.02"));
+    expect(more[more.length - 1].burned).to.be.gt(0n);
     await backed();
   });
 
@@ -352,8 +418,11 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     expect(lim.perEth).to.equal((ETH_USD_8 * 10n ** 18n) / NVDA_USD_8);
     expect(lim.idleKeep).to.equal((E("0.08") * (lim.perEth as bigint)) / 10n ** 18n);
     expect(await claims.balanceOf(hookAddr, BigInt(WNVDAX))).to.equal(r.cash + r.budget + ((await hook.owed(addr)) as bigint));
+    // Let the price stand, so that a fall from it is caught.
+    for (let i = 0; i < 2; i++) { await wait(7_200); await buy(carol, addr, "0.0005", NVDA_ROUTE); }
     const sold = await sell(alice, coin, await coin.balanceOf(alice.address), NVDA_ROUTE);
     console.log("      routed sell gas", sold!.gasUsed.toString(), "caught:", events(sold, "Caught").length);
+    expect(events(sold, "Caught").length).to.equal(1);
     const after = await reserve(addr);
     expect(await claims.balanceOf(hookAddr, BigInt(WNVDAX))).to.equal(after.cash + after.budget + ((await hook.owed(addr)) as bigint));
     expect(await claims.balanceOf(hookAddr, BigInt(addr))).to.equal(after.coins + after.unburned);
@@ -387,6 +456,89 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     }
   });
 
+  it("attack: a pump and a dump in pieces, in one transaction or over two blocks, takes nothing from a well-funded reserve", async () => {
+    // A 1% coin, where an attack costs the least, with a reserve large for its pool.
+    const { coin, addr } = await launch(1);
+    await wait(30);
+    // People trade it up and all the way back down, five times: the pool is as shallow as at launch again
+    // (about 2 ETH deep), and the reserve has the fees of all that trading.
+    for (let i = 0; i < 5; i++) {
+      await buy(bob, addr, "3"); await wait(20);
+      await sell(bob, coin, (await coin.balanceOf(bob.address)) as bigint); await wait(20);
+    }
+    // One more buy, after the buy window: the reserve sells what its catches bought, and is all ETH again.
+    await settle(addr);
+    await buy(bob, addr, "0.3");
+    await settle(addr);
+    const attacker = await (await ethers.getContractFactory("InkbeatAttacker")).deploy();
+    const at = await attacker.getAddress();
+    const r0 = await reserve(addr);
+    console.log("      reserve:", ethers.formatEther(r0.cash), "ETH,", ethers.formatEther(r0.coinValue), "in coins, burn budget", ethers.formatEther(r0.budget));
+    let worst = -(10n ** 30n);
+    const attempt = async (label: string, go: () => Promise<bigint>) => {
+      const snap = await network.provider.send("evm_snapshot", []);
+      const gained = await go();
+      if (gained > worst) worst = gained;
+      console.log("      " + label + ": the attacker", gained >= 0n ? "GAINED" : "lost", ethers.formatEther(gained < 0n ? -gained : gained), "ETH");
+      await network.provider.send("evm_revert", [snap]);
+    };
+    const net = async (rcs: any[], before: bigint) => ((await ethers.provider.getBalance(alice.address)) as bigint) - before + rcs.reduce((n, rc) => n + rc.gasUsed * rc.gasPrice, 0n);
+    for (const eth of ["0.3", "1", "3"]) {
+      for (const [pieces, bps] of [[40, 100], [25, 250], [12, 600]] as const) {
+        // Everything in one transaction.
+        await attempt(`one transaction, ${eth} ETH, ${pieces} pieces of ${bps / 100}%`, async () => {
+          const b = (await ethers.provider.getBalance(alice.address)) as bigint;
+          const rc = await (await attacker.connect(alice).run(routerAddr, addr, pieces, bps, { value: E(eth), gasLimit: 29_000_000n })).wait();
+          return net([rc], b);
+        });
+      }
+      // The buy in one block, the sales in the next: a price that already stood when the block began.
+      await attempt(`two blocks, ${eth} ETH, 25 pieces of 2.5%`, async () => {
+        const b = (await ethers.provider.getBalance(alice.address)) as bigint;
+        const rc1 = await (await attacker.connect(alice).buy(routerAddr, addr, { value: E(eth) })).wait();
+        const rc2 = await (await attacker.connect(alice).dump(routerAddr, addr, 25, 250, { gasLimit: 29_000_000n })).wait();
+        return net([rc1, rc2], b);
+      });
+      // The same with the pump held for two minutes first.
+      await attempt(`pump held two minutes, ${eth} ETH, 25 pieces of 2.5%`, async () => {
+        const b = (await ethers.provider.getBalance(alice.address)) as bigint;
+        const rc1 = await (await attacker.connect(alice).buy(routerAddr, addr, { value: E(eth) })).wait();
+        await wait(120);
+        const rc2 = await (await attacker.connect(alice).dump(routerAddr, addr, 25, 250, { gasLimit: 29_000_000n })).wait();
+        return net([rc1, rc2], b);
+      });
+    }
+    expect(worst, "the best attempt still lost money").to.be.lt(0n);
+    expect((await reserve(addr)).cash, "the reserve was mostly ETH, the easiest to take").to.be.gt(E("0.15"));
+    // Not an attack but the limit of the design: someone who buys, holds for hours while the price stands, and then
+    // sells in pieces 15 seconds apart is a holder selling, and catches are for sellers. Reported, not asserted.
+    const b = (await ethers.provider.getBalance(alice.address)) as bigint;
+    const rcs = [await (await attacker.connect(alice).buy(routerAddr, addr, { value: E("1") })).wait()];
+    await settle(addr);
+    for (let i = 0; i < 4; i++) { rcs.push(await (await attacker.connect(alice).sellPart(routerAddr, addr, [2_500, 3_333, 5_000, 10_000][i])).wait()); await wait(15); }
+    const patient = await net(rcs, b);
+    console.log("      held four hours, then sold in four pieces 15 s apart:", patient >= 0n ? "gained" : "lost", ethers.formatEther(patient < 0n ? -patient : patient), "ETH of 1; reserve now", ethers.formatEther((await reserve(addr)).cash), "ETH");
+    void at; void coin;
+  });
+
+  it("only the factory starts a pool with this hook or adds liquidity to one", async () => {
+    const { addr } = await launch(2);
+    const pm = new ethers.Contract(POOL_MANAGER, ["function initialize((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key, uint160 sqrtPriceX96) returns (int24)"], alice);
+    const stray = { currency0: ETH, currency1: alice.address, fee: 0, tickSpacing: 60, hooks: hookAddr };
+    // Both are refused by the hook itself: the PoolManager's error carries the hook's NotFactory inside it.
+    const notFactory = hook.interface.getError("NotFactory")!.selector.slice(2);
+    const refused = async (go: () => Promise<any>) => {
+      try { await go(); } catch (e: any) { return String(e.data ?? "") + String(e.message ?? ""); }
+      throw new Error("it went through");
+    };
+    expect(await refused(() => pm.initialize(stray, 1n << 96n))).to.contain(notFactory);
+    const probe = await (await ethers.getContractFactory("LiquidityProbe")).deploy(POOL_MANAGER);
+    const key = await factory.poolKeyOf(addr);
+    const k = { currency0: key.currency0, currency1: key.currency1, fee: key.fee, tickSpacing: key.tickSpacing, hooks: key.hooks };
+    const spacing = Number(key.tickSpacing), full = Math.floor(887272 / spacing) * spacing;
+    expect(await refused(() => probe.connect(alice).add(k, -full, full, 10n ** 12n))).to.contain(notFactory);
+  });
+
   it("nobody can take a reserve: the hook has no function that pays it out, and the admin's collect leaves it alone", async () => {
     const names = hook.interface.fragments.filter((f: any) => f.type === "function" && f.stateMutability !== "view" && f.stateMutability !== "pure").map((f: any) => f.name).sort();
     // The PoolManager's hook callbacks (which revert for anyone else), the factory's two, and the two anyone may call.
@@ -407,7 +559,7 @@ describe("Inkbeat on Ink (fork): every coin trades with its own fees", function 
     // With the launch liquidity gone there is nothing to trade against; the reserve's claims are still whole.
     await backed();
     await (await factory.connect(admin).pause()).wait();
-    await expect(factory.connect(creator).launch({ name: "x", symbol: "X", metadataURI: "{}", pair: WETH, taxBps: 200 }, ethers.ZeroHash, NO_ROUTE)).to.be.revertedWithCustomError(factory, "LaunchesPaused");
+    await expect(factory.connect(creator).launch({ name: "x", symbol: "X", metadataURI: "{}", pair: ETH, taxBps: 200 }, ethers.ZeroHash, NO_ROUTE)).to.be.revertedWithCustomError(factory, "LaunchesPaused");
     await (await factory.connect(admin).resume()).wait();
   });
 });

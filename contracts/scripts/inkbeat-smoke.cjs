@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
   const hook = new ethers.Contract(dep.contracts.hook, art("v4/inkbeat", "InkbeatHook").abi, wallet);
   const factory = new ethers.Contract(dep.contracts.factory, art("v4/inkbeat", "InkbeatFactory").abi, wallet);
-  const router = new ethers.Contract(dep.contracts.router, art("v4/pad2", "PadV2Router").abi, wallet);
+  const router = new ethers.Contract(dep.contracts.router, art("v4/inkbeat", "InkbeatRouter").abi, wallet);
   const coinAbi = art("v4/inkbeat", "InkbeatToken").abi;
   const start = await provider.getBalance(wallet.address);
   console.log("wallet", wallet.address, "balance", ethers.formatEther(start));
@@ -36,7 +36,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 1. Launch, with no first buy.
   let token = dep.testCoin?.address;
   if (!token) {
-    const p = { name: "Inkbeat Test", symbol: "IBTEST", metadataURI: JSON.stringify({ description: "A test launch of the Inkbeat contracts. Not a coin to buy." }), pair: dep.uniswap.weth, taxBps: 200 };
+    const p = { name: "Inkbeat Test", symbol: "IBTEST", metadataURI: JSON.stringify({ description: "A test launch of the Inkbeat contracts. Not a coin to buy." }), pair: ethers.ZeroAddress, taxBps: 200 };
     const rc = await send("launch", call(factory, "launch", [p, ethers.hexlify(ethers.randomBytes(32)), "0x"], { gasLimit: 3_500_000n }));
     token = logs(rc, factory).find((e) => e.name === "Launched").args.token;
     dep.testCoin = { name: p.name, symbol: p.symbol, address: token, tx: rc.hash, block: rc.blockNumber, note: "test launch (2% fee), left out of the site" };
@@ -73,7 +73,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // 5. A tick, from this wallet as anyone.
   const ticked = await send("tick", call(hook, "tick", [token], { gasLimit: 900_000n }));
   const t = logs(ticked, hook).find((e) => e.name === "Ticked"), refund = logs(ticked, hook).find((e) => e.name === "TickRefunded");
-  console.log("    tick:", t ? `${t.args.buy ? "bought" : "sold"} ${eth(t.args.coinAmount)} coins for ${eth(t.args.pairAmount)} ETH` : "no trade (the reserve had nothing that size to trade)", "| refund", refund ? eth(refund.args.amount) + " WETH" : "none");
+  console.log("    tick:", t ? `${t.args.buy ? "bought" : "sold"} ${eth(t.args.coinAmount)} coins for ${eth(t.args.pairAmount)} ETH` : "no trade (the reserve had nothing that size to trade)", "| refund", refund ? eth(refund.args.amount) + " ETH" : "none");
 
   await sleep(6_000);
   const [r, coinValue] = await hook.reserveOf(token);

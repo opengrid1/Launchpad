@@ -9,7 +9,7 @@ import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {BeforeSwapDelta, toBeforeSwapDelta} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
-import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {SwapParams, ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
@@ -23,8 +23,7 @@ interface IInkbeatCoin {
 }
 
 interface IInkbeatPrices {
-    function weth() external view returns (address);
-    /// @dev USD per whole pair token, 8 decimals.
+    /// @dev USD per whole pair token, 8 decimals. The zero address is native ETH.
     function pairUsdPrice(address pair) external view returns (uint256);
 }
 
@@ -35,8 +34,9 @@ interface IDecimals {
 /// @title InkbeatHook
 /// @notice The fee engine and the reserve of every Inkbeat coin, in one Uniswap V4 hook.
 ///
-///         Every swap by a person pays the coin's trade fee in the PAIR (ETH or a tokenized
-///         stock), taken exactly as the Octink hook takes it (PadV2Hook). RESERVE_BPS of
+///         Every swap by a person pays the coin's trade fee in the PAIR (native ETH, which is
+///         the zero address in a pool key, or a tokenized stock), taken as the Octink hook
+///         takes it (PadV2Hook). RESERVE_BPS of
 ///         that fee stays here as the coin's reserve; the rest goes to the coin contract,
 ///         which credits the creator and the platform.
 ///
@@ -54,6 +54,14 @@ interface IDecimals {
 ///           release  a buy that lifts the price, or is large enough, while most of the
 ///                    reserve sits in the coin: the reserve sells part of that buy from
 ///                    its own stock, inside the buy.
+///
+///         A trader can set a pool's price for the length of one transaction, so the reserve
+///         never takes the price of the moment as its guide. Each coin keeps two slow reference
+///         prices of its own (see REF_SLOW): the reserve buys only at or under the lower one
+///         and sells only at or over the higher one, a catch never lifts the price above
+///         where the sales began, and a coin is caught once in CATCH_WINDOW seconds at most.
+///         Only the factory can start a pool with this hook or add liquidity to one, so a
+///         pool's depth is its launch position and nothing a trader can put in or take out.
 ///
 ///         The PoolManager does not call a hook for a swap the hook itself makes, so a
 ///         reserve's trades pay no fee and cannot loop. A reserve's money never leaves
@@ -92,6 +100,17 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     uint256 public constant BUY_WINDOW_PER_PCT = 10;
     uint256 public constant BUY_WINDOW_MAX = 120;
     uint256 public constant BUY_WINDOW_BUYS_BPS = 8_000;
+
+    // -- reference prices ---------------------------------------------------------------
+    /// @notice Each coin has a low and a high reference price. Once a second at most, each moves toward the
+    ///         price that stood until then: the low one falls with a time constant of REF_FAST seconds and
+    ///         rises with REF_SLOW; the high one the other way round. What a trader does to the price inside
+    ///         one transaction moves neither, and a price held for a minute moves the slow side a tenth of the way.
+    uint256 public constant REF_SLOW = 600;
+    uint256 public constant REF_FAST = 60;
+    /// @notice Ticks and burn trades buy up to this far above the low reference, and ticks sell down to this far
+    ///         under the high one. It is no more than the smallest trade fee, so trading ahead of them does not pay.
+    uint256 public constant REF_BAND_BPS = 100;
 
     // -- burn ---------------------------------------------------------------------------
     /// @notice Share of the reserve's fee income set aside to burn.
@@ -144,6 +163,8 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     /// @notice The most one tick repays its caller, and the gas it counts; never more than 0.5% of the reserve's pair.
     uint256 public constant REFUND_MAX_ETH = 0.000002 ether;
     uint256 public constant REFUND_GAS = 200_000;
+    /// @notice The refund counts the block's base fee and a tip of this much at most, whatever the caller bid.
+    uint256 public constant REFUND_TIP_MAX = 0.01 gwei;
 
     address public immutable admin;
     /// @notice The deployer may wire the factory once, so the admin wallet never has to sign during deployment.
@@ -157,6 +178,8 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
         bool pairIsCurrency0;
         uint64 launchTime;
         bool registered;
+        /// @dev The pool's sqrt price at launch. The coin cannot trade under it: there is no liquidity there.
+        uint160 launchSqrtPrice;
     }
 
     /// @dev The ETH amounts above in units of the coin's pair, fixed at launch. `perEth` is pair units per 1 ETH.
@@ -200,6 +223,11 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
         /// @dev The pool's sqrt price before the swap now running, written by beforeSwap for afterSwap. (The
         ///      build targets an EVM without transient storage.)
         uint160 preSqrtPrice;
+        /// @dev The reference prices (sqrt, Q96) and when they last moved; when a catch last fired.
+        uint160 refLo;
+        uint160 refHi;
+        uint64 refAt;
+        uint64 caughtAt;
     }
 
     mapping(PoolId => PoolConfig) internal _config;
@@ -208,7 +236,7 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     /// @dev Ten one-minute buckets of volume: the minute (32 bits), people's pair volume and the ticks' (112 bits each).
     mapping(PoolId => uint256[10]) internal _volume;
     mapping(address => PoolKey) internal _keyOf;
-    /// @notice Pair asset of each coin registered here.
+    /// @notice Pair asset of each coin registered here; zero for native ETH.
     mapping(address => address) public pairOf;
     /// @notice Fees credited to a coin but still held here as V4 claims, waiting for the PoolManager to hold the
     ///         pair. Delivered by the next swap or by {flush}.
@@ -256,10 +284,29 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     }
 
     function getHookPermissions() public pure override returns (Hooks.Permissions memory p) {
+        p.beforeInitialize = true;
+        p.beforeAddLiquidity = true;
         p.beforeSwap = true;
         p.afterSwap = true;
         p.beforeSwapReturnDelta = true;
         p.afterSwapReturnDelta = true;
+    }
+
+    /// @dev Only the factory starts a pool with this hook,
+    function _beforeInitialize(address sender, PoolKey calldata, uint160) internal view override returns (bytes4) {
+        if (sender != factory) revert NotFactory();
+        return BaseHook.beforeInitialize.selector;
+    }
+
+    /// @dev and only the factory adds liquidity to one: the launch position, and nothing after it.
+    function _beforeAddLiquidity(address sender, PoolKey calldata, ModifyLiquidityParams calldata, bytes calldata)
+        internal
+        view
+        override
+        returns (bytes4)
+    {
+        if (sender != factory) revert NotFactory();
+        return BaseHook.beforeAddLiquidity.selector;
     }
 
     function registerPool(PoolKey calldata key, address token, address pair, uint16 taxBps) external {
@@ -277,11 +324,11 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
         pairOf[token] = pair;
         _keyOf[token] = key;
 
-        // The ETH amounts in the coin's pair: one for one when the pair is wrapped ether, otherwise by
-        // the factory's prices of ether and of the pair at this moment.
+        // The ETH amounts in the coin's pair: one for one when the pair is ether, otherwise by the
+        // factory's prices of ether and of the pair at this moment.
         uint256 perEth = WAD;
-        if (pair != IInkbeatPrices(msg.sender).weth()) {
-            uint256 ethUsd = IInkbeatPrices(msg.sender).pairUsdPrice(IInkbeatPrices(msg.sender).weth());
+        if (pair != address(0)) {
+            uint256 ethUsd = IInkbeatPrices(msg.sender).pairUsdPrice(address(0));
             perEth = (ethUsd * 10 ** uint256(IDecimals(pair).decimals())) / IInkbeatPrices(msg.sender).pairUsdPrice(pair);
         }
         _limits[id] = Limits({
@@ -293,7 +340,8 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
             perEth: uint128(perEth)
         });
         Reserve storage r = _reserve[id];
-        r.lastTick = r.lastCarry = r.lastIdleMove = r.spendAt = uint64(block.timestamp);
+        r.lastTick = r.lastCarry = r.lastIdleMove = r.spendAt = r.refAt = uint64(block.timestamp);
+        c.launchSqrtPrice = r.refLo = r.refHi = _sqrtPrice(id);
         emit PoolRegistered(token, pair, id, taxBps);
     }
 
@@ -368,8 +416,11 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
         PoolId id = key.toId();
         PoolConfig storage c = _config[id];
         if (!c.registered) return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(0, 0), 0);
-        // The price before this trade, for what the reserve does after it.
-        _reserve[id].preSqrtPrice = _sqrtPrice(id);
+        // The price before this trade, for what the reserve does after it. It stood since the last trade,
+        // so it is also what the reference prices learn from.
+        uint160 pre = _sqrtPrice(id);
+        _reserve[id].preSqrtPrice = pre;
+        _observe(c, _reserve[id], pre);
         if (!_specifiedIsPair(c, params)) return (BaseHook.beforeSwap.selector, toBeforeSwapDelta(0, 0), 0);
         (uint16 total,) = feeBpsNow(id, sender);
         uint256 amount = params.amountSpecified < 0 ? uint256(-params.amountSpecified) : uint256(params.amountSpecified);
@@ -428,7 +479,7 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
             PoolKey memory k = key;
             if (buy) {
                 uint256 ratio = _priceRatio(c.pairIsCurrency0, pre, post);
-                _release(k, c, r, id, pairAmount, ratio > WAD ? ((ratio - WAD) * BPS) / WAD : 0);
+                _release(k, c, r, id, pairAmount, ratio > WAD ? ((ratio - WAD) * BPS) / WAD : 0, pre);
             } else {
                 if (block.timestamp - r.dropAt > CATCH_WINDOW) {
                     r.dropAt = uint64(block.timestamp);
@@ -436,13 +487,19 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
                     r.dropSold = 0;
                 }
                 r.dropSold += uint128(pairAmount);
-                uint256 ratio = _priceRatio(c.pairIsCurrency0, r.dropSqrtPrice, post);
+                // The fall is measured from the lower of the price before these sales and the low reference:
+                // selling off a price that was only just pushed up is not a fall.
+                uint160 from = _lower(c.pairIsCurrency0, r.dropSqrtPrice, r.refLo);
+                uint256 ratio = _priceRatio(c.pairIsCurrency0, from, post);
                 uint256 fell = ratio < WAD ? ((WAD - ratio) * BPS) / WAD : 0;
-                if (fell >= CATCH_TRIGGER_BPS) {
+                if (fell >= CATCH_TRIGGER_BPS && block.timestamp - r.caughtAt >= CATCH_WINDOW) {
                     uint256 sold = r.dropSold;
-                    r.dropAt = 0;
+                    r.caughtAt = uint64(block.timestamp);
+                    _catch(k, c, r, sold, fell, from);
+                    // Sales until the next catch may fire are measured from where this one left the price.
+                    r.dropAt = uint64(block.timestamp);
+                    r.dropSqrtPrice = _sqrtPrice(id);
                     r.dropSold = 0;
-                    _catch(k, c, r, sold, fell);
                 }
             }
         }
@@ -455,7 +512,7 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
         uint256 held = owed[token];
         uint256 due = held + fee;
         if (due == 0) return;
-        if (IERC20Minimal(Currency.unwrap(cur)).balanceOf(address(poolManager)) >= due) {
+        if (cur.balanceOf(address(poolManager)) >= due) {
             if (held != 0) {
                 owed[token] = 0;
                 poolManager.burn(address(this), cur.toId(), held);
@@ -483,7 +540,7 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     /// @notice Make `token`'s reserve tick. Anyone may call, once the tick is due (see {nextTick}); the reserve
     ///         repays the caller a small, capped share of the gas in the pair.
     function tick(address token) external {
-        if (pairOf[token] == address(0)) revert NotRegistered();
+        if (address(_keyOf[token].hooks) == address(0)) revert NotRegistered();
         poolManager.unlock(abi.encode(uint8(1), token, msg.sender));
     }
 
@@ -513,9 +570,13 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
         if (block.timestamp < uint256(r.lastTick) + _pace(id, r)) revert NotDue();
 
         uint160 px = _sqrtPrice(id);
+        _observe(c, r, px);
         uint256 cash = r.cash;
         uint256 coinValue = _value(c.pairIsCurrency0, r.coins, px);
         uint256 money = cash + coinValue;
+        // Where the reserve stops buying, and where it stops selling.
+        uint160 buyCap = _limitFrom(r.refLo, c.pairIsCurrency0, REF_BAND_BPS);
+        uint160 sellFloor = _limitFrom(r.refHi, !c.pairIsCurrency0, REF_BAND_BPS);
         // The caller picks the block, not the trade: the size and the side come from the reserve and this number.
         uint256 rnd = uint256(keccak256(abi.encode(block.prevrandao, id, r.ticks, block.timestamp)));
         if (money != 0) {
@@ -527,8 +588,8 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
                 ? BUY_WINDOW_BUYS_BPS
                 : coinValue * BPS < 3_000 * money ? 7_200 : coinValue * BPS > 5_000 * money ? 2_800 : 5_000;
             bool buy = ((rnd >> 128) % BPS) < buyOdds;
-            bool canBuy = cash >= amount && (coinValue + amount) * BPS <= MAX_COIN_SHARE_BPS * money;
-            bool canSell = coinValue >= amount;
+            bool canBuy = cash >= amount && (coinValue + amount) * BPS <= MAX_COIN_SHARE_BPS * money && _cheaper(c.pairIsCurrency0, px, buyCap);
+            bool canSell = coinValue >= amount && _cheaper(c.pairIsCurrency0, sellFloor, px);
             if (buy && !canBuy) buy = false;
             if (!buy && !canSell) {
                 if (canBuy) buy = true;
@@ -539,14 +600,16 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
                 if (buy) {
                     // A budget no catch has carried for a while rides on this buy, as much again at most.
                     uint256 ride = block.timestamp - r.lastCarry > BURN_WAIT ? _min(r.burnBudget, amount) : 0;
-                    (uint256 spent, uint256 kept) = _buy(key, c, r, amount, ride, _limitFrom(px, c.pairIsCurrency0, move));
+                    (uint256 spent, uint256 kept) =
+                        _buy(key, c, r, amount, ride, _lower(c.pairIsCurrency0, _limitFrom(px, c.pairIsCurrency0, move), buyCap));
                     if (spent != 0) {
                         _addVolume(id, spent, true);
                         emit Ticked(token, true, spent, kept);
                     }
                 } else {
                     uint256 coinsIn = FullMath.mulDiv(r.coins, amount, coinValue);
-                    (uint256 sold, uint256 got) = _sell(key, c, r, coinsIn, _limitFrom(px, !c.pairIsCurrency0, move));
+                    (uint256 sold, uint256 got) =
+                        _sell(key, c, r, coinsIn, _higher(c.pairIsCurrency0, _limitFrom(px, !c.pairIsCurrency0, move), sellFloor));
                     if (sold != 0) {
                         _addVolume(id, got, true);
                         emit Ticked(token, false, got, sold);
@@ -578,7 +641,10 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
             r.burnBudget != 0 && block.timestamp - r.lastCarry > BURN_WAIT && block.timestamp - r.lastPeople >= BURN_QUIET
                 && block.timestamp >= r.nextBurnTrade
         ) {
-            _buy(key, c, r, 0, _min(r.burnBudget, l.burnTradeMax), _limitFrom(_sqrtPrice(id), c.pairIsCurrency0, BURN_TRADE_MOVE_BPS));
+            _buy(
+                key, c, r, 0, _min(r.burnBudget, l.burnTradeMax),
+                _lower(c.pairIsCurrency0, _limitFrom(_sqrtPrice(id), c.pairIsCurrency0, BURN_TRADE_MOVE_BPS), buyCap)
+            );
             r.nextBurnTrade = uint64(block.timestamp + BURN_GAP_MIN + ((rnd >> 64) % (BURN_GAP_MAX - BURN_GAP_MIN + 1)));
         }
 
@@ -587,9 +653,10 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
 
     /// @dev Repay the tick's caller: REFUND_GAS at this transaction's gas price, in the pair, capped.
     function _refund(PoolConfig storage c, Reserve storage r, Limits storage l, address caller) internal {
-        uint256 amount = _min(_min((REFUND_GAS * tx.gasprice * l.perEth) / WAD, l.refundMax), r.cash / 200);
-        if (amount == 0 || IERC20Minimal(c.pair).balanceOf(address(poolManager)) < amount) return;
+        uint256 gasPrice = _min(tx.gasprice, block.basefee + REFUND_TIP_MAX);
+        uint256 amount = _min(_min((REFUND_GAS * gasPrice * l.perEth) / WAD, l.refundMax), r.cash / 200);
         Currency cur = Currency.wrap(c.pair);
+        if (amount == 0 || cur.balanceOf(address(poolManager)) < amount) return;
         r.cash -= uint128(amount);
         poolManager.burn(address(this), cur.toId(), amount);
         poolManager.take(cur, caller, amount);
@@ -606,7 +673,8 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     // Catch and release
     // ---------------------------------------------------------------------
 
-    function _catch(PoolKey memory key, PoolConfig storage c, Reserve storage r, uint256 sold, uint256 fellBps) internal {
+    /// @dev `from` is the price the fall was measured from; the catch does not lift the price above it.
+    function _catch(PoolKey memory key, PoolConfig storage c, Reserve storage r, uint256 sold, uint256 fellBps, uint160 from) internal {
         r.buyWindowUntil = uint64(block.timestamp + _min(BUY_WINDOW_MAX, (fellBps * BUY_WINDOW_PER_PCT) / 100));
         uint256 cash = r.cash;
         uint256 coinValue = _value(c.pairIsCurrency0, r.coins, _sqrtPrice(key.toId()));
@@ -615,19 +683,22 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
         if (spend == 0) return;
         // The budget rides on the catch, as much again at most: together they never buy back more than was sold.
         uint256 ride = _min(r.burnBudget, spend);
-        (uint256 spent, uint256 kept) = _buy(key, c, r, spend, ride, 0);
+        (uint256 spent, uint256 kept) = _buy(key, c, r, spend, ride, from);
         if (ride != 0) r.lastCarry = uint64(block.timestamp);
         if (r.cash < r.idleMin) r.idleMin = r.cash;
         if (spent != 0) emit Caught(c.token, spent, kept, fellBps);
     }
 
-    function _release(PoolKey memory key, PoolConfig storage c, Reserve storage r, PoolId id, uint256 bought, uint256 roseBps) internal {
+    /// @dev `pre` is the price before the buy. The release sells neither under it nor under the high reference.
+    function _release(PoolKey memory key, PoolConfig storage c, Reserve storage r, PoolId id, uint256 bought, uint256 roseBps, uint160 pre)
+        internal
+    {
         if (block.timestamp < r.buyWindowUntil || r.coins == 0) return;
         if (roseBps < RELEASE_TRIGGER_BPS && bought < _limits[id].releaseMinBuy) return;
         uint256 coinValue = _value(c.pairIsCurrency0, r.coins, _sqrtPrice(id));
         if (coinValue * BPS <= RELEASE_MIN_COIN_SHARE_BPS * (uint256(r.cash) + coinValue)) return;
         uint256 worth = _min(coinValue, (bought * RELEASE_SHARE_BPS) / BPS);
-        (uint256 sold, uint256 got) = _sell(key, c, r, FullMath.mulDiv(r.coins, worth, coinValue), 0);
+        (uint256 sold, uint256 got) = _sell(key, c, r, FullMath.mulDiv(r.coins, worth, coinValue), _higher(c.pairIsCurrency0, pre, r.refHi));
         if (sold != 0) emit Released(c.token, sold, got);
     }
 
@@ -769,6 +840,40 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     // Prices
     // ---------------------------------------------------------------------
 
+    /// @dev Move the reference prices toward `px`, the price that stood until this second. Nothing moves
+    ///      twice in one second, so nothing a transaction does to the price can move them.
+    function _observe(PoolConfig storage c, Reserve storage r, uint160 px) internal {
+        uint256 dt = block.timestamp - r.refAt;
+        if (dt == 0) return;
+        // A pool with no pair left in range can be pushed under its launch price for nothing; that is not a price.
+        if (_cheaper(c.pairIsCurrency0, px, c.launchSqrtPrice)) px = c.launchSqrtPrice;
+        r.refLo = _toward(r.refLo, px, dt, _cheaper(c.pairIsCurrency0, px, r.refLo) ? REF_FAST : REF_SLOW);
+        r.refHi = _toward(r.refHi, px, dt, _cheaper(c.pairIsCurrency0, px, r.refHi) ? REF_SLOW : REF_FAST);
+        r.refAt = uint64(block.timestamp);
+    }
+
+    /// @dev `ref` after `dt` seconds of `px`, with time constant `tau`: the gap shrinks by 1 / (1 + x + x²/2), x = dt / tau.
+    function _toward(uint160 ref, uint160 px, uint256 dt, uint256 tau) internal pure returns (uint160) {
+        if (dt > 64 * tau) return px;
+        uint256 num = 2 * tau * tau;
+        uint256 den = num + 2 * tau * dt + dt * dt;
+        return px > ref ? px - uint160((uint256(px - ref) * num) / den) : px + uint160((uint256(ref - px) * num) / den);
+    }
+
+    /// @dev Whether the coin is cheaper at sqrt price `a` than at `b`.
+    function _cheaper(bool pairIsCurrency0, uint160 a, uint160 b) internal pure returns (bool) {
+        return pairIsCurrency0 ? a > b : a < b;
+    }
+
+    /// @dev Of two sqrt prices, the one at which the coin is cheaper, and the one at which it is dearer.
+    function _lower(bool pairIsCurrency0, uint160 a, uint160 b) internal pure returns (uint160) {
+        return _cheaper(pairIsCurrency0, a, b) ? a : b;
+    }
+
+    function _higher(bool pairIsCurrency0, uint160 a, uint160 b) internal pure returns (uint160) {
+        return _cheaper(pairIsCurrency0, a, b) ? b : a;
+    }
+
     function _sqrtPrice(PoolId id) internal view returns (uint160 px) {
         (px,,,) = StateLibrary.getSlot0(poolManager, id);
     }
@@ -783,6 +888,8 @@ contract InkbeatHook is BaseHook, IUnlockCallback {
     function _priceRatio(bool pairIsCurrency0, uint160 from, uint160 to) internal pure returns (uint256) {
         if (from == 0 || to == 0) return WAD;
         uint256 root = pairIsCurrency0 ? FullMath.mulDiv(from, WAD, to) : FullMath.mulDiv(to, WAD, from);
+        // A ratio past any real one (a pool emptied of its liquidity) is capped, so that it cannot overflow.
+        if (root > 1e30) root = 1e30;
         return (root * root) / WAD;
     }
 

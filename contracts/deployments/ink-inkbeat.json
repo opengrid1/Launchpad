@@ -1,11 +1,11 @@
 {
   "contracts": {
-    "hookDeployer": "0x1CB4128c574211A63533999eC720bFC92621e06b",
-    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000001ec8",
-    "hook": "0x77c3a3a8D0C29270173246212C0f490dE32040Cc",
-    "tokenDeployer": "0xF3f86aAC9ef3F509751FFF9162801763BD92e55A",
-    "factory": "0x5d267b0eeC587CB0020A8f2d9Ff357f7B45F2745",
-    "router": "0xc97eC9bC10C9580Ae1b6251073655c316d4351bD"
+    "hookDeployer": "0x22cCF78C17050a4B32c0b0989ABC3AcBF6BecAF3",
+    "hookSalt": "0x00000000000000000000000000000000000000000000000000000000000056a2",
+    "hook": "0x1e3f7080188bF5D6345812629b65394A258068CC",
+    "tokenDeployer": "0x58c58A238418b6CfC58835a6cBb7cbBCD91751E7",
+    "factory": "0x59209EECA7E8a33043608F8b110f8a5A1280283c",
+    "router": "0x41Caf65c00e76C08aDA84650a0Da46ee4Ae3Dd7e"
   },
   "quotes": [
     {
@@ -87,13 +87,13 @@
       "usd8": "29552000000"
     }
   ],
-  "deployBlock": 64417531,
-  "deployedAt": "2026-12-22T05:05:42.822Z",
+  "deployBlock": 64420584,
+  "deployedAt": "2026-12-22T05:56:37.135Z",
   "chainId": 57073,
   "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
   "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
   "deployer": "0xB03bfd69F396dC09FA40cB8AAa85DDaFF1a8a453",
-  "ethUsd8": "148822700000",
+  "ethUsd8": "145887000000",
   "uniswap": {
     "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
     "weth": "0x4200000000000000000000000000000000000006",
@@ -105,13 +105,14 @@
     "creatorBps": 500,
     "perCoin": "trade fee 1, 2 or 3%, chosen by the coin's creator; its division is the same for every coin"
   },
+  "pair": "native ETH (the zero address), or an approved stock",
   "reserve": "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick",
   "testCoin": {
     "name": "Inkbeat Test",
     "symbol": "IBTEST",
-    "address": "0xf5dAddD2050abD3DE74BdcBa1Da71AFFc4262528",
-    "tx": "0xc8a6836b4ccef6185f5c01c608aa51d5ba157509e1bdba666bfc9295bce008f2",
-    "block": 64417637,
+    "address": "0x9CeFcC92c01074071cB38a61F45e190507300f14",
+    "tx": "0xbc185370661c0dccbc0d5de0a4c565c881d06a77c0e3fe307816cb4b28e05f1e",
+    "block": 64420676,
     "note": "test launch (2% fee), left out of the site"
   }
 }

@@ -82,19 +82,23 @@ const TAX_BPS = 200; // 2% of the pair side on every swap
 const CREATOR_BPS = 0;
 const HOLDER_BPS = 7500; // the rest (25%) is the platform's
 // beforeSwap | afterSwap | beforeSwapReturnDelta | afterSwapReturnDelta
-const HOOK_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
+const SWAP_FLAGS = (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;
 const BATCH = Number(process.env.BATCH ?? 20);
 
 const art = (rel, name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${name}.sol`, `${name}.json`), "utf8"));
 const PAD2 = C.set === "pad2";
 const BEAT = C.set === "inkbeat";
+// Inkbeat's hook also answers beforeInitialize and beforeAddLiquidity: only its factory starts a pool or adds liquidity.
+const HOOK_FLAGS = BEAT ? SWAP_FLAGS | (1n << 13n) | (1n << 11n) : SWAP_FLAGS;
+// Inkbeat pairs a coin with native ETH, which is the zero address in the factory and in a pool key.
+const ETH_KEY = BEAT ? "0x0000000000000000000000000000000000000000" : null;
 const A = {
   HookDeployer: art("v4/test", "HookDeployer"),
   Hook: BEAT ? art("v4/inkbeat", "InkbeatHook") : PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
   TokenDeployer: BEAT ? art("v4/inkbeat", "InkbeatTokenDeployer") : PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
   Factory: BEAT ? art("v4/inkbeat", "InkbeatFactory") : PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
-  Router: PAD2 || BEAT ? art("v4/pad2", "PadV2Router") : art("v4/eth", "StockPadRouter"), // pad2 and inkbeat: v3, Aerodrome and v4 legs
+  Router: BEAT ? art("v4/inkbeat", "InkbeatRouter") : PAD2 ? art("v4/pad2", "PadV2Router") : art("v4/eth", "StockPadRouter"), // pad2 and inkbeat: v3, Aerodrome and v4 legs
 };
 
 (async () => {
@@ -189,7 +193,7 @@ const A = {
   if (!dep.contracts.tokenDeployer) { dep.contracts.tokenDeployer = await deploy("StockPadTokenDeployer", A.TokenDeployer); save(); }
   if (!dep.contracts.factory) {
     const args = BEAT
-      ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price]
+      ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, price]
       : PAD2
       ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, C.platformBps, ...PAYOUT_LIMITS]
       : [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...PAYOUT_LIMITS];
@@ -201,7 +205,7 @@ const A = {
   console.log("tokenDeployer", dep.contracts.tokenDeployer, "factory", dep.contracts.factory);
 
   // 3. Router (ETH routing + fee conversion), set as the factory's converter before anything can be launched.
-  if (!dep.contracts.router) { dep.contracts.router = await deploy(PAD2 || BEAT ? "PadV2Router" : "StockPadRouter", A.Router, [POOL_MANAGER, dep.contracts.factory, WETH, ROUTER02]); save(); }
+  if (!dep.contracts.router) { dep.contracts.router = await deploy(BEAT ? "InkbeatRouter" : PAD2 ? "PadV2Router" : "StockPadRouter", A.Router, [POOL_MANAGER, dep.contracts.factory, WETH, ROUTER02]); save(); }
   console.log("router", dep.contracts.router);
   if ((await factory.converter()) === ethers.ZeroAddress) await send("factory.setConverter", data(factory, "setConverter", [dep.contracts.router]));
   if ((await factory.converter()) !== dep.contracts.router) throw new Error("converter is not the router");
@@ -213,7 +217,8 @@ const A = {
   // 4. Pair assets. WETH follows the Chainlink ETH/USD feed; stocks get the listed USD price.
   const stillOwner = (await factory.owner()) === wallet.address;
   if (process.env.QUOTES !== "0" && stillOwner) {
-    if (((await factory.quoteAssets(WETH)).feed).toLowerCase() !== ETH_USD_FEED.toLowerCase()) await send("WETH priced by Chainlink", data(factory, "setQuoteAsset", [WETH, true, price, ETH_USD_FEED]));
+    const ethKey = ETH_KEY ?? WETH;
+    if (((await factory.quoteAssets(ethKey)).feed).toLowerCase() !== ETH_USD_FEED.toLowerCase()) await send("ETH priced by Chainlink", data(factory, "setQuoteAsset", [ethKey, true, price, ETH_USD_FEED]));
     // STOCKS=0: only WETH now; stock pairs are approved later, once their routes are checked.
     const quotes = process.env.STOCKS === "0" ? [] : JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", C.quotes), "utf8")).quotes;
     const todo = [];
@@ -255,7 +260,7 @@ const A = {
     uniswap: { poolManager: POOL_MANAGER, weth: WETH, swapRouter02: ROUTER02 },
     fees: BEAT ? { reserveBps: 7500, platformBps: 2000, creatorBps: 500, perCoin: "trade fee 1, 2 or 3%, chosen by the coin's creator; its division is the same for every coin" } : PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
     ...(BEAT
-      ? { reserve: "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick" }
+      ? { pair: "native ETH (the zero address), or an approved stock", reserve: "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick" }
       : { payoutLimits: { visits: PAYOUT_LIMITS[0], sends: PAYOUT_LIMITS[1], minSendUsd8: PAYOUT_LIMITS[2] }, rewards: "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap" }),
   });
   save();

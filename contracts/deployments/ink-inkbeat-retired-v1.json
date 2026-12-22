@@ -1,0 +1,118 @@
+{
+  "contracts": {
+    "hookDeployer": "0x1CB4128c574211A63533999eC720bFC92621e06b",
+    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000001ec8",
+    "hook": "0x77c3a3a8D0C29270173246212C0f490dE32040Cc",
+    "tokenDeployer": "0xF3f86aAC9ef3F509751FFF9162801763BD92e55A",
+    "factory": "0x5d267b0eeC587CB0020A8f2d9Ff357f7B45F2745",
+    "router": "0xc97eC9bC10C9580Ae1b6251073655c316d4351bD"
+  },
+  "quotes": [
+    {
+      "symbol": "WSPYX",
+      "address": "0xe7e553cd128f0011777323a0b44a7b96ea1cb540",
+      "usd": 723.24,
+      "usd8": "72324000000"
+    },
+    {
+      "symbol": "WQQQX",
+      "address": "0x4c1ae29c159838fc1b224636e28e086eb69101f7",
+      "usd": 666.53,
+      "usd8": "66653000000"
+    },
+    {
+      "symbol": "wMSTRx",
+      "address": "0x30987adf0b11dc698438a99ba04ec3a1ab2c7eab",
+      "usd": 56.62,
+      "usd8": "5662000000"
+    },
+    {
+      "symbol": "wSPCXx",
+      "address": "0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072",
+      "usd": 151.74,
+      "usd8": "15174000000"
+    },
+    {
+      "symbol": "wANTx",
+      "address": "0xabec6aeab037b77c09a2a99264f9c81a35b02649",
+      "usd": 138.27,
+      "usd8": "13827000000"
+    },
+    {
+      "symbol": "wNFLXx",
+      "address": "0x7d87fd6a379714194a797c0bbb8b40c30d250856",
+      "usd": 613.77,
+      "usd8": "61377000000"
+    },
+    {
+      "symbol": "wPLTRx",
+      "address": "0x4a2df09536f62341c9f946427d16414c04e21342",
+      "usd": 194.15,
+      "usd8": "19415000000"
+    },
+    {
+      "symbol": "wNVDAx",
+      "address": "0xa8ddb5cd96b5222afe198316e9a57caa642850d5",
+      "usd": 135.77,
+      "usd8": "13577000000"
+    },
+    {
+      "symbol": "wTSLAx",
+      "address": "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171",
+      "usd": 375.64,
+      "usd8": "37564000000"
+    },
+    {
+      "symbol": "wAAPLx",
+      "address": "0x943bf64d566c32a2bcd41ac92fb63c111cc9de8f",
+      "usd": 333.83,
+      "usd8": "33383000000"
+    },
+    {
+      "symbol": "wRDDTx",
+      "address": "0x9ed51b856159c7cf26c1ece673abd248f21bcc9e",
+      "usd": 90.7,
+      "usd8": "9070000000"
+    },
+    {
+      "symbol": "wGMEx",
+      "address": "0x459d3ae62b86cc6125e06260dddfd3afed24a877",
+      "usd": 21.81,
+      "usd8": "2181000000"
+    },
+    {
+      "symbol": "wMCDx",
+      "address": "0xc6639026a3a862cd4fcbae3f67cb2d25a2959d37",
+      "usd": 295.52,
+      "usd8": "29552000000"
+    }
+  ],
+  "deployBlock": 64417531,
+  "deployedAt": "2026-12-22T05:05:42.822Z",
+  "chainId": 57073,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "deployer": "0xB03bfd69F396dC09FA40cB8AAa85DDaFF1a8a453",
+  "ethUsd8": "148822700000",
+  "uniswap": {
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "swapRouter02": "0x177778F19E89dD1012BdBe603F144088A95C4B53"
+  },
+  "fees": {
+    "reserveBps": 7500,
+    "platformBps": 2000,
+    "creatorBps": 500,
+    "perCoin": "trade fee 1, 2 or 3%, chosen by the coin's creator; its division is the same for every coin"
+  },
+  "reserve": "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick",
+  "testCoin": {
+    "name": "Inkbeat Test",
+    "symbol": "IBTEST",
+    "address": "0xf5dAddD2050abD3DE74BdcBa1Da71AFFc4262528",
+    "tx": "0xc8a6836b4ccef6185f5c01c608aa51d5ba157509e1bdba666bfc9295bce008f2",
+    "block": 64417637,
+    "note": "test launch (2% fee), left out of the site"
+  },
+  "retired": "First deployment (22 Dec 2026), paired with wrapped ETH and without reference prices. Replaced the same day; an independent review found that a trader could take a reserve's money with a pump and a dump in one transaction. Nothing but a test coin was launched on it. Do not use."
+}
