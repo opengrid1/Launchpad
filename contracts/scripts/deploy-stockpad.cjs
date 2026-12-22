@@ -40,7 +40,7 @@ const CHAINS = {
     swapRouter02: "0x177778F19E89dD1012BdBe603F144088A95C4B53",
     ethUsdFeed: "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5", // Chainlink ETH/USD
     payoutLimits: [0, 0, 0], // not used: an Inkbeat coin pays nothing to holders
-    quotes: "ink-stock-quotes.json",
+    quotes: "ink-inkbeat-quotes.json",
     set: "inkbeat",
     record: "ink-inkbeat.json",
     tipGwei: "0.001",
@@ -145,9 +145,17 @@ const A = {
   const deploy = async (what, a, args = []) => {
     const f = new ethers.ContractFactory(a.abi, a.bytecode, wallet);
     const rc = await send(`deploy ${what}`, await f.getDeployTransaction(...args));
-    if ((await provider.getCode(rc.contractAddress)).length <= 2) throw new Error(`${what}: no code`);
+    if (!(await hasCode(rc.contractAddress))) throw new Error(`${what}: no code`);
     return rc.contractAddress;
   };
+  /** Whether `addr` has code. The RPC can answer from a node a block behind, so a "no" is asked again for a while. */
+  async function hasCode(addr) {
+    for (let i = 0; i < 15; i++) {
+      if ((await provider.getCode(addr)).length > 2) return true;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    return false;
+  }
   const at = (a, addr) => new ethers.Contract(addr, a.abi, wallet);
   const data = (c, fn, args) => ({ to: c.target, data: c.interface.encodeFunctionData(fn, args) });
 
@@ -168,8 +176,9 @@ const A = {
       if ((BigInt(a) & FLAG_MASK) === HOOK_FLAGS) { hookAddr = a; salt = s; break; }
     }
     if (!hookAddr) throw new Error("no hook salt");
-    await send("deploy hook", data(c2, "deploy", [salt, init]));
-    if ((await provider.getCode(hookAddr)).length <= 2) throw new Error("hook: no code");
+    // A run that stopped after the hook was mined finds it here and goes on.
+    if ((await provider.getCode(hookAddr)).length <= 2) await send("deploy hook", data(c2, "deploy", [salt, init]));
+    if (!(await hasCode(hookAddr))) throw new Error("hook: no code");
     dep.contracts.hookSalt = salt; dep.contracts.hook = hookAddr; save();
   }
   const hook = at(A.Hook, dep.contracts.hook);

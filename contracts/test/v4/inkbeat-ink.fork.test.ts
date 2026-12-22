@@ -14,7 +14,8 @@ const WNVDAX = "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5";
 const XSTOCK_HOOK = "0xe449E013004DB4a5681E9622ca10c5Ba0eA610cc";
 const KEY_T = "tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)";
 const key = (a: string, b: string) => { const [c0, c1] = BigInt(a) < BigInt(b) ? [a, b] : [b, a]; return { currency0: c0, currency1: c1, fee: 0x800000, tickSpacing: 1, hooks: XSTOCK_HOOK }; };
-const route = (...tokens: string[]) => ethers.AbiCoder.defaultAbiCoder().encode(["bytes", `${KEY_T}[]`], ["0x", tokens.slice(1).map((t, i) => key(tokens[i], t))]);
+// The router's route (PadV2Router): a Uniswap V3 path, Aerodrome-style pools, and V4 pool keys. On Ink only the V4 leg is used.
+const route = (...tokens: string[]) => ethers.AbiCoder.defaultAbiCoder().encode(["bytes", "address[]", `${KEY_T}[]`], ["0x", [], tokens.slice(1).map((t, i) => key(tokens[i], t))]);
 const NVDA_ROUTE = route(WETH, USDC, USDG, WSPYX, WNVDAX);
 const NO_ROUTE = "0x";
 const ETH_USD_8 = 1_490n * 10n ** 8n;
@@ -46,7 +47,7 @@ async function deployAll(admin: any) {
   await tokenDeployer.waitForDeployment();
   const factory = await (await ethers.getContractFactory("InkbeatFactory")).deploy(admin.address, admin.address, POOL_MANAGER, hookAddr, await tokenDeployer.getAddress(), WETH, ETH_USD_8);
   await factory.waitForDeployment();
-  const router = await (await ethers.getContractFactory("StockPadRouter")).deploy(POOL_MANAGER, await factory.getAddress(), WETH, ROUTER02);
+  const router = await (await ethers.getContractFactory("PadV2Router")).deploy(POOL_MANAGER, await factory.getAddress(), WETH, ROUTER02);
   await router.waitForDeployment();
   await (await factory.connect(admin).setConverter(await router.getAddress())).wait();
   await (await tokenDeployer.setFactory(await factory.getAddress())).wait();

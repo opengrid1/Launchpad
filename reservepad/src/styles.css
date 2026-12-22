@@ -334,6 +334,9 @@ main { flex: 1 1 auto; min-height: 0; padding: 0 var(--pad) 40px; }
 
 /* -- how it works ------------------------------------------------------ */
 .doc { gap: 0; padding-bottom: 24px; }
+.doc .addresses { margin: 14px 0 6px; }
+.doc .addresses dd { font-size: 12.5px; overflow-wrap: anywhere; }
+.doc .addresses a { text-decoration: underline; text-underline-offset: 3px; }
 .doc-kind { font: 400 12px var(--mono); color: var(--muted); margin-bottom: 12px; }
 .doc h3 { font: 600 16px/1.3 var(--sans); margin: 22px 0 6px; }
 .doc .plain + p, .doc p + .plain { margin-top: 12px; }

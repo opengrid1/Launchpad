@@ -136,7 +136,7 @@ export function Launch() {
           {isConnected
             ? <button className="btn solid big" type="submit" disabled>Launch {symbol ? `$${symbol}` : "the coin"} · not open yet</button>
             : <button className="btn solid big" type="button" disabled={!ok} onClick={() => void openWalletModal()}>Connect wallet</button>}
-          <p className="note faint">{isConnected ? `Connected as ${address ? short(address) : "your wallet"}. ` : ""}Launching opens when the contracts are deployed. Nothing on this form is sent or saved, and your wallet is not asked to sign anything.</p>
+          <p className="note faint">{isConnected ? `Connected as ${address ? short(address) : "your wallet"}. ` : ""}Launching from this site opens when it is connected to the contracts. Nothing on this form is sent or saved, and your wallet is not asked to sign anything.</p>
         </aside>
       </form>
     </section>

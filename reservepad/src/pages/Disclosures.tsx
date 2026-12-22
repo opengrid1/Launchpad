@@ -5,6 +5,13 @@ import { KIND } from "../components/bits";
 import { RULES } from "../sim/engine";
 import { VERSION } from "../components/Shell";
 
+/** The Inkbeat contracts on Ink (contracts/deployments/ink-inkbeat.json). */
+const CONTRACTS = [
+  ["Hook: the fee and every reserve", "0x77c3a3a8D0C29270173246212C0f490dE32040Cc"],
+  ["Factory: launches", "0x5d267b0eeC587CB0020A8f2d9Ff357f7B45F2745"],
+  ["Router: buying and selling", "0xc97eC9bC10C9580Ae1b6251073655c316d4351bD"],
+] as const;
+
 export function Disclosures() {
   const R = RULES, S = R.split;
   return (
@@ -17,6 +24,7 @@ export function Disclosures() {
 
       <h2>Where the money comes from</h2>
       <p>Every buy and sell by people pays the coin's trade fee: 1, 2 or 3%, in ETH, chosen at launch. {pct(S.reserve, 0)} of it goes to the coin's reserve, {pct(S.platform, 0)} to the platform and {pct(S.creator, 0)} to the creator. The split is the same for every coin and cannot be changed.</p>
+      <p>For the first 20 seconds after a launch the fee starts at 99% and falls in a straight line to the coin's own. That surcharge is the platform's; it is there to make sniping a launch cost more than it earns. A creator's first buy, made in the launch itself, pays only the coin's fee.</p>
       <p>A coin that people barely trade earns little, so its reserve has little to work with. It waits, and starts again when new fees come in.</p>
 
       <h2>Why a reserve trades</h2>
@@ -85,8 +93,18 @@ export function Disclosures() {
         <li>Nothing on this site is advice. A figure shown here is a figure from a simulation.</li>
       </ul>
 
+      <h2>Who sends the ticks</h2>
+      <p>A contract cannot act by itself, so a tick happens only when someone sends one. Anyone may: the contract refuses a tick that is not due, and it chooses the size and the side of the trade itself, so whoever sends it decides nothing. The reserve repays the sender a small, capped part of the gas. The platform runs a bot that sends them; its key holds only the ETH it pays gas with, and has no power over any reserve. If nobody sent ticks, a reserve would still catch, burn and release, because those happen inside people's own trades.</p>
+
+      <h2>What the admin can do</h2>
+      <p>One admin wallet can pause new launches, choose where the platform's share is paid, and approve or re-price the assets a coin may be paired with. It can also remove a coin's launch liquidity from its pool: <b>the liquidity is held by the launchpad contract and is not locked.</b></p>
+      <p>The admin cannot take or move a reserve, change a coin's fee or how it is divided, or change any rule on this page: the contracts have no function for it. The deployer's own setup rights were given up after deployment.</p>
+
       <h2>What is real today</h2>
-      <p>Nothing on {CHAIN} yet. The contracts are not deployed, the coins on this site are samples, and their trades come from a simulated crowd in your browser. Still open: how the ticks will be sent (they need something that acts on a timer, which a contract cannot do by itself) and who holds the key for it. The rules and the numbers can change before launch.</p>
+      <p>The contracts are deployed on {CHAIN}. They have not been audited. This site is not connected to them yet: the coins it shows are samples, and their trades come from a simulated crowd in your browser, following the same rules.</p>
+      <dl className="facts addresses">
+        {CONTRACTS.map(([what, address]) => <div key={address}><dt>{what}</dt><dd><a href={`https://explorer.inkonchain.com/address/${address}`} target="_blank" rel="noreferrer">{address}</a></dd></div>)}
+      </dl>
       <p><Link className="btn solid" to="/">Watch a reserve trade</Link></p>
     </section>
   );
