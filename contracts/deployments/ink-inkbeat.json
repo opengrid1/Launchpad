@@ -115,5 +115,12 @@
     "block": 64423046,
     "creator": "0x681887866Bf4A63Ae04f079c0981D76Eb6a1CcAa",
     "note": "test launch (2% fee), shown on the site"
+  },
+  "siteTestCoin": {
+    "name": "Inkbeat Site Test",
+    "symbol": "IBSITE",
+    "address": "0x41CE697fA490D0e04261635F5C9cA6d097b28bcc",
+    "tx": "0xc300409d064bd296affef1b3398d56816c09e9bb02d28feba42f59f198e8b9b4",
+    "note": "launched through the site form to test it; left out of the site"
   }
 }

@@ -3,5 +3,7 @@
   "factory": "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF",
   "router": "0xB76852e3D6412E61940abdBA4aEb98ab429ED738",
   "deployBlock": 64422107,
-  "hidden": []
+  "hidden": [
+    "0x41ce697fa490d0e04261635f5c9ca6d097b28bcc"
+  ]
 }
