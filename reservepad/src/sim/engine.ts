@@ -38,15 +38,19 @@ export const RULES = {
 
   /** This share of the reserve's fee income is set aside to burn. */
   burnShare: 0.2,
-  /** One catch carries at most this share of the sale as burn. */
-  burnPerCatch: 0.25,
-  /** ETH the reserve keeps for trading. Idle ETH above it moves to the burn budget, at most once every `idleEvery` seconds. */
-  idleCap: 0.2,
+  /** The budget rides on the reserve's buys, and makes up at most this share of a buy it rides on. */
+  burnRide: 0.5,
+  /**
+   * What the reserve keeps for trading: this much ETH (2 SOL at the time of writing) plus 48 hours of what its own
+   * trades cost it. Idle ETH above that moves to the burn budget. Idle ETH is the least it held over the last
+   * `idleEvery` seconds, and after a move it waits that long again. The preview's reserve has no costs.
+   */
+  idleCap: 0.08,
   idleEvery: 1800,
   /** A budget that has waited this long is burned in trades of its own: */
   burnWait: 600,
   /** at most this much ETH each, moving the price at most this much, */
-  burnTradeMax: 0.05,
+  burnTradeMax: 0.02,
   burnTradeMove: 0.01,
   /** only when nobody has traded for this long, and this far apart (seconds, least and most). */
   burnQuiet: 30,
@@ -54,7 +58,7 @@ export const RULES = {
 
   /** A buy must lift the price by this much, or spend at least this much ETH, to be sold into. */
   releaseTrigger: 0.015,
-  releaseMinBuy: 0.01,
+  releaseMinBuy: 0.004,
   /** The reserve sells up to this share of that buy, */
   releaseShare: 0.5,
   /** and only while the coin is more than this share of the reserve. */
@@ -75,7 +79,7 @@ export const RULES = {
   tickMove: 0.004,
   /** Quiet sizes: when nobody has traded for `quietAfter` seconds, or the reserve is under `quietReserve` ETH. */
   quietAfter: 30,
-  quietReserve: 0.02,
+  quietReserve: 0.012,
   quietSize: [0.001, 0.01],
   quietMove: 0.001,
 } as const;
@@ -125,6 +129,8 @@ export class Sim {
   private lastBurn: number;
   private nextBurnTrade = -Infinity;
   private lastIdleMove: number;
+  /** The least ETH the reserve has held since `lastIdleMove`. */
+  private idleMin = 0;
   /** The latest moment this simulation has been run to. */
   private clock: number;
 
@@ -148,7 +154,7 @@ export class Sim {
   private log(t: number, kind: Kind, dir: 1 | -1, eth: number, coins: number, move: number, by: string) {
     this.events.push({ id: this.nextId++, t, kind, dir, eth, coins, price: this.price, move, by });
     this.ticks.push({ t, p: this.price });
-    this.vol10.push({ t, eth, mine: isReserve(kind) });
+    if (!isReserve(kind) || kind === "tick") this.vol10.push({ t, eth, mine: kind === "tick" });
     if (isReserve(kind)) this.tot.volReserve += eth;
     if (this.events.length > 14000) this.events.splice(0, 2000);
     if (this.ticks.length > 30000) this.ticks.splice(0, 4000);
@@ -223,15 +229,22 @@ export class Sim {
     if (buy && !canBuy) buy = false;
     if (!buy && !canSell) { if (!canBuy) return; buy = true; }
     const p0 = this.price;
-    if (buy) { const coins = this.swapIn(eth); this.reserveEth -= eth; this.reserveCoins += coins; this.log(t, "tick", 1, eth, coins, this.price / p0 - 1, "Reserve"); this.tot.volTicks += eth; }
+    if (buy) {
+      const coins = this.swapIn(eth); this.reserveEth -= eth; this.reserveCoins += coins; this.log(t, "tick", 1, eth, coins, this.price / p0 - 1, "Reserve"); this.tot.volTicks += eth;
+      // A budget that has waited rides on this buy, as much again at most, so that it is no more than half of the whole.
+      if (t - this.lastBurn > RULES.burnWait) this.burn(Math.min(this.burnBudget, (eth * RULES.burnRide) / (1 - RULES.burnRide)), t);
+    }
     else { const coins = eth / this.price, got = this.swapOut(coins); this.reserveCoins -= coins; this.reserveEth += got; this.log(t, "tick", -1, got, coins, this.price / p0 - 1, "Reserve"); this.tot.volTicks += got; }
     this.tot.ticks++;
   }
 
   /** Idle ETH above what the reserve keeps goes to the burn budget; a budget that has waited is burned by itself. */
   private upkeep(t: number) {
-    if (this.reserveEth > RULES.idleCap && t - this.lastIdleMove >= RULES.idleEvery) {
-      this.burnBudget += this.reserveEth - RULES.idleCap; this.reserveEth = RULES.idleCap; this.lastIdleMove = t;
+    this.idleMin = Math.min(this.idleMin, this.reserveEth);
+    if (t - this.lastIdleMove >= RULES.idleEvery) {
+      const idle = Math.min(this.idleMin, this.reserveEth) - RULES.idleCap;
+      if (idle > 0) { this.burnBudget += idle; this.reserveEth -= idle; }
+      this.lastIdleMove = t; this.idleMin = this.reserveEth;
     }
     if (this.burnBudget > 1e-6 && t - this.lastBurn > RULES.burnWait && t - this.lastPeople >= RULES.burnQuiet && t >= this.nextBurnTrade) {
       this.burn(Math.min(this.burnBudget, RULES.burnTradeMax, (this.poolEth * RULES.burnTradeMove) / 2), t);
@@ -309,10 +322,12 @@ export class Sim {
     if (spend > 1e-7) {
       const p0 = this.price, coins = this.swapIn(spend);
       this.reserveEth -= spend; this.reserveCoins += coins;
+      this.idleMin = Math.min(this.idleMin, this.reserveEth);
       this.tot.caught += spend; this.tot.catches++;
       this.log(t, "catch", 1, spend, coins, this.price / p0 - 1, "Reserve");
     }
-    this.burn(Math.min(this.burnBudget, soldEth * RULES.burnPerCatch), t);
+    // The budget rides on the catch, as much again at most: the reserve never buys back more than was sold.
+    this.burn(Math.min(this.burnBudget, (spend * RULES.burnRide) / (1 - RULES.burnRide)), t);
   }
 
   private release(boughtEth: number, rise: number, t: number) {

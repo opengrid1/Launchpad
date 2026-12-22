@@ -46,10 +46,11 @@ export function Disclosures() {
 
       <div className="rule k-burn">
         <h3><i aria-hidden="true">{KIND.burn.glyph}</i>Burn: part of every catch</h3>
-        <p>{pct(R.burnShare, 0)} of what the reserve earns goes to a burn budget. So does idle ETH above the {R.idleCap} ETH the reserve keeps for trading.</p>
+        <p>{pct(R.burnShare, 0)} of what the reserve earns goes to a burn budget. So does idle ETH above what the reserve keeps for trading: {R.idleCap} ETH plus 48 hours of what its own trades cost it. Idle ETH is the least the reserve held over the last {R.idleEvery / 60} minutes, and after a move it waits {R.idleEvery / 60} minutes before the next.</p>
         <ul>
-          <li>The next catch carries the budget: the coins bought with it are destroyed in the same move, up to {pct(R.burnPerCatch, 0)} of the sale.</li>
-          <li>A budget that waits more than {R.burnWait / 60} minutes is burned in trades of its own: at most {R.burnTradeMax} ETH each, moving the price by at most {pct(R.burnTradeMove, 0)}, {R.burnGap[0]} seconds to {R.burnGap[1] / 60} minutes apart, and only when nobody has traded for {R.burnQuiet} seconds.</li>
+          <li>The next catch carries the budget: the coins bought with it are destroyed in the same move. The budget is at most {pct(R.burnRide, 0)} of a buy it rides on, so a catch and its burn together never buy back more than was sold.</li>
+          <li>A budget that waits more than {R.burnWait / 60} minutes rides on the reserve's tick buys in the same way.</li>
+          <li>It is also burned in trades of its own: at most {R.burnTradeMax} ETH each, moving the price by at most {pct(R.burnTradeMove, 0)}, {R.burnGap[0]} seconds to {R.burnGap[1] / 60} minutes apart, and only when nobody has traded for {R.burnQuiet} seconds.</li>
         </ul>
       </div>
 
