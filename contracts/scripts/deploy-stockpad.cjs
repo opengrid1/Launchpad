@@ -10,7 +10,7 @@
 // created without it. Plain ethers, resumable: every step is recorded in
 // DEPLOY_FILE and skipped when already done. Build first with the size config:
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
-//   CHAIN=ink|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
+//   CHAIN=ink|inkbeat|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
@@ -29,6 +29,20 @@ const CHAINS = {
     set: "pad2",
     platformBps: 2000,
     record: "ink-pad2.json",
+    tipGwei: "0.001",
+  },
+  // Inkbeat, on Ink: the third contract set (contracts/v4/inkbeat). Every coin keeps 75% of its fee as a
+  // reserve that trades the coin by fixed rules; the platform keeps 20% and the creator 5%.
+  inkbeat: {
+    chainId: 57073,
+    poolManager: "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    weth: "0x4200000000000000000000000000000000000006",
+    swapRouter02: "0x177778F19E89dD1012BdBe603F144088A95C4B53",
+    ethUsdFeed: "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5", // Chainlink ETH/USD
+    payoutLimits: [0, 0, 0], // not used: an Inkbeat coin pays nothing to holders
+    quotes: "ink-stock-quotes.json",
+    set: "inkbeat",
+    record: "ink-inkbeat.json",
     tipGwei: "0.001",
   },
   base: {
@@ -74,12 +88,13 @@ const BATCH = Number(process.env.BATCH ?? 20);
 
 const art = (rel, name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${name}.sol`, `${name}.json`), "utf8"));
 const PAD2 = C.set === "pad2";
+const BEAT = C.set === "inkbeat";
 const A = {
   HookDeployer: art("v4/test", "HookDeployer"),
-  Hook: PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
-  TokenDeployer: PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
-  Factory: PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
-  Router: PAD2 ? art("v4/pad2", "PadV2Router") : art("v4/eth", "StockPadRouter"), // pad2: v3, Aerodrome and v4 legs
+  Hook: BEAT ? art("v4/inkbeat", "InkbeatHook") : PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
+  TokenDeployer: BEAT ? art("v4/inkbeat", "InkbeatTokenDeployer") : PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
+  Factory: BEAT ? art("v4/inkbeat", "InkbeatFactory") : PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
+  Router: PAD2 || BEAT ? art("v4/pad2", "PadV2Router") : art("v4/eth", "StockPadRouter"), // pad2 and inkbeat: v3, Aerodrome and v4 legs
 };
 
 (async () => {
@@ -164,7 +179,9 @@ const A = {
   // 2. Coin deployer, then the factory (this wallet owns it until renounce; admin is immutable).
   if (!dep.contracts.tokenDeployer) { dep.contracts.tokenDeployer = await deploy("StockPadTokenDeployer", A.TokenDeployer); save(); }
   if (!dep.contracts.factory) {
-    const args = PAD2
+    const args = BEAT
+      ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price]
+      : PAD2
       ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, C.platformBps, ...PAYOUT_LIMITS]
       : [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...PAYOUT_LIMITS];
     dep.contracts.factory = await deploy("factory", A.Factory, args);
@@ -175,7 +192,7 @@ const A = {
   console.log("tokenDeployer", dep.contracts.tokenDeployer, "factory", dep.contracts.factory);
 
   // 3. Router (ETH routing + fee conversion), set as the factory's converter before anything can be launched.
-  if (!dep.contracts.router) { dep.contracts.router = await deploy(PAD2 ? "PadV2Router" : "StockPadRouter", A.Router, [POOL_MANAGER, dep.contracts.factory, WETH, ROUTER02]); save(); }
+  if (!dep.contracts.router) { dep.contracts.router = await deploy(PAD2 || BEAT ? "PadV2Router" : "StockPadRouter", A.Router, [POOL_MANAGER, dep.contracts.factory, WETH, ROUTER02]); save(); }
   console.log("router", dep.contracts.router);
   if ((await factory.converter()) === ethers.ZeroAddress) await send("factory.setConverter", data(factory, "setConverter", [dep.contracts.router]));
   if ((await factory.converter()) !== dep.contracts.router) throw new Error("converter is not the router");
@@ -227,9 +244,10 @@ const A = {
   Object.assign(dep, {
     chainId: Number(net.chainId), admin, feeRecipient: await factory.feeRecipient(), deployer: wallet.address, ethUsd8: price.toString(),
     uniswap: { poolManager: POOL_MANAGER, weth: WETH, swapRouter02: ROUTER02 },
-    fees: PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
-    payoutLimits: { visits: PAYOUT_LIMITS[0], sends: PAYOUT_LIMITS[1], minSendUsd8: PAYOUT_LIMITS[2] },
-    rewards: "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+    fees: BEAT ? { reserveBps: 7500, platformBps: 2000, creatorBps: 500, perCoin: "trade fee 1, 2 or 3%, chosen by the coin's creator; its division is the same for every coin" } : PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
+    ...(BEAT
+      ? { reserve: "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick" }
+      : { payoutLimits: { visits: PAYOUT_LIMITS[0], sends: PAYOUT_LIMITS[1], minSendUsd8: PAYOUT_LIMITS[2] }, rewards: "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap" }),
   });
   save();
 

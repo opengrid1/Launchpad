@@ -126,6 +126,7 @@ export class Sim {
   private buyWindowUntil = -Infinity;
   /** The run of sales being measured for a catch: where the price stood before it, and what was sold. */
   private drop = { t: -Infinity, price: 0, sold: 0 };
+  /** When a catch last carried the burn budget (or the coin launched). */
   private lastBurn: number;
   private nextBurnTrade = -Infinity;
   private lastIdleMove: number;
@@ -257,7 +258,6 @@ export class Sim {
     const p0 = this.price, coins = this.swapIn(eth);
     this.burnBudget -= eth; this.burned += coins;
     this.tot.burnSpent += eth; this.tot.burns++;
-    this.lastBurn = t;
     this.log(t, "burn", 1, eth, coins, this.price / p0 - 1, "Reserve");
   }
 
@@ -327,7 +327,9 @@ export class Sim {
       this.log(t, "catch", 1, spend, coins, this.price / p0 - 1, "Reserve");
     }
     // The budget rides on the catch, as much again at most: the reserve never buys back more than was sold.
-    this.burn(Math.min(this.burnBudget, (spend * RULES.burnRide) / (1 - RULES.burnRide)), t);
+    const ride = Math.min(this.burnBudget, (spend * RULES.burnRide) / (1 - RULES.burnRide));
+    if (ride > 1e-7) this.lastBurn = t;
+    this.burn(ride, t);
   }
 
   private release(boughtEth: number, rise: number, t: number) {
