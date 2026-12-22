@@ -107,6 +107,7 @@ export function Disclosures() {
 
       <h2>Who sends the ticks</h2>
       <p>A contract cannot act by itself, so a tick happens only when someone sends one. Anyone may: the contract refuses a tick that is not due, and it chooses the size and the side of the trade itself, so whoever sends it decides nothing. The reserve repays the sender a small, capped part of the gas. The platform runs a bot that sends them; its key holds only the ETH it pays gas with, and has no power over any reserve. If nobody sent ticks, a reserve would still catch, burn and release, because those happen inside people's own trades.</p>
+      <p>Ticks are not free. At the gas price on {CHAIN} when this was written, one tick costs about 0.0000004 ETH, and the reserve repays it (never more than 0.5% of its ETH for one tick). A coin that ticks every second all day would spend about 0.04 ETH of its reserve on gas; one that ticks every 30 seconds, about 0.0013 ETH a day; a coin nobody has traded for an hour, almost nothing. A small reserve on a coin that is traded now and then in tiny amounts can spend more on its ticks than those trades bring it.</p>
 
       <h2>What the admin can do</h2>
       <p>One admin wallet can pause new launches, choose where the platform's share is paid, and approve or re-price the assets a coin may be paired with. It can also remove a coin's launch liquidity from its pool: <b>the liquidity is held by the launchpad contract and is not locked.</b> A coin whose liquidity has been removed cannot be traded, and its reserve stops with it.</p>

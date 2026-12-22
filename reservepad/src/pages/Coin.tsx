@@ -11,6 +11,26 @@ import { EXPLORER } from "../chain/coin";
 import { useCoin } from "../coins";
 import { short } from "../wallet";
 
+/** The coin's contract address, copied whole at a press. */
+function CopyCa({ address }: { address: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(address); }
+    catch {
+      // A browser that refuses the clipboard still lets a selected field be copied.
+      const el = document.createElement("textarea");
+      el.value = address; el.setAttribute("readonly", ""); el.style.position = "fixed"; el.style.opacity = "0";
+      document.body.appendChild(el); el.select(); document.execCommand("copy"); el.remove();
+    }
+    setDone(true); setTimeout(() => setDone(false), 1600);
+  };
+  return (
+    <button type="button" className={`copy-ca${done ? " done" : ""}`} onClick={() => void copy()} title={address} aria-label={`Copy the contract address ${address}`}>
+      <span>CA</span><b>{short(address)}</b><i aria-live="polite">{done ? "Copied" : "Copy"}</i>
+    </button>
+  );
+}
+
 const SPANS = [{ label: "5s", secs: 5 }, { label: "15s", secs: 15 }, { label: "1m", secs: 60 }, { label: "5m", secs: 300 }, { label: "15m", secs: 900 }, { label: "1h", secs: 3600 }];
 
 /** One coin, one screen: the reserve's figures, the chart, the trading panel, and the trades as they happen. */
@@ -33,7 +53,8 @@ export function Coin({ id: fixed }: { id?: string }) {
         </Link>
         {def.live && (
           <p className="coin-links">
-            <a href={`${EXPLORER}/token/${def.address}`} target="_blank" rel="noreferrer" title="The coin's contract on the Ink explorer">{short(def.address ?? "")}</a>
+            <CopyCa address={def.address ?? ""} />
+            <a href={`${EXPLORER}/token/${def.address}`} target="_blank" rel="noreferrer" title="The coin's contract on the Ink explorer">Explorer</a>
             <span>{def.symbol}/{def.pairTicker}</span>
             {def.x && <a href={def.x} target="_blank" rel="noreferrer nofollow">X</a>}
             {def.site && <a href={def.site} target="_blank" rel="noreferrer nofollow">Website</a>}

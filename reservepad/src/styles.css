@@ -377,3 +377,10 @@ img.disc { border-radius: 50%; object-fit: cover; flex: none; background: var(--
 .admin-take { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .admin-take input { width: 130px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line, #24222E); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; }
 .admin-take input.mono { width: 190px; font-family: "Geist Mono", ui-monospace, monospace; }
+
+.copy-ca { display: inline-flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; border: 1px solid var(--line, #24222E); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.copy-ca span { color: var(--muted, #8B879C); letter-spacing: 0.04em; }
+.copy-ca b { font-weight: 500; color: var(--text, #F4F3F8); }
+.copy-ca i { font-style: normal; padding: 2px 9px; border-radius: 999px; background: var(--ink, #7132F5); color: #fff; font-family: Geist, system-ui, sans-serif; font-size: 11.5px; font-weight: 600; }
+.copy-ca:hover { border-color: var(--ink-hi, #A78BFF); }
+.copy-ca.done i { background: var(--release, #3DD6B5); color: #06110E; }
