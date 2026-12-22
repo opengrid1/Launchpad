@@ -361,3 +361,19 @@ img.disc { border-radius: 50%; object-fit: cover; flex: none; background: var(--
 .coin-links a:hover { color: var(--ink-hi, #A78BFF); }
 .samples-h { margin: 34px 0 6px; }
 .samples-say { margin: 0 0 14px; max-width: 64ch; color: var(--muted, #8B879C); font-size: 13.5px; line-height: 1.5; }
+
+/* Admin */
+.admin .label { margin: 30px 0 8px; }
+.admin-said { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line, #24222E); border-radius: 8px; font-size: 13.5px; }
+.admin-facts dd { font-size: 12.5px; overflow-wrap: anywhere; font-family: "Geist Mono", ui-monospace, monospace; }
+.admin-facts a, .admin-row a, .admin-list a { text-decoration: underline; text-underline-offset: 3px; }
+.admin-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding: 12px 0; border-bottom: 1px solid var(--line, #24222E); }
+.admin-row > p, .admin-row > .field { flex: 1 1 280px; margin: 0; font-size: 14px; line-height: 1.5; min-width: 0; }
+.admin-note { margin: 0 0 10px; max-width: 72ch; color: var(--muted, #8B879C); font-size: 13.5px; line-height: 1.5; }
+.admin-list { list-style: none; margin: 0; padding: 0; }
+.admin-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--line, #24222E); }
+.admin-list li > p { margin: 0; flex: 1 1 240px; min-width: 0; font-size: 14px; }
+.admin-list small { display: block; margin-top: 2px; color: var(--muted, #8B879C); font-size: 12px; font-family: "Geist Mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.admin-take { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin-take input { width: 130px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line, #24222E); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; }
+.admin-take input.mono { width: 190px; font-family: "Geist Mono", ui-monospace, monospace; }

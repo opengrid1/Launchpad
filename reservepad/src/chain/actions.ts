@@ -21,6 +21,7 @@ export function reason(e: unknown): string {
   const s = x?.shortMessage ?? x?.message ?? "It did not go through.";
   if (/User rejected|denied/i.test(s)) return "You declined it in your wallet.";
   if (/Slippage/.test(s)) return "The price moved while you were signing. Try again.";
+  if (/NotAdmin/.test(s)) return "Only the admin wallet can do that.";
   if (/insufficient funds/i.test(s)) return "Not enough ETH for this and its gas.";
   return s.split("\n")[0].slice(0, 160);
 }
@@ -76,6 +77,14 @@ export async function launch(p: { name: string; symbol: string; metadataURI: str
   const made = parseEventLogs({ abi: ABI.factory, logs: receipt.logs, eventName: "Launched" }) as any[];
   if (!made.length) throw new Error("The launch was mined but no coin was found in it.");
   return made[0].args.token as Address;
+}
+
+/** One of the factory's admin functions, from the connected wallet. The contract refuses a wallet that may not call it. */
+export async function adminCall(to: Address, functionName: string, args: unknown[]): Promise<Hex> {
+  await onInk();
+  const hash = await writeContract(wagmiConfig, { address: to, abi: ABI.admin, functionName, args, chainId: INK } as any);
+  await waitForTransactionReceipt(wagmiConfig, { hash, chainId: INK });
+  return hash;
 }
 
 export { ZERO };

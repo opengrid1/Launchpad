@@ -12,7 +12,7 @@ export function Privacy() {
 
       <h2>What the site handles</h2>
       <h3>What you do on the pages</h3>
-      <p>The pages read the coins, their trades and their reserves from {CHAIN} through public RPC endpoints, straight from your browser. The sample coins, their trades and the trades you make on them with pretend ETH are worked out in your browser, are not sent anywhere, and are gone when you close or reload the page.</p>
+      <p>The pages read the coins, their trades and their reserves from {CHAIN} through public RPC endpoints, straight from your browser.</p>
       <h3>What you give the launch form</h3>
       <p>What you type and the picture you choose stay on the page until you launch. When you launch, the coin's name, ticker, description, links and a small copy of the picture are written into the coin's contract in the transaction your wallet sends. From then on they are public on {CHAIN}, with the address of the wallet that launched, and nobody can edit or delete them. Do not put anything there you would not publish for good.</p>
       <h3>Your wallet, if you connect one</h3>

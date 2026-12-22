@@ -2,11 +2,11 @@ import { useSyncExternalStore } from "react";
 import type { Address } from "viem";
 import { ChainCoin, readCoinAddresses, readListing, type Listing } from "./chain/coin";
 import type { CoinView } from "./sim/engine";
-import { COINS, useSample, useSamples, type CoinDef } from "./sim/store";
+import type { CoinDef } from "./sim/store";
 
 export type { CoinDef } from "./sim/store";
 
-/** A coin on a page: what it is, and its figures. `live` coins are on chain; the others are the simulated samples. */
+/** A coin on a page: what it is, and its figures, read from the chain. */
 export interface Shown { def: CoinDef; sim: CoinView; version: number }
 
 /** A hue from a coin's address, for the disc of a coin without a picture. */
@@ -108,21 +108,14 @@ export function useLiveCoins(): { status: Status; coins: Shown[] } {
   return { status: state.status, coins: [...state.order].reverse().map((id) => state.coins.get(id)!).map((l) => ({ def: l.def, sim: l.coin, version: l.version })) };
 }
 
-/** One coin, by its address (on chain) or its name (a sample). `status` is for an address still being looked up. */
+/** One coin, by its address. `status` is for an address still being looked up. */
 export function useCoin(id: string): { coin?: Shown; status: Status } {
   const live = isAddress(id), key = id.toLowerCase();
-  const sample = useSample(live ? "" : id);
   useSyncExternalStore((f) => (live ? subscribe([key], f) : () => {}), () => (live ? state.version : 0));
-  if (!live) return { coin: sample, status: "ready" };
+  if (!live) return { status: "ready" };
   const l = state.coins.get(key);
   if (!l && state.status === "ready") void one(key as Address);
   return { coin: l ? { def: l.def, sim: l.coin, version: l.version } : undefined, status: state.status };
 }
 
-/** The simulated sample coins. */
-export function useSampleCoins(): Shown[] {
-  return useSamples().map((s) => ({ ...s, version: 0 }));
-}
-
-export const SAMPLE_IDS = COINS.map((c) => c.id);
 export type { Address };

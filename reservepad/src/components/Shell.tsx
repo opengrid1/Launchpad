@@ -43,7 +43,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const fit = pathname === "/" || pathname.startsWith("/c/");
   return (
     <div className={`app${fit ? " fit" : ""}`}>
-      <p className="notice" role="note"><b>Live on Ink.</b> The contracts are not audited. Coins marked "sample" are simulated and are not on chain.</p>
+      <p className="notice" role="note"><b>Live on Ink.</b> Trades are real and final. The contracts are not audited.</p>
       <header className="top">
         {/* The wordmark in 3D ink (brand/inkbeat); its drips hang below the letters, so it sits a little low. */}
         <Link to="/" className="brand"><img src="/brand/wordmark.png" alt={BRAND} width={2304} height={699} /></Link>

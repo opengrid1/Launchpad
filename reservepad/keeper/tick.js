@@ -21,6 +21,8 @@ const HOOK = parseAbi([
 ]);
 const FACTORY = parseAbi(["function totalTokens() view returns (uint256)", "function allTokens(uint256) view returns (address)"]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Ink's blocks are far from full: a small tip is enough, and the library's default is a thousand times this. */
+const TIP = 1_000_000n; // 0.001 gwei
 
 /** Send due ticks until `deadline` (ms). Returns what it did. */
 async function run(key, deadline) {
@@ -29,11 +31,15 @@ async function run(key, deadline) {
   const pub = createPublicClient({ chain, transport }), wallet = createWalletClient({ account, chain, transport });
   const n = Number(await pub.readContract({ address: dep.factory, abi: FACTORY, functionName: "totalTokens" }));
   const coins = await Promise.all(Array.from({ length: n }, (_, i) => pub.readContract({ address: dep.factory, abi: FACTORY, functionName: "allTokens", args: [BigInt(i)] })));
+  // The due time each coin was last ticked for: the same answer again is a node that has not caught up, not a new tick.
+  const ticked = new Map();
   const waiting = new Set(), out = { keeper: account.address, coins: n, live: 0, sent: 0, refused: 0, rounds: 0, why: "" };
   let nonce = await pub.getTransactionCount({ address: account.address, blockTag: "pending" });
   while (Date.now() < deadline) {
     out.rounds++;
     const now = Math.floor(Date.now() / 1000);
+    const base = (await pub.getBlock()).baseFeePerGas ?? 0n;
+    const fees = { maxPriorityFeePerGas: TIP, maxFeePerGas: base * 2n + TIP };
     const state = await Promise.all(coins.map(async (coin) => {
       const [[due], [r]] = await Promise.all([
         pub.readContract({ address: dep.hook, abi: HOOK, functionName: "nextTick", args: [coin] }),
@@ -45,10 +51,11 @@ async function run(key, deadline) {
     const live = state.filter((s) => !s.empty);
     out.live = live.length;
     for (const s of live) {
-      if (waiting.has(s.coin) || s.due > now + 1) continue;
+      if (waiting.has(s.coin) || s.due > now + 1 || ticked.get(s.coin) === s.due) continue;
       waiting.add(s.coin);
-      wallet.writeContract({ address: dep.hook, abi: HOOK, functionName: "tick", args: [s.coin], nonce: nonce++ })
+      wallet.writeContract({ address: dep.hook, abi: HOOK, functionName: "tick", args: [s.coin], nonce: nonce++, ...fees })
         .then((hash) => { out.sent++; return pub.waitForTransactionReceipt({ hash, timeout: 20_000 }); })
+        .then((rc) => { if (rc.status === "success") ticked.set(s.coin, s.due); else out.reverted = (out.reverted ?? 0) + 1; })
         .catch(async (e) => {
           out.refused++; out.why = String(e.shortMessage || e.message || e).slice(0, 120);
           nonce = await pub.getTransactionCount({ address: account.address, blockTag: "pending" }).catch(() => nonce);

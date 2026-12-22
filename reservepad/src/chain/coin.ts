@@ -15,7 +15,7 @@ export const ADDR = {
 export const HIDDEN = new Set<string>(dep.hidden);
 export const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 export const EXPLORER = "https://explorer.inkonchain.com";
-export const ABI = abis as { hook: any[]; factory: any[]; router: any[]; token: any[] };
+export const ABI = abis as { hook: any[]; factory: any[]; router: any[]; token: any[]; admin: any[] };
 
 const RPC = "https://rpc-gel.inkonchain.com", LOG_RPC = "https://rpc-qnd.inkonchain.com";
 const chain = { id: 57073, name: "Ink", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [RPC] } } } as const;

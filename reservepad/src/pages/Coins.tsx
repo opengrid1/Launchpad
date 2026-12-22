@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Disc } from "../components/bits";
 import { eth, pct, usd } from "../format";
-import { useLiveCoins, useSampleCoins, type Shown } from "../coins";
+import { useLiveCoins, type Shown } from "../coins";
 import { candles, SUPPLY, type CoinView } from "../sim/engine";
 
 type Row = Shown;
@@ -59,7 +59,7 @@ function Cards({ rows, beat, now }: { rows: Row[]; beat: number; now: number }) 
 }
 
 export function Coins() {
-  const live = useLiveCoins(), samples = useSampleCoins();
+  const live = useLiveCoins();
   const [by, setBy] = useState<keyof typeof SORTS>("volume");
   const [q, setQ] = useState("");
   // The cards' charts and order are redrawn every two seconds, not on every trade.
@@ -68,8 +68,6 @@ export function Coins() {
   const pick = (all: Row[]) => { const s = q.trim().toLowerCase(); return all.filter(({ def }) => !s || `${def.name} ${def.symbol} ${def.address ?? ""}`.toLowerCase().includes(s)).sort(SORTS[by].cmp); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rows = useMemo(() => pick(live.coins), [q, by, beat, live.coins.length]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const demo = useMemo(() => pick(samples), [q, by, beat]);
   const now = Date.now() / 1000;
 
   return (
@@ -88,13 +86,6 @@ export function Coins() {
         : rows.length === 0 && live.status === "ready" ? <p className="empty">No coin on Ink matches "{q}".</p>
         : <Cards rows={rows} beat={beat} now={now} />}
 
-      {demo.length > 0 && (
-        <>
-          <h2 className="label samples-h">Samples</h2>
-          <p className="samples-say">These coins are not on Ink. A simulation in your browser runs them by the same rules, so you can watch a reserve at work and try it with pretend ETH.</p>
-          <Cards rows={demo} beat={beat} now={now} />
-        </>
-      )}
     </section>
   );
 }

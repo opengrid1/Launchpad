@@ -13,7 +13,7 @@ export function Terms() {
 
       <h2>The service</h2>
       <p>{BRAND} is a launchpad on {CHAIN} where every coin has a reserve that trades the coin with the coin's own fees. This site is a way to use contracts that anyone can also use without it: it shows what they hold, and passes what you sign in your own wallet to them. It never holds your ETH, your coins or your keys.</p>
-      <p>Launching a coin, buying and selling are transactions on {CHAIN}. They are final: nobody, the operator included, can undo one or give back what it spent. The contracts have not been audited. The coins marked "sample" are not on chain; they are a simulation that runs in your browser with pretend ETH.</p>
+      <p>Launching a coin, buying and selling are transactions on {CHAIN}. They are final: nobody, the operator included, can undo one or give back what it spent. The contracts have not been audited.</p>
 
       <h2>The operator</h2>
       <p>{BRAND} is run by its team. The operator's legal name and contact details are not yet published here.</p>
@@ -26,7 +26,7 @@ export function Terms() {
       <p>The site never asks for a private key, a seed phrase or a password. A page that carries this name and asks for any of them is not this site.</p>
 
       <h2>What the figures are</h2>
-      <p>The figures of a coin on {CHAIN} are read from the chain by your browser: prices, trades, fees, burns and reserves. They can be late, incomplete or wrong; the chain is the record, not this site. Volumes and trade lists go back two days at most. Dollar figures use the price of ETH the launchpad's contract reads. The figures of a coin marked "sample" are produced by a simulation and are not a record of any trade. None of it is a forecast or a promise. The <Link to="/disclosures">Disclosures</Link> describe the rules a reserve follows.</p>
+      <p>The figures of a coin on {CHAIN} are read from the chain by your browser: prices, trades, fees, burns and reserves. They can be late, incomplete or wrong; the chain is the record, not this site. Volumes and trade lists go back two days at most. Dollar figures use the price of ETH the launchpad's contract reads. None of it is a forecast or a promise. The <Link to="/disclosures">Disclosures</Link> describe the rules a reserve follows.</p>
 
       <h2>Not advice</h2>
       <p>Nothing on this site is financial, legal or tax advice, an offer to sell anything, or an invitation to buy anything.</p>

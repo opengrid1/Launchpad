@@ -102,7 +102,7 @@ export function Disclosures() {
         <li><b>The contracts have not been audited.</b> They were reviewed and tested by their authors only, and an earlier version had a fault that review found. A fault in a reserve's rules or in the contracts that hold it can lose the ETH and the coins it holds, and yours.</li>
         <li>The bot that sends the ticks holds a key to a wallet with a little ETH for gas. If it stops, ticks stop until anyone sends them.</li>
         <li>{CHAIN}, its sequencer and the services a site like this depends on can fail, stall or change.</li>
-        <li>Nothing on this site is advice. The figures of a coin marked "sample" are from a simulation; the others are read from {CHAIN} and can be late or wrong.</li>
+        <li>Nothing on this site is advice. The figures here are read from {CHAIN} and can be late or wrong; the chain is the record.</li>
       </ul>
 
       <h2>Who sends the ticks</h2>
@@ -114,7 +114,7 @@ export function Disclosures() {
       <p>The admin cannot take or move a reserve, change a coin's fee or how it is divided, or change any rule on this page: the contracts have no function for it. The deployer's own setup rights were given up after deployment.</p>
 
       <h2>What is real today</h2>
-      <p>The contracts are deployed on {CHAIN} and their source is published. They have not been audited. Coins launched here are real: they trade with real ETH, from your own wallet, and a transaction cannot be undone. The coins marked "sample" are not on chain; a simulation in your browser runs them by the same rules, with pretend ETH.</p>
+      <p>The contracts are deployed on {CHAIN} and their source is published. They have not been audited. Coins launched here are real: they trade with real ETH, from your own wallet, and a transaction cannot be undone.</p>
       <dl className="facts addresses">
         {CONTRACTS.map(([what, address]) => <div key={address}><dt>{what}</dt><dd><a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">{address}</a></dd></div>)}
       </dl>

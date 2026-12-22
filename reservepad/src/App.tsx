@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Shell } from "./components/Shell";
 import { useLiveCoins } from "./coins";
 import { Coin } from "./pages/Coin";
+import { Admin } from "./pages/Admin";
 import { Burn } from "./pages/Burn";
 import { Coins } from "./pages/Coins";
 import { Disclosures } from "./pages/Disclosures";
@@ -11,15 +12,12 @@ import { Privacy } from "./pages/Privacy";
 import { Stats } from "./pages/Stats";
 import { Terms } from "./pages/Terms";
 
-/** The sample the site opens on while no coin has been launched. */
-export const FEATURED = "boat";
-
-/** The site opens on the coin whose reserve has traded most; before any coin exists, on a sample. */
+/** The site opens on the coin whose reserve has traded most; before any coin exists, on the list and its invitation to launch. */
 function Home() {
   const { status, coins } = useLiveCoins();
   if (status === "loading") return <section className="page narrow"><p className="empty">Reading Ink…</p></section>;
   const top = [...coins].sort((a, b) => b.sim.tot.volReserve - a.sim.tot.volReserve || b.sim.tot.fees - a.sim.tot.fees)[0];
-  return <Coin id={top ? top.def.id : FEATURED} />;
+  return top ? <Coin id={top.def.id} /> : <Coins />;
 }
 
 export function App() {
@@ -39,6 +37,7 @@ export function App() {
         <Route path="/launch" element={<Launch />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/burn" element={<Burn />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/disclosures" element={<Disclosures />} />
