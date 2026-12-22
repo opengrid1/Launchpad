@@ -1,8 +1,8 @@
-INKBEAT LAUNCH POST
+INKBEAT ANNOUNCEMENT POST (before launch: no link, nothing says it is open yet)
 Attach: inkbeat-explainer.mp4 (the animation, 21 s) or inkbeat-explainer-3200x1800.png (the still banner).
 
 === MAIN POST ===
-Inkbeat, a launchpad on @inkonchain, is live. Every coin has a reserve that trades it.
+Meet Inkbeat, a launchpad coming to @inkonchain. Every coin has a reserve that trades it.
 
 75% of its trade fees stay with the coin. The reserve:
 • ticks up to every second
@@ -12,7 +12,7 @@ Inkbeat, a launchpad on @inkonchain, is live. Every coin has a reserve that trad
 
 No one can withdraw it.
 
-reservepad.vercel.app
+Soon.
 
 === REPLY 1 ===
 How it works:
@@ -32,19 +32,19 @@ The trade fee is 1, 2 or 3%, paid in ETH and picked by the creator at launch.
 The rules are fixed in the contract. Not the creator, not us: nobody can change them or take a reserve out.
 
 === REPLY 3 ===
-Built on Uniswap v4 on Ink. Contracts are public and verified, and not audited yet. Coins are volatile and a reserve softens a dump, it does not stop one. Read the disclosures before you trade.
+Built on Uniswap v4 on Ink. The contracts will be public and verified. A reserve softens a dump, it does not stop one, and coins can still go to zero. Full disclosures at launch.
 
-reservepad.vercel.app/disclosures
+Follow for the date.
 
 === A SHORTER MAIN POST, IF YOU PREFER ===
 Every coin has a pulse.
 
-Inkbeat is live on @inkonchain: a launchpad where 75% of a coin's trade fees fill its own reserve, and the reserve trades the coin for it. It ticks, catches sell-offs, burns supply and sells into buys.
+Inkbeat is coming to @inkonchain: a launchpad where 75% of a coin's trade fees fill its own reserve, and the reserve trades the coin for it. It ticks, catches sell-offs, burns supply and sells into buys.
 
-Launch one: reservepad.vercel.app
+Soon.
 
 === LONG POST (for an account that can post long) ===
-Inkbeat is live on @inkonchain.
+Meet Inkbeat, coming soon to @inkonchain.
 
 It is a launchpad where every coin has a reserve that trades it.
 
@@ -66,7 +66,7 @@ A fifth of what the reserve earns goes to a burn budget. It buys coins and destr
 ▼ Release
 Once most of the reserve is coin, it sells part of it into the buys that follow, and the ETH goes back into the reserve for the next catch.
 
-It cannot be gamed with a quick pump. Each coin keeps slow reference prices of its own, so the reserve does not buy a price that was pushed up a moment ago and does not sell one that was just pushed down.
+It is built not to be gamed with a quick pump. Each coin keeps slow reference prices of its own, so the reserve does not buy a price that was pushed up a moment ago and does not sell one that was just pushed down.
 
 The numbers:
 - Trade fee of 1, 2 or 3%, chosen at launch, paid in ETH
@@ -75,7 +75,6 @@ The numbers:
 - Pair with ETH, or with a tokenized stock on Ink
 - One transaction to launch: the coin, its pool and its reserve
 
-What it is not: a price floor. A reserve softens a dump with part of the sale. It does not stop one, and coins here can still go to zero. The contracts are public and verified on chain, and they have not been audited yet. Read the disclosures before you trade.
+What it is not: a price floor. A reserve softens a dump with part of the sale. It does not stop one, and coins can still go to zero. The contracts will be public and verified on chain, with full disclosures at launch.
 
-Launch a coin that trades itself:
-reservepad.vercel.app
+Launch a coin that trades itself. Soon.
