@@ -41,7 +41,7 @@ function Cards({ rows, beat, now }: { rows: Row[]; beat: number; now: number }) 
           <Link key={def.id} to={`/c/${def.id}`} className="card">
             <div className="card-h">
               <Disc def={def} size={44} />
-              <span className="card-id"><b>{def.name}</b><small>${def.symbol}</small></span>
+              <span className="card-id"><b>{def.name}</b><small>${def.symbol}{def.official && <i className="tag official">official</i>}</small></span>
               <span className="card-cap"><b>{usd(sim.marketCapUsd)}</b><small>market cap</small></span>
             </div>
             <Spark sim={sim} beat={beat} />
@@ -65,7 +65,7 @@ export function Coins() {
   // The cards' charts and order are redrawn every two seconds, not on every trade.
   const [beat, setBeat] = useState(0);
   useEffect(() => { const id = setInterval(() => setBeat((n) => n + 1), 2000); return () => clearInterval(id); }, []);
-  const pick = (all: Row[]) => { const s = q.trim().toLowerCase(); return all.filter(({ def }) => !s || `${def.name} ${def.symbol} ${def.address ?? ""}`.toLowerCase().includes(s)).sort(SORTS[by].cmp); };
+  const pick = (all: Row[]) => { const s = q.trim().toLowerCase(); return all.filter(({ def }) => !s || `${def.name} ${def.symbol} ${def.address ?? ""}`.toLowerCase().includes(s)).sort((a, b) => Number(!!b.def.official) - Number(!!a.def.official) || SORTS[by].cmp(a, b)); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rows = useMemo(() => pick(live.coins), [q, by, beat, live.coins.length]);
   const now = Date.now() / 1000;

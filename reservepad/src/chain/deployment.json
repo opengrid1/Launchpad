@@ -4,6 +4,8 @@
   "router": "0xB76852e3D6412E61940abdBA4aEb98ab429ED738",
   "deployBlock": 64422107,
   "hidden": [
-    "0x41ce697fa490d0e04261635f5c9ca6d097b28bcc"
-  ]
+    "0x41ce697fa490d0e04261635f5c9ca6d097b28bcc",
+    "0x685a4d10a2a9dd3e9b7d1c2a65c20b1b47f1250a"
+  ],
+  "official": "0xfb3701ec7ea70fbedb41461a8c39cef7faf4ae71"
 }

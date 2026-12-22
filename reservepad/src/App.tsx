@@ -16,7 +16,7 @@ import { Terms } from "./pages/Terms";
 function Home() {
   const { status, coins } = useLiveCoins();
   if (status === "loading") return <section className="page narrow"><p className="empty">Reading Ink…</p></section>;
-  const top = [...coins].sort((a, b) => b.sim.tot.volReserve - a.sim.tot.volReserve || b.sim.tot.fees - a.sim.tot.fees)[0];
+  const top = coins.find((c) => c.def.official) ?? [...coins].sort((a, b) => b.sim.tot.volReserve - a.sim.tot.volReserve || b.sim.tot.fees - a.sim.tot.fees)[0];
   return top ? <Coin id={top.def.id} /> : <Coins />;
 }
 

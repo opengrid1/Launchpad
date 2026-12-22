@@ -13,6 +13,8 @@ export const ADDR = {
   stateView: "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990" as Address,
 };
 export const HIDDEN = new Set<string>(dep.hidden);
+/** The launchpad's own coin, in lower case. */
+export const OFFICIAL: string = (dep as { official?: string }).official ?? "";
 export const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 export const EXPLORER = "https://explorer.inkonchain.com";
 export const ABI = abis as { hook: any[]; factory: any[]; router: any[]; token: any[]; admin: any[] };

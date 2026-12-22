@@ -49,7 +49,7 @@ export function Coin({ id: fixed }: { id?: string }) {
     <div className="screen">
       <header className="coin-h">
         <Link to="/coins" className="pill coin-pill" title="See all coins">
-          <Disc def={def} size={22} /><b>${def.symbol}</b><span className="pill-name">{def.name}</span><span>{usd(sim.marketCapUsd)}</span>
+          <Disc def={def} size={22} /><b>${def.symbol}</b><span className="pill-name">{def.name}</span><span>{usd(sim.marketCapUsd)}</span>{def.official && <span className="tag official">official</span>}
         </Link>
         {def.live && (
           <p className="coin-links">

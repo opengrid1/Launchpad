@@ -87,3 +87,12 @@ The first coin on the launchpad. 75% of its trade fees fill its own reserve, whi
 No contract address yet. The only real one will be posted here.
 
 Soon on @inkonchain.
+
+=== OFFICIAL COIN IS LIVE (attach inkbeat-token-inkbeat-live.mp4) ===
+$INKBEAT is live on @inkonchain.
+
+The official coin of Inkbeat. 3% trade fee, and 75% of it fills the coin's own reserve, which ticks, catches sell-offs and burns supply.
+
+CA: 0xfB3701Ec7Ea70fBeDB41461a8C39cEf7Faf4ae71
+
+www.inkbeat.fun

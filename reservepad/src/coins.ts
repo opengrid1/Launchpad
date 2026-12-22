@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Address } from "viem";
-import { ChainCoin, readCoinAddresses, readListing, type Listing } from "./chain/coin";
+import { ChainCoin, OFFICIAL, readCoinAddresses, readListing, type Listing } from "./chain/coin";
 import type { CoinView } from "./sim/engine";
 import type { CoinDef } from "./sim/store";
 
@@ -15,7 +15,7 @@ const hueOf = (a: string) => parseInt(a.slice(2, 8), 16) % 360;
 function defOf(l: Listing): CoinDef {
   return {
     id: l.address.toLowerCase(), name: l.name, symbol: l.symbol, seed: 0, hue: hueOf(l.address), hours: Math.max(0, (Date.now() / 1000 - l.createdAt) / 3600), trades: 0,
-    about: l.about, taxBps: l.taxBps, live: true, address: l.address, image: l.image, pairTicker: l.pairTicker, pair: l.pair, creator: l.creator, x: l.x, site: l.site, tg: l.tg, createdAt: l.createdAt,
+    about: l.about, taxBps: l.taxBps, live: true, official: l.address.toLowerCase() === OFFICIAL, address: l.address, image: l.image, pairTicker: l.pairTicker, pair: l.pair, creator: l.creator, x: l.x, site: l.site, tg: l.tg, createdAt: l.createdAt,
   };
 }
 

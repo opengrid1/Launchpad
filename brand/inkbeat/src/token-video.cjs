@@ -9,6 +9,9 @@ const { chromium } = require("playwright");
 const out = process.argv[2] ?? path.join(__dirname, ".."), FPS = Number(process.argv[3] ?? 30);
 const TICKER = (process.env.TICKER ?? "INKBEAT").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
 const NAME = (process.env.NAME ?? "Inkbeat.fun").replace(/[<>&]/g, "");
+// With CA set the coin is launched: the closing card gives its contract address and where to trade it.
+const CA = /^0x[0-9a-fA-F]{40}$/.test(process.env.CA ?? "") ? process.env.CA : "";
+const SITE = (process.env.SITE ?? "www.inkbeat.fun").replace(/[<>&]/g, "");
 const img = (f) => "data:image/png;base64," + fs.readFileSync(path.join(__dirname, "..", f)).toString("base64");
 const LENGTH = 16;
 
@@ -59,8 +62,8 @@ const html = `<!doctype html><html><head><meta charset="utf-8">
   <p class="ticker"><span>$</span>${TICKER}</p>
   <p class="name">${NAME}</p>
   <h3>The first coin on Inkbeat.</h3>
-  <p class="soon">COMING SOON ON INK</p>
-  <p class="ca"><b>There is no contract address yet.</b><br>The only real one will be posted from this account.</p>
+  <p class="soon">${CA ? "LIVE ON INK" : "COMING SOON ON INK"}</p>
+  <p class="ca">${CA ? `<b style="font-family:'Geist Mono',monospace;font-size:20px;font-weight:500">${CA}</b><br>Trade it on <b>${SITE}</b>` : "<b>There is no contract address yet.</b><br>The only real one will be posted from this account."}</p>
 </div>
 <script>
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -113,7 +116,7 @@ window.at(0);
     await page.screenshot({ path: path.join(dir, `f${String(f).padStart(5, "0")}.png`) });
   }
   await browser.close();
-  const file = path.join(out, `inkbeat-token-${TICKER.toLowerCase()}.mp4`);
+  const file = path.join(out, `inkbeat-token-${TICKER.toLowerCase()}${CA ? "-live" : ""}.mp4`);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "f%05d.png"), "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", file]);
   for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));
   fs.rmdirSync(dir);
