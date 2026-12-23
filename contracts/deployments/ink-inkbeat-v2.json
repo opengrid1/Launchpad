@@ -114,5 +114,22 @@
   },
   "liquidity": "launch liquidity cannot be taken out: the factory has no collect",
   "pair": "native ETH (the zero address), or an approved stock",
-  "reserve": "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick"
+  "reserve": "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick",
+  "strategyCoin": {
+    "name": "Inkbeat Strategy",
+    "symbol": "INKSTR",
+    "address": "0xDF8c502D969C3BF619aB8D1485261d754D8e1e8b",
+    "taxBps": 300,
+    "pair": "ETH",
+    "launcher": "0xae36B646B16CB790B0cF5E00cdc5B67FAD09ba6F",
+    "creatorOfRecord": "0xf8475FaF165b1F0177492AA779158DD018B8C42e",
+    "creatorFee": "100% buys the official coin and burns it",
+    "burns": "0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0",
+    "tx": "0xa613d4b7d13b40c7e7fa26ae7f809bc9c54f03ffbd74233dff4b2f5c7d8d3afa",
+    "block": 64506701,
+    "firstBuyEth": "0.0001",
+    "launchedAt": "2026-12-23T05:51:51.769Z",
+    "lockTx": "0x2a73181ed400e760b240e520ca25c07f99312b4c1b1d117fc3d83c9583eec83f",
+    "locked": true
+  }
 }
