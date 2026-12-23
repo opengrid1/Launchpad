@@ -14,7 +14,7 @@ interface State { pointed: boolean; flywheelBps: number; treasury: Address; pot:
  * between the flywheel and the treasury, and which partners earn a share of it on the coins they bring.
  * Dividing what has arrived and making a buyback are open to anyone.
  */
-export function AdminFees({ coins, recipient, onChange }: { coins: Shown[]; recipient: Address; onChange: () => void }) {
+export function AdminFees({ coins, factory, recipient, onChange }: { coins: Shown[]; factory: Address; recipient: Address; onChange: () => void }) {
   const { isConnected } = useAccount();
   const fees = ADDR.fees as Address;
   const [s, setS] = useState<State | null>(null);
@@ -49,7 +49,7 @@ export function AdminFees({ coins, recipient, onChange }: { coins: Shown[]; reci
 
       <div className="admin-row">
         <p>The platform's fee is <b>{s.pointed ? "pointed at the fees contract" : "not pointed at the fees contract"}</b>{s.pointed ? "." : `: it is paid to ${short(recipient)}, and no partner or flywheel gets a share.`}</p>
-        {!s.pointed && <button className="btn solid" disabled={!!busy} onClick={run("Point the fee", () => adminCall(ADDR.factory, "setFeeRecipient", [fees]))}>{label("Point the fee", "Point it at the fees contract")}</button>}
+        {!s.pointed && <button className="btn solid" disabled={!!busy} onClick={run("Point the fee", () => adminCall(factory, "setFeeRecipient", [fees]))}>{label("Point the fee", "Point it at the fees contract")}</button>}
       </div>
 
       <div className="admin-row">

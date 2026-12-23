@@ -404,3 +404,5 @@ img.disc { border-radius: 50%; object-fit: cover; flex: none; background: var(--
 .fee-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .fee-go .btn { flex: 1 1 140px; }
 .fee-edit { margin-top: 12px; }
+
+.admin-sets { margin: 0 0 14px; }

@@ -14,6 +14,12 @@ export const ADDR = {
   /** The programmable fees contract (InkbeatFees), or empty while there is none. */
   fees: ((dep as { fees?: string }).fees ?? "") as Address | "",
 };
+/** One set of the launchpad's contracts. `locked`: its factory cannot take a coin's launch liquidity out. */
+export interface ContractSet { hook: Address; factory: Address; router: Address; fees: Address | ""; locked: boolean }
+type RawSet = { hook: string; factory: string; router: string; fees?: string; locked?: boolean };
+const asSet = (r: RawSet): ContractSet => ({ hook: r.hook as Address, factory: r.factory as Address, router: r.router as Address, fees: (r.fees ?? "") as Address | "", locked: !!r.locked });
+/** The set coins are launched on now, then the earlier sets whose coins are still shown and traded here. */
+export const SETS: ContractSet[] = [asSet(dep as RawSet), ...(((dep as { earlier?: RawSet[] }).earlier ?? []).map(asSet))];
 export const HIDDEN = new Set<string>(dep.hidden);
 /** The launchpad's own coin, in lower case. */
 export const OFFICIAL: string = (dep as { official?: string }).official ?? "";
@@ -73,19 +79,21 @@ const Q96 = 2 ** 96;
 export interface Listing {
   address: Address; name: string; symbol: string; about: string; image: string; x: string; site: string; tg: string;
   creator: Address; pair: Address; pairTicker: string; taxBps: number; createdAt: number; poolId: Hex; pairIs0: boolean;
+  /** The set of contracts the coin lives on. */
+  set: ContractSet;
 }
 
 const safeUrl = (v: unknown) => (typeof v === "string" && /^https:\/\/[^\s"'<>]{3,200}$/.test(v) ? v : "");
 const safeImage = (v: unknown) => (typeof v === "string" && (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) || /^https:\/\/[^\s"'<>]{3,300}$/.test(v)) ? v : "");
 
-export async function readListing(address: Address): Promise<Listing> {
+export async function readListing(address: Address, set: ContractSet): Promise<Listing> {
   const token = { address, abi: ABI.token } as const;
   const [name, symbol, uri, listing, px] = await Promise.all([
     client.readContract({ ...token, functionName: "name" }) as Promise<string>,
     client.readContract({ ...token, functionName: "symbol" }) as Promise<string>,
     client.readContract({ ...token, functionName: "metadataURI" }) as Promise<string>,
-    client.readContract({ address: ADDR.factory, abi: ABI.factory, functionName: "listings", args: [address] }) as Promise<[Address, Address, number, bigint, Hex]>,
-    client.readContract({ address: ADDR.hook, abi: ABI.hook, functionName: "sqrtPriceOf", args: [address] }) as Promise<[bigint, boolean]>,
+    client.readContract({ address: set.factory, abi: ABI.factory, functionName: "listings", args: [address] }) as Promise<[Address, Address, number, bigint, Hex]>,
+    client.readContract({ address: set.hook, abi: ABI.hook, functionName: "sqrtPriceOf", args: [address] }) as Promise<[bigint, boolean]>,
   ]);
   // The coin's own text is whatever its creator wrote: it is shown as text, and only https links and images are kept.
   let meta: Record<string, unknown> = {};
@@ -96,24 +104,27 @@ export async function readListing(address: Address): Promise<Listing> {
     about: typeof meta.description === "string" ? meta.description.slice(0, 500) : "",
     image: safeImage(meta.image), x: safeUrl(meta.x), site: safeUrl(meta.website), tg: safeUrl(meta.telegram),
     creator: listing[0], pair, pairTicker: pair === ZERO ? "ETH" : PAIRS.find((p) => p.address.toLowerCase() === pair.toLowerCase())?.ticker ?? "stock",
-    taxBps: Number(listing[2]), createdAt: Number(listing[3]), poolId: listing[4], pairIs0: px[1],
+    taxBps: Number(listing[2]), createdAt: Number(listing[3]), poolId: listing[4], pairIs0: px[1], set,
   };
 }
 
-/** Every coin the factory has launched, oldest first, without the test launches. */
-export async function readCoinAddresses(): Promise<Address[]> {
-  const n = Number(await client.readContract({ address: ADDR.factory, abi: ABI.factory, functionName: "totalTokens" }));
-  const all = await Promise.all(Array.from({ length: n }, (_, i) => client.readContract({ address: ADDR.factory, abi: ABI.factory, functionName: "allTokens", args: [BigInt(i)] }) as Promise<Address>));
-  return all.filter((a) => !HIDDEN.has(a.toLowerCase()));
+/** Every coin the factories have launched, the earliest set first and oldest first within a set, without the test launches. */
+export async function readCoinAddresses(): Promise<{ address: Address; set: ContractSet }[]> {
+  const perSet = await Promise.all([...SETS].reverse().map(async (set) => {
+    const n = Number(await client.readContract({ address: set.factory, abi: ABI.factory, functionName: "totalTokens" }));
+    const all = await Promise.all(Array.from({ length: n }, (_, i) => client.readContract({ address: set.factory, abi: ABI.factory, functionName: "allTokens", args: [BigInt(i)] }) as Promise<Address>));
+    return all.filter((a) => !HIDDEN.has(a.toLowerCase())).map((address) => ({ address, set }));
+  }));
+  return perSet.flat();
 }
 
 /** USD per ETH and per whole pair token, as the factory prices them. Asked once a minute at most. */
 const usd = new Map<string, { at: number; v: number }>();
-async function pairUsd(pair: Address): Promise<number> {
-  const hit = usd.get(pair);
+async function pairUsd(pair: Address, factory: Address = ADDR.factory): Promise<number> {
+  const key = factory + pair, hit = usd.get(key);
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
-  const v = Number(await client.readContract({ address: ADDR.factory, abi: ABI.factory, functionName: "pairUsdPrice", args: [pair] })) / 1e8;
-  usd.set(pair, { at: Date.now(), v });
+  const v = Number(await client.readContract({ address: factory, abi: ABI.factory, functionName: "pairUsdPrice", args: [pair] })) / 1e8;
+  usd.set(key, { at: Date.now(), v });
   if (pair === ZERO) setEthUsd(v);
   return v;
 }
@@ -177,18 +188,18 @@ export class ChainCoin implements CoinView {
   }
 
   private async read() {
-    const { address, pair, poolId } = this.listing;
+    const { address, pair, poolId, set } = this.listing;
     const token = { address, abi: ABI.token } as const;
     const [ethUsd, pUsd, head, reserve, px, supply, fr, fc, fp, liq, limits] = await Promise.all([
-      pairUsd(ZERO), pairUsd(pair), client.getBlock(),
-      client.readContract({ address: ADDR.hook, abi: ABI.hook, functionName: "reserveOf", args: [address] }) as Promise<[any, bigint]>,
-      client.readContract({ address: ADDR.hook, abi: ABI.hook, functionName: "sqrtPriceOf", args: [address] }) as Promise<[bigint, boolean]>,
+      pairUsd(ZERO, set.factory), pairUsd(pair, set.factory), client.getBlock(),
+      client.readContract({ address: set.hook, abi: ABI.hook, functionName: "reserveOf", args: [address] }) as Promise<[any, bigint]>,
+      client.readContract({ address: set.hook, abi: ABI.hook, functionName: "sqrtPriceOf", args: [address] }) as Promise<[bigint, boolean]>,
       client.readContract({ ...token, functionName: "totalSupply" }) as Promise<bigint>,
       client.readContract({ ...token, functionName: "totalReserveFees" }) as Promise<bigint>,
       client.readContract({ ...token, functionName: "totalCreatorFees" }) as Promise<bigint>,
       client.readContract({ ...token, functionName: "totalPlatformFees" }) as Promise<bigint>,
       client.readContract({ address: ADDR.stateView, abi: STATE, functionName: "getLiquidity", args: [poolId] }) as Promise<bigint>,
-      client.readContract({ address: ADDR.hook, abi: ABI.hook, functionName: "limitsOf", args: [address] }) as Promise<any>,
+      client.readContract({ address: set.hook, abi: ABI.hook, functionName: "limitsOf", args: [address] }) as Promise<any>,
     ]);
     this.k = pUsd / ethUsd;
     const k = this.k, r = reserve[0];
@@ -204,11 +215,11 @@ export class ChainCoin implements CoinView {
     const tokenTopic = pad(address);
     const [swaps, own] = await Promise.all([
       logs({ address: ADDR.poolManager, topics: [SWAP_TOPIC, poolId] }, this.nextBlock, to),
-      logs({ address: ADDR.hook, topics: [HOOK_TOPICS, tokenTopic] }, this.nextBlock, to),
+      logs({ address: set.hook, topics: [HOOK_TOPICS, tokenTopic] }, this.nextBlock, to),
     ]);
     this.nextBlock = to + 1n;
     const all = [...swaps, ...own].sort((a, b) => Number(BigInt(a.blockNumber) - BigInt(b.blockNumber)) || Number(BigInt(a.logIndex) - BigInt(b.logIndex)));
-    const tax = this.listing.taxBps / 10_000, hook = ADDR.hook.toLowerCase();
+    const tax = this.listing.taxBps / 10_000, hook = set.hook.toLowerCase();
     let last = this.ticks.length ? this.ticks[this.ticks.length - 1].p : 0;
     for (const l of all) {
       const t = Number(BigInt(l.blockTimestamp ?? "0x0")) || Number(head.timestamp) - Number(to - BigInt(l.blockNumber));

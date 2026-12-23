@@ -81,8 +81,11 @@ contract InkbeatFees {
 
     IInkbeatFeesFactory public immutable factory;
     IInkbeatFeesRouter public immutable router;
-    /// @notice Inkbeat's own coin: what the flywheel and BURN_OFFICIAL shares buy and burn.
+    /// @notice Inkbeat's own coin: what the flywheel and BURN_OFFICIAL shares buy and burn. It may live on an
+    ///         earlier set of the launchpad's contracts, so it has its own router and factory here.
     address public immutable official;
+    IInkbeatFeesRouter public immutable officialRouter;
+    IInkbeatFeesFactory public immutable officialFactory;
 
     /// @notice Who may change a coin's division of its creator fee. Zero for a coin not launched here.
     mapping(address coin => address) public feeOwner;
@@ -144,13 +147,18 @@ contract InkbeatFees {
         _;
     }
 
-    constructor(IInkbeatFeesFactory factory_, IInkbeatFeesRouter router_, address official_, address treasury_, uint16 flywheelBps_) {
-        if (address(factory_) == address(0) || address(router_) == address(0) || official_ == address(0) || treasury_ == address(0)) revert ZeroAddress();
+    constructor(IInkbeatFeesFactory factory_, IInkbeatFeesRouter router_, address official_, IInkbeatFeesRouter officialRouter_, address treasury_, uint16 flywheelBps_) {
+        if (address(factory_) == address(0) || address(router_) == address(0) || official_ == address(0) || address(officialRouter_) == address(0) || treasury_ == address(0)) {
+            revert ZeroAddress();
+        }
         if (flywheelBps_ > BPS) revert BadShares();
-        // The official coin must be a coin of this factory paired with ETH, and the router must be this factory's:
-        // otherwise the flywheel's pot could never be spent.
-        (, address pair,, uint64 createdAt,) = factory_.listings(official_);
+        // The router must be this factory's, and the official coin must be a coin paired with ETH on the factory of
+        // its own router: otherwise a pot could never be spent.
+        IInkbeatFeesFactory officialFactory_ = IInkbeatFeesFactory(officialRouter_.factory());
+        (, address pair,, uint64 createdAt,) = officialFactory_.listings(official_);
         if (createdAt == 0 || pair != address(0) || router_.factory() != address(factory_) || treasury_ == address(this)) revert BadSetup();
+        officialRouter = officialRouter_;
+        officialFactory = officialFactory_;
         factory = factory_;
         router = router_;
         official = official_;
@@ -254,6 +262,8 @@ contract InkbeatFees {
         if (amount == 0) revert NothingToDo();
         platformIn[coin] = 0;
         (,,, uint64 createdAt,) = factory.listings(coin);
+        // A coin of the official coin's own set counts as a coin too: it has no partner here.
+        if (createdAt == 0) (,,, createdAt,) = officialFactory.listings(coin);
         if (createdAt == 0) {
             burnPot[official] += amount;
             emit PlatformSettled(coin, address(0), 0, amount, 0);
@@ -279,12 +289,12 @@ contract InkbeatFees {
         uint256 pot = burnPot[coin];
         if (pot == 0) revert NothingToDo();
         if (block.timestamp < uint256(lastBuyback[coin]) + BUYBACK_GAP) revert TooSoon();
-        (,,, uint64 createdAt,) = factory.listings(coin);
+        (,,, uint64 createdAt,) = (coin == official ? officialFactory : factory).listings(coin);
         if (block.timestamp < uint256(createdAt) + BUYBACK_AFTER_LAUNCH) revert TooSoon();
         uint256 spend = pot < BUYBACK_MAX ? pot : BUYBACK_MAX;
         burnPot[coin] = pot - spend;
         lastBuyback[coin] = uint64(block.timestamp);
-        router.buy{value: spend}(coin, "", 0);
+        (coin == official ? officialRouter : router).buy{value: spend}(coin, "", 0);
         burned = IInkbeatFeesCoin(coin).balanceOf(address(this));
         IInkbeatFeesCoin(coin).burn(burned);
         emit BoughtAndBurned(coin, spend, burned);

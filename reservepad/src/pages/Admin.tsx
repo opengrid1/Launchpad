@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { formatEther, isAddress, type Address } from "viem";
 import { useAccount } from "wagmi";
 import { adminCall, reason } from "../chain/actions";
-import { ABI, ADDR, client, EXPLORER, ZERO } from "../chain/coin";
+import { ABI, client, EXPLORER, SETS, ZERO } from "../chain/coin";
 import { useLiveCoins } from "../coins";
 import { AdminFees } from "./AdminFees";
 import { eth } from "../format";
@@ -23,7 +23,6 @@ interface State {
   fees: Record<string, bigint>; liquidity: Record<string, bigint>; retired: (boolean | null)[];
 }
 
-const factory = { address: ADDR.factory, abi: ABI.admin } as const;
 const tickerOf = (a: Address) => (a === ZERO ? "ETH" : PAIRS.find((p) => p.address.toLowerCase() === a.toLowerCase())?.ticker ?? short(a));
 
 /**
@@ -33,7 +32,12 @@ const tickerOf = (a: Address) => (a === ZERO ? "ETH" : PAIRS.find((p) => p.addre
  */
 export function Admin() {
   const { address, isConnected } = useAccount();
-  const { coins } = useLiveCoins();
+  const { coins: all } = useLiveCoins();
+  // One set of contracts at a time: the one coins are launched on now, or an earlier one whose coins still trade.
+  const [which, setWhich] = useState(0);
+  const set = SETS[which] ?? SETS[0];
+  const factory = { address: set.factory, abi: ABI.admin } as const;
+  const coins = all.filter((c) => c.def.factory === set.factory.toLowerCase());
   const [s, setS] = useState<State | null>(null);
   const [busy, setBusy] = useState("");
   const [said, setSaid] = useState("");
@@ -58,7 +62,8 @@ export function Admin() {
     }));
     const retired = await Promise.all(RETIRED.map((r) => (client.readContract({ address: r.factory, abi: ABI.admin, functionName: "launchesPaused" }) as Promise<boolean>).catch(() => null)));
     setS({ admin, feeRecipient, paused, quotes, fees, liquidity, retired });
-  }, [ids]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, set.factory]);
   useEffect(() => { void load().catch(() => setSaid("Ink could not be reached.")); }, [load]);
 
   const isAdmin = !!address && !!s && address.toLowerCase() === s.admin.toLowerCase();
@@ -67,7 +72,7 @@ export function Admin() {
     setSaid(""); setBusy(label);
     try { await go(); setSaid(`${label}: done.`); await load(); } catch (e) { setSaid(`${label}: ${reason(e)}`); } finally { setBusy(""); }
   };
-  const call = (label: string, functionName: string, args: unknown[] = [], to: Address = ADDR.factory) => run(label, () => adminCall(to, functionName, args));
+  const call = (label: string, functionName: string, args: unknown[] = [], to: Address = set.factory) => run(label, () => adminCall(to, functionName, args));
 
   if (!s) return <section className="page narrow"><h1 className="page-h">Admin</h1><p className="empty">{said || "Reading Ink…"}</p></section>;
   const owed = Object.values(s.fees).reduce((n, v) => n + v, 0n), withFees = Object.entries(s.fees).filter(([, v]) => v > 0n).map(([t]) => t);
@@ -83,11 +88,17 @@ export function Admin() {
         {said && <p className="admin-said" role="status">{said}</p>}
       </header>
 
+      {SETS.length > 1 && (
+        <div className="opts admin-sets" role="group" aria-label="Which contracts">
+          {SETS.map((x, i) => <button type="button" key={x.factory} className={i === which ? "on" : ""} onClick={() => { setS(null); setWhich(i); }}>{i === 0 ? "Current contracts" : `Earlier contracts ${SETS.length - i}`} · {x.locked ? "liquidity locked" : "liquidity not locked"}</button>)}
+        </div>
+      )}
+
       <dl className="facts admin-facts">
         <div><dt>Admin wallet</dt><dd><a href={`${EXPLORER}/address/${s.admin}`} target="_blank" rel="noreferrer">{s.admin}</a></dd></div>
-        <div><dt>Factory</dt><dd><a href={`${EXPLORER}/address/${ADDR.factory}`} target="_blank" rel="noreferrer">{ADDR.factory}</a></dd></div>
-        <div><dt>Hook</dt><dd><a href={`${EXPLORER}/address/${ADDR.hook}`} target="_blank" rel="noreferrer">{ADDR.hook}</a></dd></div>
-        <div><dt>Router</dt><dd><a href={`${EXPLORER}/address/${ADDR.router}`} target="_blank" rel="noreferrer">{ADDR.router}</a></dd></div>
+        <div><dt>Factory</dt><dd><a href={`${EXPLORER}/address/${set.factory}`} target="_blank" rel="noreferrer">{set.factory}</a></dd></div>
+        <div><dt>Hook</dt><dd><a href={`${EXPLORER}/address/${set.hook}`} target="_blank" rel="noreferrer">{set.hook}</a></dd></div>
+        <div><dt>Router</dt><dd><a href={`${EXPLORER}/address/${set.router}`} target="_blank" rel="noreferrer">{set.router}</a></dd></div>
       </dl>
 
       <h2 className="label">Launches</h2>
@@ -106,10 +117,12 @@ export function Admin() {
         <button className="btn" disabled={!!busy || !isAddress(feeTo)} onClick={call("Change the recipient", "setFeeRecipient", [feeTo])}>{busy === "Change the recipient" ? "Confirm in your wallet" : "Change the recipient"}</button>
       </div>
 
-      {!!ADDR.fees && <AdminFees coins={coins} recipient={s.feeRecipient} onChange={() => void load()} />}
+      {!!set.fees && <AdminFees coins={coins} factory={set.factory} recipient={s.feeRecipient} onChange={() => void load()} />}
 
       <h2 className="label">Coins and their launch liquidity</h2>
-      <p className="admin-note">A coin's launch liquidity is held by the factory and is not locked. Taking it out sends the pool's coins and ETH to the wallet you name, and cannot be undone. With all of it out, the coin cannot be traded and its reserve stops; the reserve itself cannot be taken.</p>
+      <p className="admin-note">{set.locked
+        ? "On these contracts a coin's launch liquidity cannot be taken out: the factory has no function for it, for the admin or for anyone."
+        : "On these contracts a coin's launch liquidity is held by the factory and is not locked. Taking it out sends the pool's coins and ETH to the wallet you name, and cannot be undone. With all of it out, the coin cannot be traded and its reserve stops; the reserve itself cannot be taken."}</p>
       {coins.length === 0 ? <p className="empty">No coin has been launched.</p> : (
         <ul className="admin-list">
           {coins.map(({ def }) => {
@@ -118,11 +131,11 @@ export function Admin() {
             return (
               <li key={def.id}>
                 <p><Link to={`/c/${def.id}`}><b>${def.symbol}</b> {def.name}</Link> <small>{short(def.address ?? "")} · {def.symbol}/{def.pairTicker} · {def.taxBps / 100}% · waiting fees {eth(Number(formatEther(s.fees[def.id] ?? 0n)), 6)} ETH{none ? " · no launch liquidity left" : ""}</small></p>
-                <div className="admin-take">
+                {!set.locked && <div className="admin-take">
                   <input value={t.pct} onChange={(e) => setTake({ ...take, [def.id]: { ...t, pct: e.target.value.replace(/[^0-9.]/g, "") } })} placeholder="% to take" inputMode="decimal" aria-label={`Share of ${def.symbol}'s liquidity to take out, in percent`} />
                   <input className="mono" value={t.to} onChange={(e) => setTake({ ...take, [def.id]: { ...t, to: e.target.value.trim() } })} placeholder="to 0x…" maxLength={42} aria-label="Wallet to send it to" />
                   <button className="btn" disabled={!!busy || !ok || none} onClick={() => { if (window.confirm(`Take ${pct}% of ${def.symbol}'s launch liquidity out of its pool and send it to ${t.to}? This cannot be undone.`)) void call(label, "collect", [def.id, Math.round(pct * 100), t.to])(); }}>{busy === label ? "Confirm in your wallet" : "Take out"}</button>
-                </div>
+                </div>}
               </li>
             );
           })}

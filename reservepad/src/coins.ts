@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Address } from "viem";
-import { ChainCoin, OFFICIAL, readCoinAddresses, readListing, type Listing } from "./chain/coin";
+import { ChainCoin, OFFICIAL, readCoinAddresses, readListing, SETS, type Listing } from "./chain/coin";
 import type { CoinView } from "./sim/engine";
 import type { CoinDef } from "./sim/store";
 
@@ -15,7 +15,7 @@ const hueOf = (a: string) => parseInt(a.slice(2, 8), 16) % 360;
 function defOf(l: Listing): CoinDef {
   return {
     id: l.address.toLowerCase(), name: l.name, symbol: l.symbol, seed: 0, hue: hueOf(l.address), hours: Math.max(0, (Date.now() / 1000 - l.createdAt) / 3600), trades: 0,
-    about: l.about, taxBps: l.taxBps, live: true, official: l.address.toLowerCase() === OFFICIAL, address: l.address, image: l.image, pairTicker: l.pairTicker, pair: l.pair, creator: l.creator, x: l.x, site: l.site, tg: l.tg, createdAt: l.createdAt,
+    about: l.about, taxBps: l.taxBps, live: true, official: l.address.toLowerCase() === OFFICIAL, router: l.set.router, factory: l.set.factory.toLowerCase(), lpLocked: l.set.locked, address: l.address, image: l.image, pairTicker: l.pairTicker, pair: l.pair, creator: l.creator, x: l.x, site: l.site, tg: l.tg, createdAt: l.createdAt,
   };
 }
 
@@ -32,12 +32,13 @@ function loadList(): Promise<void> {
   listing ??= (async () => {
     try {
       const all = await readCoinAddresses();
-      await Promise.all(all.filter((a) => !state.coins.has(a.toLowerCase())).map(async (a) => {
-        const l = await readListing(a), coin = new ChainCoin(l);
+      await Promise.all(all.filter((a) => !state.coins.has(a.address.toLowerCase())).map(async (a) => {
+        const l = await readListing(a.address, a.set), coin = new ChainCoin(l);
         await coin.refresh();
-        state.coins.set(a.toLowerCase(), { def: defOf(l), coin, version: 0 });
+        state.coins.set(a.address.toLowerCase(), { def: defOf(l), coin, version: 0 });
       }));
-      state.order = all.map((a) => a.toLowerCase()).filter((a) => state.coins.has(a));
+      // Newest last: by launch time, whichever set a coin is on.
+      state.order = all.map((a) => a.address.toLowerCase()).filter((a) => state.coins.has(a)).sort((a, b) => (state.coins.get(a)!.def.createdAt ?? 0) - (state.coins.get(b)!.def.createdAt ?? 0));
       state.status = "ready";
     } catch (e) {
       console.warn("could not read the coins", e);
@@ -80,8 +81,10 @@ async function one(address: Address) {
   if (asked.has(address)) return;
   asked.add(address);
   try {
-    const l = await readListing(address);
-    if (!l.createdAt) return;
+    // Whichever set lists it.
+    let l: Listing | undefined;
+    for (const set of SETS) { const found = await readListing(address, set).catch(() => undefined); if (found?.createdAt) { l = found; break; } }
+    if (!l) return;
     const coin = new ChainCoin(l);
     await coin.refresh();
     state.coins.set(address, { def: defOf(l), coin, version: 0 });

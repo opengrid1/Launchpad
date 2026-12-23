@@ -40,10 +40,10 @@ export async function balances(owner: Address, coin: Address): Promise<{ eth: bi
 }
 
 /** Buy `coin` with `eth`. The trade is tried first without sending it, and sent with that result less the allowed slippage as its floor. */
-export async function buy(coin: Address, pair: Address, eth: bigint): Promise<Hex> {
+export async function buy(router: Address, coin: Address, pair: Address, eth: bigint): Promise<Hex> {
   const account = await onInk(), route = routeFor(pair);
   if (route === null) throw new Error("ETH cannot be swapped into this coin's pair on Ink yet.");
-  const call = { address: ADDR.router, abi: ABI.router, functionName: "buy", value: eth, chainId: INK } as const;
+  const call = { address: router, abi: ABI.router, functionName: "buy", value: eth, chainId: INK } as const;
   const trial = await simulateContract(wagmiConfig, { ...call, args: [coin, route, 0n], account } as any);
   const floor = ((trial.result as bigint) * (10_000n - SLIPPAGE_BPS)) / 10_000n;
   const hash = await writeContract(wagmiConfig, { ...call, args: [coin, route, floor] } as any);
@@ -52,20 +52,20 @@ export async function buy(coin: Address, pair: Address, eth: bigint): Promise<He
 }
 
 /** Sell `amount` of `coin` for ETH. The router is first allowed to take exactly that much, if it is not already. */
-export async function sell(coin: Address, pair: Address, amount: bigint, onStep: (s: string) => void): Promise<Hex> {
+export async function sell(router: Address, coin: Address, pair: Address, amount: bigint, onStep: (s: string) => void): Promise<Hex> {
   const account = await onInk(), route = routeFor(pair);
   if (route === null) throw new Error("This coin's pair cannot be swapped back into ETH on Ink yet.");
-  const allowance = () => readContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "allowance", args: [account, ADDR.router], chainId: INK }) as Promise<bigint>;
+  const allowance = () => readContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "allowance", args: [account, router], chainId: INK }) as Promise<bigint>;
   if ((await allowance()) < amount) {
     onStep("Allow the router to take the coins: confirm in your wallet");
-    const ok = await writeContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "approve", args: [ADDR.router, amount], chainId: INK } as any);
+    const ok = await writeContract(wagmiConfig, { address: coin, abi: ABI.token, functionName: "approve", args: [router, amount], chainId: INK } as any);
     await waitForTransactionReceipt(wagmiConfig, { hash: ok, chainId: INK });
     // A node can answer from a block behind the one the approval is in. Wait until the approval shows.
     onStep("Allowed. Preparing the sale");
     for (let i = 0; i < 20 && (await allowance()) < amount; i++) await new Promise((r) => setTimeout(r, 700));
   }
   onStep("Confirm the sale in your wallet");
-  const call = { address: ADDR.router, abi: ABI.router, functionName: "sell", chainId: INK } as const;
+  const call = { address: router, abi: ABI.router, functionName: "sell", chainId: INK } as const;
   const tryIt = () => simulateContract(wagmiConfig, { ...call, args: [coin, amount, route, 0n], account } as any);
   // The same lag can still refuse the first try; a second, a moment later, settles it.
   const trial = await tryIt().catch(async () => { await new Promise((r) => setTimeout(r, 1500)); return tryIt(); });

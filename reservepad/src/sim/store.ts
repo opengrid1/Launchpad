@@ -5,7 +5,7 @@ import { Crowd, history, rng, Sim, type Ev, type Fees } from "./engine";
 export interface CoinDef extends Fees {
   id: string; name: string; symbol: string; seed: number; hue: number; hours: number; trades: number; about: string;
   /** Set for a coin on chain: its address, picture, pair, creator and links. A sample has none of these. */
-  live?: boolean; official?: boolean; address?: string; image?: string; pairTicker?: string; pair?: string; creator?: string; x?: string; site?: string; tg?: string; createdAt?: number;
+  live?: boolean; official?: boolean; address?: string; router?: string; factory?: string; lpLocked?: boolean; image?: string; pairTicker?: string; pair?: string; creator?: string; x?: string; site?: string; tg?: string; createdAt?: number;
 }
 
 export const COINS: CoinDef[] = [

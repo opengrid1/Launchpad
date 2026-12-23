@@ -10,7 +10,7 @@
 // created without it. Plain ethers, resumable: every step is recorded in
 // DEPLOY_FILE and skipped when already done. Build first with the size config:
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
-//   CHAIN=ink|inkbeat|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
+//   CHAIN=ink|inkbeat|inkbeat2|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
@@ -43,6 +43,23 @@ const CHAINS = {
     quotes: "ink-inkbeat-quotes.json",
     set: "inkbeat",
     record: "ink-inkbeat.json",
+    tipGwei: "0.001",
+  },
+  // Inkbeat's second set: the same hook, coin and router with a factory that cannot take liquidity out
+  // (InkbeatFactoryV2), and the fees contract (InkbeatFees) as the platform's fee recipient from the start. The
+  // official coin stays on the first set; the fees contract buys it through that set's router.
+  inkbeat2: {
+    chainId: 57073,
+    poolManager: "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    weth: "0x4200000000000000000000000000000000000006",
+    swapRouter02: "0x177778F19E89dD1012BdBe603F144088A95C4B53",
+    ethUsdFeed: "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5", // Chainlink ETH/USD
+    payoutLimits: [0, 0, 0],
+    quotes: "ink-inkbeat-quotes.json",
+    set: "inkbeat2",
+    record: "ink-inkbeat-v2.json",
+    firstSet: "ink-inkbeat.json",
+    flywheelBps: 5000,
     tipGwei: "0.001",
   },
   base: {
@@ -88,7 +105,8 @@ const BATCH = Number(process.env.BATCH ?? 20);
 
 const art = (rel, name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${name}.sol`, `${name}.json`), "utf8"));
 const PAD2 = C.set === "pad2";
-const BEAT = C.set === "inkbeat";
+const BEAT2 = C.set === "inkbeat2";
+const BEAT = C.set === "inkbeat" || BEAT2;
 // Inkbeat's hook also answers beforeInitialize and beforeAddLiquidity: only its factory starts a pool or adds liquidity.
 const HOOK_FLAGS = BEAT ? SWAP_FLAGS | (1n << 13n) | (1n << 11n) : SWAP_FLAGS;
 // Inkbeat pairs a coin with native ETH, which is the zero address in the factory and in a pool key.
@@ -97,7 +115,7 @@ const A = {
   HookDeployer: art("v4/test", "HookDeployer"),
   Hook: BEAT ? art("v4/inkbeat", "InkbeatHook") : PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
   TokenDeployer: BEAT ? art("v4/inkbeat", "InkbeatTokenDeployer") : PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
-  Factory: BEAT ? art("v4/inkbeat", "InkbeatFactory") : PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
+  Factory: BEAT2 ? art("v4/inkbeat", "InkbeatFactoryV2") : BEAT ? art("v4/inkbeat", "InkbeatFactory") : PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
   Router: BEAT ? art("v4/inkbeat", "InkbeatRouter") : PAD2 ? art("v4/pad2", "PadV2Router") : art("v4/eth", "StockPadRouter"), // pad2 and inkbeat: v3, Aerodrome and v4 legs
 };
 
@@ -214,6 +232,19 @@ const A = {
   if ((await hook.factory()) === ethers.ZeroAddress) await send("hook.setFactory", data(hook, "setFactory", [dep.contracts.factory]));
   if ((await tokenDeployer.factory()) !== dep.contracts.factory || (await hook.factory()) !== dep.contracts.factory) throw new Error("wiring does not point at the factory");
 
+  // 3b. Second Inkbeat set: the fees contract, made the platform's fee recipient while this wallet still may.
+  if (BEAT2) {
+    const first = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "deployments", C.firstSet), "utf8"));
+    const Fees = art("v4/inkbeat", "InkbeatFees");
+    if (!dep.contracts.fees) {
+      dep.contracts.fees = await deploy("InkbeatFees", Fees, [dep.contracts.factory, dep.contracts.router, first.officialCoin.address, first.contracts.router, admin, C.flywheelBps]);
+      dep.feesSetup = { official: first.officialCoin.address, officialRouter: first.contracts.router, treasury: admin, flywheelBps: C.flywheelBps };
+      save();
+    }
+    console.log("fees", dep.contracts.fees);
+    if ((await factory.feeRecipient()) !== dep.contracts.fees && (await factory.owner()) === wallet.address) await send("factory.setFeeRecipient(fees)", data(factory, "setFeeRecipient", [dep.contracts.fees]));
+  }
+
   // 4. Pair assets. WETH follows the Chainlink ETH/USD feed; stocks get the listed USD price.
   const stillOwner = (await factory.owner()) === wallet.address;
   if (process.env.QUOTES !== "0" && stillOwner) {
@@ -259,6 +290,7 @@ const A = {
     chainId: Number(net.chainId), admin, feeRecipient: await factory.feeRecipient(), deployer: wallet.address, ethUsd8: price.toString(),
     uniswap: { poolManager: POOL_MANAGER, weth: WETH, swapRouter02: ROUTER02 },
     fees: BEAT ? { reserveBps: 7500, platformBps: 2000, creatorBps: 500, perCoin: "trade fee 1, 2 or 3%, chosen by the coin's creator; its division is the same for every coin" } : PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
+    ...(BEAT2 ? { liquidity: "launch liquidity cannot be taken out: the factory has no collect" } : {}),
     ...(BEAT
       ? { pair: "native ETH (the zero address), or an approved stock", reserve: "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick" }
       : { payoutLimits: { visits: PAYOUT_LIMITS[0], sends: PAYOUT_LIMITS[1], minSendUsd8: PAYOUT_LIMITS[2] }, rewards: "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap" }),

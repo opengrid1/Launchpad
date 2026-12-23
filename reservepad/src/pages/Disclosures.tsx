@@ -4,7 +4,7 @@ import { pct } from "../format";
 import { KIND } from "../components/bits";
 import { RULES } from "../sim/engine";
 import { VERSION } from "../components/Shell";
-import { ADDR, EXPLORER } from "../chain/coin";
+import { ADDR, EXPLORER, SETS } from "../chain/coin";
 
 /** The Inkbeat contracts on Ink (contracts/deployments/ink-inkbeat.json). */
 const CONTRACTS = [
@@ -120,7 +120,10 @@ export function Disclosures() {
       <p>Ticks are not free. At the gas price on {CHAIN} when this was written, one tick costs about 0.0000004 ETH, and the reserve repays it (never more than 0.5% of its ETH for one tick). A coin that ticks every second all day would spend about 0.04 ETH of its reserve on gas; one that ticks every 30 seconds, about 0.0013 ETH a day; a coin nobody has traded for an hour, almost nothing. A small reserve on a coin that is traded now and then in tiny amounts can spend more on its ticks than those trades bring it.</p>
 
       <h2>What the admin can do</h2>
-      <p>One admin wallet can pause new launches, choose where the platform's share is paid, and approve or re-price the assets a coin may be paired with. It can also remove a coin's launch liquidity from its pool: <b>the liquidity is held by the launchpad contract and is not locked.</b> A coin whose liquidity has been removed cannot be traded, and its reserve stops with it.</p>
+      <p>One admin wallet can pause new launches, choose where the platform's share is paid, and approve or re-price the assets a coin may be paired with.</p>
+      {SETS[0].locked
+        ? <p><b>A coin launched now has its launch liquidity locked for good:</b> the factory it is launched on has no function that takes liquidity out, for the admin or for anyone.{SETS.some((x) => !x.locked) ? ` Coins of the launchpad's first contracts, ${BRAND}'s own coin among them, are different: there the liquidity is held by the launchpad contract and is not locked, and the admin can remove it. A coin whose liquidity has been removed cannot be traded, and its reserve stops with it. Each coin's page says which it is.` : ""}</p>
+        : <p>It can also remove a coin's launch liquidity from its pool: <b>the liquidity is held by the launchpad contract and is not locked.</b> A coin whose liquidity has been removed cannot be traded, and its reserve stops with it.</p>}
       <p>Nobody else can add liquidity to a coin's pool or take any out: only the launchpad's factory can, and it adds a coin's liquidity once, at launch.</p>
       <p>The admin cannot take or move a reserve, change a coin's fee or how it is divided, or change any rule on this page: the contracts have no function for it. The deployer's own setup rights were given up after deployment.</p>
 
@@ -129,6 +132,13 @@ export function Disclosures() {
       <dl className="facts addresses">
         {[...CONTRACTS, ...(ADDR.fees ? [["Fees: programmable creator and platform fees", ADDR.fees] as const] : [])].map(([what, address]) => <div key={address}><dt>{what}</dt><dd><a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">{address}</a></dd></div>)}
       </dl>
+      {SETS.slice(1).map((x, i) => (
+        <dl className="facts addresses" key={x.factory}>
+          <div><dt>Earlier contracts {SETS.length - 1 - i}, whose coins still trade here · Factory</dt><dd><a href={`${EXPLORER}/address/${x.factory}`} target="_blank" rel="noreferrer">{x.factory}</a></dd></div>
+          <div><dt>Hook</dt><dd><a href={`${EXPLORER}/address/${x.hook}`} target="_blank" rel="noreferrer">{x.hook}</a></dd></div>
+          <div><dt>Router</dt><dd><a href={`${EXPLORER}/address/${x.router}`} target="_blank" rel="noreferrer">{x.router}</a></dd></div>
+        </dl>
+      ))}
       <p><Link className="btn solid" to="/">Watch a reserve trade</Link></p>
     </section>
   );

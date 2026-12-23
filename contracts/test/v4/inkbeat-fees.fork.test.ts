@@ -40,7 +40,7 @@ describe("InkbeatFees (fork of Ink): programmable creator and platform fees", fu
     await network.provider.send("hardhat_impersonateAccount", [dep.admin]);
     await network.provider.send("hardhat_setBalance", [dep.admin, "0x56BC75E2D63100000"]);
     admin = await ethers.getSigner(dep.admin);
-    fees = await (await ethers.getContractFactory("InkbeatFees")).deploy(dep.contracts.factory, dep.contracts.router, OFFICIAL, dep.admin, 5_000);
+    fees = await (await ethers.getContractFactory("InkbeatFees")).deploy(dep.contracts.factory, dep.contracts.router, OFFICIAL, dep.contracts.router, dep.admin, 5_000);
     await fees.waitForDeployment();
     feesAddr = await fees.getAddress();
   });
@@ -249,7 +249,7 @@ describe("InkbeatFees (fork of Ink): programmable creator and platform fees", fu
     await expect(fees.connect(admin).setPlatformSplit(5_000, feesAddr)).to.be.revertedWithCustomError(fees, "BadShares");
     // It will not be deployed with a coin that is not the factory's, or a router that is another factory's.
     const F = await ethers.getContractFactory("InkbeatFees");
-    await expect(F.deploy(dep.contracts.factory, dep.contracts.router, alice.address, dep.admin, 5_000)).to.be.revertedWithCustomError(fees, "BadSetup");
+    await expect(F.deploy(dep.contracts.factory, dep.contracts.router, alice.address, dep.contracts.router, dep.admin, 5_000)).to.be.revertedWithCustomError(fees, "BadSetup");
   });
 
   it("what it refuses: stock pairs, coins not launched here, and anyone but the admin setting the platform's division", async () => {

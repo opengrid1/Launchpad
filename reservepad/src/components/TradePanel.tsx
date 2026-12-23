@@ -52,7 +52,7 @@ function LiveTrade({ def, sim, version }: { def: CoinDef; sim: CoinView; version
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState("");
   const [nonce, setNonce] = useState(0);
-  const coin = def.address as Address, pair = def.pair as Address;
+  const coin = def.address as Address, pair = def.pair as Address, router = def.router as Address;
   useEffect(() => {
     if (!address) { setBal(null); return; }
     let on = true;
@@ -68,9 +68,9 @@ function LiveTrade({ def, sim, version }: { def: CoinDef; sim: CoinView; version
   const onTrade = async (side: "buy" | "sell", amount: number, all: boolean) => {
     setSaid(""); setBusy("Confirm in your wallet");
     try {
-      if (side === "buy") await buy(coin, pair, parseEther(amount.toFixed(18)));
+      if (side === "buy") await buy(router, coin, pair, parseEther(amount.toFixed(18)));
       // Selling all of it sells the exact balance, not the rounded figure in the box.
-      else await sell(coin, pair, all && bal ? bal.coins : parseEther(amount.toFixed(18)), setBusy);
+      else await sell(router, coin, pair, all && bal ? bal.coins : parseEther(amount.toFixed(18)), setBusy);
       setSaid(side === "buy" ? `Bought ${def.symbol} with ${eth(amount, 5)} ETH.` : `Sold ${coins(amount)} ${def.symbol}.`);
       setNonce((n) => n + 1);
       void refreshCoin(def.id);

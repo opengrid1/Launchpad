@@ -60,8 +60,8 @@ async function programmedFees(pub, wallet, account, coins, out) {
     if (arrived >= WORTH) await send("settle", dep.fees, FEES, "settle", [coin]);
   }
   if (push.length) await send("push", dep.factory, PLATFORM, "pushPlatformFees", [push.slice(0, 20)]);
-  // The buybacks: each coin's own pot, and the flywheel's (kept under the official coin).
-  for (const coin of coins) {
+  // The buybacks: each coin's own pot, and the flywheel's (kept under the official coin, which may live on an earlier set).
+  for (const coin of [...coins, ...(dep.official && !coins.some((c) => same(c, dep.official)) ? [dep.official] : [])]) {
     const [pot, last, listing] = await Promise.all([read(dep.fees, FEES, "burnPot", [coin]), read(dep.fees, FEES, "lastBuyback", [coin]), read(dep.factory, PLATFORM, "listings", [coin])]);
     if (pot >= POT_WORTH && now >= Number(last) + 60 && now >= Number(listing[3]) + 60) await send("buyback", dep.fees, FEES, "buyback", [coin]);
   }
@@ -75,7 +75,7 @@ async function run(key, deadline) {
   const transport = http(RPC, { batch: { wait: 10 } });
   const pub = createPublicClient({ chain, transport }), wallet = createWalletClient({ account, chain, transport });
   // Every contract set this bot serves: the one the site shows, and earlier ones that still have coins.
-  const sets = [{ hook: dep.hook, factory: dep.factory }, ...(dep.also || [])];
+  const sets = [{ hook: dep.hook, factory: dep.factory }, ...(dep.earlier || []), ...(dep.also || [])];
   const coins = (await Promise.all(sets.map(async (set) => {
     const count = Number(await pub.readContract({ address: set.factory, abi: FACTORY, functionName: "totalTokens" }));
     const list = await Promise.all(Array.from({ length: count }, (_, i) => pub.readContract({ address: set.factory, abi: FACTORY, functionName: "allTokens", args: [BigInt(i)] })));
