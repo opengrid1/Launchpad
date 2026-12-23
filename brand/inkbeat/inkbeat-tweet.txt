@@ -116,3 +116,18 @@ No bonding curve. No migration.
 15h in: 690 ticks, 5 sell-offs caught, 36 burns. On chain.
 
 www.inkbeat.fun
+
+
+--- Inkbeat Strategy ($INKSTR) launch ---
+Inkbeat Strategy is live: $INKSTR
+
+One job: back $INKBEAT.
+
+• 100% of creator fees buy & burn $INKBEAT
+• Locked on chain forever
+• Liquidity locked, no collect
+• 75% of fees fill its own reserve
+
+CA: 0xDF8c502D969C3BF619aB8D1485261d754D8e1e8b
+
+www.inkbeat.fun
