@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Big } from "../components/bits";
 import { ago, coins, eth, ethUsd } from "../format";
 import { useLiveCoins } from "../coins";
+import { SUPPLY } from "../sim/engine";
 
 const DAY = 86400;
 
@@ -50,6 +51,19 @@ export function Burn() {
         <div><dt>Last 24 hours</dt><dd><Big v={view.day} digits={4} dim={2} unit="ETH" /></dd><p>{ethUsd(view.day)}</p></div>
         <div><dt>Pace</dt><dd><Big v={view.day / 24} digits={4} dim={2} unit="ETH" /></dd><p>an hour, over the last day</p></div>
       </dl>
+
+      <h2 className="label">Out of supply for good, since each coin's launch</h2>
+      <p className="burn-note">Read from the chain now: coins destroyed (taken out of the total supply by a reserve, a buyback or a holder) and coins at the dead address, which nobody can move. Each coin starts with {SUPPLY.toLocaleString("en-US")}.</p>
+      <ul className="burn-coins">
+        {[...all].sort((x, y) => y.sim.burned - x.sim.burned).map(({ def, sim }) => (
+          <li key={def.id}>
+            <Link to={`/c/${def.id}`}><b>${def.symbol}</b></Link>
+            <span className="k-burn">{((sim.burned / SUPPLY) * 100).toFixed(4)}%</span>
+            <span>{Math.round(sim.burned).toLocaleString("en-US")} {def.symbol}</span>
+            <small>{Math.round(sim.destroyed).toLocaleString("en-US")} destroyed{sim.dead > 0 ? ` · ${Math.round(sim.dead).toLocaleString("en-US")} at the dead address` : ""}</small>
+          </li>
+        ))}
+      </ul>
 
       <div className="burn-grid">
         <section>

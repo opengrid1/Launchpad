@@ -99,6 +99,8 @@ export interface Fees { taxBps: number }
 /** What the pages read of a coin, whether it is a sample run by the simulation or a coin on chain. */
 export interface CoinView {
   price: number; burned: number; supplyLeft: number; marketCapUsd: number;
+  /** Of `burned`: coins destroyed (out of the total supply), and coins sent to the dead address, which nobody can move. */
+  destroyed: number; dead: number;
   reserveEth: number; reserveCoins: number; reserveCoinValue: number;
   tot: { fees: number; toReserve: number; creator: number; platform: number; burnSpent: number; volPeople: number; volReserve: number; trades: number; catches: number; releases: number; burns: number; ticks: number };
   events: Ev[]; ticks: Tick[];
@@ -166,6 +168,8 @@ export class Sim {
   /** ETH per coin. */
   get price() { return this.poolEth / this.poolCoins; }
   get supplyLeft() { return SUPPLY - this.burned; }
+  get destroyed() { return this.burned; }
+  dead = 0;
   get marketCapUsd() { return this.price * this.supplyLeft * ETH_USD; }
   /** Coins in people's wallets: everything not in the pool, the reserve or burned. */
   get held() { return Math.max(0, SUPPLY - this.burned - this.poolCoins - this.reserveCoins); }

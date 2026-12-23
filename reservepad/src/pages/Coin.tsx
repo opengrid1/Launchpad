@@ -74,8 +74,8 @@ export function Coin({ id: fixed }: { id?: string }) {
       <dl className="counters four">
         <div><dt>Trade fees</dt><dd><Big v={sim.tot.fees} digits={5} dim={3} unit="ETH" /></dd><p>{ethUsd(sim.tot.fees)} · {def.taxBps / 100}% a trade</p></div>
         <div><dt>Volume by the reserve</dt><dd><Big v={sim.tot.volReserve} digits={3} dim={3} unit="ETH" /></dd><p>{ethUsd(sim.tot.volReserve)}{sim.whole === false ? " · last 2 days" : ""}</p></div>
-        <div className="k-burn"><dt>Burned</dt><dd><Big v={(sim.burned / SUPPLY) * 100} digits={4} dim={2} unit="%" /></dd><p>{Math.round(sim.burned).toLocaleString("en-US")} {def.symbol}</p></div>
-        <div><dt>Total supply</dt><dd><Big v={sim.supplyLeft / 1e6} digits={3} dim={3} unit="M" /></dd><p>−{coins(sim.burned)} burned</p></div>
+        <div className="k-burn"><dt>Burned</dt><dd><Big v={(sim.burned / SUPPLY) * 100} digits={4} dim={2} unit="%" /></dd><p>{Math.round(sim.burned).toLocaleString("en-US")} {def.symbol}{sim.dead > 0 ? ` · ${coins(sim.destroyed)} destroyed, ${coins(sim.dead)} at the dead address` : ""}</p></div>
+        <div><dt>Total supply</dt><dd><Big v={sim.supplyLeft / 1e6} digits={3} dim={3} unit="M" /></dd><p>−{coins(sim.destroyed)} destroyed</p></div>
       </dl>
 
       <div className="stage">

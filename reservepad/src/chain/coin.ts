@@ -40,6 +40,9 @@ const HOOK_TOPICS = HOOK_EVENTS.map((eventName) => encodeEventTopics({ abi: ABI.
 
 /** The log endpoint that allows this much serves 10,000 blocks a query; the other one, 1,000. */
 const SPAN = 10_000n;
+/** Coins sent here can never be moved: no one holds its key. */
+export const DEAD = "0x000000000000000000000000000000000000dEaD" as Address;
+
 /** A coin's trades are read from this far back at most: two days of one-second blocks. */
 const WINDOW = 172_800n;
 
@@ -186,7 +189,10 @@ export class ChainCoin implements CoinView {
 
   constructor(readonly listing: Listing) {}
 
-  get supplyLeft() { return SUPPLY - this.burned; }
+  /** `burned` is everything out of circulation for good: destroyed coins and coins at the dead address. */
+  destroyed = 0;
+  dead = 0;
+  get supplyLeft() { return SUPPLY - this.destroyed; }
   get marketCapUsd() { return this.price * this.supplyLeft * ETH_USD; }
   get reserveCoinValue() { return this.reserveCoins * this.price; }
 
@@ -205,7 +211,7 @@ export class ChainCoin implements CoinView {
   private async read() {
     const { address, pair, poolId, set } = this.listing;
     const token = { address, abi: ABI.token } as const;
-    const [ethUsd, pUsd, head, reserve, px, supply, fr, fc, fp, liq, limits] = await Promise.all([
+    const [ethUsd, pUsd, head, reserve, px, supply, fr, fc, fp, liq, limits, atDead] = await Promise.all([
       pairUsd(ZERO, set.factory), pairUsd(pair, set.factory), client.getBlock(),
       client.readContract({ address: set.hook, abi: ABI.hook, functionName: "reserveOf", args: [address] }) as Promise<[any, bigint]>,
       client.readContract({ address: set.hook, abi: ABI.hook, functionName: "sqrtPriceOf", args: [address] }) as Promise<[bigint, boolean]>,
@@ -215,6 +221,7 @@ export class ChainCoin implements CoinView {
       client.readContract({ ...token, functionName: "totalPlatformFees" }) as Promise<bigint>,
       client.readContract({ address: ADDR.stateView, abi: STATE, functionName: "getLiquidity", args: [poolId] }) as Promise<bigint>,
       client.readContract({ address: set.hook, abi: ABI.hook, functionName: "limitsOf", args: [address] }) as Promise<any>,
+      client.readContract({ ...token, functionName: "balanceOf", args: [DEAD] }) as Promise<bigint>,
     ]);
     this.k = pUsd / ethUsd;
     const k = this.k, r = reserve[0];
@@ -271,7 +278,9 @@ export class ChainCoin implements CoinView {
     this.price = this.priceAt(px[0]);
     // A coin nobody has traded still has a price: one point, at its launch.
     if (!this.ticks.length) this.ticks.push({ t: this.listing.createdAt, p: this.price });
-    this.burned = SUPPLY - num(supply);
+    this.destroyed = SUPPLY - num(supply);
+    this.dead = num(atDead);
+    this.burned = this.destroyed + this.dead;
     this.reserveEth = num(r.cash) * k;
     this.reserveCoins = num(r.coins);
     this.burnBudget = num(r.burnBudget) * k;

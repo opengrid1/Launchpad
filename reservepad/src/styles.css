@@ -406,3 +406,9 @@ img.disc { border-radius: 50%; object-fit: cover; flex: none; background: var(--
 .fee-edit { margin-top: 12px; }
 
 .admin-sets { margin: 0 0 14px; }
+
+.burn-coins { list-style: none; margin: 0 0 26px; padding: 0; }
+.burn-coins li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--hair); font-size: 14px; }
+.burn-coins li > span { font-family: var(--mono); text-align: right; }
+.burn-coins li > span:nth-of-type(2) { grid-column: 1 / -1; text-align: left; color: var(--muted); font-size: 13px; }
+.burn-coins small { grid-column: 1 / -1; color: var(--faint); font-size: 12.5px; }
