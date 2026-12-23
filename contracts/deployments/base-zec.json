@@ -1,0 +1,56 @@
+{
+  "contracts": {
+    "hookDeployer": "0xfd711Ec1C46D08E80277730fc2d5a417a001cb82",
+    "hookSalt": "0x000000000000000000000000000000000000000000000000000000000000430a",
+    "hook": "0x3DC3238D85778dC60F31fdacba7f5aD8B0c040cC",
+    "tokenDeployer": "0x358B963E00D38c2CFd0CF245C0be5c82441BacFd",
+    "factory": "0x26526E8C1d451FC60956A0B68E613E435dfd94FE",
+    "router": "0x926d262C66eAae5AD6DBb7510D10a9A55D8A0F1F"
+  },
+  "quotes": [
+    {
+      "symbol": "cbZEC",
+      "address": "0xb2000000000000000000008501b13360000cb2ec",
+      "usd": 697.5,
+      "usd8": "69750000000"
+    }
+  ],
+  "deployBlock": 74241051,
+  "deployedAt": "2026-12-23T15:09:45.911Z",
+  "chainId": 8453,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "deployer": "0x5EB95c7Eb0F7350be77F1473875fE2262157d3B0",
+  "ethUsd8": "149778127486",
+  "uniswap": {
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "swapRouter02": "0x2626664c2603336E57B271c5C0b26F421741e481"
+  },
+  "fees": {
+    "platformBpsOfTrade": 100,
+    "creatorBpsOfTrade": "0, 25 or 50, chosen at launch, paid to the creator or to the holders",
+    "paidIn": "the pair (ZEC)"
+  },
+  "payoutLimits": {
+    "visits": 40,
+    "sends": 15,
+    "minSendUsd8": 5000000
+  },
+  "rewards": "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
+  "testCoins": [
+    {
+      "name": "ZEC Test",
+      "symbol": "ZTEST",
+      "address": "0x335B74F283a74e8dC9C8b8A72A04f1ddB91B317c",
+      "taxBps": 125,
+      "creatorBps": 2000,
+      "holderBps": 0,
+      "pair": "cbZEC",
+      "creator": "0x5EB95c7Eb0F7350be77F1473875fE2262157d3B0",
+      "tx": "0xede813449a45aeb9be42904dbcb77d7efeb97a21e3cf0e86d49cedd4e00a192a",
+      "block": 74241418,
+      "firstBuyEth": "0.0003"
+    }
+  ]
+}

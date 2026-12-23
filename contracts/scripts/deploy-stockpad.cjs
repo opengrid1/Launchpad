@@ -10,7 +10,7 @@
 // created without it. Plain ethers, resumable: every step is recorded in
 // DEPLOY_FILE and skipped when already done. Build first with the size config:
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
-//   CHAIN=ink|inkbeat|inkbeat2|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
+//   CHAIN=ink|inkbeat|inkbeat2|base|basepad|basezec [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
@@ -91,6 +91,20 @@ const CHAINS = {
     record: "base-pad2.json",
     tipGwei: "0.002",
   },
+  // The ZEC launchpad on Base: the flat-fee launcher (contracts/v4/padz) with PadV2's hook, coin and router. Coins pair
+  // with Coinbase Wrapped ZEC; every trade pays 1% to the platform and the creator's own 0%, 0.25% or 0.5%, in ZEC.
+  basezec: {
+    chainId: 8453,
+    poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    weth: "0x4200000000000000000000000000000000000006",
+    swapRouter02: "0x2626664c2603336E57B271c5C0b26F421741e481",
+    ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70", // Chainlink ETH/USD
+    payoutLimits: [40, 15, 5_000_000],
+    quotes: "base-zec-quotes.json",
+    set: "padz",
+    record: "base-zec.json",
+    tipGwei: "0.002",
+  },
 };
 const C = CHAINS[process.env.CHAIN ?? ""];
 if (!C) throw new Error(`CHAIN must be one of: ${Object.keys(CHAINS).join(", ")}`);
@@ -104,7 +118,8 @@ const FLAG_MASK = (1n << 14n) - 1n;
 const BATCH = Number(process.env.BATCH ?? 20);
 
 const art = (rel, name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${name}.sol`, `${name}.json`), "utf8"));
-const PAD2 = C.set === "pad2";
+const PADZ = C.set === "padz";
+const PAD2 = C.set === "pad2" || PADZ;
 const BEAT2 = C.set === "inkbeat2";
 const BEAT = C.set === "inkbeat" || BEAT2;
 // Inkbeat's hook also answers beforeInitialize and beforeAddLiquidity: only its factory starts a pool or adds liquidity.
@@ -115,7 +130,7 @@ const A = {
   HookDeployer: art("v4/test", "HookDeployer"),
   Hook: BEAT ? art("v4/inkbeat", "InkbeatHook") : PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
   TokenDeployer: BEAT ? art("v4/inkbeat", "InkbeatTokenDeployer") : PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
-  Factory: BEAT2 ? art("v4/inkbeat", "InkbeatFactoryV2") : BEAT ? art("v4/inkbeat", "InkbeatFactory") : PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
+  Factory: BEAT2 ? art("v4/inkbeat", "InkbeatFactoryV2") : BEAT ? art("v4/inkbeat", "InkbeatFactory") : PADZ ? art("v4/padz", "PadZFactory") : PAD2 ? art("v4/pad2", "PadV2Factory") : art("v4/eth", "StockPadFactory"),
   Router: BEAT ? art("v4/inkbeat", "InkbeatRouter") : PAD2 ? art("v4/pad2", "PadV2Router") : art("v4/eth", "StockPadRouter"), // pad2 and inkbeat: v3, Aerodrome and v4 legs
 };
 
@@ -212,6 +227,8 @@ const A = {
   if (!dep.contracts.factory) {
     const args = BEAT
       ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, price]
+      : PADZ
+      ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, ...PAYOUT_LIMITS]
       : PAD2
       ? [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, C.platformBps, ...PAYOUT_LIMITS]
       : [wallet.address, admin, POOL_MANAGER, dep.contracts.hook, dep.contracts.tokenDeployer, WETH, price, TAX_BPS, CREATOR_BPS, HOLDER_BPS, ...PAYOUT_LIMITS];
@@ -290,6 +307,7 @@ const A = {
     chainId: Number(net.chainId), admin, feeRecipient: await factory.feeRecipient(), deployer: wallet.address, ethUsd8: price.toString(),
     uniswap: { poolManager: POOL_MANAGER, weth: WETH, swapRouter02: ROUTER02 },
     fees: BEAT ? { reserveBps: 7500, platformBps: 2000, creatorBps: 500, perCoin: "trade fee 1, 2 or 3%, chosen by the coin's creator; its division is the same for every coin" } : PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
+    ...(PADZ ? { fees: { platformBpsOfTrade: 100, creatorBpsOfTrade: "0, 25 or 50, chosen at launch, paid to the creator or to the holders", paidIn: "the pair (ZEC)" } } : {}),
     ...(BEAT2 ? { liquidity: "launch liquidity cannot be taken out: the factory has no collect" } : {}),
     ...(BEAT
       ? { pair: "native ETH (the zero address), or an approved stock", reserve: "kept by the hook for each coin and traded by fixed rules (tick, catch, burn, release); anyone may send a tick" }

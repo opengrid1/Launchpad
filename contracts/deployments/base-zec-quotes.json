@@ -1,0 +1,21 @@
+{
+ "builtAt": "2026-12-23",
+ "note": "The pair of the ZEC launchpad on Base: Coinbase Wrapped ZEC (a B-20 token, 8 decimals). No Chainlink feed is set: the price is the admin's, taken from its Uniswap V3 pool against USDC on the day, and sets only a new coin's starting market cap. The route ETH takes to it is the Uniswap V3 WETH/cbZEC 1% pool.",
+ "quotes": [
+  {
+   "symbol": "cbZEC",
+   "name": "Coinbase Wrapped ZEC",
+   "kind": "crypto",
+   "address": "0xb2000000000000000000008501b13360000cb2ec",
+   "decimals": 8,
+   "usd": 697.5,
+   "route": {
+    "v3": [
+     "0x4200000000000000000000000000000000000006",
+     10000,
+     "0xb2000000000000000000008501b13360000cb2ec"
+    ]
+   }
+  }
+ ]
+}
