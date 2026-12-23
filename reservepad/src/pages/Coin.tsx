@@ -7,7 +7,8 @@ import { TradePanel } from "../components/TradePanel";
 import { EthLogo } from "../components/logos";
 import { coins, eth, ethUsd, pct, usd } from "../format";
 import { RULES, SUPPLY } from "../sim/engine";
-import { EXPLORER } from "../chain/coin";
+import { ADDR, EXPLORER } from "../chain/coin";
+import { FeePanel } from "../components/FeePanel";
 import { useCoin } from "../coins";
 import { short } from "../wallet";
 
@@ -89,6 +90,7 @@ export function Coin({ id: fixed }: { id?: string }) {
 
         <aside className="stage-side">
           <TradePanel def={def} sim={sim} version={version} />
+          {!!ADDR.fees && def.creator?.toLowerCase() === ADDR.fees.toLowerCase() && <FeePanel def={def} version={version} />}
 
           <section className="trades">
             <div className="trades-h">

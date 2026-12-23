@@ -5,6 +5,7 @@ import { useAccount } from "wagmi";
 import { adminCall, reason } from "../chain/actions";
 import { ABI, ADDR, client, EXPLORER, ZERO } from "../chain/coin";
 import { useLiveCoins } from "../coins";
+import { AdminFees } from "./AdminFees";
 import { eth } from "../format";
 import { PAIRS } from "../pairs";
 import { openWalletModal, short } from "../wallet";
@@ -104,6 +105,8 @@ export function Admin() {
         <label className="field"><span>Pay the platform's fees to another wallet</span><input className="mono" value={feeTo} onChange={(e) => setFeeTo(e.target.value.trim())} placeholder="0x…" maxLength={42} /></label>
         <button className="btn" disabled={!!busy || !isAddress(feeTo)} onClick={call("Change the recipient", "setFeeRecipient", [feeTo])}>{busy === "Change the recipient" ? "Confirm in your wallet" : "Change the recipient"}</button>
       </div>
+
+      {!!ADDR.fees && <AdminFees coins={coins} recipient={s.feeRecipient} onChange={() => void load()} />}
 
       <h2 className="label">Coins and their launch liquidity</h2>
       <p className="admin-note">A coin's launch liquidity is held by the factory and is not locked. Taking it out sends the pool's coins and ETH to the wallet you name, and cannot be undone. With all of it out, the coin cannot be traded and its reserve stops; the reserve itself cannot be taken.</p>

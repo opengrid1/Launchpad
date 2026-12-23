@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { parseEther, type Address } from "viem";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { isAddress, parseEther, type Address } from "viem";
 import { useAccount } from "wagmi";
-import { launch, reason } from "../chain/actions";
+import { launch, launchWithFees, reason } from "../chain/actions";
+import { ADDR } from "../chain/coin";
+import { isPlain, PRESETS, SplitEditor, splitSay, toShares, type Row } from "../components/SplitEditor";
 import { refreshList } from "../coins";
 import { CHAIN } from "../brand";
 import { pct } from "../format";
@@ -40,6 +42,11 @@ export function Launch() {
   const [busy, setBusy] = useState("");
   const [failed, setFailed] = useState("");
   const navigate = useNavigate();
+  // The creator's fee, divided. And the site or bot that sent the visitor here (?ref=0x…), if any.
+  const [rows, setRows] = useState<Row[]>(PRESETS[0].rows);
+  const [custom2, setCustom2] = useState(false);
+  const [query] = useSearchParams();
+  const ref = isAddress(query.get("ref") ?? "") ? (query.get("ref") as Address) : null;
   const [fee, setFee] = useState(2);
   const [pair, setPair] = useState(ETH);
   const [first, setFirst] = useState("none");
@@ -78,12 +85,20 @@ export function Launch() {
   const S = RULES.split;
   const firstBuy = !canBuy ? 0 : Number(custom) > 0 ? Number(custom) : first === "none" ? 0 : Number(first);
   const missing = !symbol ? "Give the coin a ticker" : !f.name.trim() ? "Give the coin a name" : !pair.ethRoute ? `${pair.ticker} pairs cannot be traded from this site yet` : !ok ? "Accept the terms to launch" : "";
+  // A programmed fee goes through the fees contract; the plain case (all of it to the launcher, nobody to credit)
+  // launches straight on the factory, as before. Stock pairs cannot have a programmed fee yet.
+  const programmable = !!ADDR.fees && pair.kind === "native";
+  const viaFees = programmable && (!isPlain(rows) || !!ref);
+  const split = viaFees ? toShares(rows, address) : null;
   const submit = async () => {
-    if (missing || busy) return;
+    if (missing || busy || (viaFees && !split?.shares)) return;
     setFailed(""); setBusy("Confirm the launch in your wallet");
     try {
       const metadataURI = JSON.stringify({ description: f.about.trim(), image: pic, x: link(f.x), website: link(f.site), telegram: link(f.tg) });
-      const made = await launch({ name: f.name.trim(), symbol, metadataURI, pair: (pair.kind === "native" ? "0x0000000000000000000000000000000000000000" : pair.address) as Address, taxBps: fee * 100 }, parseEther(firstBuy.toFixed(18)));
+      const p = { name: f.name.trim(), symbol, metadataURI, pair: (pair.kind === "native" ? "0x0000000000000000000000000000000000000000" : pair.address) as Address, taxBps: fee * 100 };
+      const made = viaFees
+        ? await launchWithFees(p, parseEther(firstBuy.toFixed(18)), split!.shares!, ref ?? "0x0000000000000000000000000000000000000000")
+        : await launch(p, parseEther(firstBuy.toFixed(18)));
       setBusy("Launched. Opening the coin");
       await refreshList();
       navigate(`/c/${made.toLowerCase()}`);
@@ -137,6 +152,19 @@ export function Launch() {
               {FEES.map((v) => <button type="button" key={v} className={v === fee ? "on" : ""} onClick={() => setFee(v)}>{v}%</button>)}
             </div>
           </div>
+          {programmable && (
+            <div className="field"><span>Your fee <em>the creator's {pct(S.creator, 0)} of every trade fee: keep it, burn it, or divide it</em></span>
+              <div className="opts" role="group" aria-label="What happens to the creator fee">
+                {PRESETS.map((x) => <button type="button" key={x.id} className={!custom2 && JSON.stringify(rows) === JSON.stringify(x.rows) ? "on" : ""} onClick={() => { setRows(x.rows); setCustom2(false); }}>{x.label}</button>)}
+                <button type="button" className={custom2 ? "on" : ""} onClick={() => setCustom2(true)}>Custom</button>
+              </div>
+              {custom2
+                ? <SplitEditor rows={rows} onChange={setRows} symbol={symbol} />
+                : <p className="field-say">{PRESETS.find((x) => JSON.stringify(x.rows) === JSON.stringify(rows))?.say}</p>}
+              {viaFees && split?.error && <p className="pic-error" role="alert">{split.error}</p>}
+              {viaFees && <p className="field-say">A divided fee is held by the Inkbeat fees contract, which becomes the coin's creator of record. You own the fee: you can change the division later, or lock it for good.{ref ? ` This launch is credited to ${short(ref)}.` : ""}</p>}
+            </div>
+          )}
           <div className="field"><span>First buy</span>
             <div className="opts" role="group" aria-label="First buy">
               {FIRST.map((v) => <button type="button" key={v} disabled={!canBuy && v !== "none"} className={(canBuy ? !custom && v === first : v === "none") ? "on" : ""} onClick={() => { setFirst(v); setCustom(""); }}>{v === "none" ? v : `${v} ETH`}</button>)}
@@ -161,6 +189,7 @@ export function Launch() {
             <dl className="facts">
               <div><dt>Trade fee</dt><dd>{fee}%</dd></div>
               <div><dt>First buy</dt><dd>{buy}</dd></div>
+              {programmable && <div><dt>Your fee</dt><dd>{splitSay(rows, symbol || "TICKER")}</dd></div>}
             </dl>
           </div>
           <p className="note">One transaction on {CHAIN}: the coin, its pool and its reserve. A first buy is made in the same transaction.</p>
@@ -170,7 +199,7 @@ export function Launch() {
             <span>I accept the <Link to="/terms">Terms</Link> and the <Link to="/disclosures">Disclosures</Link>. I am 18 or older and not in a <Link to="/terms#who">restricted place</Link>.</span>
           </label>
           {isConnected
-            ? <button className="btn solid big" type="button" disabled={!!missing || !!busy} onClick={() => void submit()}>{busy || missing || `Launch $${symbol}${firstBuy > 0 ? ` and buy ${firstBuy} ETH` : ""}`}</button>
+            ? <button className="btn solid big" type="button" disabled={!!missing || !!busy || (viaFees && !split?.shares)} onClick={() => void submit()}>{busy || missing || `Launch $${symbol}${firstBuy > 0 ? ` and buy ${firstBuy} ETH` : ""}`}</button>
             : <button className="btn solid big" type="button" onClick={() => void openWalletModal()}>Connect wallet</button>}
           {failed && <p className="pic-error" role="alert">{failed}</p>}
           <p className="note faint">{isConnected ? `Connected as ${address ? short(address) : "your wallet"}. ` : ""}Launching costs gas only. The coin's name, picture and links are written on chain and cannot be changed. For 20 seconds after a launch the trade fee starts at 99% and falls to the coin's own; a first buy made here is not charged that.</p>

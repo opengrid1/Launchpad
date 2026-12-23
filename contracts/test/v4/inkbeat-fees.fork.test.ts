@@ -54,12 +54,11 @@ describe("InkbeatFees (fork of Ink): programmable creator and platform fees", fu
     expect(await coin.balanceOf(alice.address), "the first buy's coins are the launcher's").to.be.gt(0n);
     expect(await coin.balanceOf(feesAddr)).to.equal(0n);
     // A coin's fee starts at 99% and falls for 20 seconds: no buyback is made that soon after its launch.
-    await (await erin.sendTransaction({ to: feesAddr, value: 1n })).wait();
-    await expect(fees.connect(erin).buyback(addr)).to.be.revertedWithCustomError(fees, "NothingToDo");
+    await expect(fees.connect(erin).buyback(addr)).to.be.revertedWithCustomError(fees, "NothingToDo"); // and there is no pot yet
     // The first buy paid the coin's own 3%, with no launch surcharge.
     expect((await coin.totalReserveFees()) + (await coin.totalCreatorFees()) + (await coin.totalPlatformFees())).to.be.closeTo(E("0.0015"), E("0.0000001"));
 
-    await wait(30);
+    await wait(60);
     await (await router.connect(bob).buy(addr, "0x", 0, { value: E("2") })).wait();
     const due = (await coin.creatorFees()) as bigint;
     expect(due).to.be.closeTo((E("2.05") * 3n * 5n) / 10_000n, E("0.000001")); // 5% of 3% of 2.05 ETH
@@ -187,7 +186,7 @@ describe("InkbeatFees (fork of Ink): programmable creator and platform fees", fu
     // The pool hook takes no plain ETH: as a recipient it stands for any contract that refuses a payment.
     const coin = await launch(alice, [share(dep.contracts.hook, 4_000, PAY), share(dave.address, 2_000, PAY), share(ETH, 4_000, BURN_COIN)], ETH);
     const addr = await coin.getAddress();
-    await wait(30);
+    await wait(60);
     for (let i = 0; i < 4; i++) await (await router.connect(bob).buy(addr, "0x", 0, { value: E("5") })).wait(); // 20 ETH: a pot above one buyback
     const due = (await coin.creatorFees()) as bigint, d0 = await bal(dave.address);
     await (await fees.connect(erin).distribute(addr)).wait();

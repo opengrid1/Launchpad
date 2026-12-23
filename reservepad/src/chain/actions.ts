@@ -22,6 +22,9 @@ export function reason(e: unknown): string {
   if (/User rejected|denied/i.test(s)) return "You declined it in your wallet.";
   if (/Slippage/.test(s)) return "The price moved while you were signing. Try again.";
   if (/NotAdmin/.test(s)) return "Only the admin wallet can do that.";
+  if (/TooSoon/.test(s)) return "Too soon after the last buyback, or after the coin's launch. Try again in a minute.";
+  if (/NothingToDo/.test(s)) return "There is nothing waiting.";
+  if (/NotFeeOwner/.test(s)) return "Only the owner of this coin's fee can do that.";
   if (/insufficient funds/i.test(s)) return "Not enough ETH for this and its gas.";
   if (/reverted with the following (signature|reason)/i.test(s) && !/reason:\s*\S/.test(s)) return "The contract refused it. Nothing was spent but gas. Try again in a moment.";
   return s.split("\n")[0].slice(0, 160);
@@ -83,6 +86,31 @@ export async function launch(p: { name: string; symbol: string; metadataURI: str
   const made = parseEventLogs({ abi: ABI.factory, logs: receipt.logs, eventName: "Launched" }) as any[];
   if (!made.length) throw new Error("The launch was mined but no coin was found in it.");
   return made[0].args.token as Address;
+}
+
+/** Launch a coin through the fees contract: the same launch, with the creator fee divided as `shares` say and
+ *  `partner` named as the site or bot that brought it. Returns the new coin's address. ETH pairs only. */
+export async function launchWithFees(
+  p: { name: string; symbol: string; metadataURI: string; pair: Address; taxBps: number }, firstBuy: bigint,
+  shares: { to: Address; bps: number; kind: number }[], partner: Address,
+): Promise<Address> {
+  await onInk();
+  if (!ADDR.fees) throw new Error("Programmable fees are not available yet.");
+  const salt = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = await writeContract(wagmiConfig, { address: ADDR.fees, abi: ABI.fees, functionName: "launch", args: [p, salt, shares, partner], value: firstBuy, chainId: INK } as any);
+  const receipt = await waitForTransactionReceipt(wagmiConfig, { hash, chainId: INK });
+  const made = parseEventLogs({ abi: ABI.factory, logs: receipt.logs, eventName: "Launched" }) as any[];
+  if (!made.length) throw new Error("The launch was mined but no coin was found in it.");
+  return made[0].args.token as Address;
+}
+
+/** One of the fees contract's functions, from the connected wallet. */
+export async function feesCall(functionName: string, args: unknown[]): Promise<Hex> {
+  await onInk();
+  if (!ADDR.fees) throw new Error("Programmable fees are not available yet.");
+  const hash = await writeContract(wagmiConfig, { address: ADDR.fees, abi: ABI.fees, functionName, args, chainId: INK } as any);
+  await waitForTransactionReceipt(wagmiConfig, { hash, chainId: INK });
+  return hash;
 }
 
 /** One of the factory's admin functions, from the connected wallet. The contract refuses a wallet that may not call it. */

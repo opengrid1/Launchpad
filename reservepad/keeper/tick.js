@@ -21,6 +21,51 @@ const HOOK = parseAbi([
 ]);
 const FACTORY = parseAbi(["function totalTokens() view returns (uint256)", "function allTokens(uint256) view returns (address)"]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const FEES = parseAbi([
+  "function burnPot(address coin) view returns (uint256)", "function lastBuyback(address coin) view returns (uint64)", "function platformIn(address coin) view returns (uint256)",
+  "function distribute(address coin) returns (uint256)", "function settle(address coin)", "function buyback(address coin) returns (uint256)",
+]);
+const COIN = parseAbi(["function creator() view returns (address)", "function creatorFees() view returns (uint256)", "function platformFees() view returns (uint256)"]);
+const PLATFORM = parseAbi(["function feeRecipient() view returns (address)", "function pushPlatformFees(address[] tokens)", "function listings(address coin) view returns (address creator, address pair, uint16 taxBps, uint64 createdAt, bytes32 poolId)"]);
+/** Fees are moved once they are worth far more than the gas of moving them. */
+const WORTH = 300_000_000_000_000n; // 0.0003 ETH
+const POT_WORTH = 200_000_000_000_000n; // 0.0002 ETH
+
+/**
+ * Programmed fees (InkbeatFees), once a run: pay out creator fees that have built up, send and divide the platform's
+ * fee when it is pointed at the fees contract, and make the buybacks that are due. Every one of these is open to
+ * anyone and moves money only where the contract says; this just makes sure someone does it.
+ */
+async function programmedFees(pub, wallet, account, coins, out) {
+  if (!dep.fees) return;
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const read = (address, abi, functionName, args = []) => pub.readContract({ address, abi, functionName, args });
+  const base = (await pub.getBlock()).baseFeePerGas ?? 0n;
+  const price = { maxPriorityFeePerGas: TIP, maxFeePerGas: base * 2n + TIP };
+  let nonce = await pub.getTransactionCount({ address: account.address, blockTag: "pending" });
+  const send = async (what, address, abi, functionName, args) => {
+    try {
+      const hash = await wallet.writeContract({ address, abi, functionName, args, nonce, ...price });
+      nonce++;
+      await pub.waitForTransactionReceipt({ hash, timeout: 20_000 });
+      out.fees = (out.fees ?? 0) + 1;
+    } catch (e) { out.feesWhy = `${what}: ${String(e.shortMessage || e.message || e).slice(0, 100)}`; }
+  };
+  const now = Math.floor(Date.now() / 1000), pointed = same(await read(dep.factory, PLATFORM, "feeRecipient"), dep.fees);
+  const push = [];
+  for (const coin of coins) {
+    const [creator, creatorFees, platformFees, arrived] = await Promise.all([read(coin, COIN, "creator"), read(coin, COIN, "creatorFees"), read(coin, COIN, "platformFees"), read(dep.fees, FEES, "platformIn", [coin])]);
+    if (same(creator, dep.fees) && creatorFees >= WORTH) await send("distribute", dep.fees, FEES, "distribute", [coin]);
+    if (pointed && platformFees >= WORTH) push.push(coin);
+    if (arrived >= WORTH) await send("settle", dep.fees, FEES, "settle", [coin]);
+  }
+  if (push.length) await send("push", dep.factory, PLATFORM, "pushPlatformFees", [push.slice(0, 20)]);
+  // The buybacks: each coin's own pot, and the flywheel's (kept under the official coin).
+  for (const coin of coins) {
+    const [pot, last, listing] = await Promise.all([read(dep.fees, FEES, "burnPot", [coin]), read(dep.fees, FEES, "lastBuyback", [coin]), read(dep.factory, PLATFORM, "listings", [coin])]);
+    if (pot >= POT_WORTH && now >= Number(last) + 60 && now >= Number(listing[3]) + 60) await send("buyback", dep.fees, FEES, "buyback", [coin]);
+  }
+}
 /** Ink's blocks are far from full: a small tip is enough, and the library's default is a thousand times this. */
 const TIP = 1_000_000n; // 0.001 gwei
 
@@ -37,9 +82,11 @@ async function run(key, deadline) {
     return list.map((coin) => ({ coin, hook: set.hook }));
   }))).flat();
   const n = coins.length;
+  const out0 = {};
+  await programmedFees(pub, wallet, account, coins.filter((c) => c.hook === dep.hook).map((c) => c.coin), out0).catch((e) => { out0.feesWhy = String(e.shortMessage || e.message || e).slice(0, 100); });
   // The due time each coin was last ticked for: the same answer again is a node that has not caught up, not a new tick.
   const ticked = new Map();
-  const waiting = new Set(), out = { keeper: account.address, coins: n, live: 0, sent: 0, refused: 0, rounds: 0, why: "" };
+  const waiting = new Set(), out = { keeper: account.address, coins: n, live: 0, sent: 0, refused: 0, rounds: 0, why: "", ...out0 };
   let nonce = await pub.getTransactionCount({ address: account.address, blockTag: "pending" });
   while (Date.now() < deadline) {
     out.rounds++;

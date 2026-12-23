@@ -386,3 +386,21 @@ img.disc { border-radius: 50%; object-fit: cover; flex: none; background: var(--
 .copy-ca.done i { background: var(--release, #3DD6B5); color: #06110E; }
 
 .tag.official { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--ink, #7132F5); color: #fff; font: 600 10.5px Geist, system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; font-style: normal; border: 0; }
+
+/* Programmable fees */
+.split-edit { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.split-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.2fr) auto auto; gap: 8px; align-items: center; }
+.split-row select, .split-row input { min-width: 0; width: 100%; padding: 9px 10px; border: 1px solid var(--line, #24222E); border-radius: 8px; background: var(--bg, #0A0A0E); color: inherit; font: inherit; font-size: 13px; }
+.split-row input.mono { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12px; }
+.split-note { font-size: 12px; color: var(--muted, #8B879C); }
+.split-pct { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.split-pct input { width: 62px; text-align: right; }
+.split-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted, #8B879C); }
+.split-foot .bad { color: var(--burn, #FF7A45); }
+@media (max-width: 560px) { .split-row { grid-template-columns: minmax(0, 1fr) auto; } .split-row select { grid-column: 1 / -1; } }
+.fee-panel { margin-top: 14px; padding: 14px; border: 1px solid var(--line, #24222E); border-radius: 14px; }
+.fee-panel .label { margin: 0 0 6px; }
+.fee-split { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.fee-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.fee-go .btn { flex: 1 1 140px; }
+.fee-edit { margin-top: 12px; }

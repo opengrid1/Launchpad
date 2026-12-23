@@ -105,6 +105,16 @@ export function Disclosures() {
         <li>Nothing on this site is advice. The figures here are read from {CHAIN} and can be late or wrong; the chain is the record.</li>
       </ul>
 
+      {!!ADDR.fees && (
+        <>
+          <h2>Programmable fees</h2>
+          <p>A creator may divide the creator's {pct(S.creator, 0)} of the trade fee at launch: among up to 10 shares, each of which pays a wallet, buys the coin back and burns it, or buys {BRAND}'s own coin and burns it. A coin launched with a divided fee has the fees contract as its creator of record; the wallet that launched it owns the fee, and can change the division, hand it to another wallet, or lock it for good. The reserve's {pct(S.reserve, 0)} is not touched by any of this.</p>
+          <p>Anyone may pay a coin's fee out or make a buyback; the money goes only where the division says. A buyback spends 0.01 ETH at most, once a minute, and none in a coin's first minute. The platform's bot does both when the amounts are worth the gas.</p>
+          <p>When the platform's own {pct(S.platform, 0)} is pointed at the fees contract, it is divided too: a share to the site or bot that brought the coin, if the admin has approved it as a partner (half of the platform's fee at most), a share to buying {BRAND}'s own coin and burning it, and the rest to the platform's treasury. The admin sets those shares and can change them; it has no say over a coin's creator fee.</p>
+          <p>The fees contract is separate from the launchpad's own contracts and, like them, has not been audited. A fault in it could lose the creator fees it holds; it never holds a reserve or a coin's liquidity.</p>
+        </>
+      )}
+
       <h2>Who sends the ticks</h2>
       <p>A contract cannot act by itself, so a tick happens only when someone sends one. Anyone may: the contract refuses a tick that is not due, and it chooses the size and the side of the trade itself, so whoever sends it decides nothing. The reserve repays the sender a small, capped part of the gas. The platform runs a bot that sends them; its key holds only the ETH it pays gas with, and has no power over any reserve. If nobody sent ticks, a reserve would still catch, burn and release, because those happen inside people's own trades.</p>
       <p>Ticks are not free. At the gas price on {CHAIN} when this was written, one tick costs about 0.0000004 ETH, and the reserve repays it (never more than 0.5% of its ETH for one tick). A coin that ticks every second all day would spend about 0.04 ETH of its reserve on gas; one that ticks every 30 seconds, about 0.0013 ETH a day; a coin nobody has traded for an hour, almost nothing. A small reserve on a coin that is traded now and then in tiny amounts can spend more on its ticks than those trades bring it.</p>
@@ -117,7 +127,7 @@ export function Disclosures() {
       <h2>What is real today</h2>
       <p>The contracts are deployed on {CHAIN} and their source is published. They have not been audited. Coins launched here are real: they trade with real ETH, from your own wallet, and a transaction cannot be undone.</p>
       <dl className="facts addresses">
-        {CONTRACTS.map(([what, address]) => <div key={address}><dt>{what}</dt><dd><a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">{address}</a></dd></div>)}
+        {[...CONTRACTS, ...(ADDR.fees ? [["Fees: programmable creator and platform fees", ADDR.fees] as const] : [])].map(([what, address]) => <div key={address}><dt>{what}</dt><dd><a href={`${EXPLORER}/address/${address}`} target="_blank" rel="noreferrer">{address}</a></dd></div>)}
       </dl>
       <p><Link className="btn solid" to="/">Watch a reserve trade</Link></p>
     </section>
