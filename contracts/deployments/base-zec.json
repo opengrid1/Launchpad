@@ -52,5 +52,20 @@
       "block": 74241418,
       "firstBuyEth": "0.0003"
     }
-  ]
+  ],
+  "officialCoin": {
+    "name": "zbase.fun",
+    "symbol": "ZBASE",
+    "address": "0x0c23fFee7329A58A4cfCD30ec7Fe9aBB7A36f2EC",
+    "taxBps": 150,
+    "creatorBps": 3333,
+    "holderBps": 0,
+    "pair": "cbZEC",
+    "creator": "0x5EB95c7Eb0F7350be77F1473875fE2262157d3B0",
+    "salt": "0x000000000000000000000000000000000000000000000000627153261cd03dc8",
+    "tx": "0xba4d48561c4b58fdc027887b55c214106e6b75026ed6f7b93ed0e8e50c3da210",
+    "block": 74243949,
+    "firstBuyEth": "0",
+    "launchedAt": "2026-12-23T15:19:28.036Z"
+  }
 }
