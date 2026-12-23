@@ -424,3 +424,5 @@ img.disc { border-radius: 50%; object-fit: cover; flex: none; background: var(--
 .agent-h { font: 600 18px/1.3 var(--sans); color: var(--fg); }
 .agent-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.5; color: var(--fg2); }
 .agent-steps li::marker { color: var(--ink); font-weight: 600; }
+.agent-steps { list-style: decimal; }
+.agents > header { margin-bottom: 6px; }
