@@ -96,3 +96,23 @@ The official coin of Inkbeat. 3% trade fee, and 75% of it fills the coin's own r
 CA: 0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0
 
 www.inkbeat.fun
+
+=== THE TECH: OPEN CONTRACTS (23 Dec; 274 of 280) ===
+Inkbeat is not one website. It is an open set of contracts on @inkonchain.
+
+Any site, bot or launchpad can launch through the same factory. Whoever launches keeps 5% of that coin's fees for good, and 75% goes to the coin's own reserve.
+
+Build on it.
+
+www.inkbeat.fun
+
+=== THE TECH: THE FEE LIVES IN THE POOL (23 Dec; 276 of 280; figures as of 05:17 UTC) ===
+Inkbeat's fee is not on a website. It lives in the pool.
+
+Trade $INKBEAT through any router, bot or aggregator and 75% of the fee fills the coin's own reserve.
+
+No bonding curve. No migration.
+
+15h in: 690 ticks, 5 sell-offs caught, 36 burns. On chain.
+
+www.inkbeat.fun
