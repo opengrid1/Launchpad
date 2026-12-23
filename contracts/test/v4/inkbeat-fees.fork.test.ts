@@ -79,7 +79,7 @@ describe("InkbeatFees (fork of Ink): programmable creator and platform fees", fu
     const b1 = await (await fees.connect(erin).buyback(addr)).wait();
     const burned = events(b1, "BoughtAndBurned")[0];
     console.log("      buyback gas", b1.gasUsed.toString(), "| spent", ethers.formatEther(burned.ethSpent), "ETH, burned", ethers.formatEther(burned.coinsBurned), "coins");
-    expect(burned.ethSpent).to.equal(pot); // under the 0.01 ETH limit, so all of it
+    expect(burned.ethSpent).to.equal(pot); // under the limit of one buyback, so all of it
     expect(s0 - ((await coin.totalSupply()) as bigint)).to.equal(burned.coinsBurned);
     expect(burned.coinsBurned).to.be.gt(0n);
     expect(await fees.burnPot(addr)).to.equal(0n);
@@ -193,10 +193,13 @@ describe("InkbeatFees (fork of Ink): programmable creator and platform fees", fu
     expect(await fees.owed(dep.contracts.hook)).to.equal((due * 4_000n) / 10_000n);
     expect((await bal(dave.address)) - d0).to.equal((due * 2_000n) / 10_000n);
     const pot = (await fees.burnPot(addr)) as bigint;
-    expect(pot).to.be.gt(E("0.01"));
+    expect(pot).to.be.gt(E("0.003"));
     const b = await (await fees.connect(erin).buyback(addr)).wait();
-    expect(events(b, "BoughtAndBurned")[0].ethSpent).to.equal(E("0.01"));
-    expect(await fees.burnPot(addr)).to.equal(pot - E("0.01"));
+    expect(events(b, "BoughtAndBurned")[0].ethSpent).to.equal(E("0.003"));
+    expect(await fees.burnPot(addr)).to.equal(pot - E("0.003"));
+    // What the hook could not be paid can be pushed to it by anyone; it still refuses, and the credit stays.
+    await expect(fees.connect(erin).withdrawFor(dep.contracts.hook)).to.be.reverted;
+    expect(await fees.owed(dep.contracts.hook)).to.equal((due * 4_000n) / 10_000n);
     await expect(fees.connect(erin).buyback(addr)).to.be.revertedWithCustomError(fees, "TooSoon");
     await wait(60);
     await (await fees.connect(erin).buyback(addr)).wait();
@@ -214,6 +217,39 @@ describe("InkbeatFees (fork of Ink): programmable creator and platform fees", fu
     console.log("      buying 1 ETH ahead of a buyback and selling after it lost", ethers.formatEther(lost), "ETH");
     expect(lost).to.be.gt(0n);
     await network.provider.send("evm_revert", [snap]);
+  });
+
+  it("a token that arrives (a stock coin's platform fee) is passed on to the treasury whole", async () => {
+    // Wrapped ETH stands for any token: the fee of a coin paired with a stock arrives as a plain transfer like this one.
+    const weth = new ethers.Contract("0x4200000000000000000000000000000000000006", ["function deposit() payable", "function transfer(address,uint256) returns (bool)", "function balanceOf(address) view returns (uint256)"], bob);
+    await (await weth.deposit({ value: E("0.5") })).wait();
+    await (await weth.transfer(feesAddr, E("0.5"))).wait();
+    const treasury = await fees.treasury(), t0 = (await weth.balanceOf(treasury)) as bigint;
+    await (await fees.connect(erin).sweep(await weth.getAddress())).wait();
+    expect(((await weth.balanceOf(treasury)) as bigint) - t0).to.equal(E("0.5"));
+    expect(await weth.balanceOf(feesAddr)).to.equal(0n);
+    await expect(fees.connect(erin).sweep(await weth.getAddress())).to.be.revertedWithCustomError(fees, "NothingToDo");
+    // The real case, if the launchpad has a stock coin with a fee waiting: its fee, pushed here, reaches the treasury.
+    const n = Number(await factory.totalTokens());
+    for (let i = 0; i < n; i++) {
+      const c = await coinAt(await factory.allTokens(i)), pair = await c.pairAsset();
+      if (pair === ETH || ((await c.platformFees()) as bigint) === 0n) continue;
+      if ((await factory.feeRecipient()) !== feesAddr) await (await factory.connect(admin).setFeeRecipient(feesAddr)).wait();
+      const stock = new ethers.Contract(pair, ["function balanceOf(address) view returns (uint256)"], ethers.provider);
+      const due = (await c.platformFees()) as bigint, s0 = (await stock.balanceOf(treasury)) as bigint;
+      await (await factory.connect(erin).pushPlatformFees([await c.getAddress()])).wait();
+      expect(await stock.balanceOf(feesAddr)).to.equal(due);
+      await (await fees.connect(erin).sweep(pair)).wait();
+      expect(((await stock.balanceOf(treasury)) as bigint) - s0).to.equal(due);
+      console.log("      a live stock coin's platform fee,", ethers.formatEther(due), "of its stock, reached the treasury");
+    }
+    // A division cannot pay the fees contract itself, and the setters cannot be entered from inside a payment.
+    const coin = await launch(alice, [share(alice.address, 10_000, PAY)], ETH);
+    await expect(fees.connect(alice).setShares(await coin.getAddress(), [share(feesAddr, 10_000, PAY)])).to.be.revertedWithCustomError(fees, "BadShares");
+    await expect(fees.connect(admin).setPlatformSplit(5_000, feesAddr)).to.be.revertedWithCustomError(fees, "BadShares");
+    // It will not be deployed with a coin that is not the factory's, or a router that is another factory's.
+    const F = await ethers.getContractFactory("InkbeatFees");
+    await expect(F.deploy(dep.contracts.factory, dep.contracts.router, alice.address, dep.admin, 5_000)).to.be.revertedWithCustomError(fees, "BadSetup");
   });
 
   it("what it refuses: stock pairs, coins not launched here, and anyone but the admin setting the platform's division", async () => {

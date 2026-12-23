@@ -24,6 +24,7 @@ interface IInkbeatFeesCoin {
 
 interface IInkbeatFeesRouter {
     function buy(address coin, bytes calldata route, uint256 minCoinOut) external payable returns (uint256 coinOut);
+    function factory() external view returns (address);
 }
 
 /// @title InkbeatFees
@@ -49,7 +50,8 @@ interface IInkbeatFeesRouter {
 ///         It holds only what is on its way: creator fees between a claim and their division, pots waiting
 ///         to be burned, and payments a recipient refused. The admin (the factory's) approves partners and
 ///         sets the platform's division and its treasury; it has no say over any coin's creator fee.
-///         Coins paired with ETH only.
+///         Coins paired with ETH only: a coin paired with a stock pays its platform fee in that stock,
+///         which {sweep} passes on to the treasury whole.
 contract InkbeatFees {
     /// @dev How a share is paid: to a wallet, into buying back and burning the coin itself, or into
     ///      buying back and burning Inkbeat's own coin.
@@ -62,7 +64,9 @@ contract InkbeatFees {
     /// @notice The most a partner can be given of the platform's fee on its coins.
     uint16 public constant MAX_PARTNER_BPS = 5_000;
     /// @notice The most one buyback spends, and the least time between two buybacks of the same coin.
-    uint256 public constant BUYBACK_MAX = 0.01 ether;
+    /// @dev Small against a pool (about 2 ETH deep at launch), so that buying ahead of a buyback costs several
+    ///      times more in trade fees than it gains, and under the size of buy a coin's reserve sells into.
+    uint256 public constant BUYBACK_MAX = 0.003 ether;
     uint256 public constant BUYBACK_GAP = 60;
     /// @notice No buyback of a coin this soon after its launch: its trade fee starts at 99% and falls for 20 seconds.
     uint256 public constant BUYBACK_AFTER_LAUNCH = 60;
@@ -114,6 +118,7 @@ contract InkbeatFees {
     event BoughtAndBurned(address indexed coin, uint256 ethSpent, uint256 coinsBurned);
     event PartnerSet(address indexed partner, uint16 bps);
     event PlatformSplitSet(uint16 flywheelBps, address treasury);
+    event Swept(address indexed token, address indexed to, uint256 amount);
 
     error NotAdmin();
     error NotFeeOwner();
@@ -125,6 +130,7 @@ contract InkbeatFees {
     error NothingToDo();
     error ZeroAddress();
     error Reentered();
+    error BadSetup();
 
     modifier lock() {
         if (_entered != 1) revert Reentered();
@@ -141,6 +147,10 @@ contract InkbeatFees {
     constructor(IInkbeatFeesFactory factory_, IInkbeatFeesRouter router_, address official_, address treasury_, uint16 flywheelBps_) {
         if (address(factory_) == address(0) || address(router_) == address(0) || official_ == address(0) || treasury_ == address(0)) revert ZeroAddress();
         if (flywheelBps_ > BPS) revert BadShares();
+        // The official coin must be a coin of this factory paired with ETH, and the router must be this factory's:
+        // otherwise the flywheel's pot could never be spent.
+        (, address pair,, uint64 createdAt,) = factory_.listings(official_);
+        if (createdAt == 0 || pair != address(0) || router_.factory() != address(factory_) || treasury_ == address(this)) revert BadSetup();
         factory = factory_;
         router = router_;
         official = official_;
@@ -184,7 +194,7 @@ contract InkbeatFees {
     }
 
     /// @notice Change how a coin's creator fee is divided. Its fee owner only, and not once locked.
-    function setShares(address coin, Share[] calldata shares) external {
+    function setShares(address coin, Share[] calldata shares) external lock {
         if (msg.sender != feeOwner[coin]) revert NotFeeOwner();
         if (locked[coin]) revert Locked();
         _check(shares);
@@ -192,14 +202,14 @@ contract InkbeatFees {
     }
 
     /// @notice Make a coin's division permanent. Cannot be undone.
-    function lockShares(address coin) external {
+    function lockShares(address coin) external lock {
         if (msg.sender != feeOwner[coin]) revert NotFeeOwner();
         locked[coin] = true;
         emit SharesLocked(coin);
     }
 
     /// @notice Hand the ownership of a coin's fee to another address.
-    function setFeeOwner(address coin, address owner) external {
+    function setFeeOwner(address coin, address owner) external lock {
         if (msg.sender != feeOwner[coin]) revert NotFeeOwner();
         if (owner == address(0)) revert ZeroAddress();
         feeOwner[coin] = owner;
@@ -281,12 +291,29 @@ contract InkbeatFees {
     }
 
     /// @notice Collect payments that could not be sent to the caller.
-    function withdraw() external lock {
-        uint256 amount = owed[msg.sender];
+    function withdraw() external {
+        withdrawFor(msg.sender);
+    }
+
+    /// @notice Send `to` the payments it could not be sent before, with all the gas it needs. Anyone may call:
+    ///         a recipient that is a contract may have no way to call {withdraw} itself.
+    function withdrawFor(address to) public lock {
+        uint256 amount = owed[to];
         if (amount == 0) revert NothingToDo();
-        owed[msg.sender] = 0;
-        (bool ok,) = msg.sender.call{value: amount}("");
+        owed[to] = 0;
+        (bool ok,) = to.call{value: amount}("");
         require(ok, "eth transfer");
+    }
+
+    /// @notice Pass a token this contract holds on to the treasury. A coin paired with a stock pays its platform
+    ///         fee in that stock, which arrives here when the platform's fee is pointed here; this contract
+    ///         divides ETH only, and holds no token of its own between calls. Anyone may call.
+    function sweep(address token) external lock returns (uint256 amount) {
+        amount = IInkbeatFeesCoin(token).balanceOf(address(this));
+        if (amount == 0) revert NothingToDo();
+        (bool ok, bytes memory ret) = token.call(abi.encodeCall(IInkbeatFeesCoin.transfer, (treasury, amount)));
+        require(ok && (ret.length == 0 || abi.decode(ret, (bool))), "token transfer");
+        emit Swept(token, treasury, amount);
     }
 
     // ---------------------------------------------------------------------
@@ -304,7 +331,7 @@ contract InkbeatFees {
     /// @notice Set the flywheel's share of the platform fee (after a partner's), and the treasury for the rest.
     function setPlatformSplit(uint16 flywheelBps_, address treasury_) external onlyAdmin {
         if (treasury_ == address(0)) revert ZeroAddress();
-        if (flywheelBps_ > BPS) revert BadShares();
+        if (flywheelBps_ > BPS || treasury_ == address(this)) revert BadShares();
         flywheelBps = flywheelBps_;
         treasury = treasury_;
         emit PlatformSplitSet(flywheelBps_, treasury_);
@@ -312,12 +339,12 @@ contract InkbeatFees {
 
     // ---------------------------------------------------------------------
 
-    function _check(Share[] calldata shares) internal pure {
+    function _check(Share[] calldata shares) internal view {
         if (shares.length == 0 || shares.length > MAX_SHARES) revert BadShares();
         uint256 total;
         for (uint256 i; i < shares.length; ++i) {
             if (shares[i].bps == 0 || shares[i].kind > BURN_OFFICIAL) revert BadShares();
-            if (shares[i].kind == PAY && shares[i].to == address(0)) revert BadShares();
+            if (shares[i].kind == PAY && (shares[i].to == address(0) || shares[i].to == address(this))) revert BadShares();
             total += shares[i].bps;
         }
         if (total != BPS) revert BadShares();
