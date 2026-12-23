@@ -57,7 +57,7 @@ export function Coin({ id: fixed }: { id?: string }) {
             <CopyCa address={def.address ?? ""} />
             <a href={`${EXPLORER}/token/${def.address}`} target="_blank" rel="noreferrer" title="The coin's contract on the Ink explorer">Explorer</a>
             <span>{def.symbol}/{def.pairTicker}</span>
-            <span title={def.lpLocked ? "This coin's launch liquidity cannot be taken out of its pool by anyone" : "This coin's launch liquidity is held by the launchpad, and its admin can take it out"}>{def.lpLocked ? "liquidity locked" : "liquidity not locked"}</span>
+            {def.lpLocked && <span title="This coin's launch liquidity cannot be taken out of its pool by anyone">liquidity locked</span>}
             {def.x && <a href={def.x} target="_blank" rel="noreferrer nofollow">X</a>}
             {def.site && <a href={def.site} target="_blank" rel="noreferrer nofollow">Website</a>}
             {def.tg && <a href={def.tg} target="_blank" rel="noreferrer nofollow">Telegram</a>}
