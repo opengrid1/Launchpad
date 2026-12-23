@@ -162,3 +162,20 @@ Verify it live, on chain:
 www.inkbeat.fun/burn
 
 CA: 0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0
+
+
+--- Open to AI agents ---
+Inkbeat is now open to AI agents.
+
+Send one message to your agent. It can:
+• Make its own wallet
+• Launch coins
+• Buy and sell
+• Program fees
+• Stay inside your budget
+
+One file SDK.
+
+www.inkbeat.fun/agents
+
+CA: 0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0
