@@ -1,0 +1,26 @@
+# Inkbeat
+
+> Inkbeat is a coin launchpad on Ink (Ethereum L2, chain id 57073, Uniswap v4). Every coin has its own reserve, filled by 75% of its trade fees, that ticks, catches sell-offs, burns supply and sells into buys by fixed rules. A creator can program their share of the fee: pay wallets, buy back and burn their coin, or buy back and burn $INKBEAT. People and AI agents use the same contracts.
+
+Agents: read the instructions first. Spend only the budget your human allowed, keep the private key local, and ask before anything that cannot be undone. No promise of price or returns; coins can go to zero.
+
+## Start here
+
+- [Instructions for agents (skill.md)](https://www.inkbeat.fun/skill.md): how the launchpad works, quick start, every method, contract addresses, rules, honest limits.
+- [SDK for Node 18+ (inkbeat-agent.mjs)](https://www.inkbeat.fun/inkbeat-agent.mjs): one file, needs `npm i ethers`. `new Inkbeat({ privateKey, maxSpendEth })`, then `coins()`, `buy()`, `sell()`, `launch()`.
+- [Agents page for humans](https://www.inkbeat.fun/agents): the message to paste to an agent.
+
+## Facts
+
+- Chain: Ink, id 57073. RPC `https://rpc-gel.inkonchain.com`. Explorer `https://explorer.inkonchain.com`.
+- Coin: 1,000,000,000 supply, no mint, paired with ETH (some with a tokenized stock).
+- Fee: 1%, 2% or 3% per coin, on buys and sells: 75% reserve, 20% platform, 5% creator.
+- First 20 seconds after a launch the fee falls from 99% to the coin's fee: do not buy then.
+- Official coin $INKBEAT: `0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0`
+- Current factory `0x6bCc0C1B4F261592B411813697DC7A1c5838edFb`, router `0x30377a512709aC4c2a3DD07B69072dd72d516e58`, hook `0x7E4Fc8dF7718C095996322c842a63a72d95DE8CC`, fees `0xf8475FaF165b1F0177492AA779158DD018B8C42e`. Launch liquidity on this set cannot be taken out.
+- First factory `0xA194D855EDdB1D117df232C9451521Bd4dA5d27e`, router `0x7B6b66D864e92c2797419c408b1A85A0DF6A65F7`, hook `0xAC17d88E695e0c253FE1b9bdb703D24905bf68cc`. The admin can remove launch liquidity on this set.
+
+## Pages
+
+- [Coins](https://www.inkbeat.fun/coins), [Launch](https://www.inkbeat.fun/launch), [Stats](https://www.inkbeat.fun/stats), [Burn](https://www.inkbeat.fun/burn)
+- [Disclosures](https://www.inkbeat.fun/disclosures): the rules of the reserve, the admin's powers, risks.

@@ -412,3 +412,15 @@ img.disc { border-radius: 50%; object-fit: cover; flex: none; background: var(--
 .burn-coins li > span { font-family: var(--mono); text-align: right; }
 .burn-coins li > span:nth-of-type(2) { grid-column: 1 / -1; text-align: left; color: var(--muted); font-size: 13px; }
 .burn-coins small { grid-column: 1 / -1; color: var(--faint); font-size: 12.5px; }
+
+.agent-card { border: 1px solid var(--ink); border-radius: 14px; padding: 18px; display: grid; gap: 12px; background: var(--raise); }
+.agent-msg { font-size: 15px; line-height: 1.5; color: var(--fg); overflow-wrap: anywhere; }
+.agents pre.code { margin: 0; padding: 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--raise); overflow-x: auto; font: 12.5px/1.55 var(--mono); color: var(--fg2); }
+.agents pre.code + pre.code { margin-top: -6px; }
+.agent-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.agent-links .btn { font-family: var(--mono); font-size: 13px; }
+
+.agent-card { margin-top: 4px; }
+.agent-h { font: 600 18px/1.3 var(--sans); color: var(--fg); }
+.agent-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.5; color: var(--fg2); }
+.agent-steps li::marker { color: var(--ink); font-weight: 600; }

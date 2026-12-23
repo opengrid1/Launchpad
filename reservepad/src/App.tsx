@@ -4,6 +4,7 @@ import { Shell } from "./components/Shell";
 import { useLiveCoins } from "./coins";
 import { Coin } from "./pages/Coin";
 import { Admin } from "./pages/Admin";
+import { Agents } from "./pages/Agents";
 import { Burn } from "./pages/Burn";
 import { Coins } from "./pages/Coins";
 import { Disclosures } from "./pages/Disclosures";
@@ -38,6 +39,7 @@ export function App() {
         <Route path="/stats" element={<Stats />} />
         <Route path="/burn" element={<Burn />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/agents" element={<Agents />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/disclosures" element={<Disclosures />} />

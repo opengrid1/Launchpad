@@ -35,6 +35,7 @@ const NAV = [
   { to: "/coins", label: "Coins" },
   { to: "/stats", label: "Stats" },
   { to: "/burn", label: "Burn" },
+  { to: "/agents", label: "Agents" },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
