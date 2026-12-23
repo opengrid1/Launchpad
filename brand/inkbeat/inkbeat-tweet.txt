@@ -148,3 +148,17 @@ New launches: LP locked.
 CA: 0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0
 
 www.inkbeat.fun
+
+
+--- Burned again: 9.38% out of supply ---
+We burned $INKBEAT again.
+
+9.38% of the supply is gone for good: 93.78M $INKBEAT
+
+• 87.01M sent to the dead address
+• 6.77M destroyed by the reserve, buybacks and the fee flywheel
+
+Verify it live, on chain:
+www.inkbeat.fun/burn
+
+CA: 0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0
