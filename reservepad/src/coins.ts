@@ -27,22 +27,38 @@ const watched = new Map<string, number>();
 let timer: ReturnType<typeof setInterval> | undefined, round = 0, listing: Promise<void> | null = null;
 const bump = () => { state.version++; listeners.forEach((f) => f()); };
 
+/** Ink's public endpoints refuse a request now and then, a phone's more often: ask up to three times. */
+async function again<T>(go: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) { try { return await go(); } catch (e) { if (i >= 2) throw e; await new Promise((r) => setTimeout(r, 700 * (i + 1))); } }
+}
+
 /** Find the coins the factory has launched and read each one that is new. */
 function loadList(): Promise<void> {
   listing ??= (async () => {
     try {
-      const all = await readCoinAddresses();
-      await Promise.all(all.filter((a) => !state.coins.has(a.address.toLowerCase())).map(async (a) => {
-        const l = await readListing(a.address, a.set), coin = new ChainCoin(l);
-        await coin.refresh();
-        state.coins.set(a.address.toLowerCase(), { def: defOf(l), coin, version: 0 });
-      }));
+      const all = await again(() => readCoinAddresses());
       // Newest last: by launch time, whichever set a coin is on.
-      state.order = all.map((a) => a.address.toLowerCase()).filter((a) => state.coins.has(a)).sort((a, b) => (state.coins.get(a)!.def.createdAt ?? 0) - (state.coins.get(b)!.def.createdAt ?? 0));
-      state.status = "ready";
+      const order = () => { state.order = all.map((a) => a.address.toLowerCase()).filter((a) => state.coins.has(a)).sort((a, b) => (state.coins.get(a)!.def.createdAt ?? 0) - (state.coins.get(b)!.def.createdAt ?? 0)); };
+      // Each coin on its own: one that cannot be read now does not hold back the others, and is asked for again
+      // on the next round. A coin is shown as soon as it has been read.
+      let missed = 0;
+      await Promise.all(all.filter((a) => !state.coins.has(a.address.toLowerCase())).map(async (a) => {
+        try {
+          const l = await again(() => readListing(a.address, a.set)), coin = new ChainCoin(l);
+          await again(() => coin.refresh());
+          state.coins.set(a.address.toLowerCase(), { def: defOf(l), coin, version: 0 });
+          order(); state.status = "ready"; bump();
+        } catch (e) { missed++; console.warn("could not read a coin", a.address, e); }
+      }));
+      order();
+      if (state.coins.size > 0 || all.length === 0) state.status = "ready";
+      else if (state.status === "loading") state.status = "failed";
+      if (missed) setTimeout(() => void loadList(), 4000);
     } catch (e) {
       console.warn("could not read the coins", e);
       if (state.status === "loading") state.status = "failed";
+      // Ask again soon, not at the next half minute.
+      if (state.coins.size === 0) setTimeout(() => void loadList(), 4000);
     }
     bump();
   })().finally(() => { listing = null; });

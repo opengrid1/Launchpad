@@ -43,11 +43,26 @@ const SPAN = 10_000n;
 /** A coin's trades are read from this far back at most: two days of one-second blocks. */
 const WINDOW = 172_800n;
 
+/** What has been read once is not asked for again: a span of past blocks does not change. */
+const logCache = new Map<string, any[]>();
+
 async function rpcLogs(url: string, filter: { address: Address; topics: (Hex | Hex[] | null)[] }, from: bigint, to: bigint): Promise<any[]> {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ ...filter, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` }] }) });
-  const body = await res.json();
-  if (body.error) throw new Error(body.error.message ?? "log query refused");
-  return body.result;
+  const key = `${filter.address}${JSON.stringify(filter.topics)}${from}-${to}`, hit = logCache.get(key);
+  if (hit) return hit;
+  // A public endpoint refuses a request now and then (429), a phone's more often: wait and ask again, up to four times.
+  for (let i = 0; ; i++) {
+    let res: Response | undefined;
+    try { res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getLogs", params: [{ ...filter, fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` }] }) }); } catch (e) { if (i >= 3) throw e; }
+    if (res?.ok) {
+      const body = await res.json();
+      if (body.error) throw new Error(body.error.message ?? "log query refused");
+      if (logCache.size > 4000) logCache.clear();
+      logCache.set(key, body.result);
+      return body.result;
+    }
+    if (i >= 3) throw new Error(`log query refused (${res?.status ?? "no answer"})`);
+    await new Promise((r) => setTimeout(r, 400 * 2 ** i + Math.random() * 300));
+  }
 }
 
 /** Every matching log in [from, to], in chain order. */
