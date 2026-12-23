@@ -1,15 +1,24 @@
 {
-  "hook": "0xAC17d88E695e0c253FE1b9bdb703D24905bf68cc",
-  "factory": "0xA194D855EDdB1D117df232C9451521Bd4dA5d27e",
-  "router": "0x7B6b66D864e92c2797419c408b1A85A0DF6A65F7",
-  "deployBlock": 64430027,
+  "hook": "0x7E4Fc8dF7718C095996322c842a63a72d95DE8CC",
+  "factory": "0x6bCc0C1B4F261592B411813697DC7A1c5838edFb",
+  "router": "0x30377a512709aC4c2a3DD07B69072dd72d516e58",
+  "deployBlock": 64506235,
+  "fees": "0xf8475FaF165b1F0177492AA779158DD018B8C42e",
+  "locked": true,
   "hidden": [],
   "official": "0xbef0856e91f95ab13191652f484d1c5b7beb2ba0",
+  "earlier": [
+    {
+      "hook": "0xAC17d88E695e0c253FE1b9bdb703D24905bf68cc",
+      "factory": "0xA194D855EDdB1D117df232C9451521Bd4dA5d27e",
+      "router": "0x7B6b66D864e92c2797419c408b1A85A0DF6A65F7",
+      "locked": false
+    }
+  ],
   "also": [
     {
       "hook": "0x979E554cd84e1AA53912D4a487cB71510AE828CC",
       "factory": "0x385d4Bd34A8Ef9A8e75b41eC77670AAe184AF4bF"
     }
-  ],
-  "fees": ""
+  ]
 }

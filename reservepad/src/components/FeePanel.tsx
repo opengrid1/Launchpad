@@ -55,7 +55,7 @@ export function FeePanel({ def, version }: { def: CoinDef; version: number }) {
         <button type="button" className="btn" disabled={!!busy || s.waiting === 0n} onClick={run("Pay out", "distribute", [coin])}>{busy === "Pay out" ? "Confirm in your wallet" : "Pay out"}</button>
         <button type="button" className="btn" disabled={!!busy || s.pot === 0n || wait > 0} onClick={run("Buy back and burn", "buyback", [coin])}>{busy === "Buy back and burn" ? "Confirm in your wallet" : wait > 0 && s.pot > 0n ? `Buy back in ${wait} s` : "Buy back and burn"}</button>
       </div>
-      <p className="trade-note">Anyone may press these: the money goes only where the division says. A buyback spends 0.01 ETH at most, once a minute.</p>
+      <p className="trade-note">Anyone may press these: the money goes only where the division says. A buyback spends 0.003 ETH at most, once a minute.</p>
       {mine && !s.locked && (
         edit ? (
           <div className="fee-edit">

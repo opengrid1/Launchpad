@@ -109,7 +109,7 @@ export function Disclosures() {
         <>
           <h2>Programmable fees</h2>
           <p>A creator may divide the creator's {pct(S.creator, 0)} of the trade fee at launch: among up to 10 shares, each of which pays a wallet, buys the coin back and burns it, or buys {BRAND}'s own coin and burns it. A coin launched with a divided fee has the fees contract as its creator of record; the wallet that launched it owns the fee, and can change the division, hand it to another wallet, or lock it for good. The reserve's {pct(S.reserve, 0)} is not touched by any of this.</p>
-          <p>Anyone may pay a coin's fee out or make a buyback; the money goes only where the division says. A buyback spends 0.01 ETH at most, once a minute, and none in a coin's first minute. The platform's bot does both when the amounts are worth the gas.</p>
+          <p>Anyone may pay a coin's fee out or make a buyback; the money goes only where the division says. A buyback spends 0.003 ETH at most, once a minute, and none in a coin's first minute. The platform's bot does both when the amounts are worth the gas.</p>
           <p>When the platform's own {pct(S.platform, 0)} is pointed at the fees contract, it is divided too: a share to the site or bot that brought the coin, if the admin has approved it as a partner (half of the platform's fee at most), a share to buying {BRAND}'s own coin and burning it, and the rest to the platform's treasury. The admin sets those shares and can change them; it has no say over a coin's creator fee.</p>
           <p>The fees contract is separate from the launchpad's own contracts and, like them, has not been audited. A fault in it could lose the creator fees it holds; it never holds a reserve or a coin's liquidity.</p>
         </>

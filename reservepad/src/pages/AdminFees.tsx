@@ -71,7 +71,7 @@ export function AdminFees({ coins, factory, recipient, onChange }: { coins: Show
       </div>
 
       <div className="admin-row">
-        <p>The flywheel holds <b>{eth(Number(formatEther(s.pot)), 5)} ETH</b> waiting to buy $INKBEAT and burn it: 0.01 ETH at most a time, once a minute. Anyone may do it; the bot does.</p>
+        <p>The flywheel holds <b>{eth(Number(formatEther(s.pot)), 5)} ETH</b> waiting to buy $INKBEAT and burn it: 0.003 ETH at most a time, once a minute. Anyone may do it; the bot does.</p>
         <button className="btn" disabled={!!busy || s.pot === 0n} onClick={run("Buy back and burn", () => feesCall("buyback", [OFFICIAL]))}>{label("Buy back and burn", "Buy back and burn $INKBEAT")}</button>
       </div>
 
