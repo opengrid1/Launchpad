@@ -64,6 +64,8 @@ contract InkbeatFees {
     /// @notice The most one buyback spends, and the least time between two buybacks of the same coin.
     uint256 public constant BUYBACK_MAX = 0.01 ether;
     uint256 public constant BUYBACK_GAP = 60;
+    /// @notice No buyback of a coin this soon after its launch: its trade fee starts at 99% and falls for 20 seconds.
+    uint256 public constant BUYBACK_AFTER_LAUNCH = 60;
     /// @dev Gas given to a wallet being paid. A recipient that needs more, or refuses, is credited in {owed}.
     uint256 internal constant PAY_GAS = 50_000;
 
@@ -169,7 +171,9 @@ contract InkbeatFees {
     {
         if (p.pair != address(0)) revert EthPairsOnly();
         _check(shares);
-        (coin,) = factory.launch{value: msg.value}(p, salt, "");
+        // The coin's address depends on the salt. Tying the salt to the caller means nobody else can launch
+        // the same coin first and so take the ownership of its fee.
+        (coin,) = factory.launch{value: msg.value}(p, keccak256(abi.encode(msg.sender, salt)), "");
         feeOwner[coin] = msg.sender;
         partnerOf[coin] = partner;
         _store(coin, shares);
@@ -265,6 +269,8 @@ contract InkbeatFees {
         uint256 pot = burnPot[coin];
         if (pot == 0) revert NothingToDo();
         if (block.timestamp < uint256(lastBuyback[coin]) + BUYBACK_GAP) revert TooSoon();
+        (,,, uint64 createdAt,) = factory.listings(coin);
+        if (block.timestamp < uint256(createdAt) + BUYBACK_AFTER_LAUNCH) revert TooSoon();
         uint256 spend = pot < BUYBACK_MAX ? pot : BUYBACK_MAX;
         burnPot[coin] = pot - spend;
         lastBuyback[coin] = uint64(block.timestamp);
