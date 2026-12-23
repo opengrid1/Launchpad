@@ -131,3 +131,20 @@ One job: back $INKBEAT.
 CA: 0xDF8c502D969C3BF619aB8D1485261d754D8e1e8b
 
 www.inkbeat.fun
+
+
+--- Programmable fees are live ---
+Programmable fees are live on Inkbeat.
+
+Creators program their fee:
+• Pay any wallet
+• Buy & burn their coin
+• Buy & burn $INKBEAT
+• Lock it forever
+
+Partners earn platform fees.
+New launches: LP locked.
+
+CA: 0xbEF0856e91f95Ab13191652f484d1c5b7BEB2BA0
+
+www.inkbeat.fun
