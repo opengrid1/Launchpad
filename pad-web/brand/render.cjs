@@ -69,8 +69,7 @@ const banner = (ink) => `<!doctype html><meta charset="utf-8"><style>
 const jobs = [
   { html: pfp(PURPLE, INK, INK), png: "origink-pfp.png", w: 1024, h: 1024, scale: 1 },
   { html: pfp("#000", PURPLE, "#000"), png: "origink-pfp-black.png", w: 1024, h: 1024, scale: 1 },
-  { html: banner("#fff"), png: "origink-banner.png", w: 1500, h: 500, scale: 2 },
-  { html: banner("#b79dff"), png: "origink-banner-purple-ink.png", w: 1500, h: 500, scale: 2 },
+  { html: banner("#b79dff"), png: "origink-banner.png", w: 1500, h: 500, scale: 2 },
 ];
 (async () => {
   const browser = await chromium.launch();
