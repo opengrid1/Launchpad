@@ -51,7 +51,7 @@ export const DEMO = String(import.meta.env.VITE_DEMO ?? "") === "1";
 export const BRAND = {
   name: String(import.meta.env.VITE_BRAND_NAME ?? "Origink"),
   tagline: "Launch a coin on Ink. Pick its hooks. Keep 80% of the base fee.",
-  x: String(import.meta.env.VITE_BRAND_X ?? ""),
+  x: String(import.meta.env.VITE_BRAND_X ?? "https://x.com/origink_fun"),
 };
 
 export const chain: Chain = defineChain({
