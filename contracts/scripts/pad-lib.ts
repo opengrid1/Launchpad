@@ -132,15 +132,17 @@ export async function deployStack(cfg: StackConfig) {
   const ROUTER = await router.getAddress();
   await count(await factory.setConverter(ROUTER));
   await count(await factory.renounceOwnership());
+  // read-only views for the website
+  const lens = await d("PadLens", FACTORY);
 
   return {
     gasUsed,
-    contracts: { hook, bank, floor, holders, vest, evolve, dao, coinDeployer, agentPass, furnace, factory, router, ...pl },
+    contracts: { hook, bank, floor, holders, vest, evolve, dao, coinDeployer, agentPass, furnace, factory, router, lens, ...pl },
     addresses: {
       hookDeployer: c2Addr, hook: HOOK, bank: BANK, factory: FACTORY, router: ROUTER, furnace: FURNACE,
       floorVault: deps.floorVault, holderVault: deps.holderVault, buybackVault: deps.buybackVault,
       evolve: deps.evolve, dao: deps.dao, coinDeployer: deps.coinDeployer, agentPass: PASS,
-      poolManager: PM, weth: WETH,
+      poolManager: PM, weth: WETH, lens: await lens.getAddress(),
     },
     plugins,
   };

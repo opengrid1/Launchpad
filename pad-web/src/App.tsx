@@ -1,0 +1,35 @@
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { Empty, Skeleton } from "./components/ui";
+import { Explore } from "./pages/Explore";
+
+const CoinPage = lazy(() => import("./pages/CoinPage").then((m) => ({ default: m.CoinPage })));
+const Launch = lazy(() => import("./pages/Launch").then((m) => ({ default: m.Launch })));
+const Portfolio = lazy(() => import("./pages/Portfolio").then((m) => ({ default: m.Portfolio })));
+const How = lazy(() => import("./pages/How").then((m) => ({ default: m.How })));
+const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
+
+function Loading() {
+  return <main className="page"><div className="col"><Skeleton height={60} /><Skeleton height={320} /></div></main>;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Layout>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<Explore />} />
+            <Route path="/coin/:address" element={<CoinPage />} />
+            <Route path="/launch" element={<Launch />} />
+            <Route path="/portfolio" element={<Portfolio />} />
+            <Route path="/how" element={<How />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="*" element={<main className="page"><Empty title="Nothing here">That page does not exist.</Empty></main>} />
+          </Routes>
+        </Suspense>
+      </Layout>
+    </BrowserRouter>
+  );
+}

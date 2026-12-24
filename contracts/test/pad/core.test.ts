@@ -396,6 +396,58 @@ describe("Pad core: fee engine, sinks and platform admin", function () {
     expect(await coin.balanceOf(q.creator.address)).to.be.gt(0n);
   });
 
+  it("the lens returns coins, prices and what a wallet can claim, in one call each", async () => {
+    const a = await launch(p, { name: "Alpha", symbol: "AAA", modules: M.FIXED_FEES, hookTaxBps: 200, sinks: [{ kind: SINK.FLOOR, bps: 5000 }, { kind: SINK.AIRDROP, bps: 5000 }] });
+    const b = await launch(p, { name: "Beta", symbol: "BBB" });
+    await buy(p, p.alice, a.addr, E(1));
+    const [page, total] = await p.lens.coins(0, 10);
+    expect(total).to.equal(2n);
+    expect(page.map((c: any) => c.symbol)).to.deep.equal(["BBB", "AAA"]); // newest first
+    const alpha = page[1];
+    expect(alpha.coin).to.equal(a.addr);
+    expect(alpha.markets.length).to.equal(1);
+    expect(alpha.markets[0].quoteSymbol).to.equal("WETH");
+    expect(alpha.markets[0].hookTaxBps).to.equal(200n);
+    expect(alpha.markets[0].creatorFees).to.equal(E(0.008));
+    // opened at $5,000 and a 1 ETH buy moved it well up
+    expect(page[0].markets[0].fdvUsd8).to.be.closeTo(5_000n * 10n ** 8n, 100n * 10n ** 8n);
+    expect(alpha.markets[0].fdvUsd8).to.be.gt(8_000n * 10n ** 8n);
+
+    const d = await p.lens.detail(a.addr);
+    expect(d.sinks.length).to.equal(2);
+    expect(d.floorCash).to.equal(E(0.01));
+    expect(d.cfg.coin).to.equal(a.addr);
+    await warp(301);
+    await buy(p, p.bob, a.addr, E(1));
+    const acct = await p.lens.account(a.addr, p.alice.address);
+    expect(acct.coinBalance).to.equal(await a.coin.balanceOf(p.alice.address));
+    expect(acct.holderRewards[0]).to.equal(await p.holders.pendingRewards(a.addr, p.alice.address));
+    expect(acct.holderRewards[0]).to.be.gt(0n);
+    expect(acct.isCreator).to.equal(false);
+    expect((await p.lens.account(a.addr, p.creator.address)).isCreator).to.equal(true);
+    const [tokens, amounts] = await p.lens.balances(p.alice.address, 0, 10);
+    expect(tokens).to.deep.equal([a.addr, b.addr]);
+    expect(amounts[0]).to.equal(acct.coinBalance);
+    expect(amounts[1]).to.equal(0n);
+    expect(await p.lens.createdBy(p.creator.address)).to.deep.equal([a.addr, b.addr]);
+
+    // quotes match what the trade then does, fees included, and change nothing
+    const bal = await a.coin.balanceOf(p.alice.address);
+    const [qBuy, cBuy] = await p.lens.connect(p.carol).quote.staticCall(a.addr, p.WETH, true, -E(0.5));
+    expect(qBuy).to.equal(E(0.5));
+    await buy(p, p.carol, a.addr, E(0.5));
+    expect(await a.coin.balanceOf(p.carol.address)).to.equal(cBuy);
+    const [qSell, cSell] = await p.lens.connect(p.alice).quote.staticCall(a.addr, p.WETH, false, -bal); // no approval needed
+    expect(cSell).to.equal(bal);
+    const ethBefore = await ethers.provider.getBalance(p.bob.address);
+    await a.coin.connect(p.alice).approve(p.ROUTER, bal);
+    await p.router.connect(p.alice).sell(a.addr, bal, 0, p.bob.address);
+    expect((await ethers.provider.getBalance(p.bob.address)) - ethBefore).to.equal(qSell);
+    // a refusal comes back as the refusal itself
+    const capped = await launch(p, { modules: M.MAX_TX, maxTxBps: 10 });
+    await expectInnerRevert(p.lens.connect(p.alice).quote.staticCall(capped.addr, p.WETH, true, -E(1)), p.hook, "MaxTxExceeded");
+  });
+
   describe("Furnace (flywheel)", () => {
     it("the keeper buys the platform coin with the platform share and burns it, at the admin's pace", async () => {
       const official = await launch(p, { name: "Official", symbol: "OFF" });

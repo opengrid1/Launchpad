@@ -1,0 +1,60 @@
+import { defineChain, type Address, type Chain } from "viem";
+
+/** Addresses and chain settings of one deployment (src/deployments/<name>.json). */
+export type Deployment = {
+  chainId: number;
+  chainName: string;
+  rpcUrl: string;
+  explorerUrl: string;
+  startBlock: number;
+  admin: Address;
+  cronWallet: Address;
+  officialCoin: Address;
+  contracts: Record<
+    "hook" | "bank" | "factory" | "router" | "furnace" | "floorVault" | "holderVault" | "buybackVault" | "evolve" | "dao"
+    | "agentPass" | "poolManager" | "weth" | "lens",
+    Address
+  >;
+  plugins: Record<
+    "GatedBuy" | "AgentGate" | "NftStrategy" | "FeeForward" | "BossRaid" | "KingOfHill" | "AthBreaker" | "MemoryHook"
+    | "BuilderCode" | "VelocityFee",
+    Address
+  >;
+};
+
+export const ZERO = "0x0000000000000000000000000000000000000000" as Address;
+
+// local.json is written by contracts/scripts/pad-dev.ts and is not committed;
+// ink.json is filled by the deploy script.
+const files = import.meta.glob("./deployments/*.json", { eager: true, import: "default" }) as Record<string, Deployment>;
+const pick = String(
+  import.meta.env.VITE_DEPLOYMENT ?? (import.meta.env.DEV && files["./deployments/local.json"] ? "local" : "ink"),
+);
+export const dep: Deployment = files[`./deployments/${pick}.json`] ?? files["./deployments/ink.json"];
+export const A = dep.contracts;
+export const PLUGINS = dep.plugins;
+
+/** False until the contracts are deployed and ink.json is filled. */
+export const LIVE = A.factory !== ZERO && A.lens !== ZERO;
+
+export const BRAND = {
+  name: String(import.meta.env.VITE_BRAND_NAME ?? "Pad"),
+  tagline: "Launch a coin on Ink. Pick its modules. Keep 80% of the base fee.",
+  x: String(import.meta.env.VITE_BRAND_X ?? ""),
+};
+
+export const chain: Chain = defineChain({
+  id: dep.chainId,
+  name: dep.chainName,
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: { default: { http: [String(import.meta.env.VITE_RPC_URL ?? dep.rpcUrl)] } },
+  blockExplorers: dep.explorerUrl ? { default: { name: "Explorer", url: dep.explorerUrl } } : undefined,
+});
+
+/** Fees every coin pays, fixed in the contracts. */
+export const FEES = { baseBps: 100, creatorPct: 80, platformPct: 20, maxTotalBps: 1000 };
+
+export const explorer = {
+  address: (a: string) => (dep.explorerUrl ? `${dep.explorerUrl}/address/${a}` : ""),
+  tx: (h: string) => (dep.explorerUrl ? `${dep.explorerUrl}/tx/${h}` : ""),
+};

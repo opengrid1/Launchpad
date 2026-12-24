@@ -111,11 +111,12 @@ export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigi
 
   const router = await d("PadRouter", PM, FACTORY, WETH);
   await (await factory.setConverter(await router.getAddress())).wait();
+  const lens = await d("PadLens", FACTORY);
 
   return {
     deployer, admin, creator, alice, bob, carol, keeper,
     weth, WETH, pm, PM, hook, hookAddr, bank, BANK, floor, holders, vest, evolve, dao, agentPass, mockNft,
-    plugins, furnace, factory, FACTORY, router, ROUTER: await router.getAddress(), d,
+    plugins, furnace, factory, FACTORY, router, ROUTER: await router.getAddress(), lens, d,
   };
 }
 

@@ -1,0 +1,175 @@
+import type { Address, Hex } from "viem";
+import { A, LIVE } from "../config";
+import { lensAbi } from "../abi";
+import { pc } from "./chain";
+
+/** One pair a coin trades on, with its live pool state. */
+export type Market = {
+  quote: Address;
+  quoteSymbol: string;
+  quoteDecimals: number;
+  poolId: Hex;
+  coinIs0: boolean;
+  sqrtPriceX96: bigint;
+  tick: number;
+  quoteUsd: number; // USD per whole unit of the pair asset
+  fdvUsd: number;
+  price: number; // pair asset per coin
+  priceUsd: number;
+  quoteReserve: bigint;
+  launchLiquidity: bigint;
+  hookTaxBps: number;
+  dynMaxBps: number;
+  snipeBpsNow: number;
+  creatorFees: bigint;
+  creatorFeesTotal: bigint;
+  platformFees: bigint;
+  burnedCoins: bigint;
+  burnSpent: bigint;
+  deepened: bigint;
+  pendingBurn: bigint;
+  pendingDeepen: bigint;
+};
+
+export type Coin = {
+  address: Address;
+  name: string;
+  symbol: string;
+  metadataURI: string;
+  creator: Address;
+  createdAt: number;
+  modules: number;
+  totalSupply: bigint;
+  poolOnly: boolean;
+  markets: Market[];
+  /** Largest market by FDV-weighted depth: the one shown by default. */
+  main: Market;
+  fdvUsd: number;
+  priceUsd: number;
+};
+
+export type CoinDetail = {
+  coin: Coin;
+  cfg: {
+    launchedAt: number; hookTaxBps: number; dynMaxBps: number; dynSigmaBps: number; snipeBps: number; snipeWindow: number;
+    maxTxBps: number; launchTick: number;
+  };
+  sinks: { kind: number; bps: number; target: Address }[];
+  plugins: Address[];
+  floor: { cash: bigint; lent: bigint; priceX18: bigint; loans: boolean };
+  airdrop: { mode: number; epoch: number; shares: bigint; unlockedBps: number };
+  vest: { mode: number; start: number; duration: number; deposited: bigint; claimed: bigint; claimable: bigint; unlockedBps: number };
+};
+
+export type Account = {
+  nativeBalance: bigint;
+  coinBalance: bigint;
+  coinAllowanceRouter: bigint;
+  coinAllowanceFloor: bigint;
+  holderShares: bigint;
+  quoteBalances: bigint[];
+  quoteAllowancesRouter: bigint[];
+  holderRewards: bigint[];
+  isCreator: boolean;
+};
+
+const Q96 = 2 ** 96;
+
+/** Pair asset per coin, from the pool's sqrt price. */
+export function priceFromSqrt(sqrtPriceX96: bigint, coinIs0: boolean, quoteDecimals: number): number {
+  const r = Number(sqrtPriceX96) / Q96;
+  const raw = r * r; // currency1 per currency0, in raw units
+  const perCoinRaw = coinIs0 ? raw : raw === 0 ? 0 : 1 / raw;
+  return perCoinRaw * 10 ** (18 - quoteDecimals);
+}
+
+function toMarket(m: any): Market {
+  const quoteDecimals = Number(m.quoteDecimals);
+  const quoteUsd = Number(m.quoteUsd8) / 1e8;
+  const price = priceFromSqrt(m.sqrtPriceX96, m.coinIs0, quoteDecimals);
+  return {
+    quote: m.quote, quoteSymbol: m.quoteSymbol, quoteDecimals, poolId: m.poolId, coinIs0: m.coinIs0,
+    sqrtPriceX96: m.sqrtPriceX96, tick: Number(m.tick), quoteUsd, fdvUsd: Number(m.fdvUsd8) / 1e8, price, priceUsd: price * quoteUsd,
+    quoteReserve: m.quoteReserve, launchLiquidity: m.launchLiquidity, hookTaxBps: Number(m.hookTaxBps), dynMaxBps: Number(m.dynMaxBps),
+    snipeBpsNow: Number(m.snipeBpsNow), creatorFees: m.creatorFees, creatorFeesTotal: m.creatorFeesTotal, platformFees: m.platformFees,
+    burnedCoins: m.burnedCoins, burnSpent: m.burnSpent, deepened: m.deepened, pendingBurn: m.pendingBurn, pendingDeepen: m.pendingDeepen,
+  };
+}
+
+function toCoin(v: any): Coin {
+  const markets: Market[] = v.markets.map(toMarket);
+  const main = markets[0];
+  return {
+    address: v.coin, name: v.name, symbol: v.symbol, metadataURI: v.metadataURI, creator: v.creator, createdAt: Number(v.createdAt),
+    modules: Number(v.modules), totalSupply: v.totalSupply, poolOnly: v.poolOnly, markets, main,
+    fdvUsd: main?.fdvUsd ?? 0, priceUsd: main?.priceUsd ?? 0,
+  };
+}
+
+/** A page of coins, newest first. */
+export async function loadCoins(offset = 0, limit = 100): Promise<{ coins: Coin[]; total: number }> {
+  if (!LIVE) return { coins: [], total: 0 };
+  const [page, total] = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "coins", args: [BigInt(offset), BigInt(limit)] });
+  return { coins: page.map(toCoin), total: Number(total) };
+}
+
+export async function loadCoinsByAddress(list: Address[]): Promise<Coin[]> {
+  if (!LIVE || list.length === 0) return [];
+  const page = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "coinsOf", args: [list] });
+  return page.map(toCoin);
+}
+
+export async function loadDetail(address: Address): Promise<CoinDetail> {
+  const d: any = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "detail", args: [address] });
+  return {
+    coin: toCoin(d.view_),
+    cfg: {
+      launchedAt: Number(d.cfg.launchedAt), hookTaxBps: Number(d.cfg.hookTaxBps), dynMaxBps: Number(d.cfg.dynMaxBps),
+      dynSigmaBps: Number(d.cfg.dynSigmaBps), snipeBps: Number(d.cfg.snipeBps), snipeWindow: Number(d.cfg.snipeWindow),
+      maxTxBps: Number(d.cfg.maxTxBps), launchTick: Number(d.cfg.launchTick),
+    },
+    sinks: d.sinks.map((s: any) => ({ kind: Number(s.kind), bps: Number(s.bps), target: s.target })),
+    plugins: [...d.plugins],
+    floor: { cash: d.floorCash, lent: d.floorLent, priceX18: d.floorPriceX18, loans: d.loans },
+    airdrop: { mode: Number(d.airdropMode), epoch: Number(d.airdropEpoch), shares: d.airdropShares, unlockedBps: Number(d.airdropUnlockedBps) },
+    vest: {
+      mode: Number(d.vestMode), start: Number(d.vestStart), duration: Number(d.vestDuration), deposited: d.vestDeposited,
+      claimed: d.vestClaimed, claimable: d.vestClaimable, unlockedBps: Number(d.vestUnlockedBps),
+    },
+  };
+}
+
+function toAccount(a: any): Account {
+  return {
+    nativeBalance: a.nativeBalance, coinBalance: a.coinBalance, coinAllowanceRouter: a.coinAllowanceRouter,
+    coinAllowanceFloor: a.coinAllowanceFloor, holderShares: a.holderShares, quoteBalances: [...a.quoteBalances],
+    quoteAllowancesRouter: [...a.quoteAllowancesRouter], holderRewards: [...a.holderRewards], isCreator: a.isCreator,
+  };
+}
+
+export async function loadAccount(coin: Address, user: Address): Promise<Account> {
+  return toAccount(await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "account", args: [coin, user] }));
+}
+
+export async function loadAccounts(coins: Address[], user: Address): Promise<Account[]> {
+  if (coins.length === 0) return [];
+  const list = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "accounts", args: [coins, user] });
+  return list.map(toAccount);
+}
+
+/** Every coin a wallet holds, with its balance. */
+export async function loadHoldings(user: Address): Promise<{ address: Address; balance: bigint }[]> {
+  if (!LIVE) return [];
+  const out: { address: Address; balance: bigint }[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const [tokens, amounts] = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "balances", args: [user, BigInt(offset), 500n] });
+    tokens.forEach((t, i) => { if (amounts[i] > 0n) out.push({ address: t, balance: amounts[i] }); });
+    if (tokens.length < 500) break;
+  }
+  return out;
+}
+
+export async function loadCreated(user: Address): Promise<Address[]> {
+  if (!LIVE) return [];
+  return [...(await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "createdBy", args: [user] }))];
+}

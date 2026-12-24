@@ -1,0 +1,134 @@
+import type { Address, Hex } from "viem";
+import { A, dep } from "../config";
+import { hookAbi, poolManagerAbi } from "../abi";
+import { pc } from "./chain";
+import { chainNow } from "./clock";
+import { priceFromSqrt, type Market } from "./coins";
+
+/** One trade on a coin's pool, as the hook reported it. */
+export type Trade = {
+  block: number; time: number; tx: Hex; trader: Address; isBuy: boolean;
+  quote: number; // pair asset paid (buy) or received before fees (sell)
+  coins: number; fee: number; taxBps: number; surchargeBps: number; snipeBps: number;
+};
+/** The pool price after one swap. */
+export type PricePoint = { block: number; time: number; price: number };
+
+const STEP = 9_000n; // blocks per getLogs request: under the usual 10k limit
+const blockTimes = new Map<bigint, number>();
+
+async function timesOf(blocks: bigint[]): Promise<void> {
+  const need = [...new Set(blocks)].filter((b) => !blockTimes.has(b));
+  for (let i = 0; i < need.length; i += 25) {
+    await Promise.all(need.slice(i, i + 25).map(async (b) => {
+      const block = await pc.getBlock({ blockNumber: b });
+      blockTimes.set(b, Number(block.timestamp));
+    }));
+  }
+}
+
+async function ranged<T>(from: bigint, to: bigint, fetch: (a: bigint, b: bigint) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = [];
+  for (let a = from; a <= to; a += STEP) {
+    const b = a + STEP - 1n > to ? to : a + STEP - 1n;
+    out.push(...(await fetch(a, b)));
+  }
+  return out;
+}
+
+type Cached = { upTo: bigint; trades: Trade[]; prices: PricePoint[] };
+const memory = new Map<string, Cached>();
+
+/**
+ * Trades and price history of one market, read from chain events. Each call
+ * only fetches blocks it has not seen; `maxBlocks` bounds how far back the
+ * first call looks.
+ */
+export async function loadHistory(m: Market, maxBlocks = 400_000): Promise<{ trades: Trade[]; prices: PricePoint[] }> {
+  const latest = await pc.getBlockNumber();
+  const key = m.poolId;
+  const prev = memory.get(key);
+  const floor = latest > BigInt(maxBlocks) ? latest - BigInt(maxBlocks) : 0n;
+  const start = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
+  const from = prev ? prev.upTo + 1n : start;
+  if (from > latest) return prev ?? { trades: [], prices: [] };
+
+  const [tradeLogs, swapLogs] = await Promise.all([
+    ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
+    ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.poolManager, abi: poolManagerAbi, eventName: "Swap", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
+  ]);
+  await timesOf([...tradeLogs, ...swapLogs].map((l) => l.blockNumber));
+
+  const q = 10 ** m.quoteDecimals;
+  const trades: Trade[] = tradeLogs.map((l) => ({
+    block: Number(l.blockNumber), time: blockTimes.get(l.blockNumber) ?? 0, tx: l.transactionHash, trader: l.args.trader!,
+    isBuy: l.args.isBuy!, quote: Number(l.args.grossQuote!) / q, coins: Number(l.args.coinAmount!) / 1e18, fee: Number(l.args.fee!) / q,
+    taxBps: Number(l.args.taxBps!), surchargeBps: Number(l.args.surchargeBps!), snipeBps: Number(l.args.snipeBps!),
+  }));
+  const prices: PricePoint[] = swapLogs.map((l) => ({
+    block: Number(l.blockNumber), time: blockTimes.get(l.blockNumber) ?? 0,
+    price: priceFromSqrt(l.args.sqrtPriceX96!, m.coinIs0, m.quoteDecimals),
+  }));
+  const next: Cached = {
+    upTo: latest,
+    trades: [...(prev?.trades ?? []), ...trades],
+    prices: [...(prev?.prices ?? []), ...prices],
+  };
+  memory.set(key, next);
+  return next;
+}
+
+export type Candle = { time: number; open: number; high: number; low: number; close: number };
+
+/** Buckets price points into candles; a bucket with no trade is left out. */
+export function candles(prices: PricePoint[], seconds: number, startPrice?: number): Candle[] {
+  const out: Candle[] = [];
+  let last = startPrice;
+  for (const p of prices) {
+    const t = Math.floor(p.time / seconds) * seconds;
+    const cur = out[out.length - 1];
+    if (cur && cur.time === t) {
+      cur.high = Math.max(cur.high, p.price);
+      cur.low = Math.min(cur.low, p.price);
+      cur.close = p.price;
+    } else {
+      const open = last ?? p.price;
+      out.push({ time: t, open, high: Math.max(open, p.price), low: Math.min(open, p.price), close: p.price });
+    }
+    last = p.price;
+  }
+  return out;
+}
+
+/** Quote volume and trade count over the last `seconds`. */
+export function volume(trades: Trade[], seconds: number, now = chainNow()) {
+  let quote = 0, count = 0;
+  for (const t of trades) {
+    if (t.time >= now - seconds) {
+      quote += t.quote;
+      count++;
+    }
+  }
+  return { quote, count };
+}
+
+/**
+ * 24 h volume in USD per coin, from one sweep of the hook's trade events.
+ * `quoteUsdOf` maps a pool id to the USD price and decimals of its pair asset.
+ */
+export async function loadVolumes(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = 90_000) {
+  const latest = await pc.getBlockNumber();
+  const floor = latest > BigInt(blocks) ? latest - BigInt(blocks) : 0n;
+  const from = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
+  const logs = await ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
+  const byCoin = new Map<string, { usd: number; trades: number }>();
+  for (const l of logs) {
+    const p = pools.get(String(l.args.id).toLowerCase());
+    if (!p) continue;
+    const cur = byCoin.get(p.coin.toLowerCase()) ?? { usd: 0, trades: 0 };
+    cur.usd += (Number(l.args.grossQuote!) / 10 ** p.quoteDecimals) * p.quoteUsd;
+    cur.trades++;
+    byCoin.set(p.coin.toLowerCase(), cur);
+  }
+  return byCoin;
+}
