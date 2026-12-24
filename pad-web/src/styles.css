@@ -842,3 +842,12 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .codeblock { font-size: 12px; padding: 14px; margin-left: -4px; margin-right: -4px; }
   .legal .table td.mono { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* ---- stat tiles: whatever follows them keeps its distance, and on phones the tiles get more room ---- */
+.figs + * { margin-top: 16px; }
+@media (max-width: 720px) {
+  .figs { gap: 12px; }
+  .fig { padding: 14px; }
+  .fig small { margin-top: 4px; line-height: 1.35; }
+  .figs + * { margin-top: 18px; }
+}
