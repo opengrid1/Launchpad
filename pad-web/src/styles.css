@@ -1,4 +1,4 @@
-/* Pad design system. One dark theme, one accent. Numbers are tabular and monospaced. */
+/* Pad design system. One dark theme, one accent (purple). Numbers are tabular and monospaced. */
 :root {
   --bg: #000;
   --panel: #0a0a0a;
@@ -9,8 +9,9 @@
   --ink: #fafafa;
   --ink-2: #a1a1aa;
   --ink-3: #71717a;
-  --accent: #c8f751;
-  --accent-ink: #0a0c06;
+  --accent: #7c4dff;
+  --accent-ink: #fff;
+  --accent-text: #a98bff;
   --up: #22c55e;
   --down: #ef4444;
   --warn: #f2b84b;
@@ -67,7 +68,7 @@ img { display: block; max-width: 100%; }
 
 /* ---- type ---- */
 .h1 { font: 700 40px/1.05 var(--display); letter-spacing: -0.04em; }
-.h1 em { font-style: normal; color: var(--accent); }
+.h1 em { font-style: normal; color: var(--accent-text); }
 .h2 { font: 700 22px/1.2 var(--display); letter-spacing: -0.02em; }
 .h3 { font-size: 15px; font-weight: 700; }
 .title { font: 700 30px/1.1 var(--display); letter-spacing: -0.035em; }
@@ -77,7 +78,7 @@ img { display: block; max-width: 100%; }
 .caps { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); font-weight: 650; }
 .mono { font-family: var(--mono); font-size: 0.93em; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 0.93em; }
-.up { color: var(--up); } .down { color: var(--down); } .warn { color: var(--warn); } .acc { color: var(--accent); }
+.up { color: var(--up); } .down { color: var(--down); } .warn { color: var(--warn); } .acc { color: var(--accent-text); }
 .right { text-align: right; } .center { text-align: center; }
 .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -144,7 +145,7 @@ textarea.input { height: auto; min-height: 76px; padding: 10px 12px; resize: ver
 .toggle b { display: block; font-size: 13.5px; }
 .toggle span.d { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; line-height: 1.45; }
 .badge { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--ink-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.badge.accent { border-color: color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent); }
+.badge.accent { border-color: color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent-text); }
 .badge.warn { border-color: color-mix(in srgb, var(--warn) 50%, transparent); color: var(--warn); }
 .badge.up { border-color: color-mix(in srgb, var(--up) 50%, transparent); color: var(--up); }
 .badge.down { border-color: color-mix(in srgb, var(--down) 50%, transparent); color: var(--down); }
@@ -178,7 +179,7 @@ textarea.input { height: auto; min-height: 76px; padding: 10px 12px; resize: ver
 .toast { background: var(--panel-2); border: 1px solid var(--line-2); border-left: 3px solid var(--ink-3); border-radius: 10px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .toast.ok { border-left-color: var(--up); } .toast.err { border-left-color: var(--down); }
 .toast b { display: block; font-size: 13px; } .toast p { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
-.toast a { color: var(--accent); font-size: 12px; }
+.toast a { color: var(--accent-text); font-size: 12px; }
 .modal { position: fixed; inset: 0; z-index: 50; background: rgba(4, 6, 8, 0.7); display: grid; place-items: center; padding: 16px; }
 .modal > .card { width: min(420px, 100%); max-height: 86dvh; overflow: auto; }
 
@@ -379,7 +380,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .dock { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); height: calc(68px + env(safe-area-inset-bottom)); }
   .dock a, .dock button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px 5px; color: var(--ink-3); font-size: 11.5px; font-weight: 600; text-align: center; }
   .dock a.on { color: var(--ink); }
-  .dock a.on svg { color: var(--accent); }
+  .dock a.on svg { color: var(--accent-text); }
   .dock .launch { margin-top: -26px; padding-top: 0; }
   .dock .launch i { width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 0 0 5px var(--bg), 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent); }
   .dock .launch span { color: var(--ink); margin-top: 3px; }
@@ -747,12 +748,12 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 
 /* ---- navigation icons: solid shapes that take the bar's tint ---- */
 .nav a svg { opacity: 0.85; }
-.nav a.on svg { color: var(--accent); opacity: 1; }
+.nav a.on svg { color: var(--accent-text); opacity: 1; }
 .dock a svg, .dock button svg { width: 22px; height: 22px; }
-.dock a.on svg { color: var(--accent); }
-.dock .launch i { background: linear-gradient(160deg, #dcff7a, #b9ec3c); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 0 4px rgba(10, 10, 12, 0.96), 0 10px 26px color-mix(in srgb, var(--accent) 28%, transparent); }
+.dock a.on svg { color: var(--accent-text); }
+.dock .launch i { background: linear-gradient(160deg, #9a75ff, #6d3df5); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 4px rgba(10, 10, 12, 0.96), 0 10px 26px color-mix(in srgb, var(--accent) 28%, transparent); }
 .dock .launch i svg { width: 26px; height: 26px; }
-.top .btn.launchcta { background: linear-gradient(160deg, #dcff7a, #b9ec3c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); border-color: #c8f751; }
+.top .btn.launchcta { background: linear-gradient(160deg, #9a75ff, #6d3df5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); border-color: #8257ff; }
 .lbadge svg { flex: none; }
 @media (max-width: 720px) {
   .dock .launch i { width: 48px; height: 48px; border-radius: 14px; margin-top: -6px; }

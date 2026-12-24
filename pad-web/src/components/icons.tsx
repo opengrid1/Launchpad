@@ -74,8 +74,8 @@ const GLYPH: Record<number, { color: string; path: ReactNode }> = {
   [M.DYNAMIC_FEES]: { color: "#fb923c", path: <><path d="M4 18c3 0 4-9 8-9s4 5 8 5" /><path d="M4 20.500h16" /></> },
   [M.FIXED_FEES]: { color: "#cbd5e1", path: <><path d="m6.500 17.500 11-11" /><circle cx="8" cy="8" r="2.200" /><circle cx="16" cy="16" r="2.200" /></> },
   [M.VELOCITY_FEE]: { color: "#38bdf8", path: <><path d="M4.500 16a7.500 7.500 0 0 1 15 0" /><path d="m12 16 3.500-5.500M4.500 19.500h15" /></> },
-  [M.POOL_ONLY]: { color: "#c8f751", path: <><path d="m4 11 8-6.500 8 6.500" /><path d="M6.500 10v9.500h11V10M10 19.500v-5h4v5" /></> },
-  [M.MULTI_PAIR]: { color: "#c8f751", path: <><circle cx="8" cy="12" r="4.500" /><circle cx="16" cy="12" r="4.500" /></> },
+  [M.POOL_ONLY]: { color: "#a98bff", path: <><path d="m4 11 8-6.500 8 6.500" /><path d="M6.500 10v9.500h11V10M10 19.500v-5h4v5" /></> },
+  [M.MULTI_PAIR]: { color: "#a98bff", path: <><circle cx="8" cy="12" r="4.500" /><circle cx="16" cy="12" r="4.500" /></> },
 };
 
 /** A module's glyph, in its own colour. */
