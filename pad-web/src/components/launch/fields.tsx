@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { LIMITS, toBps, type Rung } from "../../lib/launch";
-import { Bar, Field, Input, Toggle } from "../ui";
+import { CAP, MODULES } from "../../lib/modules";
+import { IconCheck, IconInfo, ModuleIcon } from "../icons";
+import { openModule } from "../ModuleSheet";
+import { Bar, Field, Input } from "../ui";
 
 /** Small building blocks of the launch form. They only arrange the shared UI pieces. */
 
@@ -36,19 +39,30 @@ export function Choice<T extends string | number>(p: {
   );
 }
 
+const ALIAS: Record<string, string> = { "Several pairs": "MULTI_PAIR", Burn: "AUTO_BURN", Creator: "HOOK_TO_CREATOR" };
+export const moduleOf = (title: ReactNode) => (typeof title === "string" ? MODULES.find((m) => m.name === title || m.key === ALIAS[title]) : undefined);
+
 /**
- * A switch for one option. When something else excludes it, it is greyed out
- * with the reason; if it is already on, it stays usable so it can be switched
- * off, and the reason shows as a warning.
+ * One option as a tile: its mark, name and a short caption. Tapping it turns it
+ * on, and the tile then opens to full width with what it does and its settings.
+ * When something else excludes it, it is greyed out with the reason; if it is
+ * already on, it stays usable so it can be switched off.
  */
 export function Opt(p: { on: boolean; onChange: (on: boolean) => void; title: ReactNode; desc: ReactNode; why?: string; children?: ReactNode }) {
+  const m = moduleOf(p.title);
+  const disabled = !p.on && !!p.why;
   return (
-    <Toggle
-      on={p.on} onChange={p.onChange} title={p.title} disabled={!p.on && !!p.why}
-      desc={<>{p.desc}{p.why && <span className="warn" style={{ display: "block", marginTop: 3 }}>{p.why}</span>}</>}
-    >
-      {p.children}
-    </Toggle>
+    <div className={`ltile ${p.on ? "on" : ""} ${disabled ? "off" : ""}`}>
+      <button type="button" className="lt-main" disabled={disabled} aria-pressed={p.on} onClick={() => p.onChange(!p.on)}>
+        {m && <span className="lt-ico"><ModuleIcon bit={m.bit} size={34} /></span>}
+        <b>{p.title}</b>
+        <span className="lt-cap">{m ? CAP[m.key] : ""}</span>
+        {p.on && <span className="lt-check"><IconCheck size={13} /></span>}
+      </button>
+      {m && <button type="button" className="lt-info" aria-label={`About ${m.name}`} onClick={() => openModule(m.key)}><IconInfo size={15} /></button>}
+      {p.why && <p className="warn small lt-why">{p.why}</p>}
+      {p.on && <div className="lt-body"><p className="hint">{p.desc}</p>{p.children}</div>}
+    </div>
   );
 }
 

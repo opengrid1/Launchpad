@@ -274,6 +274,27 @@ textarea.input { height: auto; min-height: 76px; padding: 10px 12px; resize: ver
 .modcard h3 { font: 700 19px var(--display); letter-spacing: -0.02em; color: var(--mc); margin: 3px 0 6px; }
 .modcard p { color: var(--ink-2); font-size: 14.5px; line-height: 1.5; max-width: 38ch; position: relative; z-index: 1; }
 .modcard .ghost { position: absolute; right: -22px; bottom: -26px; opacity: 0.08; pointer-events: none; }
+/* a module explained: a sheet on phones, a centred panel on wide screens */
+.msheet-back { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; }
+.msheet { width: min(480px, 100%); max-height: 88dvh; display: flex; flex-direction: column; background: #0b0b0d; border: 1px solid var(--line-2); border-radius: 18px; overflow: hidden; animation: rise 0.2s ease-out; }
+.msheet-head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 0; }
+.msheet-head .ico { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.msheet-head h2 { font: 700 20px/1.2 var(--mono); letter-spacing: -0.02em; margin-top: 2px; }
+.kicker { font: 600 10px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.iconbtn.round { border-radius: 50%; width: 36px; height: 36px; }
+.msheet .tagline { padding: 12px 16px 14px; color: var(--ink); font-size: 14px; border-bottom: 1px solid var(--line); }
+.msheet-body { padding: 14px 16px; overflow-y: auto; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+.msheet .facts { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.msheet .facts ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink); }
+.msheet .facts li + li { margin-top: 6px; }
+.msheet-foot { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.msheet-foot .btn { height: 44px; border-radius: 10px; font-family: var(--mono); font-size: 13px; }
+button.modcard { all: unset; box-sizing: border-box; display: block; cursor: pointer; position: relative; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 18px; min-height: 172px; text-align: left; transition: border-color 0.15s, transform 0.2s; }
+button.modcard:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.modcard .more { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font: 600 11px var(--mono); letter-spacing: 0.04em; color: var(--mc); position: relative; z-index: 1; }
+button.chip.tap { cursor: pointer; font-family: inherit; }
+button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
+.modlist > div[role="button"] { cursor: pointer; }
 .tradebar { display: none; }
 .sheet-back { position: fixed; inset: 0; z-index: 55; background: rgba(3, 4, 5, 0.72); display: flex; align-items: flex-end; }
 .sheet { width: 100%; max-height: 92dvh; overflow: auto; background: var(--panel); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); animation: rise 0.22s ease-out; }
@@ -491,7 +512,12 @@ textarea.input { height: auto; min-height: 76px; padding: 10px 12px; resize: ver
 
   /* modules page: 26px title, 36px filters, 14px cards */
   .modgrid { gap: 12px; }
-  .modcard { padding: 20px; border-radius: 14px; min-height: 0; }
+  .modcard, button.modcard { padding: 20px; border-radius: 14px; min-height: 0; }
+  .msheet-back { place-items: end center; padding: 12px; }
+  .ltitle { font-size: 30px; line-height: 1.05; letter-spacing: -0.03em; }
+  .llead { font-size: 15px; }
+  .lt-main b { font-size: 14px; }
+  .lt-cap { font-size: 11.5px; }
   .modcard .ico { width: 36px; height: 36px; border-radius: 8px; margin-bottom: 12px; }
   .modcard .ico svg { width: 18px; height: 18px; }
   .modcard .grp { font-size: 10px; }

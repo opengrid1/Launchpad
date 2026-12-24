@@ -4,6 +4,7 @@ import { amount, pct, units } from "../lib/format";
 import { has, M, MODULES, SINK } from "../lib/modules";
 import { PLUGINS } from "../config";
 import { ModuleIcon, moduleColor } from "./icons";
+import { openModule } from "./ModuleSheet";
 
 /** Every module the coin runs, one row each, with what it has done so far where the chain says. */
 export function ModuleList({ detail }: { detail: CoinDetail }) {
@@ -53,7 +54,7 @@ export function ModuleList({ detail }: { detail: CoinDetail }) {
         {mods.map((x) => {
           const s = stat(x.bit, x.plugin);
           return (
-            <div key={x.key} title={x.blurb}>
+            <div key={x.key} title={x.blurb} role="button" tabIndex={0} onClick={() => openModule(x.key)}>
               <span className="ico" style={{ background: `color-mix(in srgb, ${moduleColor(x.bit)} 14%, transparent)` }}><ModuleIcon bit={x.bit} size={20} /></span>
               <div>
                 <b>{x.name}</b>

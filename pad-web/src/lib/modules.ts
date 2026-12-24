@@ -46,3 +46,45 @@ export const MODULES: ModuleInfo[] = [
 
 export const has = (modules: number | bigint, bit: number) => (Number(modules) & bit) !== 0;
 export const modulesOf = (modules: number | bigint) => MODULES.filter((m) => has(modules, m.bit));
+
+/** Two or three words under a module's name on a tile. */
+export const CAP: Record<string, string> = {
+  ANTI_SNIPE: "Opening sniper tax", ANTI_MEV: "Blocks sandwich bots", MAX_TX: "Caps trade size", BACKED_FLOOR: "A floor that rises",
+  DEEPEN_LPS: "Fees deepen the pool", GATED_BUY: "Your list buys first", AGENT_ONLY: "AI agents buy first", BUYBACK_VESTING: "Creator fees unlock slowly",
+  AUTO_BURN: "Buys back and burns", NFT_STRATEGY: "Fees sweep an NFT floor", EVOLVE: "Change fees later", DAO: "Holders vote on fees",
+  FEE_FORWARD: "Send fees onward", LOAN: "Borrow against the floor", HOLDER_AIRDROP: "Pays the holders", HOOK_TO_CREATOR: "A pot share to you",
+  CREATOR_TO_HOOK: "Your cut fills the pot", BOSS_RAID: "Buys fight a boss", KING_OF_HILL: "Last big buyer wins", ATH_BREAKER: "New highs win a prime",
+  MEMORY: "An agent sets the rules", BUILDER_CODE: "A share to a partner", DYNAMIC_FEES: "Tax grows with size", FIXED_FEES: "Flat extra tax",
+  VELOCITY_FEE: "Dumps pay more", POOL_ONLY: "Trades here only", MULTI_PAIR: "Up to 5 pairs",
+};
+
+/** What a module does, in a few plain facts. Shown when a module is opened. */
+export const MORE: Record<string, string[]> = {
+  ANTI_SNIPE: ["The extra tax starts at the rate you set, 1% to 99%, and falls in a straight line to zero over your window, up to 1 hour.", "Only buys pay it. Sells pay the normal fees.", "It is split like the base fee. Your own dev buy at launch does not pay it."],
+  ANTI_MEV: ["A wallet that bought in a block cannot sell in that same block, and the other way round.", "Several buys, or several sells, in one block still go through.", "It costs normal traders nothing and takes no fee."],
+  MAX_TX: ["One trade can move at most the share of the supply you set, 0.1% to 2.5%.", "Bigger traders have to split their trade.", "The cap stays for the life of the coin. Your dev buy at launch is not capped."],
+  BACKED_FLOOR: ["A share of the hook pot is set aside as backing, in the pair asset.", "A holder can redeem coins for their share of the backing. Redeemed coins are burned.", "The backing per coin only goes up."],
+  DEEPEN_LPS: ["A share of the hook pot is added to the coin's own pool as liquidity.", "A deeper pool means a trade moves the price less.", "That liquidity is held by the launchpad contract, like the launch liquidity."],
+  GATED_BUY: ["For a window after launch, 5 minutes to 24 hours, only wallets on your list can buy.", "You can cap what each listed wallet may spend.", "Sells are never blocked. After the window anyone can buy, for good."],
+  AGENT_ONLY: ["For a window after launch only wallets that hold an Agent Pass can buy.", "There is no list to manage.", "After the window anyone can buy, for good."],
+  BUYBACK_VESTING: ["Your creator fees are held back and unlock over the days you set, or step by step as the coin reaches FDV targets.", "You can claim only what has unlocked.", "Buyers can see the schedule on the coin page."],
+  AUTO_BURN: ["A share of the hook pot buys the coin from its own pool right after a trade.", "The coins bought are burned, so the supply only goes down.", "It runs inside the trade. Nobody has to trigger it."],
+  NFT_STRATEGY: ["A share of the hook pot saves up to buy the floor NFT of one collection the platform has listed.", "Each NFT bought is raffled to a holder, or resold with the proceeds burning the coin.", "Needs an ETH pair."],
+  EVOLVE: ["You can change the fee and how it is split after launch.", "The caps you set at launch can never be passed.", "A raise is announced first and applies an hour later. A cut applies at once."],
+  DAO: ["Evolve, with the coin's holders in charge instead of the creator.", "A holder with enough coins proposes a change; holders vote with their coins.", "A proposal that reaches the quorum set at launch can be executed by anyone."],
+  FEE_FORWARD: ["A share of the hook pot is sent to up to 4 addresses.", "You set the addresses and their split at launch.", "Anyone can trigger the payout; it always goes to those addresses."],
+  LOAN: ["A holder locks coins and borrows their floor value, for 7 to 90 days.", "Repaying returns the coins.", "A loan that is not repaid in time is settled: the locked coins are burned. Needs Backed Floor."],
+  HOLDER_AIRDROP: ["A share of the hook pot is paid to the coin's holders, pro rata, in the pair asset.", "Payouts are released over time, or as the coin reaches FDV targets.", "Holders claim from the coin page."],
+  HOOK_TO_CREATOR: ["A share of the hook pot is paid to you, on top of your cut of the base fee.", "It is paid in the pair asset.", "Buyback Vesting, if on, applies to it too."],
+  CREATOR_TO_HOOK: ["Your cut of the 1% base fee goes into the hook pot instead of to you.", "It lets a coin fund its modules with no extra tax on traders.", "You give up claiming that cut."],
+  BOSS_RAID: ["Every buy hits the boss for the amount it puts in the pool.", "When the boss falls, the loot chest pays the raiders by damage, with a bonus for the last hit.", "The next boss comes back stronger."],
+  KING_OF_HILL: ["A buy that is big enough takes the crown and restarts the countdown.", "When the countdown runs out, the last king wins the round's pot.", "Then a new round starts."],
+  ATH_BREAKER: ["A buy that sets a new all-time high earns a prime from the pot.", "The prime is paid if the buyer still holds 30 minutes later.", "A buyer who sells first forfeits it."],
+  MEMORY: ["For agent coins only: the coin's AI agent writes the rules.", "Wallets that dump pay more; wallets the agent marks as friends get some of the tax back.", "New rules are announced before they apply."],
+  BUILDER_CODE: ["A share of the hook pot is donated to a partner venue under your builder code.", "Needs an ETH pair.", "The venue is set by the platform."],
+  DYNAMIC_FEES: ["The hook tax moves between the minimum and the maximum you set.", "The bigger the share of the pool's depth a trade uses, the higher its tax.", "Small trades pay the minimum."],
+  FIXED_FEES: ["A flat hook tax on every trade, up to 9%, on top of the 1% base fee.", "It fills the hook pot.", "Your other modules decide where the pot goes."],
+  VELOCITY_FEE: ["A sell that pushes the price below its 4 hour average pays extra, up to the limit you set.", "A buy below the average earns its hook tax back.", "In a calm market it changes nothing."],
+  POOL_ONLY: ["The coin can only be traded through its own pool here.", "A copy pool elsewhere cannot trade it, so every trade pays the coin's fees.", "The platform admin can switch this off for a coin. It cannot be switched back on."],
+  MULTI_PAIR: ["One coin launches on 2 to 5 pair assets at once.", "Each pair is its own pool with its own share of the supply.", "It costs more gas, and liquidity is spread thinner."],
+};

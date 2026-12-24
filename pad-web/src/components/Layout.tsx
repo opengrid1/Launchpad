@@ -4,6 +4,7 @@ import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
 import { IconCompass, IconGrid, IconRocket, IconSearch, IconShieldUser, IconUser, IconWallet } from "./icons";
+import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
 /** The brand mark: stacked blocks, one of them lit. */
@@ -83,6 +84,7 @@ export function Layout({ children }: { children: ReactNode }) {
           ? <NavLink to="/admin" className={cls}><IconShieldUser size={23} /><span>Admin</span></NavLink>
           : <button onClick={() => (w.address ? disconnect() : void connect())}><IconWallet size={23} /><span>{w.address ? "Wallet" : "Connect"}</span></button>}
       </nav>
+      <ModuleSheet />
       <WalletPicker />
       <Toasts />
     </div>

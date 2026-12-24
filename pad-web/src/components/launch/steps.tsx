@@ -7,7 +7,7 @@ import {
 } from "../../lib/launch";
 import { encodeMeta, metaNow } from "../../lib/meta";
 import { SINK } from "../../lib/modules";
-import { Bar, Card, CoinLogo, Field, Input, Notice } from "../ui";
+import { AssetDot, Bar, Card, CoinLogo, Field, Input, Notice } from "../ui";
 import { Choice, Num, Opt, Pct, Rungs, Total } from "./fields";
 
 export type Facts = ReturnType<typeof facts>;
@@ -132,12 +132,16 @@ export function StepPair({ form, set, ctx, f, why }: StepProps) {
       <Card title="Pair asset" hint="Buyers pay with this asset, sellers are paid in it, and every fee is collected in it. Only assets the platform approved are listed.">
         {form.multi ? (
           <p className="muted small">This coin launches on several pairs. Set them below.</p>
-        ) : ctx.quotes.length <= 4 ? (
-          <Choice value={f.primaryAddr.toLowerCase()} onChange={(v) => set({ quote: v })} options={ctx.quotes.map((q) => ({ value: q.address.toLowerCase(), label: label(q) }))} />
         ) : (
-          <select className="select" value={f.primaryAddr.toLowerCase()} onChange={(e) => set({ quote: e.target.value })}>
-            {ctx.quotes.map((q) => <option key={q.address} value={q.address.toLowerCase()}>{label(q)}</option>)}
-          </select>
+          <div className="lpairs">
+            {ctx.quotes.map((q) => (
+              <button key={q.address} type="button" className={same(q.address, f.primaryAddr) ? "on" : ""} onClick={() => set({ quote: q.address.toLowerCase() })}>
+                <AssetDot symbol={label(q)} />
+                <b>{label(q)}</b>
+                <span>priced in {label(q)}</span>
+              </button>
+            ))}
+          </div>
         )}
         {!form.multi && f.primary && (
           <p className="hint mt-s">
@@ -199,7 +203,7 @@ export function StepProtection({ form, set, f, why }: StepProps) {
   const maxTxBps = toBps(form.maxTxPct);
   return (
     <div className="stack">
-      <Card title="Protection at launch" hint="All optional. What you pick is fixed at launch and cannot be changed later.">
+      <Card title="Protection modules" hint="All optional. Tap a module to switch it on. What you pick is fixed at launch and cannot be changed later.">
         <div className="col">
           <Opt
             on={form.antiSnipe} onChange={(on) => set({ antiSnipe: on })} title="Anti-Snipe"
@@ -224,38 +228,32 @@ export function StepProtection({ form, set, f, why }: StepProps) {
               <div className="field"><label>That is</label><div className="input row num" style={{ background: "transparent" }}>{maxTxBps ? `${num(maxTxBps * 100_000)} coins` : "—"}</div></div>
             </div>
           </Opt>
+          <Opt
+            on={form.gate === "list"} onChange={(on) => set({ gate: on ? "list" : "none" })} title="Gated Buy"
+            desc="Only the wallets on your list can buy during the window. You can always buy. You can add wallets from the coin page after launch, until you seal the list. After the window anyone can buy, for good. Sells are never blocked. The module takes no fee."
+          >
+            <div className="col">
+              <div className="grid2">
+                <Num label="Window" note="5 to 1440" value={form.gateMinutes} onChange={(v) => set({ gateMinutes: v })} suffix="minutes" wide />
+                <Num label="Cap per wallet" note="optional" value={form.gateCap} onChange={(v) => set({ gateCap: v })} suffix={f.symbol} placeholder="No cap" wide disabled={!!why.gateCap && form.gateCap.trim() === ""} />
+              </div>
+              {why.gateCap && <p className="warn small">{why.gateCap}</p>}
+              <p className="hint">The cap is the most each listed wallet may spend during the window, in {f.symbol}. Leave it empty for no cap.</p>
+              <Field label="Wallets that can buy" note={`${wallets.wallets.length} valid${wallets.bad.length ? `, ${wallets.bad.length} not an address` : ""}`}>
+                <textarea className="input mono" value={form.gateWallets} placeholder={"0x…\n0x…"} spellCheck={false} onChange={(e) => set({ gateWallets: e.target.value })} />
+              </Field>
+              <p className="hint">Paste addresses separated by spaces, commas or new lines. Up to {LIMITS.gateWallets} fit in the launch; more wallets cost more gas.</p>
+            </div>
+          </Opt>
+          <Opt
+            on={form.gate === "agents"} onChange={(on) => set({ gate: on ? "agents" : "none" })} title="AI agent only"
+            desc="Only AI agents can buy during the window: wallets that hold an Agent Pass. There is no list to manage. You can always buy. After the window anyone can buy, for good. The module takes no fee. It cannot be used together with Gated Buy."
+          >
+            <div className="grid2">
+              <Num label="Window" note="5 to 1440" value={form.gateMinutes} onChange={(v) => set({ gateMinutes: v })} suffix="minutes" wide />
+            </div>
+          </Opt>
         </div>
-      </Card>
-
-      <Card title="Who can buy first" hint="You can open the coin to a chosen group for a short window after launch. After the window anyone can buy, for good. Sells are never blocked.">
-        <Choice
-          block value={form.gate} onChange={(v) => set({ gate: v })}
-          options={[{ value: "none", label: "Everyone" }, { value: "list", label: "Gated Buy" }, { value: "agents", label: "AI agent only" }]}
-        />
-        {form.gate === "none" && <p className="hint mt-s">Anyone can buy from the first block. Gated Buy and AI agent only cannot be used together.</p>}
-        {form.gate === "list" && (
-          <div className="col mt">
-            <p className="hint">Only the wallets on your list can buy during the window. You can always buy. You can add wallets from the coin page after launch, until you seal the list. The module takes no fee.</p>
-            <div className="grid2">
-              <Num label="Window" note="5 to 1440" value={form.gateMinutes} onChange={(v) => set({ gateMinutes: v })} suffix="minutes" wide />
-              <Num label="Cap per wallet" note="optional" value={form.gateCap} onChange={(v) => set({ gateCap: v })} suffix={f.symbol} placeholder="No cap" wide disabled={!!why.gateCap && form.gateCap.trim() === ""} />
-            </div>
-            {why.gateCap && <p className="warn small">{why.gateCap}</p>}
-            <p className="hint">The cap is the most each listed wallet may spend during the window, in {f.symbol}. Leave it empty for no cap.</p>
-            <Field label="Wallets that can buy" note={`${wallets.wallets.length} valid${wallets.bad.length ? `, ${wallets.bad.length} not an address` : ""}`}>
-              <textarea className="input mono" value={form.gateWallets} placeholder={"0x…\n0x…"} spellCheck={false} onChange={(e) => set({ gateWallets: e.target.value })} />
-            </Field>
-            <p className="hint">Paste addresses separated by spaces, commas or new lines. Up to {LIMITS.gateWallets} fit in the launch; more wallets cost more gas.</p>
-          </div>
-        )}
-        {form.gate === "agents" && (
-          <div className="col mt">
-            <p className="hint">Only AI agents can buy during the window: wallets that hold an Agent Pass. There is no list to manage. You can always buy. The module takes no fee.</p>
-            <div className="grid2">
-              <Num label="Window" note="5 to 1440" value={form.gateMinutes} onChange={(v) => set({ gateMinutes: v })} suffix="minutes" wide />
-            </div>
-          </div>
-        )}
       </Card>
     </div>
   );

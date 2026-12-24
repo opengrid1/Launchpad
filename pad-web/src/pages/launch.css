@@ -1,15 +1,57 @@
 /* Launch wizard: only what styles.css does not already cover. */
 
-/* the row of steps */
-.lsteps { display: flex; gap: 6px; overflow-x: auto; margin: 18px 0 16px; padding-bottom: 2px; scrollbar-width: none; }
+/* header */
+.lbadge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 1px solid var(--ink); font: 600 11px var(--mono); letter-spacing: 0.02em; }
+.ltitle { margin-top: 10px; max-width: 16ch; }
+.llead { margin-top: 12px; color: var(--ink-2); padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+
+/* the row of steps: a numbered box and a label, the current one underlined */
+.lsteps { display: flex; gap: 6px; overflow-x: auto; margin: 26px 0 16px; padding-bottom: 2px; scrollbar-width: none; }
 .lsteps::-webkit-scrollbar { display: none; }
-.lsteps button { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 7px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font-weight: 600; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
-.lsteps button:hover:not(:disabled) { border-color: var(--line-2); color: var(--ink); }
-.lsteps button i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font: 700 11.5px var(--mono); background: var(--panel-2); color: var(--ink-2); }
-.lsteps button.on { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--ink); }
-.lsteps button.on i { background: var(--accent); color: var(--accent-ink); }
+.lsteps button { flex: none; display: inline-flex; align-items: center; gap: 9px; height: 38px; padding: 0 14px 0 6px; border: 1px solid var(--line); border-bottom: 2px solid var(--line); background: transparent; color: var(--ink-2); font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.lsteps button:hover:not(:disabled) { color: var(--ink); }
+.lsteps button i { width: 24px; height: 24px; display: grid; place-items: center; font: 600 12px var(--mono); font-style: normal; background: var(--panel-2); border: 1px solid var(--line-2); color: var(--ink-2); }
+.lsteps button.on { color: var(--ink); border-bottom-color: var(--accent); }
+.lsteps button.on i { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .lsteps button.bad i { background: color-mix(in srgb, var(--down) 22%, transparent); color: var(--down); }
 .lsteps button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* options as tiles, two to a row; one that is on opens to full width */
+.lhead { position: relative; display: block; }
+.lhead > .btn { position: absolute; right: 0; top: -4px; }
+.col:has(> .ltile) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 10px; }
+.col:has(> .ltile) > :not(.ltile) { grid-column: 1 / -1; }
+.ltile { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); min-width: 0; }
+.ltile.on { grid-column: 1 / -1; border-color: var(--ink); }
+.ltile.off { opacity: 0.5; }
+.lt-main { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 22px 10px 16px; }
+.lt-main:disabled { cursor: not-allowed; }
+.lt-main b { font-size: 15px; font-weight: 700; margin-top: 10px; }
+.lt-cap { color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
+.lt-ico { display: grid; place-items: center; height: 40px; }
+.lt-check { position: absolute; left: 10px; top: 10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+.lt-info { all: unset; cursor: pointer; position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); border: 1px solid var(--line); }
+.lt-info:hover { color: var(--ink); border-color: var(--line-2); }
+.lt-why { padding: 0 12px 12px; text-align: center; margin: -6px 0 0; }
+.lt-body { padding: 14px; border-top: 1px solid var(--line); }
+.lt-body > .hint { margin-bottom: 12px; }
+.ltile.on .lt-main { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 1px; align-items: center; text-align: left; padding: 14px 44px 14px 46px; }
+.ltile.on .lt-ico { grid-row: 1 / span 2; height: auto; }
+.ltile.on .lt-ico svg { width: 28px; height: 28px; }
+.ltile.on .lt-main b { margin-top: 0; align-self: end; }
+.ltile.on .lt-cap { align-self: start; }
+.ltile.on .lt-check { left: 14px; top: 24px; }
+/* a tile inside a narrow row keeps the row's width */
+.lshare .ltile { grid-column: 1 / -1; }
+
+/* pair assets as cards */
+.lpairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lpairs button { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 10px 14px; border: 1px solid var(--line); border-radius: 14px; text-align: center; }
+.lpairs button.on { border-color: var(--ink); }
+.lpairs .assetdot { width: 44px !important; height: 44px !important; margin-bottom: 8px; font-size: 16px; }
+.lpairs .assetdot svg { width: 18px !important; height: 24px !important; }
+.lpairs b { font: 700 13px var(--mono); }
+.lpairs span:last-child { color: var(--ink-2); font-size: 12.5px; }
 
 /* the summary column follows the page on wide screens */
 .lsum { position: sticky; top: 74px; max-height: calc(100dvh - 90px); overflow-y: auto; scrollbar-width: thin; }

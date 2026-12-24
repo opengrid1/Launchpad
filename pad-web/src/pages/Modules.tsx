@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { IconRocket, ModuleIcon, moduleColor } from "../components/icons";
+import { IconArrow, IconRocket, ModuleIcon, moduleColor } from "../components/icons";
+import { openModule } from "../components/ModuleSheet";
 import { MODULES, type ModuleGroup } from "../lib/modules";
 
 const GROUPS: ("All" | ModuleGroup)[] = ["All", "Protection", "Tokenomics", "Rewards", "Trading fees", "Launch option"];
@@ -24,13 +25,14 @@ export function Modules() {
       </div>
       <div className="modgrid">
         {list.map((m) => (
-          <article key={m.key} className="modcard" style={{ ["--mc" as string]: moduleColor(m.bit) }}>
+          <button key={m.key} type="button" className="modcard" style={{ ["--mc" as string]: moduleColor(m.bit) }} onClick={() => openModule(m.key)}>
             <span className="ico"><ModuleIcon bit={m.bit} size={24} /></span>
             <span className="grp">{m.group}</span>
             <h3>{m.name}</h3>
             <p>{m.blurb}</p>
+            <span className="more">How it works<IconArrow size={14} /></span>
             <span className="ghost" aria-hidden><ModuleIcon bit={m.bit} size={130} /></span>
-          </article>
+          </button>
         ))}
       </div>
       <div className="cta" style={{ marginTop: 26 }}>

@@ -28,6 +28,8 @@ export const IconCopy = (p: P) => <Svg {...p}><rect x="8.500" y="8.500" width="1
 export const IconCheck = (p: P) => <Svg {...p}><path d="m5 12.500 4.500 4.500L19 7.500" /></Svg>;
 export const IconExternal = (p: P) => <Svg {...p}><path d="M14 5h5v5M19 5l-8 8M11 7H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4" /></Svg>;
 export const IconGlobe = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="8.500" /><path d="M3.500 12h17M12 3.500c2.500 2.600 2.500 14.400 0 17M12 3.500c-2.500 2.600-2.500 14.400 0 17" /></Svg>;
+export const IconInfo = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="8.500" /><path d="M12 11v5M12 7.800v.2" /></Svg>;
+export const IconArrow = (p: P) => <Svg {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>;
 export const IconX = (p: P) => <Svg {...p}><path d="M5 5l14 14M19 5 5 19" /></Svg>;
 export const IconXLogo = (p: P) => <Svg {...p} fill><path d="M17.200 3.500h3l-6.700 7.600L21.300 20.500h-6.100l-4.300-5.600-4.900 5.600H3l7.100-8.100L2.800 3.500H9l3.900 5.100 4.300-5.100Zm-1 15.200h1.600L7.900 5.200H6.200l10 13.500Z" /></Svg>;
 export const IconTelegram = (p: P) => <Svg {...p}><path d="m20.500 4.500-17 6.800 5.300 1.900 1.900 5.600 3-3.700 4.500 3.400 2.300-14Z" /><path d="m8.800 13.200 8-5.700-6.100 7" /></Svg>;

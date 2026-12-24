@@ -5,6 +5,7 @@ import { bankAbi } from "../abi";
 import { Chart } from "../components/Chart";
 import { IconBack, IconCheck, IconCopy, IconExternal, IconGlobe, IconTelegram, IconXLogo, ModuleIcon } from "../components/icons";
 import { ModuleList } from "../components/ModuleList";
+import { openModule } from "../components/ModuleSheet";
 import { ModulePanels } from "../components/ModulePanels";
 import { TradePanel } from "../components/TradePanel";
 import { Addr, Bar, Button, Card, CoinLogo, Empty, KV, Seg, Skeleton } from "../components/ui";
@@ -92,7 +93,7 @@ export function CoinPage() {
         {meta.description && <p className="muted" style={{ marginTop: 14, maxWidth: "80ch" }}>{meta.description}</p>}
         <div className="chips" style={{ marginTop: 12 }}>
           {mods.length === 0 && <span className="chip">Base fee only</span>}
-          {mods.map((m) => <span key={m.key} className="chip" title={m.blurb}><ModuleIcon bit={m.bit} size={16} />{m.name}</span>)}
+          {mods.map((m) => <button key={m.key} type="button" className="chip tap" title={m.blurb} onClick={() => openModule(m.key)}><ModuleIcon bit={m.bit} size={16} />{m.name}</button>)}
         </div>
         <hr className="divider bleed" />
         <div className="statgrid">

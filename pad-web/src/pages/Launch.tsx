@@ -1,5 +1,6 @@
+import { IconRocket } from "../components/icons";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { parseEventLogs, type Address } from "viem";
 import { agentPassAbi, erc20Abi, factoryAbi, nftStrategyAbi } from "../abi";
 import { FeeLines, Preview, StepCoin, StepFees, StepPair, StepPot, StepProtection, type Facts } from "../components/launch/steps";
@@ -17,10 +18,45 @@ import { useLoad } from "../lib/query";
 import { connect, sendTx, useWallet } from "../lib/wallet";
 import "./launch.css";
 
-const STEPS: { key: Step; label: string }[] = [
-  { key: "coin", label: "Coin" }, { key: "pair", label: "Pair" }, { key: "protection", label: "Protection" },
-  { key: "fees", label: "Fees" }, { key: "pot", label: "Pot" }, { key: "review", label: "Review" },
+const STEPS: { key: Step; label: string; lead: string }[] = [
+  { key: "coin", label: "Coin", lead: "Name your coin and give it a face." },
+  { key: "pair", label: "Pair", lead: "Pick what your coin trades against, and where." },
+  { key: "protection", label: "Protection", lead: "Stop bots, cap trade size, choose who buys first." },
+  { key: "fees", label: "Trading fees", lead: "What fills the hook pot: a fixed tax, dynamic fees, or your share of the base fee." },
+  { key: "pot", label: "Fee split", lead: "Where the hook pot goes: burns, a floor, holders, games, or back to you." },
+  { key: "review", label: "Review & launch", lead: "Check everything. Nothing is sent until you press Launch." },
 ];
+
+/** What opening the form from a module's page switches on, and the step it lands on. */
+function preset(key: string, form: LaunchForm): { patch: Partial<LaunchForm>; step: Step } | undefined {
+  const funded = form.feeMode === "none" && !form.velocity && !form.creatorToHook ? { feeMode: "fixed" as const } : {};
+  const plugin = (k: "boss" | "king" | "ath" | "forward" | "builder" | "nft" | "memory") => ({ patch: { ...funded, [k]: { ...form[k], on: true } } as Partial<LaunchForm>, step: "pot" as Step });
+  switch (key) {
+    case "ANTI_SNIPE": return { patch: { antiSnipe: true }, step: "protection" };
+    case "ANTI_MEV": return { patch: { antiMev: true }, step: "protection" };
+    case "MAX_TX": return { patch: { maxTx: true }, step: "protection" };
+    case "GATED_BUY": return { patch: { gate: "list" }, step: "protection" };
+    case "AGENT_ONLY": return { patch: { gate: "agents" }, step: "protection" };
+    case "POOL_ONLY": return { patch: { poolOnly: true }, step: "pair" };
+    case "MULTI_PAIR": return { patch: {}, step: "pair" };
+    case "FIXED_FEES": return { patch: { feeMode: "fixed" }, step: "fees" };
+    case "DYNAMIC_FEES": return { patch: { feeMode: "dynamic" }, step: "fees" };
+    case "EVOLVE": return { patch: { feeMode: "evolve" }, step: "fees" };
+    case "DAO": return { patch: { feeMode: "evolve", dao: true }, step: "fees" };
+    case "VELOCITY_FEE": return { patch: { velocity: true }, step: "fees" };
+    case "CREATOR_TO_HOOK": return { patch: { creatorToHook: true }, step: "fees" };
+    case "BUYBACK_VESTING": return { patch: { vesting: true }, step: "fees" };
+    case "BOSS_RAID": return plugin("boss");
+    case "KING_OF_HILL": return plugin("king");
+    case "ATH_BREAKER": return plugin("ath");
+    case "FEE_FORWARD": return plugin("forward");
+    case "BUILDER_CODE": return plugin("builder");
+    case "NFT_STRATEGY": return plugin("nft");
+    case "MEMORY": return plugin("memory");
+    case "AUTO_BURN": case "DEEPEN_LPS": case "BACKED_FLOOR": case "LOAN": case "HOLDER_AIRDROP": case "HOOK_TO_CREATOR":
+      return { patch: funded, step: "pot" };
+  }
+}
 const PLUGIN_BITS = [M.GATED_BUY, M.AGENT_ONLY, M.NFT_STRATEGY, M.FEE_FORWARD, M.BOSS_RAID, M.KING_OF_HILL, M.ATH_BREAKER, M.MEMORY, M.BUILDER_CODE, M.VELOCITY_FEE];
 const DRAFT = "pad.launch.draft.v1";
 const p100 = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
@@ -94,6 +130,17 @@ export function Launch() {
   const [step, setStep] = useState<Step>("coin");
   const [shown, setShown] = useState<Step[]>([]); // steps whose problems are on screen
   const set = useCallback((patch: Partial<LaunchForm>) => setForm((prev) => ({ ...prev, ...patch })), []);
+
+  // arriving from a module's page: switch that module on and open its step
+  const [query, setQuery] = useSearchParams();
+  const wanted = query.get("module");
+  useEffect(() => {
+    if (!wanted) return;
+    const pre = preset(wanted, form);
+    if (pre) { set(pre.patch); setStep(pre.step); }
+    setQuery({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
 
   // the draft survives a reload of the tab
   useEffect(() => {
@@ -183,10 +230,11 @@ export function Launch() {
 
   return (
     <main className="page">
-      <div className="spread wrap">
+      <div className="spread wrap lhead">
         <div>
-          <h1 className="h2" style={{ fontSize: 24 }}>Launch a coin</h1>
-          <p className="sub" style={{ marginTop: 4 }}>Six short steps. Nothing is sent until you press Launch at the end.</p>
+          <span className="lbadge"><IconRocket size={13} />Launch</span>
+          <h1 className="title ltitle">Build your coin, module by module</h1>
+          <p className="sub llead">{STEPS.find((s) => s.key === step)?.lead}</p>
         </div>
         <button
           type="button" className="btn sm ghost"
