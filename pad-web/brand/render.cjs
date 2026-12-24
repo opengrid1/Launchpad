@@ -19,7 +19,7 @@ const pfp = (field, body, pupil) => `<!doctype html><meta charset="utf-8"><style
 <svg width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="${field}"/>
 <g transform="translate(512 512) scale(11.400) translate(-32.600 -32.400)">${ori(body, pupil)}</g></svg>`;
 
-// The banner: the name alone, with Ori's eye as its O, on marbled ink. Nothing else.
+// The banner: the name alone, with Ori as its O, on marbled ink. Nothing else.
 // The marbling is drawn per pixel: smooth noise, folded back on itself so it swirls, then read as bands of ink.
 const marbling = `
   const W = 3000, H = 1000, cv = document.getElementById("m"), cx = cv.getContext("2d"), img = cx.createImageData(W, H), d = img.data;
@@ -47,23 +47,26 @@ const marbling = `
     d[i + 3] = 255;
   }
   cx.putImageData(img, 0, 0);`;
-const eyeO = (pupil) => { const e = EYE, k = (v, c) => +(v - c).toFixed(2);
-  return `<svg viewBox="${-e.r} ${-e.r} ${2 * e.r} ${2 * e.r}"><circle r="${e.r}" fill="#fff"/><circle cx="${k(e.px, e.cx)}" cy="${k(e.py, e.cy)}" r="${e.pr}" fill="${pupil}"/><circle cx="${k(e.hx, e.cx)}" cy="${k(e.hy, e.cy)}" r="${e.hr}" fill="#fff"/></svg>`; };
+// Ori standing in for the O of the name: the blot is turned so the next letter tucks between two arms,
+// while the eye stays as it is. Only the drop that falls away from the name is kept.
+const oriO = (body, pupil) => { const e = EYE, [dx, dy, dr] = DROPS[1];
+  return `<svg viewBox="0 0 64 64"><g transform="rotate(-30 32 32.600)" fill="${body}"><path d="${BODY}"/><circle cx="${dx}" cy="${dy}" r="${dr}"/></g>` +
+    `<circle cx="${e.cx}" cy="${e.cy}" r="${e.r}" fill="#fff"/><circle cx="${e.px}" cy="${e.py}" r="${e.pr}" fill="${pupil}"/><circle cx="${e.hx}" cy="${e.hy}" r="${e.hr}" fill="#fff"/></svg>`; };
 const banner = (ink) => `<!doctype html><meta charset="utf-8"><style>
   @font-face { font-family: "Geist"; src: url("file://${fonts}/geist/files/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
   html, body { margin: 0; background: #000; }
   .banner { width: 1500px; height: 500px; position: relative; overflow: hidden; font-family: "Geist", sans-serif; color: #fff; background: #04020a; }
   .abs { position: absolute; left: 0; top: 0; }
   .grain { position: absolute; inset: 0; opacity: .08; mix-blend-mode: overlay; }
-  .word { position: absolute; left: 100px; top: 172px; display: flex; align-items: baseline; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: -0.056em; }
-  .word svg { width: 99px; height: 99px; margin: 0 5px -2.500px 0; flex: none; }
+  .word { position: absolute; left: 74px; top: 158px; display: flex; align-items: center; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: -0.056em; }
+  .word svg { width: 192px; height: 192px; margin: 8px -24px 0 0; flex: none; }
   .word b { font-weight: 700; color: ${ink}; }
 </style>
 <div class="banner">
   <canvas id="m" class="abs" width="3000" height="1000" style="width:1500px;height:500px"></canvas>
   <script>${marbling}</script>
   <svg class="grain" width="1500" height="500"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 -.25"/></filter><rect width="1500" height="500" filter="url(#n)"/></svg>
-  <div class="word">${eyeO("#04020a")}<span>rig<b>ink</b></span></div>
+  <div class="word">${oriO(PURPLE, "#04020a")}<span>rig<b>ink</b></span></div>
 </div>`;
 
 const jobs = [
