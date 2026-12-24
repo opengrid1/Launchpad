@@ -98,7 +98,7 @@ async function main() {
   // the website reads its addresses from this file
   if (network.name === "ink") {
     const site = {
-      chainId, chainName: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", explorerUrl: "https://explorer.inkonchain.com",
+      chainId, chainName: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", logsRpcUrl: "https://rpc-qnd.inkonchain.com", explorerUrl: "https://explorer.inkonchain.com",
       startBlock: out.startBlock, admin, cronWallet: keeper, officialCoin: ethers.ZeroAddress,
       contracts: s.addresses, plugins: s.plugins,
       routes: Object.fromEntries(Object.values(INK_ROUTES).map((r) => [r.asset.toLowerCase(), r.hops])),

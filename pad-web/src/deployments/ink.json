@@ -2,6 +2,7 @@
   "chainId": 57073,
   "chainName": "Ink",
   "rpcUrl": "https://rpc-gel.inkonchain.com",
+  "logsRpcUrl": "https://rpc-qnd.inkonchain.com",
   "explorerUrl": "https://explorer.inkonchain.com",
   "startBlock": 64639760,
   "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",

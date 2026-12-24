@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import { A, dep } from "../config";
 import { hookAbi, poolManagerAbi } from "../abi";
-import { pc } from "./chain";
+import { lc, pc, ranged } from "./chain";
 import { chainNow } from "./clock";
 import { priceFromSqrt, type Market } from "./coins";
 
@@ -14,7 +14,6 @@ export type Trade = {
 /** The pool price after one swap. */
 export type PricePoint = { block: number; time: number; price: number };
 
-const STEP = 9_000n; // blocks per getLogs request: under the usual 10k limit
 const blockTimes = new Map<bigint, number>();
 
 async function timesOf(blocks: bigint[]): Promise<void> {
@@ -25,15 +24,6 @@ async function timesOf(blocks: bigint[]): Promise<void> {
       blockTimes.set(b, Number(block.timestamp));
     }));
   }
-}
-
-async function ranged<T>(from: bigint, to: bigint, fetch: (a: bigint, b: bigint) => Promise<T[]>): Promise<T[]> {
-  const out: T[] = [];
-  for (let a = from; a <= to; a += STEP) {
-    const b = a + STEP - 1n > to ? to : a + STEP - 1n;
-    out.push(...(await fetch(a, b)));
-  }
-  return out;
 }
 
 type Cached = { upTo: bigint; trades: Trade[]; prices: PricePoint[] };
@@ -54,8 +44,8 @@ export async function loadHistory(m: Market, maxBlocks = 400_000): Promise<{ tra
   if (from > latest) return prev ?? { trades: [], prices: [] };
 
   const [tradeLogs, swapLogs] = await Promise.all([
-    ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
-    ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.poolManager, abi: poolManagerAbi, eventName: "Swap", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
+    ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
+    ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.poolManager, abi: poolManagerAbi, eventName: "Swap", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
   ]);
   await timesOf([...tradeLogs, ...swapLogs].map((l) => l.blockNumber));
 
@@ -76,6 +66,14 @@ export async function loadHistory(m: Market, maxBlocks = 400_000): Promise<{ tra
   };
   memory.set(key, next);
   return next;
+}
+
+/**
+ * The price history to draw. A coin nobody has traded yet still has a price, the one it opened at:
+ * it is drawn as one point at the launch, so the chart shows a level line and not "no data".
+ */
+export function drawable(prices: PricePoint[], openedAt: number, priceNow: number): PricePoint[] {
+  return prices.length > 0 || !(priceNow > 0) ? prices : [{ block: 0, time: openedAt, price: priceNow }];
 }
 
 export type Candle = { time: number; open: number; high: number; low: number; close: number; volume?: number };
@@ -169,7 +167,7 @@ export async function loadActivity(pools: Map<string, { coin: Address; quoteUsd:
   const latest = await pc.getBlockNumber();
   const floor = latest > BigInt(blocks) ? latest - BigInt(blocks) : 0n;
   const from = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
-  const logs = await ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
+  const logs = await ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
   const timeOf = timed ? await timesFor(logs.map((l) => l.blockNumber)) : () => 0;
   const byCoin = new Map<string, CoinActivity>();
   const marks: Mark[] = [];

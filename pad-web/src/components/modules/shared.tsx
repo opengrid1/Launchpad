@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { getAddress, type Address, type Hex } from "viem";
 import { A, PLUGINS, dep } from "../../config";
-import { pc } from "../../lib/chain";
+import { pc, ranged } from "../../lib/chain";
 import type { Account, Coin, CoinDetail, Market } from "../../lib/coins";
 import { amount, duration, num, sameAddr, short } from "../../lib/format";
 import { MODULES } from "../../lib/modules";
@@ -177,7 +177,6 @@ export function span(seconds: number): string {
 // Events: each key only fetches the blocks it has not seen yet.
 // ---------------------------------------------------------------------------
 
-const STEP = 9_000n;
 const seen = new Map<string, { upTo: bigint; logs: unknown[] }>();
 
 /**
@@ -192,10 +191,7 @@ export async function eventsSince<T>(key: string, fetch: (from: bigint, to: bigi
   const start = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
   const from = prev ? prev.upTo + 1n : start;
   const logs = [...((prev?.logs as T[] | undefined) ?? [])];
-  for (let a = from; a <= latest; a += STEP) {
-    const b = a + STEP - 1n > latest ? latest : a + STEP - 1n;
-    logs.push(...(await fetch(a, b)));
-  }
+  if (from <= latest) logs.push(...(await ranged(from, latest, fetch)));
   seen.set(key, { upTo: latest, logs });
   return logs;
 }

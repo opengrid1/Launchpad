@@ -13,7 +13,7 @@ import { TradePanel } from "../components/TradePanel";
 import { Addr, AssetDot, Bar, Button, Card, CoinLogo, Empty, KV, Seg, Skeleton, useEscape } from "../components/ui";
 import { loadAccount, loadDetail } from "../lib/coins";
 import { ago, amount, isAddress, num, pct, price, short, units, usd } from "../lib/format";
-import { candles, loadHistory, volume } from "../lib/history";
+import { candles, drawable, loadHistory, volume } from "../lib/history";
 import { chainNow } from "../lib/clock";
 import { loadMeta, metaNow } from "../lib/meta";
 import { M, MODULES, modulesOf, SINK, SINK_NAME } from "../lib/modules";
@@ -55,12 +55,14 @@ export function CoinPage() {
   useEffect(() => { window.scrollTo(0, 0); }, [address]);
 
   const chartData = useMemo(() => {
-    if (!hist || !market || hist.prices.length === 0) return [];
+    if (!hist || !market || !coin) return [];
+    const prices = drawable(hist.prices, coin.createdAt, market.price);
+    if (prices.length === 0) return [];
     const now = chainNow();
-    const seconds = frame === "All" ? sizeFor(now - hist.prices[0].time) : FRAME_SECONDS[frame];
+    const seconds = frame === "All" ? sizeFor(now - prices[0].time) : FRAME_SECONDS[frame];
     // market cap is the price times the live supply; volume is shown in USD either way
     const k = market.quoteUsd * (unit === "mcap" ? units(coin!.totalSupply) : 1);
-    return candles(hist.prices, seconds, { trades: hist.trades, fill: true, until: now })
+    return candles(prices, seconds, { trades: hist.trades, fill: true, until: now })
       .map((c) => ({ time: c.time, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k, volume: (c.volume ?? 0) * market.quoteUsd }));
   }, [hist, frame, market, coin, unit]);
   const show = frame === "All" ? "all" as const : frame === "7D" ? 7 * 86400 : undefined;

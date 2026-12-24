@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import { A, PLUGINS, ZERO, dep } from "../../config";
 import { bankAbi, coinAbi, erc20Abi, factoryAbi, furnaceAbi, holderAbi, hookAbi } from "../../abi";
-import { pc } from "../../lib/chain";
+import { lc, pc, ranged } from "../../lib/chain";
 import { loadCoins, type Coin } from "../../lib/coins";
 import { MODULES } from "../../lib/modules";
 import { loadDue } from "../../lib/portfolio";
@@ -133,12 +133,8 @@ export async function isHalted(plugin: Address): Promise<boolean> {
 export async function holdersOf(coin: Address): Promise<Address[]> {
   const latest = await pc.getBlockNumber();
   const seen = new Set<Address>();
-  const STEP = 9_000n;
-  for (let from = BigInt(dep.startBlock); from <= latest; from += STEP) {
-    const to = from + STEP - 1n > latest ? latest : from + STEP - 1n;
-    const logs = await pc.getContractEvents({ address: coin, abi: coinAbi, eventName: "Transfer", fromBlock: from, toBlock: to });
-    for (const l of logs) if (l.args.to) seen.add(l.args.to);
-  }
+  const logs = await ranged(BigInt(dep.startBlock), latest, (from, to) => lc.getContractEvents({ address: coin, abi: coinAbi, eventName: "Transfer", fromBlock: from, toBlock: to }));
+  for (const l of logs) if (l.args.to) seen.add(l.args.to);
   return [...seen];
 }
 

@@ -7,6 +7,8 @@ export type Deployment = {
   chainId: number;
   chainName: string;
   rpcUrl: string;
+  /** An RPC that answers event history over wider block ranges than `rpcUrl` does. Optional. */
+  logsRpcUrl?: string;
   explorerUrl: string;
   startBlock: number;
   admin: Address;

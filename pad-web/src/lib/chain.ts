@@ -1,5 +1,5 @@
 import { createPublicClient, custom, http } from "viem";
-import { chain, DEMO } from "../config";
+import { chain, dep, DEMO } from "../config";
 import { setChainTime } from "./clock";
 
 type Rpc = { method: string; params?: unknown };
@@ -40,6 +40,35 @@ export const pc = createPublicClient({
   chain,
   transport: DEMO ? custom({ request: replay as never }) : RECORD ? custom({ request: record as never }) : http(url, { batch: true }),
 });
+
+/**
+ * Event history is read here. Public RPCs cap how many blocks one request may cover, and the caps differ:
+ * a deployment can name a second RPC with a wider one. Preview and recording builds use the one client.
+ */
+export const lc = DEMO || RECORD || !dep.logsRpcUrl ? pc : createPublicClient({ chain, transport: http(dep.logsRpcUrl, { batch: true }) });
+
+const tooWide = (e: unknown) => /range|limit|max|too many|exceed/i.test(String((e as Error)?.message ?? e));
+
+/**
+ * Event logs from block `from` to block `to`, asked for in chunks of `step` blocks, a few at a time and kept in
+ * order. A chunk the RPC calls too wide is halved and asked again, so a tighter cap slows a read but does not break it.
+ */
+export async function ranged<T>(from: bigint, to: bigint, fetch: (a: bigint, b: bigint) => Promise<T[]>, step = 9_000n): Promise<T[]> {
+  const chunks: [bigint, bigint][] = [];
+  for (let a = from; a <= to; a += step) chunks.push([a, a + step - 1n > to ? to : a + step - 1n]);
+  const one = async (a: bigint, b: bigint): Promise<T[]> => {
+    try {
+      return await fetch(a, b);
+    } catch (e) {
+      if (b - a < 100n || !tooWide(e)) throw e;
+      const mid = a + (b - a) / 2n;
+      return [...(await one(a, mid)), ...(await one(mid + 1n, b))];
+    }
+  };
+  const out: T[][] = [];
+  for (let i = 0; i < chunks.length; i += 6) out.push(...(await Promise.all(chunks.slice(i, i + 6).map(([a, b]) => one(a, b)))));
+  return out.flat();
+}
 
 /** Keeps the app's clock on chain time. */
 export async function syncClock() {

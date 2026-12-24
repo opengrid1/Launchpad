@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatUnits, type Address } from "viem";
 import { A } from "../../config";
 import { erc20Abi, floorAbi } from "../../abi";
-import { pc } from "../../lib/chain";
+import { lc, pc } from "../../lib/chain";
 import { amount, duration, parseAmount, pct, units, num } from "../../lib/format";
 import { useLoad, useNow } from "../../lib/query";
 import { toast } from "../../lib/store";
@@ -14,7 +14,7 @@ type Loan = { id: bigint; collateral: bigint; principal: bigint; due: number };
 
 async function loadLoans(coin: Address, me: Address): Promise<Loan[]> {
   const logs = await eventsSince(`loans:${coin}:${me}`, (fromBlock, toBlock) =>
-    pc.getContractEvents({ address: A.floorVault, abi: floorAbi, eventName: "Borrowed", args: { coin, borrower: me }, fromBlock, toBlock }));
+    lc.getContractEvents({ address: A.floorVault, abi: floorAbi, eventName: "Borrowed", args: { coin, borrower: me }, fromBlock, toBlock }));
   const ids = [...new Set(logs.map((l) => l.args.loanId!))];
   const rows = await Promise.all(ids.map((id) => pc.readContract({ address: A.floorVault, abi: floorAbi, functionName: "loans", args: [id] })));
   // a repaid or settled loan is deleted on chain: its borrower reads as zero

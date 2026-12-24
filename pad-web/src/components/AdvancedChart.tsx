@@ -3,7 +3,7 @@ import { BRAND, DEMO } from "../config";
 import { chainNow } from "../lib/clock";
 import type { Coin, Market } from "../lib/coins";
 import { units, usd } from "../lib/format";
-import { candles, loadHistory } from "../lib/history";
+import { candles, drawable, loadHistory } from "../lib/history";
 
 /**
  * TradingView Advanced Charts on the coin page.
@@ -57,7 +57,7 @@ async function barsOf(market: Market, coin: Coin, unit: Unit, seconds: number): 
   // the library goes by the wall clock. The sample data of the preview was recorded on a chain with its own
   // clock, so there its candles are moved to end now
   const shift = DEMO ? Math.round((Date.now() / 1000 - chainNow()) / seconds) * seconds : 0;
-  return candles(hist.prices, seconds, { trades: hist.trades, fill: true, until: chainNow(), maxBars: 5000 })
+  return candles(drawable(hist.prices, coin.createdAt, market.price), seconds, { trades: hist.trades, fill: true, until: chainNow(), maxBars: 5000 })
     .map((c) => ({ time: (c.time + shift) * 1000, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k, volume: (c.volume ?? 0) * market.quoteUsd }));
 }
 
@@ -118,7 +118,7 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
     const now = Math.floor(Date.now() / 1000);
     if (f === "All") {
       const hist = await loadHistory(market);
-      const first = hist.prices[0]?.time ?? chainNow();
+      const first = hist.prices[0]?.time ?? coin.createdAt;
       const span = Math.max(3600, chainNow() - first);
       const seconds = [60, 300, 900, 3600, 14400, 86400].find((sec) => span / sec <= 400) ?? 86400;
       const resolution = Object.entries(RESOLUTIONS).find(([, sec]) => sec === seconds)?.[0] ?? "1D";

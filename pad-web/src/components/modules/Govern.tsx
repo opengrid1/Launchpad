@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { decodeFunctionData, encodeFunctionData, type Hex } from "viem";
 import { A } from "../../config";
 import { daoAbi, evolveAbi } from "../../abi";
-import { pc } from "../../lib/chain";
+import { lc, pc } from "../../lib/chain";
 import { amount, pct, sameAddr } from "../../lib/format";
 import { useLoad, useNow } from "../../lib/query";
 import { sendTx } from "../../lib/wallet";
@@ -254,7 +254,7 @@ export function DaoCard({ c }: { c: Ctx }) {
     const [ballots, votes] = await Promise.all([
       c.me ? Promise.all(ours.map((x) => pc.readContract({ ...at, functionName: "ballots", args: [x.n, c.me!] }))) : null,
       ours.length === 0 ? [] : eventsSince(`votes:${c.id}:${ours.map((x) => x.n).join(",")}`, (fromBlock, toBlock) =>
-        pc.getContractEvents({ ...at, eventName: "Voted", args: { proposalId: ours.map((x) => x.n) }, fromBlock, toBlock })),
+        lc.getContractEvents({ ...at, eventName: "Voted", args: { proposalId: ours.map((x) => x.n) }, fromBlock, toBlock })),
     ]);
     const proposals: Proposal[] = ours.map((x, i) => {
       const mine = votes.filter((v) => v.args.proposalId === x.n);
