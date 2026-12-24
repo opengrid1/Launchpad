@@ -28,7 +28,7 @@ export function Chart({ data, mode = "candles", show, view = 0, height = 340 }: 
     if (!box.current) return;
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#71717a", fontSize: 11, fontFamily: "'Geist Mono Variable', ui-monospace, monospace", attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#71717a", fontSize: 11, fontFamily: "'Geist Mono Variable', ui-monospace, monospace", attributionLogo: true },
       grid: { vertLines: { visible: false }, horzLines: { color: "rgba(255,255,255,0.05)" } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.24 } },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 4, tickMarkFormatter: (t: number, type: number) => (type <= 2 ? day(t) : clock(t)) },
