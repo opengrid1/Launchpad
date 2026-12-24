@@ -112,23 +112,37 @@ export function volume(trades: Trade[], seconds: number, now = chainNow()) {
   return { quote, count };
 }
 
+export type CoinActivity = { usd: number; trades: number; spark: number[]; change: number | null };
+
 /**
- * 24 h volume in USD per coin, from one sweep of the hook's trade events.
- * `quoteUsdOf` maps a pool id to the USD price and decimals of its pair asset.
+ * 24 h activity per coin from one sweep of the hook's trade events: volume in
+ * USD, trade count, a price series for the card sparkline and the change over
+ * the window. `pools` maps a pool id to its coin and its pair asset's price.
  */
 export async function loadVolumes(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = 90_000) {
   const latest = await pc.getBlockNumber();
   const floor = latest > BigInt(blocks) ? latest - BigInt(blocks) : 0n;
   const from = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
   const logs = await ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
-  const byCoin = new Map<string, { usd: number; trades: number }>();
+  const byCoin = new Map<string, CoinActivity>();
   for (const l of logs) {
     const p = pools.get(String(l.args.id).toLowerCase());
     if (!p) continue;
-    const cur = byCoin.get(p.coin.toLowerCase()) ?? { usd: 0, trades: 0 };
-    cur.usd += (Number(l.args.grossQuote!) / 10 ** p.quoteDecimals) * p.quoteUsd;
+    const cur = byCoin.get(p.coin.toLowerCase()) ?? { usd: 0, trades: 0, spark: [], change: null };
+    const quote = Number(l.args.grossQuote!) / 10 ** p.quoteDecimals;
+    const coins = Number(l.args.coinAmount!) / 1e18;
+    cur.usd += quote * p.quoteUsd;
     cur.trades++;
+    if (coins > 0) cur.spark.push((quote / coins) * p.quoteUsd);
     byCoin.set(p.coin.toLowerCase(), cur);
+  }
+  for (const a of byCoin.values()) {
+    if (a.spark.length >= 2) a.change = a.spark[a.spark.length - 1] / a.spark[0] - 1;
+    // at most 40 points on a card
+    if (a.spark.length > 40) {
+      const step = a.spark.length / 40;
+      a.spark = Array.from({ length: 40 }, (_, i) => a.spark[Math.min(a.spark.length - 1, Math.round((i + 1) * step) - 1)]);
+    }
   }
   return byCoin;
 }

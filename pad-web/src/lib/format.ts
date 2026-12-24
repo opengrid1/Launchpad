@@ -11,6 +11,7 @@ export function usd(n: number | undefined | null, compact = true): string {
     if (a >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
     if (a >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
     if (a >= 1e4) return `$${(n / 1e3).toFixed(1)}K`;
+    if (a >= 1e3) return `$${(n / 1e3).toFixed(2)}K`;
   }
   if (a === 0) return "$0";
   if (a < 0.000001) return `$${n.toExponential(2)}`;
@@ -26,8 +27,8 @@ export function num(n: number | undefined | null, digits = 4): string {
   if (a >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
   if (a >= 1e4) return `${(n / 1e3).toFixed(1)}K`;
   if (a === 0) return "0";
-  if (a < 0.0001) return n.toPrecision(2);
-  if (a < 1) return n.toPrecision(Math.min(digits, 4));
+  if (a < 0.000001) return "<0.000001";
+  if (a < 1) return String(Number(n.toPrecision(a < 0.0001 ? 2 : Math.min(digits, 4))));
   return n.toLocaleString("en-US", { maximumFractionDigits: a >= 100 ? 2 : digits });
 }
 
@@ -65,4 +66,14 @@ export function parseAmount(text: string, decimals = 18): bigint | null {
   if (!/^\d*\.?\d*$/.test(t) || t === "" || t === ".") return null;
   const [whole, frac = ""] = t.split(".");
   return BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt((frac + "0".repeat(decimals)).slice(0, decimals) || "0");
+}
+
+/** A price in USD that stays short: tiny values fold their zeros, $0.0₅746 for $0.00000746. */
+export function price(n: number | undefined | null): string {
+  if (n == null || !isFinite(n)) return "—";
+  if (n <= 0 || n >= 0.0001) return usd(n, false);
+  const zeros = -Math.floor(Math.log10(n)) - 1;
+  const digits = Math.round(n * 10 ** (zeros + 3)).toString().replace(/0+$/, "") || "0";
+  const sub = String(zeros).replace(/\d/g, (d) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
+  return `$0.0${sub}${digits}`;
 }

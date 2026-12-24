@@ -19,8 +19,28 @@ const M = {
 const SINK = { BURN: 0, DEEPEN: 1, FLOOR: 2, AIRDROP: 3, CREATOR: 4 };
 const E = (n: string | number) => ethers.parseEther(String(n));
 const enc = (types: string[], values: any[]) => ethers.AbiCoder.defaultAbiCoder().encode(types, values);
+const W = 'fill="#fff" fill-opacity=".94"';
+const L = 'fill="none" stroke="#fff" stroke-opacity=".94" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"';
+const MOTIF: Record<number, string> = {
+  265: `<rect x="112" y="112" width="78" height="78" rx="20" ${W}/><rect x="210" y="112" width="78" height="78" rx="20" fill="#fff" fill-opacity=".45"/><rect x="112" y="210" width="78" height="78" rx="20" fill="#fff" fill-opacity=".45"/><rect x="210" y="210" width="78" height="78" rx="20" ${W}/>`,
+  20: `<circle cx="200" cy="200" r="84" ${L}/>`,
+  8: `<path d="M200 96c18 50 74 74 74 138a74 74 0 0 1-148 0c0-30 16-48 30-62 4 22 16 34 30 38-8-40 0-78 14-114Z" ${W}/>`,
+  150: `<path d="M92 292 172 150l52 84 30-44 62 102Z" ${W}/>`,
+  310: `<path d="M110 286V170l52 44 38-78 38 78 52-44v116Z" ${W}/>`,
+  200: `<path d="M96 176c35-40 69-40 104 0s69 40 104 0M96 244c35-40 69-40 104 0s69 40 104 0" ${L}/>`,
+  45: `<rect x="104" y="212" width="48" height="84" rx="12" ${W}/><rect x="176" y="160" width="48" height="136" rx="12" ${W}/><rect x="248" y="104" width="48" height="192" rx="12" ${W}/>`,
+  95: `<rect x="96" y="124" width="132" height="132" rx="26" fill="#fff" fill-opacity=".5"/><circle cx="238" cy="232" r="72" ${W}/>`,
+  180: `<path d="M148 96v208M252 96v208" ${L}/><circle cx="148" cy="200" r="30" ${W}/><circle cx="252" cy="200" r="30" ${W}/>`,
+  330: `<path d="M200 100 308 192v108H232v-68h-64v68H92V192Z" ${W}/>`,
+  235: `<path d="M150 140h154M150 200h154M150 260h154" ${L}/><circle cx="100" cy="140" r="16" ${W}/><circle cx="100" cy="200" r="16" ${W}/><circle cx="100" cy="260" r="16" ${W}/>`,
+};
 const meta = (description: string, hue: number, links: Record<string, string> = {}) => {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 85% 60%)"/><stop offset="1" stop-color="hsl(${(hue + 70) % 360} 80% 45%)"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><circle cx="32" cy="32" r="13" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5"/></svg>`;
+  const h2 = (hue + 45) % 360, h3 = (hue + 310) % 360;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs>`
+    + `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 86% 58%)"/><stop offset="1" stop-color="hsl(${h2} 82% 40%)"/></linearGradient>`
+    + `<radialGradient id="a" cx=".2" cy=".15" r=".8"><stop offset="0" stop-color="hsl(${h3} 95% 70%)" stop-opacity=".9"/><stop offset="1" stop-color="hsl(${h3} 95% 70%)" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="b" cx=".85" cy=".95" r=".7"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`
+    + `</defs><rect width="400" height="400" fill="url(#g)"/><rect width="400" height="400" fill="url(#a)"/><rect width="400" height="400" fill="url(#b)"/>${MOTIF[hue] ?? MOTIF[20]}</svg>`;
   const json = { description, image: "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64"), ...links };
   return "data:application/json;base64," + Buffer.from(JSON.stringify(json)).toString("base64");
 };

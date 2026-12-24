@@ -1,3 +1,4 @@
+import { formatUnits } from "viem";
 import { useEffect, useMemo, useState } from "react";
 import { A } from "../config";
 import { erc20Abi, lensAbi, routerAbi } from "../abi";
@@ -12,9 +13,9 @@ const MAX = 2n ** 256n - 1n;
 type Quote = { quoteAmount: bigint; coinAmount: bigint };
 
 /** Buy and sell one market of a coin, with a live quote that includes every fee. */
-export function TradePanel({ coin, market, account }: { coin: Coin; market: Market; account?: Account }) {
+export function TradePanel({ coin, market, account, initialSide = "buy" }: { coin: Coin; market: Market; account?: Account; initialSide?: "buy" | "sell" }) {
   const w = useWallet();
-  const [side, setSide] = useState<"buy" | "sell">("buy");
+  const [side, setSide] = useState<"buy" | "sell">(initialSide);
   const [text, setText] = useState("");
   const [slip, setSlip] = useState(100); // bps
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -96,7 +97,12 @@ export function TradePanel({ coin, market, account }: { coin: Coin; market: Mark
     const reserve = side === "buy" && isEth ? 2n * 10n ** 15n : 0n;
     const v = (balance * BigInt(Math.round(share * 100))) / 100n;
     const use = share === 1 && v > reserve ? v - reserve : v;
-    setText(String(units(use, payDecimals)));
+    // the whole balance goes in exactly; a share of it is cut to a readable amount
+    const exact = formatUnits(use, payDecimals);
+    if (share === 1) return setText(exact);
+    const [whole, frac = ""] = exact.split(".");
+    const keep = whole.length > 3 ? 0 : whole === "0" ? 6 : 4;
+    setText(keep ? `${whole}.${frac.slice(0, keep)}`.replace(/\.?0+$/, "") || "0" : whole);
   };
 
   return (

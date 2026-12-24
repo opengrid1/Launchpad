@@ -13,7 +13,7 @@ export function Chart({ data, height = 340 }: { data: Candle[]; height?: number 
     if (!box.current) return;
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#6f7a8b", fontSize: 11 },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#6a7280", fontSize: 12, fontFamily: "'Inter Variable', system-ui, sans-serif", attributionLogo: false },
       grid: { vertLines: { color: "rgba(255,255,255,0.03)" }, horzLines: { color: "rgba(255,255,255,0.05)" } },
       rightPriceScale: { borderColor: "#222832" },
       timeScale: { borderColor: "#222832", timeVisible: true, secondsVisible: false },
@@ -21,8 +21,8 @@ export function Chart({ data, height = 340 }: { data: Candle[]; height?: number 
       localization: { priceFormatter: (v: number) => usd(v) },
     });
     series.current = c.addCandlestickSeries({
-      upColor: "#35d290", downColor: "#ff6071", borderUpColor: "#35d290", borderDownColor: "#ff6071",
-      wickUpColor: "#35d290", wickDownColor: "#ff6071", priceFormat: { type: "price", precision: 2, minMove: 0.01 },
+      upColor: "#3ddc97", downColor: "#ff5b6e", borderUpColor: "#3ddc97", borderDownColor: "#ff5b6e",
+      wickUpColor: "#3ddc97", wickDownColor: "#ff5b6e", priceFormat: { type: "price", precision: 2, minMove: 0.01 },
     });
     chart.current = c;
     return () => c.remove();

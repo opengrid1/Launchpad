@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { Modules } from "./pages/Modules";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Empty, Skeleton } from "./components/ui";
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/launch" element={<Launch />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/how" element={<How />} />
+            <Route path="/modules" element={<Modules />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<main className="page"><Empty title="Nothing here">That page does not exist.</Empty></main>} />
           </Routes>

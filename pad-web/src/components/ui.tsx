@@ -1,3 +1,4 @@
+import { IconCheck, IconCopy } from "./icons";
 import { useState, type ReactNode } from "react";
 import { explorer } from "../config";
 import { short } from "../lib/format";
@@ -144,7 +145,8 @@ export function Addr(p: { value?: string; full?: boolean }) {
           void navigator.clipboard?.writeText(p.value!);
           setCopied(true); setTimeout(() => setCopied(false), 1200);
         }}
-      >{copied ? "copied" : "copy"}</button>
+        aria-label="Copy address"
+      >{copied ? <IconCheck size={14} /> : <IconCopy size={14} />}</button>
     </span>
   );
 }
@@ -165,6 +167,62 @@ export function CoinLogo(p: { address: string; uri?: string; symbol?: string; si
       }}
     >{(p.symbol ?? "?").slice(0, 1).toUpperCase()}</span>
   );
+}
+
+/** A coin's picture at card size: its image, or generated art seeded by its address. */
+export function CoinArt(p: { address: string; uri?: string; symbol?: string; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  const image = p.uri ? metaNow(p.uri).image : undefined;
+  if (image && !broken) return <div className={`art ${p.className ?? ""}`}><img src={image} alt="" loading="lazy" onError={() => setBroken(true)} /></div>;
+  const n = parseInt(p.address.slice(2, 10), 16);
+  const h = n % 360;
+  const h2 = (h + 35 + ((n >> 8) % 50)) % 360;
+  const h3 = (h + 300) % 360;
+  const x = 15 + ((n >> 4) % 50);
+  const y = 10 + ((n >> 12) % 45);
+  return (
+    <div
+      className={`art gen ${p.className ?? ""}`}
+      style={{ background: `radial-gradient(75% 75% at ${x}% ${y}%, hsl(${h2} 95% 66%), transparent 62%), radial-gradient(70% 70% at ${95 - x}% ${92 - y}%, hsl(${h3} 85% 55%), transparent 66%), linear-gradient(140deg, hsl(${h} 82% 52%), hsl(${(h + 25) % 360} 78% 38%))` }}
+    >
+      <span className="letter">{(p.symbol ?? "?").slice(0, 2).toUpperCase()}</span>
+    </div>
+  );
+}
+
+/** A small area chart with no axes: green when it ends above where it started. */
+export function Spark(p: { points: number[]; height?: number }) {
+  const h = p.height ?? 46;
+  const pts = p.points.length >= 2 ? p.points : [1, 1];
+  const min = Math.min(...pts), max = Math.max(...pts);
+  const span = max - min || 1;
+  const w = 200;
+  const xy = pts.map((v, i) => [(i / (pts.length - 1)) * w, h - 4 - ((v - min) / span) * (h - 10)] as const);
+  const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const up = pts[pts.length - 1] >= pts[0];
+  const color = up ? "var(--up)" : "var(--down)";
+  const id = `sp${up ? "u" : "d"}`;
+  return (
+    <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" width="100%" height={h} aria-hidden>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity="0.28" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+      <path d={`${line} L${w} ${h} L0 ${h} Z`} fill={`url(#${id})`} />
+      <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/** A round mark for a pair asset. */
+export function AssetDot(p: { symbol: string }) {
+  const s = p.symbol.replace(/^W(?=ETH)/, "");
+  const color = s === "ETH" ? "#627eea" : s.startsWith("USD") ? "#2775ca" : `hsl(${(s.charCodeAt(0) * 37) % 360} 60% 45%)`;
+  if (s === "ETH") {
+    return (
+      <span className="assetdot" style={{ background: color }}>
+        <svg width="10" height="12" viewBox="0 0 10 14" fill="#fff" aria-hidden><path d="M5 0 0 7.200 5 9.600l5-2.400L5 0Z" opacity=".95" /><path d="M5 10.700 0 8.300 5 14l5-5.700-5 2.400Z" opacity=".7" /></svg>
+      </span>
+    );
+  }
+  return <span className="assetdot" style={{ background: color }}>{s.slice(0, 1)}</span>;
 }
 
 export function Empty(p: { title: ReactNode; children?: ReactNode }) {

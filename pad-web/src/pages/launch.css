@@ -1,0 +1,62 @@
+/* Launch wizard: only what styles.css does not already cover. */
+
+/* the row of steps */
+.lsteps { display: flex; gap: 6px; overflow-x: auto; margin: 18px 0 16px; padding-bottom: 2px; scrollbar-width: none; }
+.lsteps::-webkit-scrollbar { display: none; }
+.lsteps button { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 7px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font-weight: 600; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.lsteps button:hover:not(:disabled) { border-color: var(--line-2); color: var(--ink); }
+.lsteps button i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font: 700 11.5px var(--mono); background: var(--panel-2); color: var(--ink-2); }
+.lsteps button.on { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--ink); }
+.lsteps button.on i { background: var(--accent); color: var(--accent-ink); }
+.lsteps button.bad i { background: color-mix(in srgb, var(--down) 22%, transparent); color: var(--down); }
+.lsteps button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* the summary column follows the page on wide screens */
+.lsum { position: sticky; top: 74px; max-height: calc(100dvh - 90px); overflow-y: auto; scrollbar-width: thin; }
+.lnav { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.lnav .btn { min-width: 110px; }
+
+/* one destination of the pot: what it is on the left, its share on the right */
+.lshare { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 6px 14px; align-items: start; padding: 13px 0; border-top: 1px solid var(--line); }
+.lshare:first-child { border-top: 0; padding-top: 2px; }
+.lshare b { font-size: 13.5px; }
+.lshare .full { grid-column: 1 / -1; }
+.llink { all: unset; cursor: pointer; color: var(--accent); font-size: 12px; }
+.llink:hover, .llink:focus-visible { text-decoration: underline; }
+.lshare .llink { margin-top: 5px; display: inline-block; }
+
+/* a block of settings that belongs to the option above it */
+.lsub { margin-top: 10px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.card .lsub .lsub { background: var(--panel); }
+
+/* rows of small inputs: pairs, FDV targets, forward addresses */
+.lrow { display: grid; grid-template-columns: minmax(0, 1fr) 112px auto; gap: 8px; align-items: center; }
+.lrow + .lrow { margin-top: 8px; }
+.lrow .btn { padding: 0 10px; }
+
+/* short number fields need less room for their unit than the shared input leaves */
+.lnum .inwrap .input { padding-right: 34px; }
+.lnum.wide .inwrap .input { padding-right: 62px; }
+.lnum .inwrap .suffix { right: 9px; }
+
+.seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+/* a choice inside a column keeps its own width instead of stretching */
+.card .col > .seg:not(.block), .card .field > .seg:not(.block) { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+.ltotal { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; margin-bottom: 6px; }
+.lproblems { margin: 0; padding-left: 18px; }
+.lproblems li + li { margin-top: 4px; }
+.lpreview { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.lpreview p { overflow-wrap: anywhere; }
+textarea.input.mono { font-family: var(--mono); font-size: 12px; min-height: 96px; }
+
+@media (max-width: 980px) {
+  .lsum { position: static; max-height: none; overflow: visible; }
+  /* under the review the summary would only repeat it */
+  .lsum.on-review { display: none; }
+}
+@media (max-width: 680px) {
+  .lshare { grid-template-columns: minmax(0, 1fr) 104px; gap: 6px 10px; }
+  .lrow { grid-template-columns: minmax(0, 1fr) 92px auto; }
+  .lnav .btn { flex: 1; min-width: 0; }
+  .seg.block button { padding: 0 6px; }
+}
