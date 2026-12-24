@@ -45,7 +45,7 @@ Until `ink.json` holds real addresses the site shows "launching soon".
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `VITE_BRAND_NAME` | `Pad` | The name shown in the header and the tab |
+| `VITE_BRAND_NAME` | `Origink` | The name shown in the header and the tab |
 | `VITE_BRAND_X` | empty | Link to the X account, shown in the footer |
 | `VITE_DEPLOYMENT` | `local` in dev when present, else `ink` | Which file in `src/deployments` to use |
 | `VITE_RPC_URL` | the deployment's `rpcUrl` | RPC endpoint for reads |

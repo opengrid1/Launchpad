@@ -47,7 +47,7 @@ export const LIVE = A.factory !== ZERO && A.lens !== ZERO;
 export const DEMO = String(import.meta.env.VITE_DEMO ?? "") === "1";
 
 export const BRAND = {
-  name: String(import.meta.env.VITE_BRAND_NAME ?? "Pad"),
+  name: String(import.meta.env.VITE_BRAND_NAME ?? "Origink"),
   tagline: "Launch a coin on Ink. Pick its hooks. Keep 80% of the base fee.",
   x: String(import.meta.env.VITE_BRAND_X ?? ""),
 };

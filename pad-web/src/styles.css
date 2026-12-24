@@ -1,4 +1,4 @@
-/* Pad design system. One dark theme, one accent (purple). Numbers are tabular and monospaced. */
+/* Origink design system. One dark theme, one accent (purple). Numbers are tabular and monospaced. */
 :root {
   --bg: #000;
   --panel: #0a0a0a;
@@ -35,8 +35,9 @@ img { display: block; max-width: 100%; }
 .app { min-height: 100dvh; display: flex; flex-direction: column; }
 .top { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.4) blur(14px); }
 .top-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 66px; display: flex; align-items: center; gap: 26px; }
-.brand { display: flex; align-items: center; gap: 10px; font: 700 21px var(--display); letter-spacing: -0.03em; }
-.brand .mark { width: 32px; height: 32px; flex: none; }
+.brand { display: flex; align-items: center; gap: 7px; font: 700 21px var(--display); letter-spacing: -0.03em; }
+.brand b { font-weight: inherit; }
+.brand .mark { width: 38px; height: 38px; flex: none; }
 .nav { display: flex; gap: 4px; flex: 1; }
 .nav a { padding: 8px 13px; border-radius: 10px; color: var(--ink-2); font-weight: 550; font-size: 14.5px; }
 .nav a:hover { color: var(--ink); background: var(--panel-2); }
@@ -402,8 +403,8 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   /* header: 58 high, 40px controls */
   .top { border-bottom: 0; background: rgba(0, 0, 0, 0.9); }
   .top-in { height: 58px; padding: 0 16px; gap: 7px; }
-  .brand { font-size: 20px; font-weight: 700; gap: 8px; letter-spacing: -0.03em; }
-  .brand .mark { width: 30px; height: 30px; }
+  .brand { font-size: 20px; font-weight: 700; gap: 6px; letter-spacing: -0.03em; }
+  .brand .mark { width: 36px; height: 36px; }
   .top-actions { gap: 7px; }
   .iconbtn { width: 40px; height: 40px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.1); }
   .iconbtn svg { width: 16px; height: 16px; }
@@ -614,7 +615,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .top { border-bottom: 0; background: rgba(0, 0, 0, 0.9); }
   .top-in { max-width: none; padding: 0 28px; height: 64px; gap: 10.4px; }
   .brand { font-size: 24px; min-width: 200px; }
-  .brand .mark { width: 36px; height: 36px; }
+  .brand .mark { width: 42px; height: 42px; }
   .nav { justify-content: center; gap: 6px; }
   .nav a { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 9px; border: 1px solid transparent; font: 500 15px/15px var(--sans); color: #9a95a6; }
   .nav a:hover { background: transparent; color: #f3f1f6; }

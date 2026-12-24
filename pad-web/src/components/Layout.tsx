@@ -4,20 +4,28 @@ import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
 import { IconSearch, IconUser, IconWallet, NavAdmin, NavAnalytics, NavExplore, NavFlywheel, NavHooks, NavLaunch } from "./icons";
+import { ORI } from "../lib/ori";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
-/** The brand mark: stacked blocks, one of them lit. */
+/** The brand mark: Ori, a one-eyed blot of ink. The shape comes from brand/render.cjs. */
 export function Mark() {
+  const e = ORI.eye;
   return (
-    <svg className="mark" viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="9" fill="var(--accent)" />
-      <rect x="8" y="8" width="7" height="7" rx="2" fill="var(--accent-ink)" />
-      <rect x="17" y="8" width="7" height="7" rx="2" fill="var(--accent-ink)" opacity="0.38" />
-      <rect x="8" y="17" width="7" height="7" rx="2" fill="var(--accent-ink)" opacity="0.38" />
-      <rect x="17" y="17" width="7" height="7" rx="2" fill="var(--accent-ink)" />
+    <svg className="mark" viewBox="2 2 60 60" aria-hidden>
+      <path fill="var(--accent)" d={ORI.body} />
+      {ORI.drops.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="var(--accent)" />)}
+      <circle cx={e.cx} cy={e.cy} r={e.r} fill="#fff" />
+      <circle cx={e.px} cy={e.py} r={e.pr} fill="var(--bg)" />
+      <circle cx={e.hx} cy={e.hy} r={e.hr} fill="#fff" />
     </svg>
   );
+}
+
+/** The name, with a trailing "ink" picked out in the accent colour. */
+function Wordmark() {
+  const m = /^(.+)(ink)$/i.exec(BRAND.name);
+  return m ? <span>{m[1]}<b className="acc">{m[2]}</b></span> : <span>{BRAND.name}</span>;
 }
 
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode; cta?: boolean }[] = [
@@ -38,7 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="app">
       <header className="top">
         <div className="top-in">
-          <Link to="/" className="brand"><Mark />{BRAND.name}</Link>
+          <Link to="/" className="brand" aria-label={BRAND.name}><Mark /><Wordmark /></Link>
           <nav className="nav">
             {links.filter((l) => !l.cta).map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.icon}{l.label}</NavLink>)}
           </nav>
