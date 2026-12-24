@@ -25,6 +25,15 @@ export const INK_PAIRS: KnownPair[] = [
   { symbol: "wANTx", ticker: "ANT", label: "Anthropic", address: "0xabec6AeAb037b77c09a2a99264F9C81a35B02649", decimals: 18, feed: "", usd: 0, kind: "stock" },
 ];
 
+/** Tickers with an official logo in public/pairs: the issuer's own file, or the one the Ink explorer lists. */
+const LOGOS: Record<string, string> = {
+  ETH: "ETH.png", USDT: "USDT.svg", USDG: "USDG.png", BTC: "BTC.png", HYPE: "HYPE.png",
+  SPY: "SPY.png", QQQ: "QQQ.png", NVDA: "NVDA.png", SPCX: "SPCX.png", PLTR: "PLTR.png",
+  AAPL: "AAPL.png", MSTR: "MSTR.png", NFLX: "NFLX.png", TSLA: "TSLA.png", ANT: "ANT.png",
+};
+/** The official logo of a pair asset, by ticker; undefined when there is none. */
+export const pairLogo = (ticker: string): string | undefined => (LOGOS[ticker] ? `/pairs/${LOGOS[ticker]}` : undefined);
+
 const bySymbol = (s: string) => s.replace(/^WETH$/i, "ETH").replace("₮", "T").toLowerCase();
 /** What we know about a pair asset from its symbol, for its mark and caption. */
 export function pairInfo(symbol: string): { ticker: string; label: string; kind: KnownPair["kind"] } {

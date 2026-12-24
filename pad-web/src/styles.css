@@ -997,3 +997,10 @@ a.an-row:hover .who b { color: var(--accent-text); }
   .an-hooks .nm { font-size: 12px; line-height: 1.2; white-space: normal; overflow: visible; }
   .an-hooks .ico { width: 28px; height: 28px; border-radius: 8px; }
 }
+
+/* ---- official logos of pair assets ---- */
+img.assetdot.logo { display: inline-block; object-fit: cover; background: none; border: 0; vertical-align: middle; }
+img.assetdot.logo.sq { border-radius: 26%; }
+/* the Ethereum mark is a bare diamond: it sits on a light disc */
+img.assetdot.logo.eth { object-fit: contain; background: #eef0f6; padding: 2px; box-sizing: border-box; }
+.lpairs img.assetdot.logo.eth { padding: 6px; }

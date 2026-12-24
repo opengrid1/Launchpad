@@ -1,4 +1,4 @@
-import { pairInfo } from "../lib/pairs";
+import { pairInfo, pairLogo } from "../lib/pairs";
 import { IconCheck, IconCopy } from "./icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { explorer } from "../config";
@@ -222,9 +222,12 @@ export function Spark(p: { points: number[]; height?: number }) {
   );
 }
 
-/** A round mark for a pair asset: ETH and bitcoin get their sign, a dollar its letter, a stock its ticker. */
+/** A pair asset's mark: its official logo where there is one, otherwise a drawn sign, letter or ticker. */
 export function AssetDot(p: { symbol: string; wide?: boolean }) {
   const { ticker, kind } = pairInfo(p.symbol);
+  const logo = pairLogo(ticker);
+  // a stock's logo is a square by design; the others are round
+  if (logo) return <img className={`assetdot logo ${kind === "stock" ? "sq" : ""} ${ticker === "ETH" ? "eth" : ""}`} src={logo} alt={ticker} />;
   if (ticker === "ETH") {
     return (
       <span className="assetdot" style={{ background: "#627eea" }}>
