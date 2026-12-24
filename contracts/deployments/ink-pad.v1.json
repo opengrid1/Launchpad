@@ -1,0 +1,40 @@
+{
+  "chainId": 57073,
+  "model": "pad: one v4 hook, 25 modules + pool-only + multi-pair, 1% base split creator/platform, admin-managed liquidity",
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "keeper": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "startBlock": 64636743,
+  "platformBps": 2000,
+  "startMcapUsd8": "500000000000",
+  "launchFee": "0",
+  "contracts": {
+    "hookDeployer": "0x4E06b873d04C774E9A4C0Bc19a6410b0708D0430",
+    "hook": "0x896c52288c6220E9388F294d55Eb05a94822A0CC",
+    "bank": "0x30253a8ddC916f85449119843B8469d6B120a1C1",
+    "factory": "0x362071dED2790030f6dce570E99D26BBB9D82872",
+    "router": "0xf5a9Fd952e8509925f10Bf3f315F32779AD55401",
+    "furnace": "0x0D017740950f63f806e59AaE6e067Cf9c3Ab8137",
+    "floorVault": "0x553fE884454d43e326838a017a4Ae6A22e7852F0",
+    "holderVault": "0x35B8D2103765C3637Fdea8154a2e727d6beeb711",
+    "buybackVault": "0xDb62133884D4623864106457b4a0ec9Ff74B559C",
+    "evolve": "0x1E1F262c8D0C44d66C57D90F70Ee4386F045b5c0",
+    "dao": "0xFDEaAc30F0431c79473B8518E815E7dD8d8541d1",
+    "coinDeployer": "0xbFC6bb8062261D906b6AB335604791B930806Fa7",
+    "agentPass": "0x69B89eD9dF4c42c16Ed1D399Af612AFaCF9Abd38",
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "lens": "0x452b6BbE35cf54b27360961FDfb15F8B906CEf5D"
+  },
+  "plugins": {
+    "GatedBuy": "0x869b3D9B41aced060075c8B7Cb0d4ff6B83A0b61",
+    "AgentGate": "0xD8c3d05FC626AC54728Ea02ce59EFc00D7955979",
+    "NftStrategy": "0x2C0FbC6ee0c14D67606904C594cB49e2CAE5b333",
+    "FeeForward": "0x17097Df778A050fC9818Cede007ADbE5c13fC1e8",
+    "BossRaid": "0x7C77946eB93a4480B34C193E3E20afd243751aAC",
+    "KingOfHill": "0x46897b0eA8EABbC23Eb38D2840E5566348cfCaF8",
+    "AthBreaker": "0x7E41B74594e1268b2377886E4E1ED343f52a0005",
+    "MemoryHook": "0x1BCEE11334Be7eE5D681EFabf3b3f79Ac22bC15A",
+    "BuilderCode": "0x8fEe699bB10712Fe93f8A21f18f78F107E5Ab1dA",
+    "VelocityFee": "0x3aEF5214408368fF6d06127e4933e8E4D36e941c"
+  }
+}
