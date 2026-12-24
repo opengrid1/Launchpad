@@ -99,8 +99,9 @@ contract PadCoin is ERC20 {
             // the factory seeds the launch; anyone else pays in what a sell on the coin's pool owes
             if (from != factory) IPadVenue(hook).venueIn(value);
         } else if (from == poolManager) {
-            // the bank takes its own buybacks; anyone else takes out what a buy on the coin's pool is owed
-            if (to != bank) IPadVenue(hook).venueOut(value);
+            // the bank takes its own buybacks and the factory takes liquidity it removes; anyone else takes
+            // out what a buy on the coin's pool is owed
+            if (to != bank && to != factory) IPadVenue(hook).venueOut(value);
         } else if (to.code.length != 0 && _listsThisCoin(to)) {
             revert PoolOnly();
         }

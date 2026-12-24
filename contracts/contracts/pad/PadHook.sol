@@ -236,10 +236,6 @@ contract PadHook is IHooks, IPadHook, IPadVenue {
         }
     }
 
-    function setLaunchLiquidity(PoolId id, uint128 liquidity) external onlyFactory {
-        _cfg[id].liquidity = liquidity;
-    }
-
     // ---------------------------------------------------------------------
     // Pool-only coins: what a trade on the coin's own pool moves through the
     // PoolManager. Counted per transaction; the coin checks its transfers
@@ -267,12 +263,6 @@ contract PadHook is IHooks, IPadHook, IPadVenue {
     /// @notice Called by a pool-only coin when it is taken out of the PoolManager.
     function venueOut(uint256 amount) external {
         _venueUse(_venueSlot(msg.sender, V_OUT), amount);
-    }
-
-    /// @notice The factory lets liquidity it removes leave the PoolManager.
-    function allowVenueOut(address coin, uint256 amount) external onlyFactory {
-        uint256 slot = _venueSlot(coin, V_OUT);
-        _tset(slot, _tget(slot) + amount);
     }
 
     function setHalted(address plugin, bool isHalted) external onlyFactory {
@@ -493,8 +483,9 @@ contract PadHook is IHooks, IPadHook, IPadVenue {
     ///      of the protocol-owned in-range quote depth the swap uses.
     function _taxBps(PoolCfg storage p, PoolId id, uint256 notional, uint160 sqrtBefore) private view returns (uint16) {
         if (p.modules & Mods.DYNAMIC_FEES == 0) return p.hookTaxBps;
-        uint256 depth =
-            PadMath.quoteReserve(sqrtBefore, p.tickLower, p.tickUpper, p.liquidity, p.coinIs0) + bank.deepened(id);
+        // the launch position as it stands in the PoolManager now: read, never told
+        (uint128 seeded,,) = poolManager.getPositionInfo(id, factory, p.tickLower, p.tickUpper, bytes32(0));
+        uint256 depth = PadMath.quoteReserve(sqrtBefore, p.tickLower, p.tickUpper, seeded, p.coinIs0) + bank.deepened(id);
         if (depth == 0) return p.hookTaxBps; // empty book stays at the minimum
         uint256 r = (notional * BPS) / depth; // share of the depth, in bps
         r = (r * BPS) / p.dynSigmaBps;

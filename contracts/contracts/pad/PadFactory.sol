@@ -368,7 +368,6 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             abi.encode(uint8(1), abi.encode(key, pos.tickLower, pos.tickUpper, removed, recipient, tokenIs0))
         );
         (tokenAmount, pairAmount) = abi.decode(res, (uint256, uint256));
-        hook.setLaunchLiquidity(key.toId(), pos.liquidity);
         emit Collected(token, removed, tokenAmount, pairAmount, recipient);
     }
 
@@ -634,15 +633,14 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             ModifyLiquidityParams({tickLower: lower, tickUpper: upper, liquidityDelta: -int256(uint256(removed)), salt: bytes32(0)}),
             ""
         );
-        {
-            int128 coinOut = tokenIsCurrency0 ? delta1.amount0() : delta1.amount1();
-            if (coinOut > 0) {
-                hook.allowVenueOut(Currency.unwrap(tokenIsCurrency0 ? key1.currency0 : key1.currency1), uint256(uint128(coinOut)));
-            }
-        }
-        uint256 amt0 = _takePositive(key1.currency0, delta1.amount0(), recipient);
-        uint256 amt1 = _takePositive(key1.currency1, delta1.amount1(), recipient);
-        return tokenIsCurrency0 ? abi.encode(amt0, amt1) : abi.encode(amt1, amt0);
+        // The coin side comes to the factory first and is passed on: a pool-only coin lets the
+        // PoolManager pay the factory, so the hook needs no switch for it.
+        Currency coinC = tokenIsCurrency0 ? key1.currency0 : key1.currency1;
+        Currency pairC = tokenIsCurrency0 ? key1.currency1 : key1.currency0;
+        uint256 coinAmt = _takePositive(coinC, tokenIsCurrency0 ? delta1.amount0() : delta1.amount1(), address(this));
+        if (coinAmt > 0) IERC20(Currency.unwrap(coinC)).safeTransfer(recipient, coinAmt);
+        uint256 pairAmt = _takePositive(pairC, tokenIsCurrency0 ? delta1.amount1() : delta1.amount0(), recipient);
+        return abi.encode(coinAmt, pairAmt);
     }
 
     function _settleNeg(Currency currency, int128 amount) internal {

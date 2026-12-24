@@ -82,7 +82,7 @@ struct PoolCfg {
     int24 tickLower; // launch position
     int24 tickUpper;
     int24 launchTick; // price tick at launch, higher = dearer coin
-    uint128 liquidity; // launch position liquidity still held by the factory
+    uint128 liquidity; // launch position liquidity as seeded; the live figure is read from the PoolManager
 }
 
 /// @notice What a plugin is told when it is attached to a pool.
@@ -142,9 +142,7 @@ interface IPadHook {
     function setHookTax(PoolId id, uint16 bps) external;
     function plug(PoolId id, address plugin, bytes calldata data) external;
     function unplug(PoolId id, address plugin) external;
-    function setLaunchLiquidity(PoolId id, uint128 liquidity) external;
     function setHalted(address plugin, bool halted) external;
-    function allowVenueOut(address coin, uint256 amount) external;
     function evolve() external view returns (address);
     function factory() external view returns (address);
 }
