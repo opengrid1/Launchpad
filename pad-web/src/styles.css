@@ -769,12 +769,10 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .app:has(.tradebar) .dock .launch i svg { width: 16px; height: 16px; }
 }
 
-/* ---- wallet button in the header: ink inside, the button gradient as its edge, a soft light under it ---- */
-.top .btn.wallet { height: 44px; padding: 0 16px 0 13px; gap: 9px; border: 1.5px solid transparent; border-radius: 12px; color: #fff; font-weight: 650; letter-spacing: -0.01em;
-  background: linear-gradient(160deg, #1c1146, #0b061d) padding-box, var(--accent-fill) border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 6px 20px rgba(110, 70, 255, 0.24); transition: box-shadow 0.18s; }
-.top .btn.wallet:hover:not(:disabled) { border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 30px rgba(124, 77, 255, 0.46); }
-.top .btn.wallet svg { display: block; width: 17px; height: 17px; color: #c6b3ff; }
+/* ---- wallet button in the header: plain, so the Launch button is the only colour up there ---- */
+.top .btn.wallet { height: 44px; padding: 0 16px 0 13px; gap: 9px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; color: #fff; font-weight: 650; letter-spacing: -0.01em; background: #000; box-shadow: none; transition: border-color 0.15s, background 0.15s; }
+.top .btn.wallet:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.32); background: #0c0c0e; }
+.top .btn.wallet svg { display: block; width: 17px; height: 17px; color: #fff; }
 .top .btn.wallet .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
 .top .btn.wallet .dot.ok { background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 22%, transparent); }
 @media (max-width: 720px) {
@@ -882,3 +880,12 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 
 /* ---- facts on the coin page: the value keeps to one line and the label wraps, not the other way round ---- */
 .coinpage .kv { grid-template-columns: minmax(34%, 1fr) minmax(0, auto); }
+
+/* ---- hook cards: the icon sits on a tile tinted with the hook's colour ---- */
+.modcard .ico { width: 52px; height: 52px; border-radius: 15px; background: linear-gradient(145deg, color-mix(in srgb, var(--mc) 24%, transparent), color-mix(in srgb, var(--mc) 7%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc) 26%, transparent), inset 0 1px 0 color-mix(in srgb, var(--mc) 30%, transparent); }
+.modcard .ico svg { width: 30px; height: 30px; }
+.modcard .ghost { opacity: 0.1; }
+@media (max-width: 720px) {
+  .modcard .ico { width: 46px; height: 46px; border-radius: 13px; }
+  .modcard .ico svg { width: 26px; height: 26px; }
+}

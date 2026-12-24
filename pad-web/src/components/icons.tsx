@@ -49,34 +49,66 @@ export const IconPlus = (p: P) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg
 // One glyph and one colour per module
 // ---------------------------------------------------------------------------
 
+// Two tones per glyph: a soft fill for the body (T), a line for the outline, and a solid mark (F) for the one detail
+// that names it. All on the 24 grid, in the hook's own colour.
+const T = { fill: "currentColor", fillOpacity: 0.2, stroke: "none" } as const;
+const F = { fill: "currentColor", stroke: "none" } as const;
+
 const GLYPH: Record<number, { color: string; path: ReactNode }> = {
-  [M.ANTI_SNIPE]: { color: "#ff6b81", path: <><circle cx="12" cy="12" r="7" /><path d="M12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4" /><circle cx="12" cy="12" r="1.500" /></> },
-  [M.ANTI_MEV]: { color: "#7aa2ff", path: <><path d="M12 3 5 6v5.500c0 4.400 2.900 7.700 7 9.500 4.100-1.800 7-5.100 7-9.500V6l-7-3Z" /><path d="m9 9.500 6 5M15 9.500l-6 5" /></> },
-  [M.MAX_TX]: { color: "#f2b84b", path: <><path d="M4 8v8M20 8v8M4 12h16M8 9.500 5.500 12 8 14.500M16 9.500l2.500 2.500-2.500 2.500" /></> },
-  [M.BACKED_FLOOR]: { color: "#e8a23c", path: <><path d="M4 19h16M6 15h12M8 11h8M10 7h4" /></> },
-  [M.DEEPEN_LPS]: { color: "#4fd1ff", path: <><path d="M12 3.500c3 3.600 5 6.200 5 9a5 5 0 0 1-10 0c0-2.800 2-5.400 5-9Z" /><path d="M9.500 13.500a2.500 2.500 0 0 0 2.500 2.500" /></> },
-  [M.GATED_BUY]: { color: "#b69cff", path: <><rect x="5" y="10.500" width="14" height="9.500" rx="2.200" /><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500M12 14v2.500" /></> },
-  [M.AGENT_ONLY]: { color: "#9be7c4", path: <><rect x="5" y="8" width="14" height="10" rx="3" /><path d="M12 4.500V8M9.500 12.500v1M14.500 12.500v1M3 12.500v2M21 12.500v2" /></> },
-  [M.BUYBACK_VESTING]: { color: "#8fb7ff", path: <><circle cx="12" cy="13" r="7" /><path d="M12 9.500V13l2.500 1.500M9.500 3h5" /></> },
-  [M.AUTO_BURN]: { color: "#ff7a45", path: <><path d="M12 3c.5 3 3.500 4.500 3.500 8.500a3.500 3.500 0 0 1-7 0c0-1.500.6-2.500 1.300-3.300C9.800 10 12 8 12 3Z" /><path d="M7 15.500a5 5 0 0 0 10 0" /></> },
-  [M.NFT_STRATEGY]: { color: "#ff8ad1", path: <><rect x="4" y="5" width="16" height="14" rx="2.500" /><path d="m4 15 4-4 4 4 3-3 5 5" /><circle cx="15" cy="9.500" r="1.300" /></> },
-  [M.EVOLVE]: { color: "#5eead4", path: <><path d="M4 12a8 8 0 0 1 13.500-5.800L20 8.500M20 4.500v4h-4M20 12a8 8 0 0 1-13.500 5.800L4 15.500M4 19.500v-4h4" /></> },
-  [M.DAO]: { color: "#c4b5fd", path: <><path d="M4 9.500 12 5l8 4.500M6 10v7M10 10v7M14 10v7M18 10v7M4 19.500h16" /></> },
-  [M.FEE_FORWARD]: { color: "#93c5fd", path: <><path d="M4 12h11M11 7.500 15.500 12 11 16.500M19 6v12" /></> },
-  [M.LOAN]: { color: "#fbbf24", path: <><circle cx="9" cy="12" r="5.500" /><path d="M14.500 7.200a5.500 5.500 0 1 1 0 9.600" /></> },
-  [M.HOLDER_AIRDROP]: { color: "#34d399", path: <><path d="M12 13v7M4.500 11a7.500 7.500 0 0 1 15 0c-1.300-1.200-2.600-1.200-3.800 0-1.200-1.200-2.500-1.200-3.700 0-1.200-1.200-2.500-1.200-3.700 0-1.200-1.200-2.500-1.200-3.800 0Z" /><path d="m4.500 11 7.500 9 7.500-9" /></> },
-  [M.HOOK_TO_CREATOR]: { color: "#a3e635", path: <><circle cx="12" cy="8" r="3.300" /><path d="M5.500 20c.7-3.400 3.200-5 6.500-5s5.800 1.600 6.500 5" /></> },
-  [M.CREATOR_TO_HOOK]: { color: "#86efac", path: <><path d="M7 7h10l-3-3M17 17H7l3 3M17 7v0M7 17v0" /></> },
-  [M.BOSS_RAID]: { color: "#f87171", path: <><path d="M6 10a6 6 0 0 1 12 0c0 2.200-1 3.600-2 4.500V18H8v-3.500C7 13.600 6 12.200 6 10Z" /><path d="M9.500 10.500h.01M14.500 10.500h.01M10.500 18v-2M13.500 18v-2" /></> },
-  [M.KING_OF_HILL]: { color: "#facc15", path: <><path d="m4 8 4 4 4-6 4 6 4-4-1.500 10h-13L4 8Z" /></> },
-  [M.ATH_BREAKER]: { color: "#4ade80", path: <><path d="M4 18 9.500 9l3.500 5 2.500-4L20 18H4Z" /><path d="M15.500 4.500v3M14 6h3" /></> },
-  [M.MEMORY]: { color: "#f0abfc", path: <><path d="M9 5a3 3 0 0 0-3 3 3 3 0 0 0-1.500 5.500A3 3 0 0 0 9 18.500V5ZM15 5a3 3 0 0 1 3 3 3 3 0 0 1 1.500 5.500A3 3 0 0 1 15 18.500V5Z" /><path d="M9 9.500h6M9 14h6" /></> },
-  [M.BUILDER_CODE]: { color: "#67e8f9", path: <><path d="m9 8-4 4 4 4M15 8l4 4-4 4M13 6l-2 12" /></> },
-  [M.DYNAMIC_FEES]: { color: "#fb923c", path: <><path d="M4 18c3 0 4-9 8-9s4 5 8 5" /><path d="M4 20.500h16" /></> },
-  [M.FIXED_FEES]: { color: "#cbd5e1", path: <><path d="m6.500 17.500 11-11" /><circle cx="8" cy="8" r="2.200" /><circle cx="16" cy="16" r="2.200" /></> },
-  [M.VELOCITY_FEE]: { color: "#38bdf8", path: <><path d="M4.500 16a7.500 7.500 0 0 1 15 0" /><path d="m12 16 3.500-5.500M4.500 19.500h15" /></> },
-  [M.POOL_ONLY]: { color: "#a98bff", path: <><path d="m4 11 8-6.500 8 6.500" /><path d="M6.500 10v9.500h11V10M10 19.500v-5h4v5" /></> },
-  [M.MULTI_PAIR]: { color: "#a98bff", path: <><circle cx="8" cy="12" r="4.500" /><circle cx="16" cy="12" r="4.500" /></> },
+  // a target with its centre marked
+  [M.ANTI_SNIPE]: { color: "#ff6b81", path: <><circle cx="12" cy="12" r="7.500" {...T} /><circle cx="12" cy="12" r="7.500" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /><circle cx="12" cy="12" r="2.200" {...F} /></> },
+  // a shield that says no
+  [M.ANTI_MEV]: { color: "#7aa2ff", path: <><path d="M12 2.800 5 5.800v5.400c0 4.500 2.900 8 7 9.900 4.100-1.900 7-5.400 7-9.900V5.800L12 2.800Z" {...T} /><path d="M12 2.800 5 5.800v5.400c0 4.500 2.900 8 7 9.900 4.100-1.900 7-5.400 7-9.900V5.800L12 2.800Z" /><path d="m9.200 9.500 5.600 5M14.800 9.500l-5.600 5" /></> },
+  // a measure between two stops
+  [M.MAX_TX]: { color: "#f2b84b", path: <><rect x="6" y="8.500" width="12" height="7" rx="1.500" {...T} /><path d="M3.500 6v12M20.500 6v12M7 12h10M9.500 9.500 7 12l2.500 2.500M14.500 9.500 17 12l-2.500 2.500" /></> },
+  // steps that only go up
+  [M.BACKED_FLOOR]: { color: "#e8a23c", path: <><path d="M3 20h18v-4h-3v-4h-3V8H9v4H6v4H3Z" {...T} /><path d="M3 20h18M3 20v-4h3v-4h3V8h6v4h3v4h3v4" /></> },
+  // a drop with a waterline
+  [M.DEEPEN_LPS]: { color: "#4fd1ff", path: <><path d="M12 3c3.300 3.900 5.500 6.800 5.500 9.800a5.500 5.500 0 0 1-11 0C6.500 9.800 8.700 6.900 12 3Z" {...T} /><path d="M12 3c3.300 3.900 5.500 6.800 5.500 9.800a5.500 5.500 0 0 1-11 0C6.500 9.800 8.700 6.900 12 3Z" /><path d="M9 14.200c1 .9 2 .9 3 0s2-.9 3 0" /></> },
+  // a padlock
+  [M.GATED_BUY]: { color: "#b69cff", path: <><rect x="4.500" y="10.500" width="15" height="10" rx="2.500" {...T} /><rect x="4.500" y="10.500" width="15" height="10" rx="2.500" /><path d="M8 10.500V7.800a4 4 0 0 1 8 0v2.700M12 15.500v2.200" /><circle cx="12" cy="14.800" r="1.500" {...F} /></> },
+  // a robot's head
+  [M.AGENT_ONLY]: { color: "#9be7c4", path: <><rect x="4.500" y="8" width="15" height="11" rx="3.500" {...T} /><rect x="4.500" y="8" width="15" height="11" rx="3.500" /><path d="M12 8V5M2.500 12.500v3M21.500 12.500v3M9.500 16h5" /><circle cx="12" cy="3.800" r="1.300" {...F} /><circle cx="9" cy="12.300" r="1.300" {...F} /><circle cx="15" cy="12.300" r="1.300" {...F} /></> },
+  // a stopwatch
+  [M.BUYBACK_VESTING]: { color: "#8fb7ff", path: <><circle cx="12" cy="13.500" r="7.500" {...T} /><circle cx="12" cy="13.500" r="7.500" /><path d="M12 9.500v4l2.800 1.700M9.500 2.800h5M12 2.800V6M18.300 6.700l1.200-1.200" /></> },
+  // a flame with its core
+  [M.AUTO_BURN]: { color: "#ff7a45", path: <><path d="M12 2.500c.6 3.300 5 5.300 5 10.300a5 5 0 0 1-10 0c0-1.900.8-3.300 1.800-4.300.3 1.300 1 2.100 1.900 2.500C10.500 8.500 11.800 6 12 2.500Z" {...T} /><path d="M12 2.500c.6 3.300 5 5.300 5 10.300a5 5 0 0 1-10 0c0-1.900.8-3.300 1.800-4.300.3 1.300 1 2.100 1.900 2.500C10.500 8.500 11.800 6 12 2.500Z" /><path d="M12 13.500c1.300 1.200 2 2.100 2 3.300a2 2 0 0 1-4 0c0-1.200.7-2.100 2-3.300Z" {...F} /></> },
+  // a framed picture
+  [M.NFT_STRATEGY]: { color: "#ff8ad1", path: <><rect x="3.500" y="4.500" width="17" height="15" rx="3" {...T} /><rect x="3.500" y="4.500" width="17" height="15" rx="3" /><path d="m3.800 16 4.200-4.200 3.500 3.500 2.500-2.500 6.200 6" /><circle cx="15.500" cy="9" r="1.600" {...F} /></> },
+  // a cycle around a core
+  [M.EVOLVE]: { color: "#5eead4", path: <><circle cx="12" cy="12" r="2.400" {...F} /><path d="M4 11a8 8 0 0 1 14-4.300l2 2.300M20 4.500V9h-4.500M20 13a8 8 0 0 1-14 4.300l-2-2.300M4 19.500V15h4.500" /></> },
+  // a hall with columns
+  [M.DAO]: { color: "#c4b5fd", path: <><path d="M12 3.500 3.500 8.500h17L12 3.500Z" {...T} /><path d="M12 3.500 3.500 8.500h17L12 3.500ZM6 11v6M10 11v6M14 11v6M18 11v6M3.500 20h17" /></> },
+  // one stream split in two
+  [M.FEE_FORWARD]: { color: "#93c5fd", path: <><circle cx="5" cy="12" r="2.200" {...F} /><path d="M7.200 12h4c2 0 2.300-5.500 5-5.500H20M11.200 12c2 0 2.300 5.500 5 5.500H20M17.500 4l2.500 2.500L17.500 9M17.500 15l2.500 2.500-2.500 2.500" /></> },
+  // a coin lent out, another behind it
+  [M.LOAN]: { color: "#fbbf24", path: <><circle cx="9" cy="12" r="6" {...T} /><circle cx="9" cy="12" r="6" /><path d="M14.200 6.300a6 6 0 1 1 0 11.400M9 9.500v5M7.300 11.200 9 9.500l1.700 1.700" /></> },
+  // a parachute with its crate
+  [M.HOLDER_AIRDROP]: { color: "#34d399", path: <><path d="M3.500 11a8.500 8.500 0 0 1 17 0c-1.400-1.300-2.800-1.300-4.250 0-1.400-1.300-2.850-1.300-4.250 0-1.400-1.300-2.850-1.300-4.250 0-1.450-1.300-2.850-1.300-4.250 0Z" {...T} /><path d="M3.500 11a8.500 8.500 0 0 1 17 0c-1.400-1.300-2.800-1.300-4.250 0-1.400-1.300-2.850-1.300-4.250 0-1.400-1.300-2.850-1.300-4.250 0-1.450-1.300-2.850-1.300-4.250 0ZM3.500 11l7 7M20.500 11l-7 7M12 11v6.500" /><rect x="9.800" y="17.300" width="4.400" height="4" rx="1" {...F} /></> },
+  // a person
+  [M.HOOK_TO_CREATOR]: { color: "#a3e635", path: <><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6Z" {...T} /><circle cx="12" cy="7.500" r="3.800" /><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6" /></> },
+  // two lanes, opposite ways
+  [M.CREATOR_TO_HOOK]: { color: "#86efac", path: <><rect x="3" y="4.500" width="18" height="6" rx="3" {...T} /><rect x="3" y="13.500" width="18" height="6" rx="3" {...T} /><path d="M6.500 7.500h11M14.800 5l2.700 2.500-2.700 2.500M17.500 16.500h-11M9.200 14l-2.700 2.500 2.700 2.500" /></> },
+  // a skull
+  [M.BOSS_RAID]: { color: "#f87171", path: <><path d="M5 10.500a7 7 0 0 1 14 0c0 2.500-1.100 4.100-2.300 5.100v3.900H7.300v-3.900C6.100 14.600 5 13 5 10.500Z" {...T} /><path d="M5 10.500a7 7 0 0 1 14 0c0 2.500-1.100 4.100-2.300 5.100v3.900H7.300v-3.900C6.100 14.600 5 13 5 10.500Z" /><circle cx="9.300" cy="11" r="1.500" {...F} /><circle cx="14.700" cy="11" r="1.500" {...F} /><path d="M10.500 19.500v-2.200M13.500 19.500v-2.200" /></> },
+  // a crown
+  [M.KING_OF_HILL]: { color: "#facc15", path: <><path d="M3.500 7.500l4.300 4 4.200-6.500 4.200 6.500 4.300-4-1.700 10.500H5.200L3.500 7.500Z" {...T} /><path d="M3.500 7.500l4.300 4 4.200-6.500 4.200 6.500 4.300-4-1.700 10.500H5.200L3.500 7.500Z" /><path d="M5 20.800h14" /><circle cx="12" cy="14" r="1.300" {...F} /></> },
+  // a peak with a flag on it
+  [M.ATH_BREAKER]: { color: "#4ade80", path: <><path d="M2.800 19.500 9.300 8.500l3.700 6 2.500-3.800 5.700 8.800Z" {...T} /><path d="M2.800 19.500 9.300 8.500l3.700 6 2.500-3.800 5.700 8.800Z" /><path d="M9.300 8.500V3.200" /><path d="M9.300 3.200h4.200l-1.200 1.500 1.200 1.500H9.300Z" {...F} /></> },
+  // a memory chip
+  [M.MEMORY]: { color: "#f0abfc", path: <><rect x="6" y="6" width="12" height="12" rx="2.500" {...T} /><rect x="6" y="6" width="12" height="12" rx="2.500" /><rect x="9.700" y="9.700" width="4.600" height="4.600" rx="1" {...F} /><path d="M9.500 3v3M14.500 3v3M9.500 18v3M14.500 18v3M3 9.500h3M3 14.500h3M18 9.500h3M18 14.500h3" /></> },
+  // code in a window
+  [M.BUILDER_CODE]: { color: "#67e8f9", path: <><rect x="2.500" y="4.500" width="19" height="15" rx="3.500" {...T} /><path d="m8.500 9-3 3 3 3M15.500 9l3 3-3 3M13.200 7.500l-2.400 9" /></> },
+  // a curve with its high point marked
+  [M.DYNAMIC_FEES]: { color: "#fb923c", path: <><path d="M3.500 19c3.200 0 4.200-10 8.500-10s4.300 5.500 8.500 5.500V19Z" {...T} /><path d="M3.500 19c3.200 0 4.200-10 8.500-10s4.300 5.500 8.500 5.500M3.500 21.200h17" /><circle cx="12" cy="9" r="1.500" {...F} /></> },
+  // a percent sign
+  [M.FIXED_FEES]: { color: "#cbd5e1", path: <><circle cx="7.800" cy="7.800" r="3" {...T} /><circle cx="16.200" cy="16.200" r="3" {...T} /><circle cx="7.800" cy="7.800" r="3" /><circle cx="16.200" cy="16.200" r="3" /><path d="m5.500 18.500 13-13" /></> },
+  // a gauge
+  [M.VELOCITY_FEE]: { color: "#38bdf8", path: <><path d="M3.500 17a8.500 8.500 0 0 1 17 0Z" {...T} /><path d="M3.500 17a8.500 8.500 0 0 1 17 0M3.500 20.500h17M12 17l4-6.500" /><circle cx="12" cy="17" r="1.600" {...F} /></> },
+  // a house with its door
+  [M.POOL_ONLY]: { color: "#a98bff", path: <><path d="M5.500 10.200V20h13v-9.800L12 5Z" {...T} /><path d="m3.500 11.500 8.500-7 8.500 7M5.500 10.200V20h13v-9.800" /><path d="M10 20v-4.500a2 2 0 0 1 4 0V20Z" {...F} /></> },
+  // two pools that overlap
+  [M.MULTI_PAIR]: { color: "#a98bff", path: <><circle cx="8.500" cy="12" r="5.500" {...T} /><circle cx="15.500" cy="12" r="5.500" {...T} /><circle cx="8.500" cy="12" r="5.500" /><circle cx="15.500" cy="12" r="5.500" /></> },
 };
 
 /** A module's glyph, in its own colour. */
