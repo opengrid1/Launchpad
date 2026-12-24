@@ -98,15 +98,43 @@ export function Layout({ children }: { children: ReactNode }) {
       {children}
       <footer className="foot">
         <div className="foot-in">
-          <span>
-            {chain.name} · {LIVE ? "contracts live" : "launching soon"} · Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it.
-          </span>
-          <span className="row gap-l">
-            <Link to="/how">How it works</Link>
-            <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>
-            {LIVE && explorer.address(A.factory) && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">Contract</a>}
-            {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer">X</a>}
-          </span>
+          <div className="foot-brand">
+            <Link to="/" className={/^o/i.test(BRAND.name) ? "brand lockup" : "brand"} aria-label={BRAND.name}><Brand /></Link>
+            <p>Every coin has an origin.</p>
+          </div>
+          <nav className="foot-cols" aria-label="Site map">
+            <div>
+              <h4>Launchpad</h4>
+              <Link to="/launch">Launch coin</Link>
+              <Link to="/">Explore</Link>
+              <Link to="/hooks">Hooks</Link>
+              <Link to="/flywheel">Flywheel</Link>
+              <Link to="/analytics">Analytics</Link>
+            </div>
+            <div>
+              <h4>Learn</h4>
+              <Link to="/how">How it works</Link>
+              <a href="/how#fees">Fees</a>
+              <a href="/how#control">Who controls what</a>
+              <a href="/how#risks">Risks</a>
+            </div>
+            <div>
+              <h4>Resources</h4>
+              <Link to="/portfolio">Portfolio</Link>
+              <a href="/how#contracts">Contracts</a>
+              {LIVE && explorer.address(A.factory) && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">{chain.name} explorer</a>}
+              {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer">Updates on X</a>}
+            </div>
+            <div>
+              <h4>Legal</h4>
+              <Link to="/terms">Terms of use</Link>
+              <Link to="/privacy">Privacy policy</Link>
+            </div>
+          </nav>
+        </div>
+        <div className="foot-base">
+          <span>{chain.name} · {DEMO ? "preview with sample data" : LIVE ? "contracts live" : "launching soon"} · Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it.</span>
+          <span>© {new Date().getFullYear()} {BRAND.name} · <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a></span>
         </div>
       </footer>
       <nav className="dock" aria-label="Main">
