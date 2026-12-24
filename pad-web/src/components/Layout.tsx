@@ -80,12 +80,12 @@ export function Layout({ children }: { children: ReactNode }) {
                 : <IconUser size={18} />}
             </Link>
             {w.address ? (
-              <button className="btn" onClick={disconnect} title="Disconnect">
-                <span style={{ width: 8, height: 8, borderRadius: 8, background: w.chainId === chain.id ? "var(--up)" : "var(--warn)" }} />
+              <button className="btn wallet" onClick={disconnect} title="Disconnect">
+                <span className={w.chainId === chain.id ? "dot ok" : "dot"} />
                 <span className="mono">{short(w.address)}</span>
               </button>
             ) : (
-              <button className="btn" disabled={w.connecting} onClick={() => void connect()}>
+              <button className="btn wallet" disabled={w.connecting} onClick={() => void connect()}>
                 <IconWallet size={17} />{w.connecting ? "Connecting…" : "Connect"}
               </button>
             )}
