@@ -38,6 +38,8 @@ img { display: block; max-width: 100%; }
 .brand { display: flex; align-items: center; gap: 7px; font: 700 21px var(--display); letter-spacing: -0.03em; }
 .brand b { font-weight: inherit; }
 .brand .mark { width: 38px; height: 38px; flex: none; }
+.brand.lockup { gap: 0; }
+.brand .mark.as-o { width: 1.72em; height: 1.72em; margin: 0.08em -0.24em 0 -0.16em; overflow: visible; }
 .nav { display: flex; gap: 4px; flex: 1; }
 .nav a { padding: 8px 13px; border-radius: 10px; color: var(--ink-2); font-weight: 550; font-size: 14.5px; }
 .nav a:hover { color: var(--ink); background: var(--panel-2); }
@@ -402,17 +404,19 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 
   /* header: 58 high, 40px controls */
   .top { border-bottom: 0; background: rgba(0, 0, 0, 0.9); }
-  .top-in { height: 58px; padding: 0 16px; gap: 7px; }
+  .top-in { height: 58px; padding: 0 16px; gap: 14px; }
   .brand { font-size: 20px; font-weight: 700; gap: 6px; letter-spacing: -0.03em; }
   .brand .mark { width: 36px; height: 36px; }
-  .top-actions { gap: 7px; }
+  /* three small controls with air between them and the name; the wallet button drops its icon to stay narrow */
+  .top-actions { gap: 9px; }
+  .top .iconbtn, .top .iconbtn.profile { width: 38px; height: 38px; border-radius: 10px; }
   .iconbtn { width: 40px; height: 40px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.1); }
   .iconbtn svg { width: 16px; height: 16px; }
   .iconbtn.sm { width: 36px; height: 36px; border-radius: 8px; background: #111; border-color: rgba(255, 255, 255, 0.08); }
   .iconbtn.sm svg { width: 14px; height: 14px; }
   .btn { height: 40px; padding: 0 12px; gap: 6px; font-size: 14px; font-weight: 600; border-radius: 6px; }
-  .top .btn { background: #000; border-color: rgba(255, 255, 255, 0.12); }
-  .top .btn svg { width: 16px; height: 16px; }
+  .top .btn { height: 38px; padding: 0 13px; border-radius: 10px; background: #000; border-color: rgba(255, 255, 255, 0.12); }
+  .top .btn svg { display: none; }
   .btn.sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
   .btn.lg { height: 48px; font-size: 15px; border-radius: 8px; }
 

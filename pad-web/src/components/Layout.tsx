@@ -8,13 +8,15 @@ import { ORI } from "../lib/ori";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
-/** The brand mark: Ori, a one-eyed blot of ink. The shape comes from brand/render.cjs. */
-export function Mark() {
+/** Ori, a one-eyed blot of ink. The shape comes from brand/render.cjs. `turn` rotates the blot and leaves the eye. */
+function Ori({ className, turn = 0, drops = ORI.drops as readonly (readonly [number, number, number])[] }: { className?: string; turn?: number; drops?: readonly (readonly [number, number, number])[] }) {
   const e = ORI.eye;
   return (
-    <svg className="mark" viewBox="2 2 60 60" aria-hidden>
-      <path fill="var(--accent)" d={ORI.body} />
-      {ORI.drops.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="var(--accent)" />)}
+    <svg className={className} viewBox="2 2 60 60" aria-hidden>
+      <g transform={`rotate(${turn} 32 32.6)`} fill="var(--accent)">
+        <path d={ORI.body} />
+        {drops.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}
+      </g>
       <circle cx={e.cx} cy={e.cy} r={e.r} fill="#fff" />
       <circle cx={e.px} cy={e.py} r={e.pr} fill="var(--bg)" />
       <circle cx={e.hx} cy={e.hy} r={e.hr} fill="#fff" />
@@ -22,10 +24,27 @@ export function Mark() {
   );
 }
 
-/** The name, with a trailing "ink" picked out in the accent colour. */
-function Wordmark() {
-  const m = /^(.+)(ink)$/i.exec(BRAND.name);
-  return m ? <span>{m[1]}<b className="acc">{m[2]}</b></span> : <span>{BRAND.name}</span>;
+/** The brand mark on its own. */
+export function Mark() {
+  return <Ori className="mark" />;
+}
+
+/**
+ * The name as it is written on the banner: Ori stands in for a leading "O" and a trailing "ink" takes the accent.
+ * A name that does not start with O gets the mark in front of it instead.
+ */
+function Brand() {
+  const name = BRAND.name;
+  const o = /^o/i.test(name);
+  const rest = o ? name.slice(1) : name;
+  const m = /^(.*)(ink)$/i.exec(rest);
+  return (
+    <>
+      {/* turned so the next letter sits between two arms; only the drop that falls away from the name is kept */}
+      {o ? <Ori className="mark as-o" turn={-30} drops={[ORI.drops[1]]} /> : <Mark />}
+      <span>{m ? <>{m[1]}<b className="acc">{m[2]}</b></> : rest}</span>
+    </>
+  );
 }
 
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode; cta?: boolean }[] = [
@@ -46,7 +65,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="app">
       <header className="top">
         <div className="top-in">
-          <Link to="/" className="brand" aria-label={BRAND.name}><Mark /><Wordmark /></Link>
+          <Link to="/" className={/^o/i.test(BRAND.name) ? "brand lockup" : "brand"} aria-label={BRAND.name}><Brand /></Link>
           <nav className="nav">
             {links.filter((l) => !l.cta).map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.icon}{l.label}</NavLink>)}
           </nav>

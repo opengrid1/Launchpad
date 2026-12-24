@@ -88,7 +88,7 @@ async function main() {
   const split = "tuple(uint16 burn,uint16 deepen,uint16 holders,uint16 creator)";
 
   const coins: Record<string, string> = {};
-  coins.official = await launch({ name: "Pad Official", symbol: "PAD", metadataURI: meta("The platform coin. The flywheel buys it back and burns it.", 265, { x: "https://x.com" }), devBuy: E(0.2) });
+  coins.official = await launch({ name: "Origink", symbol: "ORI", metadataURI: meta("The platform coin. The flywheel buys it back and burns it.", 265, { x: "https://x.com" }), devBuy: E(0.2) });
   coins.plain = await launch({ name: "Plain Jane", symbol: "PLAIN", metadataURI: meta("No modules: the 1% base fee only.", 20) });
   coins.burner = await launch({
     name: "Slow Burn", symbol: "BURN", metadataURI: meta("2% hook tax: 80% buys back and burns, 20% deepens the pool.", 8),
