@@ -94,7 +94,7 @@ export function CoinPage() {
           {mods.length === 0 && <span className="chip">Base fee only</span>}
           {mods.map((m) => <span key={m.key} className="chip" title={m.blurb}><ModuleIcon bit={m.bit} size={16} />{m.name}</span>)}
         </div>
-        <hr className="divider" style={{ margin: "16px -18px" }} />
+        <hr className="divider bleed" />
         <div className="statgrid">
           <div className="stat"><span>market cap</span><b>{usd(market.fdvUsd)}</b>{change != null && <i className={change >= 0 ? "up" : "down"}>{change >= 0 ? "▲" : "▼"} {Math.abs(change * 100).toFixed(1)}%</i>}</div>
           <div className="stat"><span>price</span><b>{price(market.priceUsd)}</b></div>

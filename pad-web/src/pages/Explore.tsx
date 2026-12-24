@@ -102,7 +102,7 @@ export function Explore() {
 
       {!q && (
         <>
-          <h1 className="title" style={{ marginBottom: 16 }}>Trending</h1>
+          <h1 className="title">Trending</h1>
           {!coins ? (
             <div className="trend">{[0, 1, 2].map((i) => <div key={i} className="trend-card"><div className="art skeleton" style={{ borderRadius: 22 }} /></div>)}</div>
           ) : trending.length === 0 ? null : (
@@ -117,7 +117,7 @@ export function Explore() {
             </div>
           )}
 
-          <div className="cta" style={{ margin: "26px 0" }}>
+          <div className="cta hide-m" style={{ margin: "26px 0" }}>
             <div>
               <h2>Launch a coin. <span className="acc">Build it from modules.</span></h2>
               <p>Burns, a floor, holder rewards, games, anti-snipe: pick what your coin does on every trade. You keep {FEES.creatorPct}% of the 1% base fee.</p>
@@ -125,7 +125,7 @@ export function Explore() {
             <Link to="/launch" className="btn primary lg"><IconRocket size={20} />Launch a coin</Link>
           </div>
 
-          <div className="grid4" style={{ marginBottom: 26 }}>
+          <div className="grid4 hide-m" style={{ marginBottom: 26 }}>
             <div className="tile"><span>coins</span><b>{coins ? num(data!.total, 0) : "…"}</b></div>
             <div className="tile"><span>volume 24h</span><b>{act ? usd(totals.vol) : "…"}</b></div>
             <div className="tile"><span>trades 24h</span><b>{act ? num(totals.trades, 0) : "…"}</b></div>
@@ -134,7 +134,7 @@ export function Explore() {
         </>
       )}
 
-      <div className="pills" style={{ marginBottom: 10 }}>
+      <div className="pills filters" style={{ marginBottom: 10 }}>
         {pill(filter, setFilter, "all", "All", <IconSpark size={18} />)}
         {pill(filter, setFilter, "rewards", "Rewards", <IconTrophy size={18} />)}
         {pill(filter, setFilter, "protected", "Protected", <IconShield size={18} />)}
@@ -169,7 +169,7 @@ export function Explore() {
                 <div className="body">
                   <div className="name">{c.name}</div>
                   <div className="tick">${c.symbol}</div>
-                  <div className="pair">Paired with <b>{c.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(" + ")}</b><AssetDot symbol={c.main.quoteSymbol} /></div>
+                  <div className="pair">{c.markets.length > 1 ? "Pairs" : "Paired with"} <b>{c.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(" + ")}</b><AssetDot symbol={c.main.quoteSymbol} /></div>
                   <Spark points={a?.spark ?? []} />
                   <span className="lab">MARKET CAP</span>
                   <div className="cap"><b>{usd(c.fdvUsd)}</b><Change v={a?.change} /></div>

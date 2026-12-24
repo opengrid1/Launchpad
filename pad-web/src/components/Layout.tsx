@@ -50,8 +50,8 @@ export function Layout({ children }: { children: ReactNode }) {
                 <span className="mono">{short(w.address)}</span>
               </button>
             ) : (
-              <button className="btn primary" disabled={w.connecting} onClick={() => void connect()}>
-                <IconWallet size={18} />{w.connecting ? "Connecting…" : "Connect"}
+              <button className="btn" disabled={w.connecting} onClick={() => void connect()}>
+                <IconWallet size={17} />{w.connecting ? "Connecting…" : "Connect"}
               </button>
             )}
           </div>

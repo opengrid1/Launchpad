@@ -13,7 +13,7 @@ export function Chart({ data, height = 340 }: { data: Candle[]; height?: number 
     if (!box.current) return;
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#6a7280", fontSize: 12, fontFamily: "'Inter Variable', system-ui, sans-serif", attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#6a7280", fontSize: 12, fontFamily: "'Geist Variable', system-ui, sans-serif", attributionLogo: false },
       grid: { vertLines: { color: "rgba(255,255,255,0.03)" }, horzLines: { color: "rgba(255,255,255,0.05)" } },
       rightPriceScale: { borderColor: "#222832" },
       timeScale: { borderColor: "#222832", timeVisible: true, secondsVisible: false },

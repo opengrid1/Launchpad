@@ -15,8 +15,12 @@ export function Modules() {
       <p className="sub" style={{ margin: "8px 0 18px", maxWidth: "60ch" }}>
         {MODULES.length} building blocks. Pick the ones your coin runs on every trade; they are fixed at launch unless you choose Evolve.
       </p>
-      <div className="pills" style={{ marginBottom: 18 }}>
-        {GROUPS.map((g) => <button key={g} className={`pill ${group === g ? "on" : ""}`} onClick={() => setGroup(g)}>{g}</button>)}
+      <div className="pills wrap" style={{ marginBottom: 18 }}>
+        {GROUPS.map((g) => (
+          <button key={g} className={`pill ${group === g ? "on" : ""}`} onClick={() => setGroup(g)}>
+            {g}<span className="faint tiny">{g === "All" ? MODULES.length : MODULES.filter((m) => m.group === g).length}</span>
+          </button>
+        ))}
       </div>
       <div className="modgrid">
         {list.map((m) => (
