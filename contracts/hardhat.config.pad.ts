@@ -19,7 +19,22 @@ const config: HardhatUserConfig = {
   },
   paths: { sources: "./contracts/pad", tests: "./test/pad", cache: "./cache-pad", artifacts: "./artifacts-pad" },
   networks: {
-    hardhat: { hardfork: "cancun", allowUnlimitedContractSize: false },
+    hardhat: {
+      hardfork: "cancun",
+      allowUnlimitedContractSize: false,
+      // FORK=1: a fork of Ink mainnet, for test/pad/ink.fork.test.ts. Pin a block
+      // with INK_FORK_BLOCK so runs repeat and state is cached.
+      ...(process.env.FORK === "1"
+        ? {
+            chainId: 57073,
+            chains: { 57073: { hardforkHistory: { cancun: 0 } } },
+            forking: {
+              url: INK_RPC_URL,
+              ...(process.env.INK_FORK_BLOCK ? { blockNumber: Number(process.env.INK_FORK_BLOCK) } : {}),
+            },
+          }
+        : {}),
+    },
     ink: { url: INK_RPC_URL, chainId: 57073, accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [] },
   },
   mocha: { timeout: 600_000 },
