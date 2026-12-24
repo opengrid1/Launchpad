@@ -8,7 +8,7 @@ import { ModuleList } from "../components/ModuleList";
 import { openModule } from "../components/ModuleSheet";
 import { ModulePanels } from "../components/ModulePanels";
 import { TradePanel } from "../components/TradePanel";
-import { Addr, Bar, Button, Card, CoinLogo, Empty, KV, Seg, Skeleton } from "../components/ui";
+import { Addr, AssetDot, Bar, Button, Card, CoinLogo, Empty, KV, Seg, Skeleton } from "../components/ui";
 import { loadAccount, loadDetail } from "../lib/coins";
 import { ago, amount, isAddress, num, pct, price, short, units, usd } from "../lib/format";
 import { candles, loadHistory, volume } from "../lib/history";
@@ -63,11 +63,15 @@ export function CoinPage() {
   const liquidityUsd = units(market.quoteReserve, market.quoteDecimals) * market.quoteUsd;
   const href = explorer.address(coin.address);
 
+  const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
+  const feeText = market.dynMaxBps > 0 ? `${pct(100 + market.hookTaxBps)}–${pct(100 + market.dynMaxBps)}` : pct(100 + market.hookTaxBps);
+  const changeEl = change != null && <i className={change >= 0 ? "up" : "down"}>{change >= 0 ? "▲" : "▼"} {Math.abs(change * 100).toFixed(1)}%</i>;
+
   return (
-    <main className="page has-tradebar">
+    <main className="page coinpage has-tradebar">
       <Link to="/" className="backlink"><IconBack size={18} />Explore</Link>
 
-      <section className="card" style={{ marginBottom: 16 }}>
+      <section className="card coinhero">
         <div className="coinhead">
           <CoinLogo address={coin.address} uri={coin.metadataURI} symbol={coin.symbol} size={76} />
           <div className="grow col" style={{ gap: 10, minWidth: 0 }}>
@@ -87,41 +91,78 @@ export function CoinPage() {
                 {href && <a href={href} target="_blank" rel="noreferrer" aria-label="Open in the explorer" style={{ display: "inline-flex", color: "var(--ink-3)" }}><IconExternal size={15} /></a>}
               </span>
               <span className="chip live">Launched {ago(coin.createdAt)} ago</span>
+              <span className="chip plain desk">paired with <AssetDot symbol={market.quoteSymbol} /> <b>{coin.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(" + ")}</b></span>
+              <span className="chip plain desk">by <Addr value={coin.creator} /></span>
             </div>
           </div>
+          <div className="herocap desk">
+            <span>Market cap</span>
+            <b>{usd(market.fdvUsd)}</b>
+            {changeEl}
+          </div>
         </div>
-        {meta.description && <p className="muted" style={{ marginTop: 14, maxWidth: "80ch" }}>{meta.description}</p>}
-        <div className="chips" style={{ marginTop: 12 }}>
+        {meta.description && <p className="muted hero-desc" style={{ marginTop: 14, maxWidth: "80ch" }}>{meta.description}</p>}
+        <div className="chips hero-chips" style={{ marginTop: 12 }}>
           {mods.length === 0 && <span className="chip">Base fee only</span>}
           {mods.map((m) => <button key={m.key} type="button" className="chip tap" title={m.blurb} onClick={() => openModule(m.key)}><ModuleIcon bit={m.bit} size={16} />{m.name}</button>)}
         </div>
-        <hr className="divider bleed" />
-        <div className="statgrid">
-          <div className="stat"><span>market cap</span><b>{usd(market.fdvUsd)}</b>{change != null && <i className={change >= 0 ? "up" : "down"}>{change >= 0 ? "▲" : "▼"} {Math.abs(change * 100).toFixed(1)}%</i>}</div>
-          <div className="stat"><span>price</span><b>{price(market.priceUsd)}</b></div>
-          <div className="stat"><span>24h vol</span><b>{vol ? usd(vol.quote * market.quoteUsd) : "…"}</b></div>
-          <div className="stat"><span>liquidity</span><b>{usd(liquidityUsd)}</b></div>
-          <div className="stat"><span>trades 24h</span><b>{vol ? num(vol.count, 0) : "…"}</b></div>
-          <div className="stat"><span>fees</span><b>{market.dynMaxBps > 0 ? `${pct(100 + market.hookTaxBps)}–${pct(100 + market.dynMaxBps)}` : pct(100 + market.hookTaxBps)}</b></div>
+        <div className="hero-stats">
+          <hr className="divider bleed" />
+          <div className="statgrid">
+            <div className="stat"><span>market cap</span><b>{usd(market.fdvUsd)}</b>{changeEl}</div>
+            <div className="stat"><span>price</span><b>{price(market.priceUsd)}</b></div>
+            <div className="stat"><span>24h vol</span><b>{vol ? usd(vol.quote * market.quoteUsd) : "…"}</b></div>
+            <div className="stat"><span>liquidity</span><b>{usd(liquidityUsd)}</b></div>
+            <div className="stat"><span>trades 24h</span><b>{vol ? num(vol.count, 0) : "…"}</b></div>
+            <div className="stat"><span>fees</span><b>{feeText}</b></div>
+          </div>
         </div>
       </section>
 
-      <div className="split">
-        <div className="stack">
-          <section className="card m-1">
-            <div className="row wrap" style={{ gap: 8, marginBottom: 12 }}>
+      <div className="coin3">
+        <div className="c-left">
+          <ModuleList detail={d} />
+          <div className="stack o6"><ModulePanels detail={d} account={account} /></div>
+          {account?.isCreator && (
+            <div className="o7">
+              <Card title="Creator" hint="Your share of the fees, in the pair asset.">
+                {creatorOwed.length === 0 ? <p className="muted small">Nothing to claim right now.</p> : (
+                  <KV rows={creatorOwed.map((m) => [`Claimable in ${m.quoteSymbol}`, <span className="num">{amount(m.creatorFees, m.quoteDecimals, 6)}</span>])} />
+                )}
+                <div className="mt">
+                  <Button block kind="primary" disabled={creatorOwed.length === 0}
+                    onClick={() => sendTx("Claim creator fees", { address: A.bank, abi: bankAbi, functionName: "claimCreatorFees", args: [coin.address] })}>
+                    Claim creator fees
+                  </Button>
+                </div>
+              </Card>
+            </div>
+          )}
+        </div>
+
+        <div className="c-mid">
+          <section className="card chartcard o1">
+            <div className="row wrap chartbar" style={{ gap: 8, marginBottom: 12 }}>
               <Seg value={interval} onChange={setIntervalS} options={INTERVALS} />
-              <Seg value={unit} onChange={setUnit} options={[{ value: "price", label: "Price" }, { value: "mcap", label: "Market cap" }]} />
               {coin.markets.length > 1 && (
                 <Seg value={mi} onChange={setMi} options={coin.markets.map((m, i) => ({ value: i, label: `${coin.symbol} / ${m.quoteSymbol.replace(/^WETH$/, "ETH")}` }))} />
               )}
+              <span className="grow" />
+              <Seg value={unit} onChange={setUnit} options={[{ value: "price", label: "Price" }, { value: "mcap", label: "Market cap" }]} />
             </div>
-            {!hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} height={360} />}
+            {!hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} height={420} />}
           </section>
 
-          <ModuleList detail={d} />
+          <div className="statstrip desk">
+            <div><span>Price</span><b>{price(market.priceUsd)}</b>{changeEl}</div>
+            <div><span>24h vol</span><b>{vol ? usd(vol.quote * market.quoteUsd) : "…"}</b></div>
+            <div><span>Liquidity</span><b>{usd(liquidityUsd)}</b></div>
+            <div><span>Trades 24h</span><b>{vol ? num(vol.count, 0) : "…"}</b></div>
+            <div><span>Fees</span><b>{feeText}</b></div>
+          </div>
+          {meta.description && <div className="card about desk"><span>About</span><p>{meta.description}</p></div>}
 
-          <section className="card flush m-3">
+          <section className="card flush o3">
             <div className="card-h" style={{ padding: "16px 16px 0" }}><h3>Trades</h3><span className="faint small">{vol ? `${vol.count} in 24h` : ""}</span></div>
             {!hist ? <div style={{ padding: 16 }}><Skeleton height={120} /></div> : hist.trades.length === 0 ? <Empty title="No trades yet" /> : (
               <div className="tradelist" style={{ maxHeight: 520, overflowY: "auto" }}>
@@ -129,7 +170,7 @@ export function CoinPage() {
                   <div key={`${t.tx}-${i}`}>
                     <span className={`side ${t.isBuy ? "buy" : "sell"}`}>{t.isBuy ? "BUY" : "SELL"}</span>
                     <div className="grow" style={{ minWidth: 0 }}>
-                      <div className="num" style={{ fontWeight: 600 }}>{num(t.quote)} {market.quoteSymbol.replace(/^WETH$/, "ETH")}</div>
+                      <div className="num" style={{ fontWeight: 600 }}>{num(t.quote)} {quoteSym}</div>
                       <div className="faint small num nowrap">{num(t.coins)} {coin.symbol} · {pct(100 + t.taxBps + t.surchargeBps + t.snipeBps)} fee</div>
                     </div>
                     <div className="right">
@@ -143,63 +184,51 @@ export function CoinPage() {
           </section>
         </div>
 
-        <div className="stack m-rest">
-          <div className="m-2"><TradePanel coin={coin} market={market} account={account} /></div>
+        <div className="c-right">
+          <div className="o-trade"><TradePanel coin={coin} market={market} account={account} /></div>
 
-          <Card title="Fees on every trade">
-            <KV rows={[
-              ["Base fee", <span className="num">1%</span>],
-              ["of it to the creator", <span className="num">{FEES.creatorPct}%</span>],
-              ["of it to the platform", <span className="num">{FEES.platformPct}%</span>],
-              ["Hook tax", <span className="num">{market.dynMaxBps > 0 ? `${pct(market.hookTaxBps)} to ${pct(market.dynMaxBps)}` : pct(market.hookTaxBps)}</span>],
-              d.cfg.snipeBps > 0 && ["Opening tax now", <span className="num">{pct(market.snipeBpsNow)}</span>],
-              d.cfg.maxTxBps > 0 && ["Max size per trade", <span className="num">{pct(d.cfg.maxTxBps)} of supply</span>],
-            ]} />
-            {d.sinks.length > 0 && (
-              <>
-                <hr className="divider" />
-                <p className="caps" style={{ marginBottom: 10 }}>Where the hook pot goes</p>
-                <div className="col gap-s">
-                  {d.sinks.map((s, i) => (
-                    <div key={i}>
-                      <div className="spread small" style={{ marginBottom: 4 }}><span>{s.kind === SINK.PLUGIN ? pluginName(s.target) : SINK_NAME[s.kind]}</span><span className="num">{pct(s.bps)}</span></div>
-                      <Bar value={s.bps / 10_000} />
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </Card>
-
-          <Card title="Supply and liquidity">
-            <KV rows={[
-              ["Supply", <span className="num">{amount(coin.totalSupply, 18, 2)}</span>],
-              burned > 0n && ["Burned so far", <span className="num">{amount(burned, 18, 2)}</span>],
-              market.deepened > 0n && ["Added by Deepen LPs", <span className="num">{amount(market.deepened, market.quoteDecimals)} {market.quoteSymbol}</span>],
-              ["In the pool", <span className="num">{num(units(market.quoteReserve, market.quoteDecimals))} {market.quoteSymbol}</span>],
-              ["Creator", <Addr value={coin.creator} />],
-            ]} />
-            <p className="hint mt-s">
-              Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove a coin's launch liquidity. <Link className="acc" to="/how">Who controls what</Link>
-              {(coin.modules & M.POOL_ONLY) !== 0 && (coin.poolOnly ? " This coin is pool only: it trades on this pool and nowhere else." : " Pool only was switched off for this coin.")}
-            </p>
-          </Card>
-
-          <ModulePanels detail={d} account={account} />
-
-          {account?.isCreator && (
-            <Card title="Creator" hint="Your share of the fees, in the pair asset.">
-              {creatorOwed.length === 0 ? <p className="muted small">Nothing to claim right now.</p> : (
-                <KV rows={creatorOwed.map((m) => [`Claimable in ${m.quoteSymbol}`, <span className="num">{amount(m.creatorFees, m.quoteDecimals, 6)}</span>])} />
+          <div className="o4">
+            <Card title="Fees on every trade">
+              <KV rows={[
+                ["Base fee", <span className="num">1%</span>],
+                ["of it to the creator", <span className="num">{FEES.creatorPct}%</span>],
+                ["of it to the platform", <span className="num">{FEES.platformPct}%</span>],
+                ["Hook tax", <span className="num">{market.dynMaxBps > 0 ? `${pct(market.hookTaxBps)} to ${pct(market.dynMaxBps)}` : pct(market.hookTaxBps)}</span>],
+                d.cfg.snipeBps > 0 && ["Opening tax now", <span className="num">{pct(market.snipeBpsNow)}</span>],
+                d.cfg.maxTxBps > 0 && ["Max size per trade", <span className="num">{pct(d.cfg.maxTxBps)} of supply</span>],
+              ]} />
+              {d.sinks.length > 0 && (
+                <>
+                  <hr className="divider" />
+                  <p className="caps" style={{ marginBottom: 10 }}>Where the hook pot goes</p>
+                  <div className="col gap-s">
+                    {d.sinks.map((s, i) => (
+                      <div key={i}>
+                        <div className="spread small" style={{ marginBottom: 4 }}><span>{s.kind === SINK.PLUGIN ? pluginName(s.target) : SINK_NAME[s.kind]}</span><span className="num">{pct(s.bps)}</span></div>
+                        <Bar value={s.bps / 10_000} />
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
-              <div className="mt">
-                <Button block kind="primary" disabled={creatorOwed.length === 0}
-                  onClick={() => sendTx("Claim creator fees", { address: A.bank, abi: bankAbi, functionName: "claimCreatorFees", args: [coin.address] })}>
-                  Claim creator fees
-                </Button>
-              </div>
             </Card>
-          )}
+          </div>
+
+          <div className="o5">
+            <Card title="Supply and liquidity">
+              <KV rows={[
+                ["Supply", <span className="num">{amount(coin.totalSupply, 18, 2)}</span>],
+                burned > 0n && ["Burned so far", <span className="num">{amount(burned, 18, 2)}</span>],
+                market.deepened > 0n && ["Added by Deepen LPs", <span className="num">{amount(market.deepened, market.quoteDecimals)} {market.quoteSymbol}</span>],
+                ["In the pool", <span className="num">{num(units(market.quoteReserve, market.quoteDecimals))} {market.quoteSymbol}</span>],
+                ["Creator", <Addr value={coin.creator} />],
+              ]} />
+              <p className="hint mt-s">
+                Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove a coin's launch liquidity. <Link className="acc" to="/how">Who controls what</Link>
+                {(coin.modules & M.POOL_ONLY) !== 0 && (coin.poolOnly ? " This coin is pool only: it trades on this pool and nowhere else." : " Pool only was switched off for this coin.")}
+              </p>
+            </Card>
+          </div>
         </div>
       </div>
 

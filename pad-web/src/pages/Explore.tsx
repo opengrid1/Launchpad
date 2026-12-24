@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, FEES, LIVE, chain } from "../config";
-import { IconClock, IconGrid, IconList, IconRocket, IconShield, IconSpark, IconTrend, IconTrophy } from "../components/icons";
+import { IconArrow, IconBack, IconClock, IconGrid, IconList, IconSearch, IconShield, IconSpark, IconTrend, IconTrophy } from "../components/icons";
 import { ModuleIcon } from "../components/icons";
 import { AssetDot, CoinArt, CoinLogo, Empty, Skeleton, Spark } from "../components/ui";
 import { chainNow } from "../lib/clock";
@@ -42,6 +42,7 @@ export function Explore() {
   const [filter, setFilter] = useState<Filter>("all");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [, setTick] = useState(0);
+  const strip = useRef<HTMLDivElement>(null);
   const finding = params.get("find") === "1" || q !== "";
   const of = (c: Coin): CoinActivity | undefined => act?.get(c.address.toLowerCase());
 
@@ -94,19 +95,19 @@ export function Explore() {
 
   return (
     <main className="page">
-      {finding && (
-        <form style={{ marginBottom: 18 }} onSubmit={(e) => { e.preventDefault(); if (isAddress(q.trim())) nav(`/coin/${q.trim()}`); }}>
-          <input id="find" className="input" style={{ height: 52, fontSize: 16 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a coin, ticker or address" aria-label="Find a coin" autoFocus />
-        </form>
-      )}
-
       {!q && (
         <>
-          <h1 className="title">Trending</h1>
+          <div className="spread trend-head">
+            <h1 className="title">Trending</h1>
+            <div className="row gap-s hide-m">
+              <button className="iconbtn soft" aria-label="Earlier" onClick={() => strip.current?.scrollBy({ left: -500, behavior: "smooth" })}><IconBack size={18} /></button>
+              <button className="iconbtn soft" aria-label="More" onClick={() => strip.current?.scrollBy({ left: 500, behavior: "smooth" })}><IconArrow size={18} /></button>
+            </div>
+          </div>
           {!coins ? (
-            <div className="trend">{[0, 1, 2].map((i) => <div key={i} className="trend-card"><div className="art skeleton" style={{ borderRadius: 22 }} /></div>)}</div>
+            <div className="trend">{[0, 1, 2].map((i) => <div key={i} className="trend-card"><div className="art skeleton" style={{ borderRadius: 12 }} /></div>)}</div>
           ) : trending.length === 0 ? null : (
-            <div className="trend">
+            <div className="trend" ref={strip}>
               {trending.map((c, i) => (
                 <div key={c.address} className="trend-card" onClick={() => nav(`/coin/${c.address}`)}>
                   <CoinArt address={c.address} uri={c.metadataURI} symbol={c.symbol} />
@@ -116,39 +117,32 @@ export function Explore() {
               ))}
             </div>
           )}
-
-          <div className="cta hide-m" style={{ margin: "26px 0" }}>
-            <div>
-              <h2>Launch a coin. <span className="acc">Build it from modules.</span></h2>
-              <p>Burns, a floor, holder rewards, games, anti-snipe: pick what your coin does on every trade. You keep {FEES.creatorPct}% of the 1% base fee.</p>
-            </div>
-            <Link to="/launch" className="btn primary lg"><IconRocket size={20} />Launch a coin</Link>
-          </div>
-
-          <div className="grid4 hide-m" style={{ marginBottom: 26 }}>
-            <div className="tile"><span>coins</span><b>{coins ? num(data!.total, 0) : "…"}</b></div>
-            <div className="tile"><span>volume 24h</span><b>{act ? usd(totals.vol) : "…"}</b></div>
-            <div className="tile"><span>trades 24h</span><b>{act ? num(totals.trades, 0) : "…"}</b></div>
-            <div className="tile"><span>market cap</span><b>{coins ? usd(totals.mcap) : "…"}</b></div>
-          </div>
         </>
       )}
 
-      <div className="pills filters" style={{ marginBottom: 10 }}>
-        {pill(filter, setFilter, "all", "All", <IconSpark size={18} />)}
-        {pill(filter, setFilter, "rewards", "Rewards", <IconTrophy size={18} />)}
-        {pill(filter, setFilter, "protected", "Protected", <IconShield size={18} />)}
-        {pill(filter, setFilter, "multi", "Multi-pair", <ModuleIcon bit={M.MULTI_PAIR} />)}
-      </div>
-      <div className="spread" style={{ marginBottom: 16 }}>
-        <div className="pills">
-          {pill(sort, setSort, "top", "Top", <IconTrophy size={18} />)}
-          {pill(sort, setSort, "rising", "Rising", <IconTrend size={18} />)}
-          {pill(sort, setSort, "new", "New", <IconClock size={18} />)}
+      <div className="controls">
+        <div className="ctrl">
+          <form className={`search ${finding ? "show" : ""}`} onSubmit={(e) => { e.preventDefault(); if (isAddress(q.trim())) nav(`/coin/${q.trim()}`); }}>
+            <IconSearch size={16} />
+            <input id="find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search coins" aria-label="Search coins" />
+          </form>
+          <div className="sorts">
+            <div className="pills">
+              {pill(sort, setSort, "top", "Top", <IconTrophy size={18} />)}
+              {pill(sort, setSort, "rising", "Rising", <IconTrend size={18} />)}
+              {pill(sort, setSort, "new", "New", <IconClock size={18} />)}
+            </div>
+            <div className="seg" style={{ flex: "none" }}>
+              <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")} aria-label="Cards"><IconGrid size={18} /></button>
+              <button className={view === "list" ? "on" : ""} onClick={() => setView("list")} aria-label="List"><IconList size={18} /></button>
+            </div>
+          </div>
         </div>
-        <div className="seg" style={{ flex: "none" }}>
-          <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")} aria-label="Cards"><IconGrid size={18} /></button>
-          <button className={view === "list" ? "on" : ""} onClick={() => setView("list")} aria-label="List"><IconList size={18} /></button>
+        <div className="pills filters">
+          {pill(filter, setFilter, "all", "All", <IconSpark size={18} />)}
+          {pill(filter, setFilter, "rewards", "Rewards", <IconTrophy size={18} />)}
+          {pill(filter, setFilter, "protected", "Protected", <IconShield size={18} />)}
+          {pill(filter, setFilter, "multi", "Multi-pair", <ModuleIcon bit={M.MULTI_PAIR} />)}
         </div>
       </div>
 

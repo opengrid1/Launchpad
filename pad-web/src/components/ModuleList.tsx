@@ -48,13 +48,13 @@ export function ModuleList({ detail }: { detail: CoinDetail }) {
   };
 
   return (
-    <section className="card m-3">
+    <section className="card modcard-list o2">
       <div className="card-h"><h3>{mods.length} module{mods.length === 1 ? "" : "s"}</h3></div>
       <div className="modlist">
         {mods.map((x) => {
           const s = stat(x.bit, x.plugin);
           return (
-            <div key={x.key} title={x.blurb} role="button" tabIndex={0} onClick={() => openModule(x.key)}>
+            <div key={x.key} title={x.blurb} role="button" tabIndex={0} onClick={() => openModule(x.key)} style={{ ["--mc" as string]: moduleColor(x.bit) }}>
               <span className="ico" style={{ background: `color-mix(in srgb, ${moduleColor(x.bit)} 14%, transparent)` }}><ModuleIcon bit={x.bit} size={20} /></span>
               <div>
                 <b>{x.name}</b>

@@ -20,19 +20,19 @@ export function Mark() {
   );
 }
 
-const LINKS = [
-  { to: "/", label: "Explore", end: true },
-  { to: "/modules", label: "Modules" },
-  { to: "/launch", label: "Launch" },
-  { to: "/flywheel", label: "Flywheel" },
-  { to: "/analytics", label: "Analytics" },
+const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode; cta?: boolean }[] = [
+  { to: "/", label: "Explore", end: true, icon: <IconCompass size={16} /> },
+  { to: "/modules", label: "Modules", icon: <IconGrid size={16} /> },
+  { to: "/launch", label: "Launch", icon: <IconRocket size={16} />, cta: true },
+  { to: "/flywheel", label: "Flywheel", icon: <IconFlame size={16} /> },
+  { to: "/analytics", label: "Analytics", icon: <IconBars size={16} /> },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
   const w = useWallet();
   const nav = useNavigate();
   const isAdmin = sameAddr(w.address, dep.admin);
-  const links = isAdmin ? [...LINKS, { to: "/admin", label: "Admin" }] : LINKS;
+  const links: typeof LINKS = isAdmin ? [...LINKS, { to: "/admin", label: "Admin", icon: <IconShieldUser size={16} /> }] : LINKS;
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
   return (
     <div className="app">
@@ -40,9 +40,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="top-in">
           <Link to="/" className="brand"><Mark />{BRAND.name}</Link>
           <nav className="nav">
-            {links.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.label}</NavLink>)}
+            {links.filter((l) => !l.cta).map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.icon}{l.label}</NavLink>)}
           </nav>
           <div className="top-actions">
+            <Link to="/launch" className="btn primary launchcta hide-m"><IconRocket size={17} />Launch coin</Link>
             <button className="iconbtn" aria-label="Find a coin" onClick={() => { nav("/?find=1"); setTimeout(() => document.getElementById("find")?.focus(), 60); }}>
               <IconSearch />
             </button>

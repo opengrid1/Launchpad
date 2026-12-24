@@ -174,3 +174,14 @@ textarea.input.mono { font-family: var(--mono); font-size: 12px; min-height: 96p
 @media (min-width: 721px) {
   .col:has(> .ltile) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* wide screens: a 1024 column, six equal tabs, the summary at the side */
+@media (min-width: 981px) {
+  .page:has(.lsteps) { max-width: 1072px; }
+  .page:has(.lsteps) .ltitle { font-size: 40px; line-height: 44px; letter-spacing: -0.8px; }
+  .lsteps button { flex: 1; }
+  .page:has(.lsteps) .split { grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; }
+  .lpairs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .col:has(> .ltile) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lsocs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
