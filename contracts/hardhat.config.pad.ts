@@ -1,0 +1,28 @@
+import { HardhatUserConfig } from "hardhat/config";
+// Pad-only config: compiles contracts/pad (the modular hook launchpad) and runs
+// test/pad against a real Uniswap v4 PoolManager deployed on the local chain.
+import "@nomicfoundation/hardhat-ethers";
+import "@nomicfoundation/hardhat-network-helpers";
+import "@nomicfoundation/hardhat-chai-matchers";
+import * as dotenv from "dotenv";
+
+dotenv.config();
+dotenv.config({ path: ".env.deployer" });
+
+const INK_RPC_URL = process.env.INK_RPC_URL ?? "https://rpc-gel.inkonchain.com";
+const PRIVATE_KEY = process.env.PRIVATE_KEY;
+
+const config: HardhatUserConfig = {
+  solidity: {
+    version: "0.8.26",
+    settings: { optimizer: { enabled: true, runs: 200 }, viaIR: true, evmVersion: "cancun" },
+  },
+  paths: { sources: "./contracts/pad", tests: "./test/pad", cache: "./cache-pad", artifacts: "./artifacts-pad" },
+  networks: {
+    hardhat: { hardfork: "cancun", allowUnlimitedContractSize: false },
+    ink: { url: INK_RPC_URL, chainId: 57073, accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [] },
+  },
+  mocha: { timeout: 600_000 },
+};
+
+export default config;

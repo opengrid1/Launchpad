@@ -17,3 +17,5 @@ contracts/deployments/localnet.json
 .vercel/
 .vercel
 .env*
+cache-pad/
+artifacts-pad/
