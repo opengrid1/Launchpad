@@ -610,7 +610,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .search input { font-size: 16px; }
   .filters { order: 1; margin-bottom: 24px; }
   .sorts { order: 2; justify-content: space-between; margin-bottom: 20px; }
-  .coin3 { display: flex; flex-direction: column; gap: 16px; }
+  .coin3 { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .coin3 > div { display: contents; }
   .o1 { order: 1; } .o2 { order: 2; } .o3 { order: 3; } .o4 { order: 4; } .o5 { order: 5; } .o6 { order: 6; } .o7 { order: 7; }
   .o-trade { display: none; }

@@ -59,10 +59,11 @@ Until `ink.json` holds real addresses the site shows "launching soon".
 
 ## TradingView Advanced Charts
 
-The coin page draws its chart with TradingView's free Lightweight Charts. It can use the full Advanced Charts instead, with drawing tools and indicators, but that library needs a licence from TradingView and is not in this repository.
+The coin page can draw its chart with TradingView's Advanced Charts. The page's own toolbar (time buttons, Line and Candles, Price and Market cap, reset) drives it; the library's header, drawing rail and menus are switched off.
 
-1. Apply at https://www.tradingview.com/advanced-charts/ with the site's details.
-2. When TradingView approves, put the files it sends in `public/charting_library/` (the folder is ignored by git: the licence does not allow publishing them in a repository).
-3. Build with `VITE_TV_ADVANCED=1`.
+- The library is TradingView's and is used under their licence. It is not in this repository: put its `charting_library.standalone.js`, `charting_library.js`, `sameorigin.html` and `bundles/` in `public/charting_library/`. That folder is ignored by git.
+- Build with `VITE_TV_ADVANCED=1`.
+- `src/components/AdvancedChart.tsx` holds the datafeed that hands the library a coin's candles, and `public/tv-theme.css` its colours.
+- Without the library, or if it fails to load, the page draws the same chart with TradingView's Lightweight Charts.
 
-`src/components/AdvancedChart.tsx` holds the datafeed that hands the library a coin's candles. It follows TradingView's published Datafeed API and has not been run against the library yet. If the library is missing or fails to load, the page shows its own chart.
+The built site is then about 30 MB in 2,000 files, too much to send to Vercel in one request: `scripts/deploy-vercel.mjs <dist> <project>` uploads the files one by one first.

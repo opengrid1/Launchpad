@@ -1,0 +1,21 @@
+/* Origink colours for the TradingView chart: black panes, purple for what is active. */
+.theme-dark:root {
+  --tv-color-platform-background: #000000;
+  --tv-color-pane-background: #0a0a0a;
+  --tv-color-toolbar-button-background-hover: #1c1c1f;
+  --tv-color-toolbar-button-background-expanded: #1c1c1f;
+  --tv-color-toolbar-button-background-active: #1c1c1f;
+  --tv-color-toolbar-button-background-active-hover: #232327;
+  --tv-color-toolbar-button-text: #d4d4d8;
+  --tv-color-toolbar-button-text-hover: #ffffff;
+  --tv-color-toolbar-button-text-active: #a98bff;
+  --tv-color-toolbar-button-text-active-hover: #b79dff;
+  --tv-color-item-active-text: #a98bff;
+  --tv-color-toolbar-toggle-button-background-active: #7c4dff;
+  --tv-color-toolbar-toggle-button-background-active-hover: #8a5cff;
+  --tv-color-toolbar-divider-background: #1c1c1f;
+  --tv-color-popup-background: #0f0f12;
+  --tv-color-popup-element-text: #e4e4e7;
+  --tv-color-popup-element-background-hover: #1c1c1f;
+  --tv-color-popup-element-background-active: #7c4dff;
+}

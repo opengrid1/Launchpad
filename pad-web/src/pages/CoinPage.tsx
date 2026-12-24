@@ -158,16 +158,16 @@ export function CoinPage() {
         <div className="c-mid">
           <section className="card chartcard o1">
             <div className="row wrap chartbar" style={{ gap: 8, marginBottom: 12 }}>
-              {!advanced && <Seg value={frame} onChange={setFrame} options={FRAMES} />}
+              <Seg value={frame} onChange={setFrame} options={FRAMES} />
               {coin.markets.length > 1 && (
                 <Seg value={mi} onChange={setMi} options={coin.markets.map((m, i) => ({ value: i, label: `${coin.symbol} / ${m.quoteSymbol.replace(/^WETH$/, "ETH")}` }))} />
               )}
               <span className="grow" />
-              {!advanced && <Seg value={mode} onChange={setMode} options={[{ value: "line", label: "Line" }, { value: "candles", label: "Candles" }]} />}
+              <Seg value={mode} onChange={setMode} options={[{ value: "line", label: "Line" }, { value: "candles", label: "Candles" }]} />
               <Seg value={unit} onChange={setUnit} options={[{ value: "price", label: "Price" }, { value: "mcap", label: "Market cap" }]} />
-              {!advanced && <button type="button" className="chartreset" aria-label="Reset the chart view" title="Reset view" onClick={() => setView((n) => n + 1)}><IconReset size={15} /></button>}
+              <button type="button" className="chartreset" aria-label="Reset the chart view" title="Reset view" onClick={() => setView((n) => n + 1)}><IconReset size={15} /></button>
             </div>
-            {advanced ? <AdvancedChart coin={coin} market={market} unit={unit} onMissing={() => setAdvanced(false)} /> : !hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} mode={mode} show={show} view={view} height={440} />}
+            {advanced ? <AdvancedChart coin={coin} market={market} unit={unit} frame={frame} mode={mode} view={view} height={440} onMissing={() => setAdvanced(false)} /> : !hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} mode={mode} show={show} view={view} height={440} />}
           </section>
 
           <div className="statstrip desk">

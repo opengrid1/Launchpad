@@ -1,31 +1,39 @@
 import { useEffect, useRef, useState } from "react";
-import { BRAND } from "../config";
+import { BRAND, DEMO } from "../config";
 import { chainNow } from "../lib/clock";
 import type { Coin, Market } from "../lib/coins";
-import { units } from "../lib/format";
+import { units, usd } from "../lib/format";
 import { candles, loadHistory } from "../lib/history";
 
 /**
- * TradingView Advanced Charts, for a site that holds a licence for it.
+ * TradingView Advanced Charts on the coin page.
  *
- * The library is TradingView's and is not part of this repository: apply at
- * tradingview.com/advanced-charts, then put the files TradingView sends in
- * `public/charting_library/` and build with VITE_TV_ADVANCED=1. Until then the
- * coin page keeps its own chart, and it falls back to it if the library fails
- * to load.
+ * The library is TradingView's, is used under their licence, and is not part of
+ * this repository: its files go in `public/charting_library/`, and a build made
+ * with VITE_TV_ADVANCED=1 uses them. Without the files, or if they fail to load,
+ * the coin page shows its own chart.
  *
  * What is here is ours: the datafeed that hands the library this coin's candles.
- * It follows TradingView's published Datafeed API and has not been run against
- * the library yet.
  */
 
 export const ADVANCED = String(import.meta.env.VITE_TV_ADVANCED ?? "") === "1";
 const LIB = "/charting_library/";
+const UP = "#22c55e", DOWN = "#ef4444";
 const RESOLUTIONS: Record<string, number> = { "1": 60, "5": 300, "15": 900, "60": 3600, "240": 14400, "1D": 86400 };
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number };
 type Unit = "mcap" | "price";
-type TvWidget = { remove(): void };
+type TvChart = {
+  setResolution(resolution: string, done?: () => void): void; setChartType(type: number): void;
+  setVisibleRange(range: { from: number; to: number }): Promise<void>; executeActionById(id: string): void;
+};
+type TvWidget = { remove(): void; onChartReady(done: () => void): void; activeChart(): TvChart; applyOverrides(overrides: Record<string, unknown>): void };
+/** The page's own time buttons as the library's candle sizes. 7D shows the last week in hourly candles. */
+const FRAME_RESOLUTION: Record<string, string> = { "1m": "1", "5m": "5", "15m": "15", "1h": "60", "1D": "1D", "7D": "60" };
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** A time on the axis, 04:00 AM. The library hands over a date already moved to the chart's time zone, to be read as UTC. */
+const clock = (d: Date) => { const h = d.getUTCHours(); return `${pad2(h % 12 || 12)}:${pad2(d.getUTCMinutes())} ${h < 12 ? "AM" : "PM"}`; };
 declare global { interface Window { TradingView?: { widget: new (options: Record<string, unknown>) => TvWidget } } }
 
 let loading: Promise<void> | undefined;
@@ -46,8 +54,11 @@ function library(): Promise<void> {
 async function barsOf(market: Market, coin: Coin, unit: Unit, seconds: number): Promise<Bar[]> {
   const hist = await loadHistory(market);
   const k = market.quoteUsd * (unit === "mcap" ? units(coin.totalSupply) : 1);
+  // the library goes by the wall clock. The sample data of the preview was recorded on a chain with its own
+  // clock, so there its candles are moved to end now
+  const shift = DEMO ? Math.round((Date.now() / 1000 - chainNow()) / seconds) * seconds : 0;
   return candles(hist.prices, seconds, { trades: hist.trades, fill: true, until: chainNow(), maxBars: 5000 })
-    .map((c) => ({ time: c.time * 1000, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k, volume: (c.volume ?? 0) * market.quoteUsd }));
+    .map((c) => ({ time: (c.time + shift) * 1000, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k, volume: (c.volume ?? 0) * market.quoteUsd }));
 }
 
 function datafeed(coin: Coin, market: Market, unit: Unit) {
@@ -85,10 +96,39 @@ function datafeed(coin: Coin, market: Market, unit: Unit) {
   };
 }
 
-/** Renders the licensed chart, or calls `onMissing` so the page can show its own. */
-export function AdvancedChart({ coin, market, unit, height = 440, onMissing }: { coin: Coin; market: Market; unit: Unit; height?: number; onMissing: () => void }) {
+/**
+ * Renders the TradingView chart, or calls `onMissing` so the page can show its own. The library's own bars and
+ * menus are switched off: the page's toolbar drives it, through `frame`, `mode` and `view`.
+ *   frame  1m, 5m, 15m, 1h, 1D, 7D or All
+ *   mode   candles or line
+ *   view   bump it to put the view back
+ */
+export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, height = 440, onMissing }: {
+  coin: Coin; market: Market; unit: Unit; frame: string; mode: "candles" | "line"; view?: number; height?: number; onMissing: () => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const chart = useRef<TvChart>();
+  const tv = useRef<TvWidget>();
+  const [ready, setReady] = useState(0);
+  const want = useRef({ frame, mode });
+  want.current = { frame, mode };
+
+  /** Shows what `frame` asks for: a candle size, and for 7D and All a span of time. */
+  const place = async (c: TvChart, f: string) => {
+    const now = Math.floor(Date.now() / 1000);
+    if (f === "All") {
+      const hist = await loadHistory(market);
+      const first = hist.prices[0]?.time ?? chainNow();
+      const span = Math.max(3600, chainNow() - first);
+      const seconds = [60, 300, 900, 3600, 14400, 86400].find((sec) => span / sec <= 400) ?? 86400;
+      const resolution = Object.entries(RESOLUTIONS).find(([, sec]) => sec === seconds)?.[0] ?? "1D";
+      c.setResolution(resolution, () => void c.setVisibleRange({ from: now - span - seconds * 2, to: now }).catch(() => {}));
+    } else if (f === "7D") {
+      c.setResolution("60", () => void c.setVisibleRange({ from: now - 7 * 86400, to: now }).catch(() => {}));
+    } else {
+      c.setResolution(FRAME_RESOLUTION[f] ?? "5", () => c.executeActionById("timeScaleReset"));
+    }
+  };
 
   useEffect(() => {
     let widget: TvWidget | undefined, gone = false;
@@ -96,17 +136,51 @@ export function AdvancedChart({ coin, market, unit, height = 440, onMissing }: {
       if (gone || !box.current) return;
       widget = new window.TradingView!.widget({
         container: box.current, library_path: LIB, datafeed: datafeed(coin, market, unit),
-        symbol: `${coin.symbol}/${market.quoteSymbol.replace(/^WETH$/, "ETH")}`, interval: "5", locale: "en", theme: "dark", autosize: true,
+        symbol: `${coin.symbol}/${market.quoteSymbol.replace(/^WETH$/, "ETH")}`, interval: FRAME_RESOLUTION[want.current.frame] ?? "5", locale: "en", theme: "dark", autosize: true,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        disabled_features: ["header_symbol_search", "header_compare", "symbol_search_hot_key", "use_localstorage_for_settings"],
-        overrides: { "paneProperties.background": "#0a0a0a", "paneProperties.backgroundType": "solid" },
-        loading_screen: { backgroundColor: "#0a0a0a" },
+        custom_css_url: "/tv-theme.css",
+        // the chart alone: no header, no drawing rail, no bottom bar, no legend, no menus
+        disabled_features: [
+          "header_widget", "left_toolbar", "timeframes_toolbar", "legend_widget", "control_bar", "context_menus", "edit_buttons_in_legend",
+          "border_around_the_chart", "main_series_scale_menu", "display_market_status", "popup_hints", "go_to_date",
+          "symbol_search_hot_key", "use_localstorage_for_settings",
+        ],
+        loading_screen: { backgroundColor: "#0a0a0a", foregroundColor: "#7c4dff" },
+        custom_formatters: {
+          priceFormatterFactory: () => ({ format: (price: number) => usd(price) }),
+          tickMarkFormatter: (date: Date, type: string) =>
+            type === "Year" ? String(date.getUTCFullYear()) : type === "Month" ? MONTHS[date.getUTCMonth()] : type === "DayOfMonth" ? `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}` : clock(date),
+        },
+        overrides: {
+          "paneProperties.background": "#0a0a0a", "paneProperties.backgroundType": "solid",
+          "paneProperties.vertGridProperties.color": "rgba(255,255,255,0)", "paneProperties.horzGridProperties.color": "rgba(255,255,255,0.05)",
+          "scalesProperties.textColor": "#71717a", "scalesProperties.lineColor": "rgba(255,255,255,0)", "scalesProperties.fontSize": 11,
+          "mainSeriesProperties.candleStyle.upColor": UP, "mainSeriesProperties.candleStyle.downColor": DOWN,
+          "mainSeriesProperties.candleStyle.borderUpColor": UP, "mainSeriesProperties.candleStyle.borderDownColor": DOWN,
+          "mainSeriesProperties.candleStyle.wickUpColor": UP, "mainSeriesProperties.candleStyle.wickDownColor": DOWN,
+          "mainSeriesProperties.lineStyle.color": "#a98bff", "mainSeriesProperties.lineStyle.linewidth": 2,
+          "mainSeriesProperties.style": want.current.mode === "line" ? 2 : 1,
+        },
+        studies_overrides: { "volume.volume.color.0": "rgba(239,68,68,0.42)", "volume.volume.color.1": "rgba(34,197,94,0.42)" },
       });
-      setReady(true);
+      widget.onChartReady(() => {
+        if (gone || !widget) return;
+        chart.current = widget.activeChart();
+        tv.current = widget;
+        setReady((n) => n + 1);
+      });
     }).catch(() => { if (!gone) onMissing(); });
-    return () => { gone = true; try { widget?.remove(); } catch { /* already gone */ } };
+    return () => { gone = true; chart.current = undefined; tv.current = undefined; try { widget?.remove(); } catch { /* already gone */ } };
     // a new chart for another coin, pair or unit
   }, [coin.address, market.poolId, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (chart.current) void place(chart.current, frame); }, [frame, view, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!chart.current) return;
+    chart.current.setChartType(mode === "line" ? 2 : 1);
+    // a line in one colour: the library otherwise tints it by direction
+    tv.current?.applyOverrides({ "mainSeriesProperties.lineStyle.color": "#a98bff", "mainSeriesProperties.lineStyle.colorType": 1, "mainSeriesProperties.lineStyle.linewidth": 2 });
+  }, [mode, ready]);
 
   return <div ref={box} style={{ height, width: "100%", opacity: ready ? 1 : 0.4 }} />;
 }
