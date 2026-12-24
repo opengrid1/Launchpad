@@ -1,4 +1,4 @@
-import { BRAND, chain } from "../config";
+import { BRAND, chain, LIVE } from "../config";
 
 const SDK_USE = `import { createOrigink } from "origink-sdk";
 
@@ -64,7 +64,7 @@ export function Build() {
       <h1 className="title">Build</h1>
       <p className="sub dsub">Two ways to use {BRAND.name} from code: a TypeScript SDK, and an MCP server for AI agents.</p>
       <p className="notice" style={{ marginTop: 14 }}>
-        Both are tested against a test chain. They are not on npm yet, and they only work on {chain.name} once the contracts are deployed there.
+        Both are tested against a test chain. They are not on npm yet{LIVE ? "." : `, and they only work on ${chain.name} once the contracts are deployed there.`}
       </p>
 
       <h2 id="sdk">SDK</h2>

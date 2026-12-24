@@ -41,17 +41,17 @@ function bucketed(marks: Mark[], now: number): { buckets: Bucket[]; size: number
 /** Volume over time: one column per stretch of time, with the figures of the column under the pointer. */
 function Pulse({ buckets, size, now }: { buckets: Bucket[]; size: number; now: number }) {
   const [at, setAt] = useState<number | null>(null);
-  const max = Math.max(1, ...buckets.map((b) => b.usd));
+  const top = Math.max(0, ...buckets.map((b) => b.usd));
+  const max = top || 1;
   const b = at === null ? null : buckets[at];
   const back = (t: number) => (now - t < 90 ? "now" : `${span(now - t)} ago`);
   return (
     <div className="pulse" onPointerLeave={() => setAt(null)}>
       <div className="pulse-read" aria-live="polite">
-        {b ? <><b>{usd(b.usd)}</b><span>{b.trades} {b.trades === 1 ? "trade" : "trades"} · {back(b.from)} to {back(Math.min(now, b.from + size))}</span></> : <span>Each column is {span(size)}. Point at one to read it.</span>}
+        {b ? <><b>{usd(b.usd)}</b><span>{b.trades} {b.trades === 1 ? "trade" : "trades"} · {back(b.from)} to {back(Math.min(now, b.from + size))}</span></> : <span>{top > 0 ? `Each column is ${span(size)}. Point at one to read it.` : "No trades in this window yet."}</span>}
       </div>
       <div className="pulse-plot">
-        <i className="pulse-top"><em>{axis(max)}</em></i>
-        <i className="pulse-mid"><em>{axis(max / 2)}</em></i>
+        {top > 0 && <><i className="pulse-top"><em>{axis(max)}</em></i><i className="pulse-mid"><em>{axis(max / 2)}</em></i></>}
         <div className={`pulse-cols${at === null ? "" : " picking"}`} role="img" aria-label={`Volume in columns of ${span(size)}; the largest is ${usd(max)}.`}>
           {buckets.map((x, i) => (
             <button key={x.from} type="button" className={i === at ? "on" : ""} aria-label={`${back(x.from)}: ${usd(x.usd)}, ${x.trades} trades`}
