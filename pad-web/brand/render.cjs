@@ -19,35 +19,58 @@ const pfp = (field, body, pupil) => `<!doctype html><meta charset="utf-8"><style
 <svg width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="${field}"/>
 <g transform="translate(512 512) scale(11.400) translate(-32.600 -32.400)">${ori(body, pupil)}</g></svg>`;
 
-// The banner: the name on the left, Ori on the right, and nothing else. The background is a soft purple light on black.
-const banner = `<!doctype html><meta charset="utf-8"><style>
+// The banner: the name alone, with Ori's eye as its O, on marbled ink. Nothing else.
+// The marbling is drawn per pixel: smooth noise, folded back on itself so it swirls, then read as bands of ink.
+const marbling = `
+  const W = 3000, H = 1000, cv = document.getElementById("m"), cx = cv.getContext("2d"), img = cx.createImageData(W, H), d = img.data;
+  let seed = 21; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const perm = new Uint8Array(512), g = []; for (let i = 0; i < 256; i++) { perm[i] = i; const a = rnd() * 6.2832; g.push([Math.cos(a), Math.sin(a)]); }
+  for (let i = 255; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
+  for (let i = 0; i < 256; i++) perm[i + 256] = perm[i];
+  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const noise = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, xi = X & 255, yi = Y & 255;
+    const d00 = g[perm[xi + perm[yi]]], d10 = g[perm[xi + 1 + perm[yi]]], d01 = g[perm[xi + perm[yi + 1]]], d11 = g[perm[xi + 1 + perm[yi + 1]]];
+    const u = fade(fx), v = fade(fy);
+    const a = d00[0] * fx + d00[1] * fy, b = d10[0] * (fx - 1) + d10[1] * fy, c = d01[0] * fx + d01[1] * (fy - 1), e = d11[0] * (fx - 1) + d11[1] * (fy - 1);
+    return a + u * (b - a) + v * ((c + u * (e - c)) - (a + u * (b - a))); };
+  const fbm = (x, y) => noise(x, y) + 0.5 * noise(x * 2.03 + 7.1, y * 2.03 + 3.7) + 0.12 * noise(x * 4.01 + 1.3, y * 4.01 + 9.2);
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const C = [[4, 2, 10], [42, 22, 112], [124, 77, 255], [196, 174, 255]];
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const x = px / 1900, y = py / 1050;
+    const qx = fbm(x + 1.7, y + 9.2), qy = fbm(x + 8.3, y + 2.8);
+    const v = fbm(x + 1.6 * qx, y + 1.6 * qy);
+    // the ink gathers towards the right; the left stays dark for the name
+    const w = (0.5 + 0.5 * Math.cos(6.2832 * v * 2.5)) * ss(0.16, 0.74, px / W);
+    const k1 = ss(0.10, 0.55, w), k2 = ss(0.5, 0.9, w), k3 = ss(0.93, 1, w) * 0.7, i = (py * W + px) * 4;
+    for (let c = 0; c < 3; c++) { let col = C[0][c] + (C[1][c] - C[0][c]) * k1; col += (C[2][c] - col) * k2; col += (C[3][c] - col) * k3; d[i + c] = col; }
+    d[i + 3] = 255;
+  }
+  cx.putImageData(img, 0, 0);`;
+const eyeO = (pupil) => { const e = EYE, k = (v, c) => +(v - c).toFixed(2);
+  return `<svg viewBox="${-e.r} ${-e.r} ${2 * e.r} ${2 * e.r}"><circle r="${e.r}" fill="#fff"/><circle cx="${k(e.px, e.cx)}" cy="${k(e.py, e.cy)}" r="${e.pr}" fill="${pupil}"/><circle cx="${k(e.hx, e.cx)}" cy="${k(e.hy, e.cy)}" r="${e.hr}" fill="#fff"/></svg>`; };
+const banner = (ink) => `<!doctype html><meta charset="utf-8"><style>
   @font-face { font-family: "Geist"; src: url("file://${fonts}/geist/files/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
   html, body { margin: 0; background: #000; }
-  .banner { width: 1500px; height: 500px; position: relative; overflow: hidden; font-family: "Geist", sans-serif; color: #fff;
-    background:
-      radial-gradient(circle 460px at 1196px 250px, rgba(166,130,255,1), rgba(140,98,255,.80) 34%, rgba(124,77,255,.38) 66%, rgba(124,77,255,0) 100%),
-      radial-gradient(circle 760px at 1230px 262px, rgba(100,58,234,.86), rgba(66,34,176,.40) 54%, rgba(40,18,110,0) 100%),
-      radial-gradient(circle 540px at 1510px 30px, rgba(200,178,255,.34), rgba(200,178,255,0) 70%),
-      radial-gradient(circle 720px at 690px 640px, rgba(58,29,150,.30), rgba(58,29,150,0) 72%),
-      #04020a; }
-  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, #04020a 0%, rgba(4,2,10,.80) 26%, rgba(4,2,10,0) 56%); }
-  .grain { position: absolute; inset: 0; opacity: .10; mix-blend-mode: overlay; }
-  .ori { position: absolute; left: 0; top: 0; filter: drop-shadow(0 26px 60px rgba(20,6,70,.55)); }
-  .word { position: absolute; left: 100px; top: 172px; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: -0.056em; }
-  .word b { font-weight: 700; color: #a98bff; }
+  .banner { width: 1500px; height: 500px; position: relative; overflow: hidden; font-family: "Geist", sans-serif; color: #fff; background: #04020a; }
+  .abs { position: absolute; left: 0; top: 0; }
+  .grain { position: absolute; inset: 0; opacity: .08; mix-blend-mode: overlay; }
+  .word { position: absolute; left: 100px; top: 172px; display: flex; align-items: baseline; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: -0.056em; }
+  .word svg { width: 99px; height: 99px; margin: 0 5px -2.500px 0; flex: none; }
+  .word b { font-weight: 700; color: ${ink}; }
 </style>
 <div class="banner">
-  <div class="shade"></div>
+  <canvas id="m" class="abs" width="3000" height="1000" style="width:1500px;height:500px"></canvas>
+  <script>${marbling}</script>
   <svg class="grain" width="1500" height="500"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 -.25"/></filter><rect width="1500" height="500" filter="url(#n)"/></svg>
-  <!-- Ori looks back towards the name -->
-  <svg class="ori" width="1500" height="500" viewBox="0 0 1500 500"><g transform="translate(1196 252) scale(-6.300 6.300) translate(-32.600 -32.400)">${ori("#0d0620", "#0d0620")}</g></svg>
-  <div class="word">Orig<b>ink</b></div>
+  <div class="word">${eyeO("#04020a")}<span>rig<b>ink</b></span></div>
 </div>`;
 
 const jobs = [
   { html: pfp(PURPLE, INK, INK), png: "origink-pfp.png", w: 1024, h: 1024, scale: 1 },
   { html: pfp("#000", PURPLE, "#000"), png: "origink-pfp-black.png", w: 1024, h: 1024, scale: 1 },
-  { html: banner, png: "origink-banner.png", w: 1500, h: 500, scale: 2 },
+  { html: banner("#fff"), png: "origink-banner.png", w: 1500, h: 500, scale: 2 },
+  { html: banner("#b79dff"), png: "origink-banner-purple-ink.png", w: 1500, h: 500, scale: 2 },
 ];
 (async () => {
   const browser = await chromium.launch();
