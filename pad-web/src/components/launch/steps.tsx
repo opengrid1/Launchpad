@@ -6,6 +6,7 @@ import {
   type LaunchCtx, type LaunchForm, type Opt as OptKey, type PluginKey, type QuoteInfo,
 } from "../../lib/launch";
 import { encodeMeta, metaNow } from "../../lib/meta";
+import { pairInfo } from "../../lib/pairs";
 import { SINK } from "../../lib/modules";
 import { IconGlobe, IconImage, IconTelegram, IconXLogo, ModuleIcon } from "../icons";
 import { AssetDot, Bar, Card, CoinLogo, Field, Input, Notice } from "../ui";
@@ -142,9 +143,9 @@ export function StepPair({ form, set, ctx, f, why }: StepProps) {
           <div className="lpairs">
             {ctx.quotes.map((q) => (
               <button key={q.address} type="button" className={same(q.address, f.primaryAddr) ? "on" : ""} onClick={() => set({ quote: q.address.toLowerCase() })}>
-                <AssetDot symbol={label(q)} />
+                <AssetDot symbol={label(q)} wide />
                 <b>{label(q)}</b>
-                <span>priced in {label(q)}</span>
+                <span>{pairInfo(label(q)).kind === "native" ? "the default pair" : `priced in ${pairInfo(label(q)).label}`}</span>
               </button>
             ))}
           </div>

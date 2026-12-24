@@ -1,7 +1,7 @@
 import { ethers, network } from "hardhat";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
-import { INK, BIT, addr, deployStack, readFeedUsd8 } from "./pad-lib";
+import { INK, BIT, addr, deployStack, readFeedUsd8, INK_PAIRS } from "./pad-lib";
 
 // Deploys the pad launchpad: one Uniswap v4 hook, the fee bank, the vaults,
 // Evolve + DAO, the 10 plugin modules, the factory, the router and the Furnace.
@@ -112,7 +112,12 @@ Next, from the admin wallet (${admin}):
   2. Furnace.setKeeper(${keeper})          turns the automatic burns on
   3. NftStrategy.setKeeper / listCollection / setMarket, if NFT Strategy is used
   4. BuilderCode.setVenue(<venue>), if Builder Code is used
-  5. PadFactory.setQuoteAsset(<asset>, true, <usd8>, <feed>) for each extra pair asset`);
+  5. PadFactory.setQuoteAsset(<asset>, true, <usd8>, <feed>) for each extra pair asset
+     (the Admin page of the website lists the known Ink assets and fills these in):`);
+  for (const q of INK_PAIRS) {
+    const usd8 = q.usd > 0 ? BigInt(Math.round(q.usd * 1e8)) : 0n;
+    console.log(`       ${q.symbol.padEnd(7)} ${q.address}  usd8 ${usd8 === 0n && !q.feed ? "<current price * 1e8>" : usd8}  feed ${q.feed || ethers.ZeroAddress}`);
+  }
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

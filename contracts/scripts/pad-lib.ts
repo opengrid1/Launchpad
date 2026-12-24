@@ -12,6 +12,28 @@ export const INK = {
   keeper: "0x00a683a7ffae5c3fac1914750cb3d5326f392d26",
 };
 
+/**
+ * Pair assets on Ink that a coin can launch against, each checked on chain
+ * (symbol, decimals). `feed` is its Chainlink USD feed on Ink where one exists;
+ * `usd` is the price kept on file, used when there is no feed or it is stale.
+ * The admin lists each one with PadFactory.setQuoteAsset(address, true, usd8, feed).
+ */
+export const INK_PAIRS: { symbol: string; address: string; decimals: number; feed: string; usd: number; kind: "stable" | "crypto" | "stock" }[] = [
+  { symbol: "USDT0", address: "0x0200C29006150606B650577BBE7B6248F58470c1", decimals: 6, feed: "0x5aF168556BaA3Bd5c232261F7D7C662a2Ed0Db85", usd: 1, kind: "stable" },
+  { symbol: "USDG", address: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D", decimals: 6, feed: "0xdb3B1fa77CF2c9597f9d4871Bed1Df03D096fdf3", usd: 1, kind: "stable" },
+  { symbol: "USDC", address: "0x2D270e6886d130D724215A266106e6832161EAEd", decimals: 6, feed: "0x89991637dbaCd0999dE1bc8e86330302EAd2CD89", usd: 1, kind: "stable" },
+  { symbol: "kBTC", address: "0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98", decimals: 8, feed: "0x671A7714C8366F7E8732A230bfEFB69B2ab6f016", usd: 48000, kind: "crypto" },
+  { symbol: "kHYPE", address: "0xAd09Cd20e513E4d8cB78036F77Ab9AfdE8555929", decimals: 18, feed: "0x2185F386Dfe04BB0EfCCC3FDF55854E835dBD4F8", usd: 69, kind: "crypto" },
+  { symbol: "wSPYx", address: "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540", decimals: 18, feed: "0x713e7F6f38779DC38a64B26862f2CfF1C10cADbf", usd: 743, kind: "stock" },
+  { symbol: "wNVDAx", address: "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5", decimals: 18, feed: "0x2328B6602e93d07f69099a8b120846409B9D3047", usd: 139, kind: "stock" },
+  // no USD feed on Ink for these: the price on file is all there is, and the admin has to keep it current
+  { symbol: "wAAPLx", address: "0x943BF64D566c32A2Bcd41AC92FB63C111cC9De8f", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wMSTRx", address: "0x30987adF0B11dc698438a99BA04ec3a1AB2c7EaB", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wNFLXx", address: "0x7d87fD6A379714194a797c0bBB8B40c30D250856", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wTSLAx", address: "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wANTx", address: "0xabec6AeAb037b77c09a2a99264F9C81a35B02649", decimals: 18, feed: "", usd: 0, kind: "stock" },
+];
+
 // beforeInitialize, beforeSwap, afterSwap, and both swap return-delta flags
 export const HOOK_FLAGS = (1n << 13n) | (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;

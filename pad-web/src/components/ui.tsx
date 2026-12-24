@@ -1,3 +1,4 @@
+import { pairInfo } from "../lib/pairs";
 import { IconCheck, IconCopy } from "./icons";
 import { useState, type ReactNode } from "react";
 import { explorer } from "../config";
@@ -211,18 +212,20 @@ export function Spark(p: { points: number[]; height?: number }) {
   );
 }
 
-/** A round mark for a pair asset. */
-export function AssetDot(p: { symbol: string }) {
-  const s = p.symbol.replace(/^W(?=ETH)/, "");
-  const color = s === "ETH" ? "#627eea" : s.startsWith("USD") ? "#2775ca" : `hsl(${(s.charCodeAt(0) * 37) % 360} 60% 45%)`;
-  if (s === "ETH") {
+/** A round mark for a pair asset: ETH and bitcoin get their sign, a dollar its letter, a stock its ticker. */
+export function AssetDot(p: { symbol: string; wide?: boolean }) {
+  const { ticker, kind } = pairInfo(p.symbol);
+  if (ticker === "ETH") {
     return (
-      <span className="assetdot" style={{ background: color }}>
+      <span className="assetdot" style={{ background: "#627eea" }}>
         <svg width="10" height="12" viewBox="0 0 10 14" fill="#fff" aria-hidden><path d="M5 0 0 7.200 5 9.600l5-2.400L5 0Z" opacity=".95" /><path d="M5 10.700 0 8.300 5 14l5-5.700-5 2.400Z" opacity=".7" /></svg>
       </span>
     );
   }
-  return <span className="assetdot" style={{ background: color }}>{s.slice(0, 1)}</span>;
+  const color = ticker === "BTC" ? "#f7931a" : ticker === "HYPE" ? "#1f9e8b" : ticker === "USDT" ? "#26a17b" : ticker === "USDC" ? "#2775ca" : ticker === "USDG" ? "#3b5bdb"
+    : kind === "stock" ? "#1c1c1f" : kind === "stable" ? "#2775ca" : `hsl(${(ticker.charCodeAt(0) * 37) % 360} 60% 45%)`;
+  const text = ticker === "BTC" ? "₿" : kind === "stable" ? "$" : p.wide && kind === "stock" ? ticker : ticker.slice(0, 1);
+  return <span className={`assetdot ${kind === "stock" ? "stock" : ""} ${p.wide && kind === "stock" ? "tk" : ""}`} style={{ background: color }}>{text}</span>;
 }
 
 export function Empty(p: { title: ReactNode; children?: ReactNode }) {

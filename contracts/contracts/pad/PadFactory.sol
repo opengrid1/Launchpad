@@ -521,7 +521,9 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             tickSpacing: TICK_SPACING,
             hooks: IHooks(address(hook))
         });
-        uint256 priceQ = Math.mulDiv(INITIAL_MARKET_CAP_USD_8, 10 ** _decimals(quote), TOTAL_SUPPLY_WHOLE * usd);
+        // raw quote units per whole coin, times 1e18: a low-decimal, high-priced asset (8-decimal BTC) is a
+        // tiny fraction of one unit per coin, and a 6-decimal dollar is only 5 units, so whole units are too coarse
+        uint256 priceQ = Math.mulDiv(INITIAL_MARKET_CAP_USD_8 * 1e18, 10 ** _decimals(quote), TOTAL_SUPPLY_WHOLE * usd);
         if (priceQ == 0) revert InvalidParams();
         (uint160 sqrtPriceX96, int24 tickLower, int24 tickUpper) = _initialPosition(tokenIs0, priceQ);
         poolManager.initialize(key, sqrtPriceX96);
@@ -691,9 +693,11 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         pure
         returns (uint160 sqrtPriceX96, int24 tickLower, int24 tickUpper)
     {
+        // priceQ / 1e36 is raw quote per raw coin. The second form takes the root at 128 bits and shifts,
+        // because the full 192-bit product would overflow for the cheapest prices.
         uint160 target = tokenIsCurrency0
-            ? uint160(Math.sqrt(Math.mulDiv(priceQ, 1 << 192, 1e18)))
-            : uint160(Math.sqrt(Math.mulDiv(1e18, 1 << 192, priceQ)));
+            ? uint160(Math.sqrt(Math.mulDiv(priceQ, 1 << 192, 1e36)))
+            : uint160(Math.sqrt(Math.mulDiv(1e36, 1 << 128, priceQ)) << 32);
         int24 aligned = PadMath.alignDown(TickMath.getTickAtSqrtPrice(target), TICK_SPACING);
         int24 minTick = (TickMath.MIN_TICK / TICK_SPACING) * TICK_SPACING;
         int24 maxTick = (TickMath.MAX_TICK / TICK_SPACING) * TICK_SPACING;

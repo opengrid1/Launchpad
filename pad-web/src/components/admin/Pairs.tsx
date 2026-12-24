@@ -4,6 +4,7 @@ import { factoryAbi } from "../../abi";
 import { Addr, Badge, Button, Empty, Input, Skeleton } from "../ui";
 import { isAddress, parseAmount, sameAddr, usd } from "../../lib/format";
 import { sendTx } from "../../lib/wallet";
+import { INK_CHAIN_ID, INK_PAIRS } from "../../lib/pairs";
 import type { Pair } from "./data";
 import { ADMIN_ONLY, Confirm, Line, Slot } from "./parts";
 
@@ -65,6 +66,8 @@ export function Pairs({ pairs, isAdmin, error }: { pairs?: Pair[]; isAdmin: bool
   const newUsd8 = usd8Of(price) ?? 0n;
   const newFeedOk = isAddress(feed.trim());
   const known = pairs?.some((p) => sameAddr(p.address, asset.trim()));
+  // on Ink, the assets we know and the admin has not listed yet
+  const presets = chain.id === INK_CHAIN_ID && pairs ? INK_PAIRS.filter((k) => !pairs.some((q) => sameAddr(q.address, k.address))) : [];
   const canAdd = isAddress(asset.trim()) && !known && (newUsd8 > 0n || newFeedOk) && (feed.trim() === "" || newFeedOk);
 
   return (
@@ -89,6 +92,18 @@ export function Pairs({ pairs, isAdmin, error }: { pairs?: Pair[]; isAdmin: bool
         )}
       <div className="col gap-s" style={{ padding: 16, borderTop: "1px solid var(--line)" }}>
         <h4 className="h3">Add a pair asset</h4>
+        {presets.length > 0 && (
+          <div>
+            <p className="hint" style={{ marginBottom: 8 }}>Known assets on {chain.name}, each traded against in a fork test. Tap one to fill the form, check it, then approve.</p>
+            <div className="chips">
+              {presets.map((k) => (
+                <button key={k.address} type="button" className="chip tap" onClick={() => { setAsset(k.address); setFeed(k.feed); setPrice(k.usd > 0 ? String(k.usd) : ""); }}>
+                  {k.symbol}{!k.feed && <span className="warn">needs a price</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <Line>
           <Slot min={220}><Input value={asset} onChange={setAsset} placeholder={`ERC-20 address on ${chain.name}`} /></Slot>
           <Slot min={120}><Input value={price} onChange={setPrice} numeric placeholder="USD per token" /></Slot>
@@ -99,7 +114,7 @@ export function Pairs({ pairs, isAdmin, error }: { pairs?: Pair[]; isAdmin: bool
           </Button>
         </Line>
         {known && <p className="hint">This asset is already in the table above. Update it there.</p>}
-        <p className="hint">Give a USD price, a feed, or both. With both, the price on file is the fallback when the feed is stale.</p>
+        <p className="hint">Give a USD price, a feed, or both. With both, the price on file is the fallback when the feed is stale. An asset with no feed opens every coin at the price on file, so keep it current.</p>
       </div>
 
       {retire && (

@@ -1,0 +1,34 @@
+/**
+ * Pair assets on Ink that a coin can launch against. Each address was read on
+ * chain (symbol and decimals) and traded against in a fork test. `feed` is the
+ * asset's Chainlink USD feed on Ink; where there is none, the admin keeps a
+ * price on file. Listing one is an admin action (PadFactory.setQuoteAsset).
+ */
+export type KnownPair = { symbol: string; ticker: string; label: string; address: `0x${string}`; decimals: number; feed: `0x${string}` | ""; usd: number; kind: "native" | "stable" | "crypto" | "stock" };
+
+export const INK_CHAIN_ID = 57073;
+export const INK_PAIRS: KnownPair[] = [
+  { symbol: "WETH", ticker: "ETH", label: "Ether", address: "0x4200000000000000000000000000000000000006", decimals: 18, feed: "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5", usd: 0, kind: "native" },
+  { symbol: "USD₮0", ticker: "USDT", label: "Tether dollar", address: "0x0200C29006150606B650577BBE7B6248F58470c1", decimals: 6, feed: "0x5aF168556BaA3Bd5c232261F7D7C662a2Ed0Db85", usd: 1, kind: "stable" },
+  { symbol: "USDG", ticker: "USDG", label: "Global Dollar", address: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D", decimals: 6, feed: "0xdb3B1fa77CF2c9597f9d4871Bed1Df03D096fdf3", usd: 1, kind: "stable" },
+  { symbol: "USDC", ticker: "USDC", label: "USD Coin", address: "0x2D270e6886d130D724215A266106e6832161EAEd", decimals: 6, feed: "0x89991637dbaCd0999dE1bc8e86330302EAd2CD89", usd: 1, kind: "stable" },
+  { symbol: "kBTC", ticker: "BTC", label: "Bitcoin", address: "0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98", decimals: 8, feed: "0x671A7714C8366F7E8732A230bfEFB69B2ab6f016", usd: 0, kind: "crypto" },
+  { symbol: "kHYPE", ticker: "HYPE", label: "HYPE", address: "0xAd09Cd20e513E4d8cB78036F77Ab9AfdE8555929", decimals: 18, feed: "0x2185F386Dfe04BB0EfCCC3FDF55854E835dBD4F8", usd: 0, kind: "crypto" },
+  { symbol: "wSPYx", ticker: "SPY", label: "S&P 500", address: "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540", decimals: 18, feed: "0x713e7F6f38779DC38a64B26862f2CfF1C10cADbf", usd: 0, kind: "stock" },
+  { symbol: "wNVDAx", ticker: "NVDA", label: "NVIDIA", address: "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5", decimals: 18, feed: "0x2328B6602e93d07f69099a8b120846409B9D3047", usd: 0, kind: "stock" },
+  { symbol: "wAAPLx", ticker: "AAPL", label: "Apple", address: "0x943BF64D566c32A2Bcd41AC92FB63C111cC9De8f", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wMSTRx", ticker: "MSTR", label: "MicroStrategy", address: "0x30987adF0B11dc698438a99BA04ec3a1AB2c7EaB", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wNFLXx", ticker: "NFLX", label: "Netflix", address: "0x7d87fD6A379714194a797c0bBB8B40c30D250856", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wTSLAx", ticker: "TSLA", label: "Tesla", address: "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wANTx", ticker: "ANT", label: "Anthropic", address: "0xabec6AeAb037b77c09a2a99264F9C81a35B02649", decimals: 18, feed: "", usd: 0, kind: "stock" },
+];
+
+const bySymbol = (s: string) => s.replace(/^WETH$/i, "ETH").replace("₮", "T").toLowerCase();
+/** What we know about a pair asset from its symbol, for its mark and caption. */
+export function pairInfo(symbol: string): { ticker: string; label: string; kind: KnownPair["kind"] } {
+  const key = bySymbol(symbol);
+  if (key === "eth") return { ticker: "ETH", label: "Ether", kind: "native" };
+  const hit = INK_PAIRS.find((p) => bySymbol(p.symbol) === key);
+  if (hit) return hit;
+  return { ticker: symbol, label: symbol, kind: /^usd|usd$/i.test(symbol) ? "stable" : "crypto" };
+}
