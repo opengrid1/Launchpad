@@ -94,6 +94,18 @@ async function main() {
   const file = join(__dirname, `../deployments/${network.name}-pad.json`);
   writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
   console.log("written", file);
+
+  // the website reads its addresses from this file
+  if (network.name === "ink") {
+    const site = {
+      chainId, chainName: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", explorerUrl: "https://explorer.inkonchain.com",
+      startBlock: out.startBlock, admin, cronWallet: keeper, officialCoin: ethers.ZeroAddress,
+      contracts: s.addresses, plugins: s.plugins,
+    };
+    const siteFile = join(__dirname, "../../pad-web/src/deployments/ink.json");
+    writeFileSync(siteFile, JSON.stringify(site, null, 2) + "\n");
+    console.log("written", siteFile, "(set officialCoin after launching it)");
+  }
   console.log(`
 Next, from the admin wallet (${admin}):
   1. Launch the official coin, then Furnace.setTarget(${s.addresses.router}, <official coin>)

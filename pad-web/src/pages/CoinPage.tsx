@@ -85,7 +85,7 @@ export function CoinPage() {
 
       <div className="split">
         <div className="stack">
-          <section className="card">
+          <section className="card m-1">
             <div className="spread wrap" style={{ marginBottom: 10 }}>
               <div className="row wrap">
                 <h3 className="h3">Market cap</h3>
@@ -98,7 +98,7 @@ export function CoinPage() {
             {!hist ? <Skeleton height={340} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} />}
           </section>
 
-          <section className="card flush">
+          <section className="card flush m-3">
             <div className="card-h" style={{ padding: "14px 14px 0" }}><h3>Trades</h3><span className="faint small">{vol ? `${vol.count} in 24h` : ""}</span></div>
             {!hist ? <div style={{ padding: 14 }}><Skeleton height={120} /></div> : hist.trades.length === 0 ? <Empty title="No trades yet" /> : (
               <div className="table" style={{ maxHeight: 420, overflowY: "auto" }}>
@@ -124,8 +124,8 @@ export function CoinPage() {
           </section>
         </div>
 
-        <div className="stack">
-          <TradePanel coin={coin} market={market} account={account} />
+        <div className="stack m-rest">
+          <div className="m-2"><TradePanel coin={coin} market={market} account={account} /></div>
 
           <Card title="Fees on every trade">
             <KV rows={[

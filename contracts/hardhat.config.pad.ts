@@ -36,6 +36,8 @@ const config: HardhatUserConfig = {
         : {}),
     },
     ink: { url: INK_RPC_URL, chainId: 57073, accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [] },
+    // a local `hardhat node` started with FORK=1 on another port, for rehearsals
+    inkfork: { url: process.env.INK_FORK_NODE ?? "http://127.0.0.1:8546", chainId: 57073 },
   },
   mocha: { timeout: 600_000 },
 };

@@ -178,7 +178,12 @@ textarea.input { height: auto; min-height: 76px; padding: 10px 12px; resize: ver
 .hero p { max-width: 54ch; }
 
 @media (max-width: 980px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
+  /* one column: chart, then the trade panel, then trades, then the rest */
+  .split { display: flex; flex-direction: column; gap: 16px; }
+  .split > .stack { display: contents; }
+  .split .m-1 { order: 1; } .split .m-2 { order: 2; } .split .m-3 { order: 3; }
+  .split > .stack.m-rest > *:not(.m-2) { order: 4; }
+  .split > .stack > * + * { margin-top: 0; }
   .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { grid-template-columns: minmax(0, 1fr); }
