@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { A, BRAND, LIVE, chain, dep, explorer } from "../config";
+import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
 import { Toasts, WalletPicker } from "./ui";
@@ -35,6 +35,9 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </div>
       </header>
+      {DEMO && (
+        <div className="demo-bar">Preview with sample data. Nothing here is live: wallets, trades and launches are switched off.</div>
+      )}
       {children}
       <footer className="foot">
         <div className="foot-in">

@@ -558,12 +558,15 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     function _registerVaults(LaunchParams calldata p, address token, address[] memory quotes, uint32 modules) private {
         if (modules & Mods.BACKED_FLOOR != 0) IFloorReg(floorVault).register(token, quotes[0], modules & Mods.LOAN != 0);
         if (modules & Mods.HOLDER_AIRDROP != 0) {
-            address[] memory noShare = new address[](5);
+            // contracts that only pass coins along hold no share: a router carries a
+            // seller's coins while the swap releases rewards, and would keep a slice
+            address[] memory noShare = new address[](6);
             noShare[0] = address(poolManager);
             noShare[1] = address(this);
             noShare[2] = address(bank);
             noShare[3] = address(hook);
             noShare[4] = floorVault;
+            noShare[5] = converter;
             IHolderReg(holderVault).register(token, quotes, noShare, p.airdrop);
         }
     }

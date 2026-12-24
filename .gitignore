@@ -19,3 +19,4 @@ contracts/deployments/localnet.json
 .env*
 cache-pad/
 artifacts-pad/
+.padbuild/

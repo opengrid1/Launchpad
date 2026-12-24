@@ -2,3 +2,5 @@ node_modules/
 dist/
 .env*.local
 src/deployments/local.json
+src/demo/
+src/deployments/demo.json

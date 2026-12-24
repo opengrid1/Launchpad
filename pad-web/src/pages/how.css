@@ -1,0 +1,17 @@
+/* Long-form text on the How it works page: paragraph rhythm and lists, which the shared styles do not cover. */
+.how section { scroll-margin-top: 74px; }
+.how .prose > * + * { margin-top: 10px; }
+.how .prose p, .how .prose li { color: var(--ink-2); line-height: 1.6; max-width: 76ch; }
+.how .prose b { color: var(--ink); font-weight: 650; }
+.how ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; }
+.how .toc { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 18px; }
+.how .mods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+.how .mod { padding: 9px 0; border-top: 1px solid var(--line); }
+.how .mod b { display: block; font-size: 13.5px; }
+.how .mod span { display: block; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; margin-top: 2px; }
+.how .feebar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line-2); }
+.how .legend { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-2); }
+.how .legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+@media (max-width: 680px) {
+  .how .mods { grid-template-columns: minmax(0, 1fr); }
+}

@@ -300,6 +300,13 @@ describe("Pad core: fee engine, sinks and platform admin", function () {
     // anyone can push the others their share
     await p.holders.connect(p.carol).push(addr, [p.bob.address]);
     expect(await wethOf(p.bob.address)).to.be.gte(b);
+    // the router only passes coins along: a sell through it never leaves rewards stranded there
+    await warp(301);
+    await sell(p, p.carol, coin, (await coin.balanceOf(p.carol.address)) / 2n);
+    await warp(301);
+    await buy(p, p.carol, addr, E(0.2));
+    expect(await p.holders.shares(addr, p.ROUTER)).to.equal(0n);
+    expect(await p.holders.pendingRewards(addr, p.ROUTER)).to.equal(0n);
     // transfers move the share
     await coin.connect(p.alice).transfer(p.deployer.address, balA);
     expect(await p.holders.shares(addr, p.alice.address)).to.equal(0n);

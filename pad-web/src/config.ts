@@ -37,6 +37,13 @@ export const PLUGINS = dep.plugins;
 /** False until the contracts are deployed and ink.json is filled. */
 export const LIVE = A.factory !== ZERO && A.lens !== ZERO;
 
+/**
+ * Preview build (VITE_DEMO=1): the site replays chain data recorded from a test
+ * chain, so it can be looked at before anything is deployed. Nothing is live and
+ * no transaction can be sent.
+ */
+export const DEMO = String(import.meta.env.VITE_DEMO ?? "") === "1";
+
 export const BRAND = {
   name: String(import.meta.env.VITE_BRAND_NAME ?? "Pad"),
   tagline: "Launch a coin on Ink. Pick its modules. Keep 80% of the base fee.",

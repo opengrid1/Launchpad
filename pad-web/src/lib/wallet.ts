@@ -1,5 +1,5 @@
 import { createWalletClient, custom, type Abi, type Address, type Hash } from "viem";
-import { chain } from "../config";
+import { chain, DEMO } from "../config";
 import { pc } from "./chain";
 import { errorText } from "./errors";
 import { createStore, refreshData, toast, dismiss, useStore } from "./store";
@@ -62,6 +62,10 @@ async function attach(opt: WalletOption, ask: boolean) {
 
 /** Opens the wallet picker, or connects straight away when there is only one wallet. */
 export async function connect() {
+  if (DEMO) {
+    toast({ kind: "info", title: "This is a preview", body: "It shows sample data. Wallets and transactions are switched off here." });
+    return;
+  }
   const list = walletOptions();
   if (list.length === 0) {
     toast({ kind: "err", title: "No wallet found", body: "Install a browser wallet, or open this page in your wallet app's browser." });
@@ -96,7 +100,7 @@ export function disconnect() {
 /** Reconnects the wallet used last time, without a prompt. */
 export async function reconnect() {
   const last = localStorage.getItem(LAST);
-  if (!last) return;
+  if (!last || DEMO) return;
   await new Promise((r) => setTimeout(r, 150)); // let wallets announce themselves
   const opt = walletOptions().find((o) => o.id === last);
   if (opt) await attach(opt, false).catch(() => {});
