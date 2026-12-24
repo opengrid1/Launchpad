@@ -1,4 +1,4 @@
-import { IconRocket } from "../components/icons";
+import { NavLaunch } from "../components/icons";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { parseEventLogs, type Address } from "viem";
@@ -245,7 +245,7 @@ export function Launch() {
     <main className="page">
       <div className="spread wrap lhead">
         <div>
-          <span className="lbadge"><IconRocket size={13} />Launch</span>
+          <span className="lbadge"><NavLaunch size={13} />Launch</span>
           <h1 className="title ltitle">Build your coin, hook by hook</h1>
           <p className="sub llead">{STEPS.find((s) => s.key === step)?.lead}</p>
         </div>

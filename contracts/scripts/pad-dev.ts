@@ -58,8 +58,8 @@ async function main() {
   const art = JSON.parse(readFileSync(join(__dirname, "../../node_modules/@uniswap/v4-core/out/PoolManager.sol/PoolManager.json"), "utf8"));
   const pm = await new ethers.ContractFactory(art.abi, art.bytecode.object, deployer).deploy(deployer.address);
   await pm.waitForDeployment();
-  const usdc = await d("MockToken", "USD Coin", "USDC", 6);
-  const USDC = await usdc.getAddress();
+  const usdg = await d("MockToken", "Global Dollar", "USDG", 6);
+  const USDG = await usdg.getAddress();
 
   const startBlock = await ethers.provider.getBlockNumber();
   const s = await deployStack({
@@ -68,10 +68,10 @@ async function main() {
     swapRouter: ethers.ZeroAddress,
   });
   const { factory, router, furnace } = s.contracts;
-  await (await factory.setQuoteAsset(USDC, true, 10n ** 8n, ethers.ZeroAddress)).wait();
+  await (await factory.setQuoteAsset(USDG, true, 10n ** 8n, ethers.ZeroAddress)).wait();
   for (const w of [creator, alice, bob, carol, dave]) {
-    await (await usdc.mint(w.address, 1_000_000n * 10n ** 6n)).wait();
-    await (await usdc.connect(w).approve(s.addresses.router, ethers.MaxUint256)).wait();
+    await (await usdg.mint(w.address, 1_000_000n * 10n ** 6n)).wait();
+    await (await usdg.connect(w).approve(s.addresses.router, ethers.MaxUint256)).wait();
   }
 
   const base = {
@@ -123,8 +123,8 @@ async function main() {
     modules: M.EVOLVE, hookTaxBps: 100, evolve: enc(["uint16", split], [300, { burn: 2000, deepen: 8000, holders: 0, creator: 0 }]),
   });
   coins.multi = await launch({
-    name: "Two Rivers", symbol: "TWO", metadataURI: meta("One coin, two markets: ETH and USDC. Holders are paid in both.", 180),
-    markets: [{ quote: WETH, supplyBps: 6000 }, { quote: USDC, supplyBps: 4000 }],
+    name: "Two Rivers", symbol: "TWO", metadataURI: meta("One coin, two markets: ETH and USDG. Holders are paid in both.", 180),
+    markets: [{ quote: WETH, supplyBps: 6000 }, { quote: USDG, supplyBps: 4000 }],
     modules: M.FIXED_FEES, hookTaxBps: 200, sinks: [{ kind: SINK.AIRDROP, bps: 10000 }],
   });
   coins.poolOnly = await launch({
@@ -167,8 +167,8 @@ async function main() {
     }
     await wait(600 + Math.floor(rnd() * 900));
   }
-  await (await router.connect(alice).buyOn(coins.multi, USDC, 400n * 10n ** 6n, 0, alice.address)).wait();
-  await (await router.connect(bob).buyOn(coins.multi, USDC, 250n * 10n ** 6n, 0, bob.address)).wait();
+  await (await router.connect(alice).buyOn(coins.multi, USDG, 400n * 10n ** 6n, 0, alice.address)).wait();
+  await (await router.connect(bob).buyOn(coins.multi, USDG, 250n * 10n ** 6n, 0, bob.address)).wait();
   await buy(alice, coins.gated, 0.1);
   await wait(60);
 
@@ -184,10 +184,26 @@ async function main() {
     console.log("flywheel seed skipped:", e.shortMessage ?? e.message);
   }
 
+  // a plain WETH/USDG pool at $3,000, standing in for a venue: the ETH route to the USDG pair
+  const [c0, c1] = BigInt(WETH) < BigInt(USDG) ? [WETH, USDG] : [USDG, WETH];
+  const hop = { currency0: c0, currency1: c1, fee: 3000, tickSpacing: 60, hooks: ethers.ZeroAddress };
+  {
+    const sqrt = (v: bigint) => { let x = v, y = (x + 1n) / 2n; while (y < x) { x = y; y = (x + v / x) / 2n; } return x; };
+    // currency1 per currency0 in raw units: 3,000e6 USDG per 1e18 WETH
+    const [num, den] = c0 === WETH ? [3000n * 10n ** 6n, 10n ** 18n] : [10n ** 18n, 3000n * 10n ** 6n];
+    await (await (pm as any).initialize(hop, sqrt((num << 192n) / den))).wait();
+    const lp = await d("MockV4Lp", await pm.getAddress());
+    await (await usdg.mint(deployer.address, 3_000_000n * 10n ** 6n)).wait();
+    await (await weth.deposit({ value: E(1000) })).wait();
+    for (const t of [usdg, weth]) await (await t.approve(await lp.getAddress(), ethers.MaxUint256)).wait();
+    await (await lp.seed(hop, -887220, 887220, 10n ** 16n)).wait();
+  }
+
   const out = {
     chainId: 31337, chainName: "Local", rpcUrl: "http://127.0.0.1:8545", explorerUrl: "", startBlock,
     admin: deployer.address, cronWallet: deployer.address, officialCoin: coins.official,
-    contracts: s.addresses, plugins: s.plugins, quotes: { WETH, USDC }, coins,
+    contracts: s.addresses, plugins: s.plugins, quotes: { WETH, USDG }, coins,
+    routes: { [USDG.toLowerCase()]: [hop] },
   };
   const dest = join(__dirname, "../../pad-web/src/deployments");
   mkdirSync(dest, { recursive: true });

@@ -86,3 +86,60 @@ export function ModuleIcon({ bit, size = 18 }: { bit: number; size?: number }) {
 }
 
 export const moduleColor = (bit: number) => GLYPH[bit]?.color ?? "#a6adb8";
+
+// ---------------------------------------------------------------------------
+// Navigation: solid shapes on a 24 grid, drawn for this site. They take the
+// text colour, so the bar tints them when a page is open.
+// ---------------------------------------------------------------------------
+
+type NavP = { size?: number };
+const Nav = ({ size = 22, children }: NavP & { children: ReactNode }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden focusable="false">{children}</svg>
+);
+
+/** Explore: a compass, the needle cut out of it. */
+export const NavExplore = (p: NavP) => (
+  <Nav {...p}>
+    <path fill="currentColor" fillRule="evenodd" d="M12 2.250a9.750 9.750 0 1 0 0 19.500 9.750 9.750 0 0 0 0-19.500Zm4.360 5.390-2.040 5.480a2 2 0 0 1-1.200 1.200l-5.480 2.040 2.040-5.480a2 2 0 0 1 1.200-1.200l5.480-2.040ZM12 10.600a1.400 1.400 0 1 0 0 2.800 1.400 1.400 0 0 0 0-2.800Z" />
+  </Nav>
+);
+
+/** Hooks: a hook hanging from its eye. */
+export const NavHooks = (p: NavP) => (
+  <Nav {...p}>
+    <circle cx="15.600" cy="4.900" r="2.300" fill="none" stroke="currentColor" strokeWidth="2.300" />
+    <path d="M15.600 7.400v7.200a5.100 5.100 0 0 1-10.200 0v-3.800l3 2.700" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" />
+  </Nav>
+);
+
+/** Launch: a rocket with a window and a flame. */
+export const NavLaunch = (p: NavP) => (
+  <Nav {...p}>
+    <path fill="currentColor" fillRule="evenodd" d="M12 1.600c3.300 2.500 5 6 5 9.900 0 1.800-.360 3.500-1 5.100H8c-.640-1.600-1-3.300-1-5.100 0-3.900 1.700-7.400 5-9.900Zm0 6.100a2.100 2.100 0 1 0 0 4.200 2.100 2.100 0 0 0 0-4.200Z" />
+    <path fill="currentColor" d="M6 12.300 3.500 15a1.200 1.200 0 0 0-.300 1l.500 2.900 3.400-1.800A12 12 0 0 1 6 12.300ZM18 12.300 20.500 15a1.200 1.200 0 0 1 .300 1l-.500 2.900-3.400-1.800A12 12 0 0 0 18 12.300Z" />
+    <path fill="currentColor" opacity=".55" d="M10 18.100h4l-2 4.300-2-4.300Z" />
+  </Nav>
+);
+
+/** Flywheel: a flame with a drop cut out of it. */
+export const NavFlywheel = (p: NavP) => (
+  <Nav {...p}>
+    <path fill="currentColor" fillRule="evenodd" d="M12.600 1.700c.400 3.200 2.100 5 3.700 6.800 1.600 1.800 3 3.700 3 6.500a7.300 7.300 0 0 1-14.600 0c0-2.400 1-4.400 2.600-5.900.200 1.600.900 2.700 2.100 3.300-.400-3.800.600-7.600 3.200-10.700ZM12 13.200c1.500 1.400 2.500 2.600 2.500 4.100a2.500 2.500 0 0 1-5 0c0-1.500 1-2.700 2.500-4.100Z" />
+  </Nav>
+);
+
+/** Analytics: three bars stepping up. */
+export const NavAnalytics = (p: NavP) => (
+  <Nav {...p}>
+    <rect x="3.250" y="12.500" width="4.500" height="8.250" rx="1.600" fill="currentColor" opacity=".45" />
+    <rect x="9.750" y="7.750" width="4.500" height="13" rx="1.600" fill="currentColor" opacity=".72" />
+    <rect x="16.250" y="3.250" width="4.500" height="17.500" rx="1.600" fill="currentColor" />
+  </Nav>
+);
+
+/** Admin: a shield with a tick cut out. */
+export const NavAdmin = (p: NavP) => (
+  <Nav {...p}>
+    <path fill="currentColor" fillRule="evenodd" d="M12 1.900 20 4.800v6.500c0 4.900-3.200 9.100-8 10.900-4.800-1.800-8-6-8-10.900V4.800l8-2.900Zm4.550 7.300a1.150 1.150 0 0 0-1.700-1.550l-3.900 4.300-1.800-1.800a1.150 1.150 0 0 0-1.650 1.600l2.650 2.700a1.150 1.150 0 0 0 1.700-.050l4.700-5.200Z" />
+  </Nav>
+);

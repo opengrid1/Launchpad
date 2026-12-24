@@ -21,18 +21,72 @@ export const INK = {
 export const INK_PAIRS: { symbol: string; address: string; decimals: number; feed: string; usd: number; kind: "stable" | "crypto" | "stock" }[] = [
   { symbol: "USDT0", address: "0x0200C29006150606B650577BBE7B6248F58470c1", decimals: 6, feed: "0x5aF168556BaA3Bd5c232261F7D7C662a2Ed0Db85", usd: 1, kind: "stable" },
   { symbol: "USDG", address: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D", decimals: 6, feed: "0xdb3B1fa77CF2c9597f9d4871Bed1Df03D096fdf3", usd: 1, kind: "stable" },
-  { symbol: "USDC", address: "0x2D270e6886d130D724215A266106e6832161EAEd", decimals: 6, feed: "0x89991637dbaCd0999dE1bc8e86330302EAd2CD89", usd: 1, kind: "stable" },
   { symbol: "kBTC", address: "0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98", decimals: 8, feed: "0x671A7714C8366F7E8732A230bfEFB69B2ab6f016", usd: 48000, kind: "crypto" },
   { symbol: "kHYPE", address: "0xAd09Cd20e513E4d8cB78036F77Ab9AfdE8555929", decimals: 18, feed: "0x2185F386Dfe04BB0EfCCC3FDF55854E835dBD4F8", usd: 69, kind: "crypto" },
   { symbol: "wSPYx", address: "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540", decimals: 18, feed: "0x713e7F6f38779DC38a64B26862f2CfF1C10cADbf", usd: 743, kind: "stock" },
   { symbol: "wNVDAx", address: "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5", decimals: 18, feed: "0x2328B6602e93d07f69099a8b120846409B9D3047", usd: 139, kind: "stock" },
+  { symbol: "wQQQx", address: "0x4C1AE29c159838fC1b224636E28E086EB69101f7", decimals: 18, feed: "0x36E2BeFa7Ec599Bd30536c5F0f699818FDFE1Dd7", usd: 682, kind: "stock" },
   // no USD feed on Ink for these: the price on file is all there is, and the admin has to keep it current
+  { symbol: "wSPCXx", address: "0x8e2eeD8b8B5E13Ea7BF38e50d7821d2C57309072", decimals: 18, feed: "", usd: 0, kind: "stock" },
+  { symbol: "wPLTRx", address: "0x4A2df09536F62341C9f946427D16414C04e21342", decimals: 18, feed: "", usd: 0, kind: "stock" },
   { symbol: "wAAPLx", address: "0x943BF64D566c32A2Bcd41AC92FB63C111cC9De8f", decimals: 18, feed: "", usd: 0, kind: "stock" },
   { symbol: "wMSTRx", address: "0x30987adF0B11dc698438a99BA04ec3a1AB2c7EaB", decimals: 18, feed: "", usd: 0, kind: "stock" },
   { symbol: "wNFLXx", address: "0x7d87fD6A379714194a797c0bBB8B40c30D250856", decimals: 18, feed: "", usd: 0, kind: "stock" },
   { symbol: "wTSLAx", address: "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171", decimals: 18, feed: "", usd: 0, kind: "stock" },
   { symbol: "wANTx", address: "0xabec6AeAb037b77c09a2a99264F9C81a35B02649", decimals: 18, feed: "", usd: 0, kind: "stock" },
 ];
+
+/**
+ * The stock venue on Ink keeps its markets in Uniswap v4 pools that share one
+ * hook, a dynamic fee and a tick spacing of 1. A coin paired with a stock or a
+ * dollar can be traded with ETH by swapping through those pools: WETH to USDC
+ * to USDG, then for most stocks through the S&P 500 token to the stock.
+ */
+export const INK_VENUE = { hooks: "0xe449e013004db4a5681e9622ca10c5ba0ea610cc", fee: 0x800000, tickSpacing: 1 };
+const USDC = "0x2D270e6886d130D724215A266106e6832161EAEd";
+const USDG = "0xe343167631d89B6Ffc58B88d6b7fB0228795491D";
+const SPY = "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540";
+
+export type RouteHop = { currency0: string; currency1: string; fee: number; tickSpacing: number; hooks: string };
+const hop = (a: string, b: string): RouteHop => {
+  const [currency0, currency1] = BigInt(a) < BigInt(b) ? [a, b] : [b, a];
+  return { currency0, currency1, fee: INK_VENUE.fee, tickSpacing: INK_VENUE.tickSpacing, hooks: INK_VENUE.hooks };
+};
+const hopsThrough = (tokens: string[]) => tokens.slice(1).map((t, i) => hop(tokens[i], t));
+
+/** Stocks the venue lists, and the token each one's deepest pool is against. */
+export const INK_STOCKS: { symbol: string; ticker: string; address: string; via: "USDG" | "SPY" | "" }[] = [
+  { symbol: "wSPYx", ticker: "SPY", address: SPY, via: "USDG" },
+  { symbol: "wQQQx", ticker: "QQQ", address: "0x4C1AE29c159838fC1b224636E28E086EB69101f7", via: "USDG" },
+  { symbol: "wMSTRx", ticker: "MSTR", address: "0x30987adF0B11dc698438a99BA04ec3a1AB2c7EaB", via: "SPY" },
+  { symbol: "wSPCXx", ticker: "SPCX", address: "0x8e2eeD8b8B5E13Ea7BF38e50d7821d2C57309072", via: "SPY" },
+  { symbol: "wANTx", ticker: "ANT", address: "0xabec6AeAb037b77c09a2a99264F9C81a35B02649", via: "SPY" },
+  { symbol: "wNFLXx", ticker: "NFLX", address: "0x7d87fD6A379714194a797c0bBB8B40c30D250856", via: "SPY" },
+  { symbol: "wPLTRx", ticker: "PLTR", address: "0x4A2df09536F62341C9f946427D16414C04e21342", via: "SPY" },
+  { symbol: "wNVDAx", ticker: "NVDA", address: "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5", via: "SPY" },
+  { symbol: "wTSLAx", ticker: "TSLA", address: "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171", via: "SPY" },
+  // listed by the venue but with no pool deep enough to route through: these trade in the stock itself
+  { symbol: "wAAPLx", ticker: "AAPL", address: "0x943BF64D566c32A2Bcd41AC92FB63C111cC9De8f", via: "" },
+];
+
+/** The pools from WETH to each asset that has a route, keyed by the asset's symbol. */
+export const INK_ROUTES: Record<string, { asset: string; hops: RouteHop[] }> = {
+  USDG: { asset: USDG, hops: hopsThrough([INK.weth, USDC, USDG]) },
+  ...Object.fromEntries(INK_STOCKS.filter((k) => k.via).map((k) => [
+    k.symbol,
+    { asset: k.address, hops: hopsThrough(k.via === "USDG" || k.address === SPY ? [INK.weth, USDC, USDG, k.address] : [INK.weth, USDC, USDG, SPY, k.address]) },
+  ])),
+};
+
+/** A route as the router and the flywheel take it; null when the asset has none. */
+export function routeFor(symbol: string): string | null {
+  const r = INK_ROUTES[symbol];
+  if (!r) return null;
+  return ethers.AbiCoder.defaultAbiCoder().encode(
+    ["bytes", "address[]", "tuple(address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks)[]"],
+    ["0x", [], r.hops],
+  );
+}
 
 // beforeInitialize, beforeSwap, afterSwap, and both swap return-delta flags
 export const HOOK_FLAGS = (1n << 13n) | (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);

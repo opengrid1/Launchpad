@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
-import { IconBars, IconCompass, IconFlame, IconGrid, IconRocket, IconSearch, IconShieldUser, IconUser, IconWallet } from "./icons";
+import { IconSearch, IconUser, IconWallet, NavAdmin, NavAnalytics, NavExplore, NavFlywheel, NavHooks, NavLaunch } from "./icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -21,18 +21,18 @@ export function Mark() {
 }
 
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode; cta?: boolean }[] = [
-  { to: "/", label: "Explore", end: true, icon: <IconCompass size={16} /> },
-  { to: "/hooks", label: "Hooks", icon: <IconGrid size={16} /> },
-  { to: "/launch", label: "Launch", icon: <IconRocket size={16} />, cta: true },
-  { to: "/flywheel", label: "Flywheel", icon: <IconFlame size={16} /> },
-  { to: "/analytics", label: "Analytics", icon: <IconBars size={16} /> },
+  { to: "/", label: "Explore", end: true, icon: <NavExplore size={17} /> },
+  { to: "/hooks", label: "Hooks", icon: <NavHooks size={17} /> },
+  { to: "/launch", label: "Launch", icon: <NavLaunch size={17} />, cta: true },
+  { to: "/flywheel", label: "Flywheel", icon: <NavFlywheel size={17} /> },
+  { to: "/analytics", label: "Analytics", icon: <NavAnalytics size={17} /> },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
   const w = useWallet();
   const nav = useNavigate();
   const isAdmin = sameAddr(w.address, dep.admin);
-  const links: typeof LINKS = isAdmin ? [...LINKS, { to: "/admin", label: "Admin", icon: <IconShieldUser size={16} /> }] : LINKS;
+  const links: typeof LINKS = isAdmin ? [...LINKS, { to: "/admin", label: "Admin", icon: <NavAdmin size={17} /> }] : LINKS;
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
   return (
     <div className="app">
@@ -43,7 +43,7 @@ export function Layout({ children }: { children: ReactNode }) {
             {links.filter((l) => !l.cta).map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.icon}{l.label}</NavLink>)}
           </nav>
           <div className="top-actions">
-            <Link to="/launch" className="btn primary launchcta hide-m"><IconRocket size={17} />Launch coin</Link>
+            <Link to="/launch" className="btn primary launchcta hide-m"><NavLaunch size={18} />Launch coin</Link>
             <button className="iconbtn" aria-label="Find a coin" onClick={() => { nav("/?find=1"); setTimeout(() => document.getElementById("find")?.focus(), 60); }}>
               <IconSearch />
             </button>
@@ -83,13 +83,13 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </footer>
       <nav className="dock" aria-label="Main">
-        <NavLink to="/" end className={cls}><IconCompass size={23} /><span>Explore</span></NavLink>
-        <NavLink to="/hooks" className={cls}><IconGrid size={23} /><span>Hooks</span></NavLink>
-        <NavLink to="/launch" className="launch"><i><IconRocket size={26} /></i><span>Launch</span></NavLink>
-        <NavLink to="/flywheel" className={cls}><IconFlame size={23} /><span>Flywheel</span></NavLink>
+        <NavLink to="/" end className={cls}><NavExplore /><span>Explore</span></NavLink>
+        <NavLink to="/hooks" className={cls}><NavHooks /><span>Hooks</span></NavLink>
+        <NavLink to="/launch" className="launch"><i><NavLaunch size={26} /></i><span>Launch</span></NavLink>
+        <NavLink to="/flywheel" className={cls}><NavFlywheel /><span>Flywheel</span></NavLink>
         {isAdmin
-          ? <NavLink to="/admin" className={cls}><IconShieldUser size={23} /><span>Admin</span></NavLink>
-          : <NavLink to="/analytics" className={cls}><IconBars size={23} /><span>Analytics</span></NavLink>}
+          ? <NavLink to="/admin" className={cls}><NavAdmin /><span>Admin</span></NavLink>
+          : <NavLink to="/analytics" className={cls}><NavAnalytics /><span>Analytics</span></NavLink>}
       </nav>
       <ModuleSheet />
       <WalletPicker />

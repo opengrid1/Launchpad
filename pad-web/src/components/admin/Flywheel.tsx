@@ -4,6 +4,7 @@ import { A, ZERO, dep } from "../../config";
 import { furnaceAbi } from "../../abi";
 import { Addr, Badge, Button, Card, Input, KV, Notice } from "../ui";
 import { ago, amount, isAddress, parseAmount, pct, sameAddr, short } from "../../lib/format";
+import { routeTo } from "../../lib/routes";
 import { sendTx, useWallet } from "../../lib/wallet";
 import type { Fly, Info, Pair } from "./data";
 import { Line, Slot, Step } from "./parts";
@@ -43,6 +44,8 @@ export function Flywheel({ info, fly, pairs }: { info?: Info; fly?: Fly; pairs?:
   const floorN = Number(floor);
   const floorOk = floor !== "" && floorN >= 50 && floorN <= 100;
   const others = (pairs ?? []).filter((p) => !sameAddr(p.address, A.weth));
+  // listed pair assets we know an ETH route for
+  const routable = others.filter((q) => routeTo(q.address) !== null);
 
   return (
     <Card
@@ -119,7 +122,14 @@ export function Flywheel({ info, fly, pairs }: { info?: Info; fly?: Fly; pairs?:
           </Line>
         </Step>
 
-        <Step title="Swap route for a pair asset" note="The path the keeper uses to swap a pair asset to ETH, in Uniswap v3 path encoding. Enter 0x to clear it.">
+        <Step title="Swap route for a pair asset" note="The pools the keeper swaps a pair asset through to reach ETH. Without a route, fees paid in that asset wait in the Furnace. Enter 0x to clear one.">
+          {routable.length > 0 && (
+            <div className="chips">
+              {routable.map((q) => (
+                <button key={q.address} type="button" className="chip tap" onClick={() => { setRouteAsset(q.address); setRoute(routeTo(q.address) ?? ""); }}>{q.symbol}: use the known route</button>
+              ))}
+            </div>
+          )}
           <Line>
             <Slot><Input value={routeAsset} onChange={setRouteAsset} placeholder="Pair asset 0x…" /></Slot>
             <Slot><Input value={route} onChange={setRoute} placeholder="Path bytes 0x…" /></Slot>

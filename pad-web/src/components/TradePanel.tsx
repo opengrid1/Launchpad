@@ -6,11 +6,13 @@ import { pc } from "../lib/chain";
 import type { Account, Coin, Market } from "../lib/coins";
 import { errorText } from "../lib/errors";
 import { amount, num, parseAmount, pct, sameAddr, units } from "../lib/format";
+import { routeTo } from "../lib/routes";
 import { connect, sendTx, useWallet } from "../lib/wallet";
 import { Button, Input, Notice, Seg } from "./ui";
 
 const MAX = 2n ** 256n - 1n;
-type Quote = { quoteAmount: bigint; coinAmount: bigint };
+/** What a trade would return. A trade along an ETH route only knows what comes out at the end. */
+type Quote = { out: bigint; quoteAmount?: bigint; coinAmount?: bigint };
 
 /** Buy and sell one market of a coin, with a live quote that includes every fee. */
 export function TradePanel({ coin, market, account, initialSide = "buy" }: { coin: Coin; market: Market; account?: Account; initialSide?: "buy" | "sell" }) {
@@ -24,9 +26,15 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
 
   const mi = coin.markets.findIndex((m) => m.poolId === market.poolId);
   const isEth = sameAddr(market.quote, A.weth);
-  const paySymbol = side === "buy" ? (isEth ? "ETH" : market.quoteSymbol) : coin.symbol;
-  const payDecimals = side === "buy" ? market.quoteDecimals : 18;
-  const balance = !account ? undefined : side === "sell" ? account.coinBalance : isEth ? account.nativeBalance : account.quoteBalances[mi];
+  // a pair that is not ETH can still trade in ETH when there is a route to its asset
+  const route = useMemo(() => (isEth ? null : routeTo(market.quote)), [isEth, market.quote]);
+  const [payEth, setPayEth] = useState(true);
+  const routed = !!route && payEth;
+  const inEth = isEth || routed;
+  const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
+  const paySymbol = side === "buy" ? (inEth ? "ETH" : quoteSym) : coin.symbol;
+  const payDecimals = side === "buy" ? (inEth ? 18 : market.quoteDecimals) : 18;
+  const balance = !account ? undefined : side === "sell" ? account.coinBalance : inEth ? account.nativeBalance : account.quoteBalances[mi];
   const amountIn = parseAmount(text, payDecimals);
 
   // a fresh quote a moment after the amount settles
@@ -38,10 +46,18 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
     setQuoting(true);
     const t = setTimeout(async () => {
       try {
-        const { result } = await pc.simulateContract({
-          address: A.lens, abi: lensAbi, functionName: "quote", args: [coin.address, market.quote, side === "buy", -amountIn], account: w.address,
-        });
-        if (alive) setQuote({ quoteAmount: result[0], coinAmount: result[1] });
+        if (routed) {
+          // the router runs the whole path and undoes it: ETH in to coins out, or coins in to ETH out
+          const { result } = await pc.simulateContract({
+            address: A.router, abi: routerAbi, functionName: "previewVia", args: [coin.address, market.quote, route!, side === "buy", amountIn], account: w.address,
+          });
+          if (alive) setQuote({ out: result });
+        } else {
+          const { result } = await pc.simulateContract({
+            address: A.lens, abi: lensAbi, functionName: "quote", args: [coin.address, market.quote, side === "buy", -amountIn], account: w.address,
+          });
+          if (alive) setQuote({ out: side === "buy" ? result[1] : result[0], quoteAmount: result[0], coinAmount: result[1] });
+        }
       } catch (err) {
         if (alive) setQuoteErr(errorText(err));
       } finally {
@@ -52,14 +68,14 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
       alive = false;
       clearTimeout(t);
     };
-  }, [text, side, market.poolId, coin.address, w.address, payDecimals]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text, side, market.poolId, coin.address, w.address, payDecimals, routed]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const out = quote ? (side === "buy" ? quote.coinAmount : quote.quoteAmount) : undefined;
-  const outDecimals = side === "buy" ? 18 : market.quoteDecimals;
-  const outSymbol = side === "buy" ? coin.symbol : isEth ? "ETH" : market.quoteSymbol;
+  const out = quote?.out;
+  const outDecimals = side === "buy" ? 18 : inEth ? 18 : market.quoteDecimals;
+  const outSymbol = side === "buy" ? coin.symbol : inEth ? "ETH" : quoteSym;
   const minOut = out != null ? (out * BigInt(10_000 - slip)) / 10_000n : 0n;
   const impact = useMemo(() => {
-    if (!quote || quote.coinAmount === 0n || market.price === 0) return undefined;
+    if (!quote || quote.quoteAmount == null || !quote.coinAmount || market.price === 0) return undefined;
     const exec = units(quote.quoteAmount, market.quoteDecimals) / units(quote.coinAmount);
     return side === "buy" ? exec / market.price - 1 : 1 - exec / market.price;
   }, [quote, market, side]);
@@ -71,6 +87,17 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
     if (!w.address) return connect();
     if (!amountIn || !out) return;
     const to = w.address;
+    if (routed) {
+      if (side === "buy") {
+        if (await sendTx(`Buy ${coin.symbol}`, { address: A.router, abi: routerAbi, functionName: "buyVia", args: [coin.address, market.quote, route!, minOut, to], value: amountIn })) setText("");
+        return;
+      }
+      if ((account?.coinAllowanceRouter ?? 0n) < amountIn) {
+        if (!(await sendTx(`Approve ${coin.symbol}`, { address: coin.address, abi: erc20Abi, functionName: "approve", args: [A.router, MAX] }))) return;
+      }
+      if (await sendTx(`Sell ${coin.symbol}`, { address: A.router, abi: routerAbi, functionName: "sellVia", args: [coin.address, market.quote, amountIn, route!, minOut, to] })) setText("");
+      return;
+    }
     if (side === "buy") {
       if (isEth) {
         if (await sendTx(`Buy ${coin.symbol}`, { address: A.router, abi: routerAbi, functionName: "buy", args: [coin.address, minOut, to], value: amountIn })) setText("");
@@ -94,7 +121,7 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
   const setShare = (share: number) => {
     if (balance == null) return;
     // leave a little ETH for gas when spending the whole native balance
-    const reserve = side === "buy" && isEth ? 2n * 10n ** 15n : 0n;
+    const reserve = side === "buy" && inEth ? 2n * 10n ** 15n : 0n;
     const v = (balance * BigInt(Math.round(share * 100))) / 100n;
     const use = share === 1 && v > reserve ? v - reserve : v;
     // the whole balance goes in exactly; a share of it is cut to a readable amount
@@ -111,6 +138,12 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
         block className="trade" value={side} onChange={(s) => { setSide(s); setText(""); }}
         options={[{ value: "buy", label: "Buy", className: "buy" }, { value: "sell", label: "Sell", className: "sell" }]}
       />
+      {route && (
+        <div className="spread mt small">
+          <span className="faint">{side === "buy" ? "Pay with" : "Receive"}</span>
+          <Seg value={payEth ? "eth" : "pair"} onChange={(v) => { setPayEth(v === "eth"); setText(""); }} options={[{ value: "eth", label: "ETH" }, { value: "pair", label: quoteSym }]} />
+        </div>
+      )}
       <div className="spread mt small">
         <span className="muted">{side === "buy" ? "You pay" : "You sell"}</span>
         <span className="faint">Balance <span className="num">{balance != null ? amount(balance, payDecimals) : "—"}</span></span>
@@ -147,7 +180,10 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
           {!w.address ? "Connect wallet" : tooMuch ? `Not enough ${paySymbol}` : side === "buy" ? `Buy ${coin.symbol}` : `Sell ${coin.symbol}`}
         </Button>
       </div>
-      <p className="hint mt-s center">Fees are charged in {isEth ? "ETH" : market.quoteSymbol} only, never in {coin.symbol}. {num(units(market.quoteReserve, market.quoteDecimals))} {market.quoteSymbol} in the pool.</p>
+      <p className="hint mt-s center">
+        Fees are charged in {isEth ? "ETH" : quoteSym} only, never in {coin.symbol}. {num(units(market.quoteReserve, market.quoteDecimals))} {quoteSym} in the pool.
+        {routed && ` Your ETH is swapped to ${quoteSym} on the way ${side === "buy" ? "in" : "out"}, through other pools that take their own small fee.`}
+      </p>
     </section>
   );
 }

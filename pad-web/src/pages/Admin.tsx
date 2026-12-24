@@ -1,4 +1,4 @@
-import { IconShieldUser } from "../components/icons";
+import { NavAdmin } from "../components/icons";
 import { useState } from "react";
 import { A, FEES, LIVE, ZERO, chain } from "../config";
 import { factoryAbi } from "../abi";
@@ -43,7 +43,7 @@ export function Admin() {
     <main className="page">
       <header className="spread wrap" style={{ marginBottom: 14 }}>
         <div>
-          <span className="lbadge"><IconShieldUser size={13} />Admin</span>
+          <span className="lbadge"><NavAdmin size={13} />Admin</span>
           <div className="row wrap" style={{ marginTop: 8 }}>
             <h1 className="title">Platform admin</h1>
             {info && <Badge kind={isAdmin ? "accent" : undefined}>{isAdmin ? "admin" : "read only"}</Badge>}

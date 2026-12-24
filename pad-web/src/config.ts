@@ -2,6 +2,8 @@ import { defineChain, type Address, type Chain } from "viem";
 
 /** Addresses and chain settings of one deployment (src/deployments/<name>.json). */
 export type Deployment = {
+  /** ETH routes to non-ETH pair assets: Uniswap v4 pools from WETH to the asset, by asset address. */
+  routes?: Record<string, { currency0: string; currency1: string; fee: number; tickSpacing: number; hooks: string }[]>;
   chainId: number;
   chainName: string;
   rpcUrl: string;

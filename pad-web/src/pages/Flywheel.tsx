@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { A, BRAND, FEES, LIVE, ZERO } from "../config";
 import { loadFly, loadInfo } from "../components/admin/data";
-import { IconFlame } from "../components/icons";
+import { NavFlywheel } from "../components/icons";
 import { Addr, Card, Empty, KV } from "../components/ui";
 import { ago, amount, num, sameAddr, units } from "../lib/format";
 import { useLoad } from "../lib/query";
@@ -15,7 +15,7 @@ export function FlywheelPage() {
   const burnedPct = fly ? (units(fly.burned) / 1e9) * 100 : 0;
   return (
     <main className="page">
-      <span className="lbadge"><IconFlame size={13} />Flywheel</span>
+      <span className="lbadge"><NavFlywheel size={13} />Flywheel</span>
       <h1 className="title" style={{ marginTop: 8 }}>Every trade feeds the burn</h1>
       <p className="sub" style={{ margin: "10px 0 22px", maxWidth: "62ch" }}>
         The platform's {FEES.platformPct}% of the base fee goes to a contract that buys {fly?.coinSymbol ? `$${fly.coinSymbol}` : `the ${BRAND.name} coin`} and burns it. Nobody can withdraw from it.

@@ -8,7 +8,17 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 
 interface IFurnaceRouter {
     function buyOn(address coin, address quote, uint256 quoteIn, uint256 minOut, address to) external returns (uint256 out);
+    function toWeth(address asset, uint256 amountIn, bytes calldata route, uint256 minOut, address to) external returns (uint256 out);
     function factory() external view returns (address);
+}
+
+/// @dev A Uniswap v4 pool key, declared here only to read how many hops a route has.
+struct RouteHop {
+    address currency0;
+    address currency1;
+    uint24 fee;
+    int24 tickSpacing;
+    address hooks;
 }
 
 interface IFurnacePrices {
@@ -147,7 +157,11 @@ contract Furnace is ReentrancyGuard {
         emit FloorSet(floorBps_);
     }
 
-    /// @notice The swap path from a pair asset to WETH (Uniswap V3 path encoding).
+    /// @notice The swap path from a pair asset to WETH, as
+    ///         abi.encode(bytes v3Path, address[] unused, PoolKey[] hops): either
+    ///         Uniswap v4 pools listed from WETH to the asset, swapped through the
+    ///         launchpad router, or, with no hops, a Uniswap V3 path for the V3
+    ///         router. Empty bytes remove the route.
     function setRoute(address stock, bytes calldata route) external onlyAdmin {
         routeOf[stock] = route;
         emit RouteSet(stock, route);
@@ -174,15 +188,22 @@ contract Furnace is ReentrancyGuard {
     /// @notice Swap a pair asset the Furnace holds to ETH along its route.
     function convert(address stock, uint256 amount, uint256 minOut) external onlyKeeper nonReentrant returns (uint256 out) {
         bytes memory route = routeOf[stock];
-        if (route.length == 0 || swapRouter == address(0) || stock == weth || stock == coin) revert NoRoute();
+        if (route.length == 0 || stock == weth || stock == coin) revert NoRoute();
+        (bytes memory v3Path,, RouteHop[] memory hops) = abi.decode(route, (bytes, address[], RouteHop[]));
         uint256 floor_ = (referenceEth(stock, amount) * floorBps) / 10_000;
         if (minOut < floor_) minOut = floor_;
         if (minOut == 0) revert BelowFloor();
         uint256 before = IERC20(weth).balanceOf(address(this));
-        IERC20(stock).forceApprove(swapRouter, amount);
-        IV3SwapRouter(swapRouter).exactInput(
-            IV3SwapRouter.ExactInputParams({path: route, recipient: address(this), amountIn: amount, amountOutMinimum: minOut})
-        );
+        if (hops.length != 0) {
+            IERC20(stock).forceApprove(router, amount);
+            IFurnaceRouter(router).toWeth(stock, amount, route, minOut, address(this));
+        } else {
+            if (swapRouter == address(0) || v3Path.length == 0) revert NoRoute();
+            IERC20(stock).forceApprove(swapRouter, amount);
+            IV3SwapRouter(swapRouter).exactInput(
+                IV3SwapRouter.ExactInputParams({path: v3Path, recipient: address(this), amountIn: amount, amountOutMinimum: minOut})
+            );
+        }
         out = IERC20(weth).balanceOf(address(this)) - before;
         if (out < minOut) revert BelowFloor();
         emit Converted(stock, amount, out);

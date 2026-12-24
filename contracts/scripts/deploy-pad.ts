@@ -1,7 +1,7 @@
 import { ethers, network } from "hardhat";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
-import { INK, BIT, addr, deployStack, readFeedUsd8, INK_PAIRS } from "./pad-lib";
+import { INK, BIT, addr, deployStack, readFeedUsd8, INK_PAIRS, INK_ROUTES } from "./pad-lib";
 
 // Deploys the pad launchpad: one Uniswap v4 hook, the fee bank, the vaults,
 // Evolve + DAO, the 10 plugin modules, the factory, the router and the Furnace.
@@ -101,6 +101,7 @@ async function main() {
       chainId, chainName: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", explorerUrl: "https://explorer.inkonchain.com",
       startBlock: out.startBlock, admin, cronWallet: keeper, officialCoin: ethers.ZeroAddress,
       contracts: s.addresses, plugins: s.plugins,
+      routes: Object.fromEntries(Object.values(INK_ROUTES).map((r) => [r.asset.toLowerCase(), r.hops])),
     };
     const siteFile = join(__dirname, "../../pad-web/src/deployments/ink.json");
     writeFileSync(siteFile, JSON.stringify(site, null, 2) + "\n");
