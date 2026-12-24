@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { IconArrow, IconRocket, ModuleIcon, moduleColor } from "../components/icons";
+import { IconArrow, ModuleIcon, moduleColor } from "../components/icons";
 import { openModule } from "../components/ModuleSheet";
 import { MODULES, type ModuleGroup } from "../lib/modules";
 
@@ -14,7 +13,7 @@ export function Modules() {
     <main className="page">
       <h1 className="title">Hooks</h1>
       <p className="sub" style={{ margin: "8px 0 18px", maxWidth: "60ch" }}>
-        {MODULES.length} building blocks. Pick the ones your coin runs on every trade; they are fixed at launch unless you choose Evolve.
+        {MODULES.length} hooks. A coin's hooks are fixed at launch unless it uses Evolve.
       </p>
       <div className="pills wrap" style={{ marginBottom: 18 }}>
         {GROUPS.map((g) => (
@@ -34,10 +33,6 @@ export function Modules() {
             <span className="ghost" aria-hidden><ModuleIcon bit={m.bit} size={130} /></span>
           </button>
         ))}
-      </div>
-      <div className="cta" style={{ marginTop: 26 }}>
-        <div><h2>Ready to build one?</h2><p>Choose your hooks in the launch steps. Nothing is sent until you confirm at the end.</p></div>
-        <Link to="/launch" className="btn primary lg"><IconRocket size={20} />Launch a coin</Link>
       </div>
     </main>
   );

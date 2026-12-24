@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { LIVE } from "../config";
-import { ModuleIcon, NavAnalytics } from "../components/icons";
+import { ModuleIcon } from "../components/icons";
 import { openModule } from "../components/ModuleSheet";
 import { Card, CoinLogo, Empty } from "../components/ui";
 import { loadCoins } from "../lib/coins";
@@ -41,9 +41,8 @@ export function Analytics() {
 
   return (
     <main className="page">
-      <span className="lbadge"><NavAnalytics size={13} />Analytics</span>
-      <h1 className="title" style={{ marginTop: 8 }}>The launchpad in numbers</h1>
-      <p className="sub" style={{ margin: "10px 0 22px" }}>Read straight from the chain. Activity covers the last 24 hours.</p>
+      <h1 className="title">Analytics</h1>
+      <p className="sub" style={{ margin: "10px 0 22px" }}>Activity covers the last 24 hours.</p>
       {!LIVE ? <Empty title="Not live yet">Numbers start with the first launch.</Empty> : error && !coins ? <Empty title="Could not reach the chain">{error}</Empty> : (
         <>
           <div className="figs">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { A, BRAND, FEES, LIVE, PLUGINS, chain, dep } from "../config";
+import { A, FEES, LIVE, PLUGINS, chain, dep } from "../config";
 import { factoryAbi } from "../abi";
 import { Addr, Notice } from "../components/ui";
 import { pc } from "../lib/chain";
@@ -88,7 +88,7 @@ export function How() {
 
   return (
     <main className="page how">
-      <h1 className="title">How {BRAND.name} works, in one place.</h1>
+      <h1 className="title">How it works</h1>
       <p className="sub dsub">What a launch does, what every trade costs, and who can change what afterwards.</p>
 
       <div className="docs">
