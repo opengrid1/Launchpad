@@ -851,3 +851,8 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .fig small { margin-top: 4px; line-height: 1.35; }
   .figs + * { margin-top: 18px; }
 }
+
+/* ---- chart toolbar: the reset button sits with the toggles ---- */
+.chartreset { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.chartreset:hover { color: var(--ink); background: var(--panel-2); }
+@media (max-width: 720px), (min-width: 1100px) { .chartreset { width: 28px; height: 28px; border-radius: 6px; } }

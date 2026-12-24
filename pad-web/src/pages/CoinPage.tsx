@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { A, FEES, PLUGINS } from "../config";
 import { bankAbi } from "../abi";
 import { Chart } from "../components/Chart";
-import { IconBack, IconCheck, IconCopy, IconExternal, IconGlobe, IconTelegram, IconXLogo, ModuleIcon } from "../components/icons";
+import { IconBack, IconCheck, IconCopy, IconExternal, IconGlobe, IconReset, IconTelegram, IconXLogo, ModuleIcon } from "../components/icons";
 import { ModuleList } from "../components/ModuleList";
 import { openModule } from "../components/ModuleSheet";
 import { ModulePanels } from "../components/ModulePanels";
@@ -13,13 +13,18 @@ import { Addr, AssetDot, Bar, Button, Card, CoinLogo, Empty, KV, Seg, Skeleton }
 import { loadAccount, loadDetail } from "../lib/coins";
 import { ago, amount, isAddress, num, pct, price, short, units, usd } from "../lib/format";
 import { candles, loadHistory, volume } from "../lib/history";
+import { chainNow } from "../lib/clock";
 import { loadMeta, metaNow } from "../lib/meta";
 import { M, MODULES, modulesOf, SINK, SINK_NAME } from "../lib/modules";
 import { useLoad } from "../lib/query";
 import { explorer } from "../config";
 import { sendTx, useWallet } from "../lib/wallet";
 
-const INTERVALS = [{ value: 60, label: "1m" }, { value: 300, label: "5m" }, { value: 900, label: "15m" }, { value: 3600, label: "1h" }, { value: 86400, label: "1D" }];
+// candle sizes, then two ranges: the last week in hourly candles, and everything
+const FRAMES = [{ value: "1m", label: "1m" }, { value: "5m", label: "5m" }, { value: "15m", label: "15m" }, { value: "1h", label: "1h" }, { value: "1D", label: "1D" }, { value: "7D", label: "7D" }, { value: "All", label: "All" }];
+const FRAME_SECONDS: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "1D": 86400, "7D": 3600 };
+/** The smallest candle that shows a whole history in a few hundred candles. */
+const sizeFor = (span: number) => [60, 300, 900, 3600, 14400, 86400].find((sec) => span / sec <= 400) ?? 86400;
 const pluginName = (addr: string) =>
   MODULES.find((m) => m.plugin && (PLUGINS as Record<string, string>)[m.plugin]?.toLowerCase() === addr.toLowerCase())?.name ?? short(addr);
 
@@ -30,7 +35,9 @@ export function CoinPage() {
   const { data: d, error } = useLoad(ok ? ["detail", address] : null, () => loadDetail(address as `0x${string}`), { every: 12_000 });
   const { data: account } = useLoad(ok && w.address ? ["account", address, w.address] : null, () => loadAccount(address as `0x${string}`, w.address!), { every: 12_000 });
   const [mi, setMi] = useState(0);
-  const [interval, setIntervalS] = useState(300);
+  const [frame, setFrame] = useState("5m");
+  const [mode, setMode] = useState<"candles" | "line">("candles");
+  const [view, setView] = useState(0);
   const [unit, setUnit] = useState<"mcap" | "price">("mcap");
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
   const [copied, setCopied] = useState(false);
@@ -44,11 +51,15 @@ export function CoinPage() {
   useEffect(() => { window.scrollTo(0, 0); }, [address]);
 
   const chartData = useMemo(() => {
-    if (!hist || !market) return [];
-    // market cap is the price times the live supply
+    if (!hist || !market || hist.prices.length === 0) return [];
+    const now = chainNow();
+    const seconds = frame === "All" ? sizeFor(now - hist.prices[0].time) : FRAME_SECONDS[frame];
+    // market cap is the price times the live supply; volume is shown in USD either way
     const k = market.quoteUsd * (unit === "mcap" ? units(coin!.totalSupply) : 1);
-    return candles(hist.prices, interval).map((c) => ({ time: c.time, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k }));
-  }, [hist, interval, market, coin, unit]);
+    return candles(hist.prices, seconds, { trades: hist.trades, fill: true, until: now })
+      .map((c) => ({ time: c.time, open: c.open * k, high: c.high * k, low: c.low * k, close: c.close * k, volume: (c.volume ?? 0) * market.quoteUsd }));
+  }, [hist, frame, market, coin, unit]);
+  const show = frame === "All" ? "all" as const : frame === "7D" ? 7 * 86400 : undefined;
 
   if (!ok) return <main className="page"><Empty title="Not a coin address">Check the link.</Empty></main>;
   if (error && !d) return <main className="page"><Empty title="Could not load this coin">{error}</Empty></main>;
@@ -144,14 +155,16 @@ export function CoinPage() {
         <div className="c-mid">
           <section className="card chartcard o1">
             <div className="row wrap chartbar" style={{ gap: 8, marginBottom: 12 }}>
-              <Seg value={interval} onChange={setIntervalS} options={INTERVALS} />
+              <Seg value={frame} onChange={setFrame} options={FRAMES} />
               {coin.markets.length > 1 && (
                 <Seg value={mi} onChange={setMi} options={coin.markets.map((m, i) => ({ value: i, label: `${coin.symbol} / ${m.quoteSymbol.replace(/^WETH$/, "ETH")}` }))} />
               )}
               <span className="grow" />
+              <Seg value={mode} onChange={setMode} options={[{ value: "line", label: "Line" }, { value: "candles", label: "Candles" }]} />
               <Seg value={unit} onChange={setUnit} options={[{ value: "price", label: "Price" }, { value: "mcap", label: "Market cap" }]} />
+              <button type="button" className="chartreset" aria-label="Reset the chart view" title="Reset view" onClick={() => setView((n) => n + 1)}><IconReset size={15} /></button>
             </div>
-            {!hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} height={420} />}
+            {!hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} mode={mode} show={show} view={view} height={440} />}
           </section>
 
           <div className="statstrip desk">

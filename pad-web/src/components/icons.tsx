@@ -23,6 +23,7 @@ export const IconCompass = (p: P) => <Svg {...p}><circle cx="12" cy="12" r="8.5"
 export const IconBook = (p: P) => <Svg {...p}><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5v-15Z" /><path d="M5 20.5A2.5 2.5 0 0 0 7.5 23H19" transform="translate(0 -2)" /></Svg>;
 export const IconUser = (p: P) => <Svg {...p}><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.200 1.900 7 5.500" /></Svg>;
 export const IconShieldUser = (p: P) => <Svg {...p}><path d="M12 3 5 6v5.5c0 4.400 2.900 7.700 7 9.500 4.100-1.800 7-5.100 7-9.500V6l-7-3Z" /><path d="m9.500 12 1.800 1.800 3.400-3.600" /></Svg>;
+export const IconReset = (p: P) => <Svg {...p}><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4.500V9h4.500" /></Svg>;
 export const IconBack = (p: P) => <Svg {...p}><path d="M19 12H5M11 6l-6 6 6 6" /></Svg>;
 export const IconCopy = (p: P) => <Svg {...p}><rect x="8.500" y="8.500" width="11" height="11" rx="2.200" /><path d="M5.500 15.500h-1A1.500 1.500 0 0 1 3 14V5a2 2 0 0 1 2-2h9a1.500 1.500 0 0 1 1.500 1.500v1" /></Svg>;
 export const IconCheck = (p: P) => <Svg {...p}><path d="m5 12.500 4.500 4.500L19 7.500" /></Svg>;
