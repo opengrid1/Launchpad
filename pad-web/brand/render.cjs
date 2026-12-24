@@ -19,36 +19,29 @@ const pfp = (field, body, pupil) => `<!doctype html><meta charset="utf-8"><style
 <svg width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="${field}"/>
 <g transform="translate(512 512) scale(11.400) translate(-32.600 -32.400)">${ori(body, pupil)}</g></svg>`;
 
+// The banner: the name on the left, Ori on the right, and nothing else. The background is a soft purple light on black.
 const banner = `<!doctype html><meta charset="utf-8"><style>
   @font-face { font-family: "Geist"; src: url("file://${fonts}/geist/files/geist-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
-  @font-face { font-family: "Geist Mono"; src: url("file://${fonts}/geist-mono/files/geist-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
   html, body { margin: 0; background: #000; }
-  .banner { width: 1500px; height: 500px; position: relative; overflow: hidden; background: #000; font-family: "Geist", sans-serif; color: #fff; }
-  .art { position: absolute; left: 0; top: 0; }
-  .copy { position: absolute; left: 96px; top: 98px; }
-  .pill { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px 0 12px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px #2b2150;
-    font: 500 14px "Geist Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #b9a4ff; }
-  .pill i { width: 8px; height: 8px; border-radius: 8px; background: #8f66ff; }
-  .lock { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
-  .lock svg { width: 122px; height: 122px; flex: none; margin-left: -10px; }
-  .word { font-weight: 700; font-size: 110px; line-height: 1; letter-spacing: -0.055em; }
-  .word b { font-weight: 700; color: #9a75ff; }
-  .tag { margin: 22px 0 0 4px; font-weight: 500; font-size: 29px; line-height: 1.3; letter-spacing: -0.02em; color: #8e8b9c; }
-  .tag em { font-style: normal; color: #fff; }
+  .banner { width: 1500px; height: 500px; position: relative; overflow: hidden; font-family: "Geist", sans-serif; color: #fff;
+    background:
+      radial-gradient(circle 460px at 1196px 250px, rgba(166,130,255,1), rgba(140,98,255,.80) 34%, rgba(124,77,255,.38) 66%, rgba(124,77,255,0) 100%),
+      radial-gradient(circle 760px at 1230px 262px, rgba(100,58,234,.86), rgba(66,34,176,.40) 54%, rgba(40,18,110,0) 100%),
+      radial-gradient(circle 540px at 1510px 30px, rgba(200,178,255,.34), rgba(200,178,255,0) 70%),
+      radial-gradient(circle 720px at 690px 640px, rgba(58,29,150,.30), rgba(58,29,150,0) 72%),
+      #04020a; }
+  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, #04020a 0%, rgba(4,2,10,.80) 26%, rgba(4,2,10,0) 56%); }
+  .grain { position: absolute; inset: 0; opacity: .10; mix-blend-mode: overlay; }
+  .ori { position: absolute; left: 0; top: 0; filter: drop-shadow(0 26px 60px rgba(20,6,70,.55)); }
+  .word { position: absolute; left: 100px; top: 172px; font-weight: 700; font-size: 132px; line-height: 1; letter-spacing: -0.056em; }
+  .word b { font-weight: 700; color: #a98bff; }
 </style>
 <div class="banner">
-  <svg class="art" width="1500" height="500" viewBox="0 0 1500 500">
-    <circle cx="1240" cy="250" r="700" fill="#07040f"/><circle cx="1240" cy="250" r="560" fill="#0f0826"/>
-    <circle cx="1240" cy="250" r="430" fill="#1d1147"/><circle cx="1240" cy="250" r="310" fill="${PURPLE}"/>
-    <!-- Ori looks back towards the name -->
-    <g transform="translate(1240 252) scale(-7.300 7.300) translate(-32.600 -32.400)">${ori(INK, INK)}</g>
-    <g fill="${PURPLE}"><circle cx="905" cy="118" r="9"/><circle cx="872" cy="372" r="5"/><circle cx="960" cy="446" r="12"/><circle cx="846" cy="214" r="4"/></g>
-  </svg>
-  <div class="copy">
-    <div class="pill"><i></i>Hook launchpad on Ink</div>
-    <div class="lock"><svg viewBox="0 0 64 64">${ori(PURPLE, "#000")}</svg><div class="word">Orig<b>ink</b></div></div>
-    <div class="tag">Every coin has an origin. <em>Start yours on Ink.</em></div>
-  </div>
+  <div class="shade"></div>
+  <svg class="grain" width="1500" height="500"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 -.25"/></filter><rect width="1500" height="500" filter="url(#n)"/></svg>
+  <!-- Ori looks back towards the name -->
+  <svg class="ori" width="1500" height="500" viewBox="0 0 1500 500"><g transform="translate(1196 252) scale(-6.300 6.300) translate(-32.600 -32.400)">${ori("#0d0620", "#0d0620")}</g></svg>
+  <div class="word">Orig<b>ink</b></div>
 </div>`;
 
 const jobs = [
