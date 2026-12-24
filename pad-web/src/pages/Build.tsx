@@ -50,14 +50,11 @@ const MCP_TOOLS: [string, string][] = [
   ["launch_coin", "Launch a coin"],
 ];
 
-function Table({ rows, head }: { rows: [string, string][]; head: [string, string] }) {
+function Table({ rows }: { rows: [string, string][] }) {
   return (
-    <div className="card flush" style={{ margin: "14px 0" }}>
-      <div className="table"><table>
-        <thead><tr><th>{head[0]}</th><th>{head[1]}</th></tr></thead>
-        <tbody>{rows.map(([a, b]) => <tr key={a}><td className="mono">{a}</td><td>{b}</td></tr>)}</tbody>
-      </table></div>
-    </div>
+    <dl className="apilist">
+      {rows.map(([a, b]) => <div key={a}><dt className="mono">{a}</dt><dd>{b}</dd></div>)}
+    </dl>
   );
 }
 
@@ -73,13 +70,13 @@ export function Build() {
       <h2 id="sdk">SDK</h2>
       <p><span className="mono">origink-sdk</span> reads coins, quotes and sends trades, and launches coins. It is built on viem and uses the same launch rules as this website, so it accepts exactly what the launch form accepts.</p>
       <pre className="codeblock"><code>{SDK_USE}</code></pre>
-      <Table rows={SDK_CALLS} head={["Call", "What it does"]} />
+      <Table rows={SDK_CALLS} />
       <p>Amounts are decimal strings in whole units, or wei as a bigint. Mistakes the caller can fix come back as one readable line.</p>
 
       <h2 id="mcp">MCP server</h2>
       <p><span className="mono">origink-mcp</span> gives an AI agent the same abilities as tools. Add it to an MCP client such as Claude Desktop or Claude Code:</p>
       <pre className="codeblock"><code>{MCP_SETUP}</code></pre>
-      <Table rows={MCP_TOOLS} head={["Tool", "What it does"]} />
+      <Table rows={MCP_TOOLS} />
       <ul>
         <li><b>Without a private key the server never sends anything.</b> The trade and launch tools return unsigned transactions for another signer.</li>
         <li>With a key, it refuses any transaction carrying more than <span className="mono">ORIGINK_MAX_ETH</span>. The default is 0.05 ETH.</li>

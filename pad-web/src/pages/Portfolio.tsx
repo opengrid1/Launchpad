@@ -215,10 +215,10 @@ export function Portfolio() {
       <main className="page pfolio">
         <div className="phead"><span className="pava"><IconUser size={22} /></span><h1>Portfolio</h1></div>
         <p className="psub">The coins you hold, the coins you launched, and what you can claim.</p>
-        <section className="card phero">
+        <section className="card phero idle">
           <span>Your wallet</span>
           <b>Not connected</b>
-          <div style={{ marginTop: 18 }}><Button kind="primary" large disabled={w.connecting} onClick={() => connect()}>Connect wallet</Button></div>
+          <div style={{ marginTop: 16 }}><Button kind="primary" disabled={w.connecting} onClick={() => connect()}>Connect wallet</Button></div>
         </section>
       </main>
     );

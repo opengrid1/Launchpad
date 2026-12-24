@@ -74,13 +74,16 @@ export function errorText(err: unknown): string {
   const raw = String(e?.message ?? err) + inner;
   if (e?.code === 4001 || /user rejected|denied transaction|rejected the request/i.test(raw)) return "Rejected in the wallet.";
   if (/insufficient funds/i.test(raw)) return "Not enough ETH for this transaction and its gas.";
+  // the preview build answers from a recording and says so itself
+  const preview = raw.match(/This is a preview with sample data[^\n.]*\./);
+  if (preview) return preview[0];
   const data = raw.match(/0x[0-9a-fA-F]{8,}/g) ?? [];
   for (const d of data.sort((a, b) => b.length - a.length)) {
     const name = findError(d);
     if (name) return FRIENDLY[name] ?? name.replace(/([a-z])([A-Z])/g, "$1 $2");
   }
   for (const name of bySelector.values()) {
-    if (new RegExp(`\\b${name}\\b`).test(raw)) return FRIENDLY[name] ?? name.replace(/([a-z])([A-Z])/g, "$1 $2");
+    if (new RegExp(`\\b${name}\\(`).test(raw)) return FRIENDLY[name] ?? name.replace(/([a-z])([A-Z])/g, "$1 $2");
   }
   const line = (e?.shortMessage ?? raw).split("\n")[0];
   return line.length > 180 ? line.slice(0, 180) + "…" : line;

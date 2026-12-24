@@ -183,7 +183,7 @@ export function Explore() {
         <section className="card flush">
           <div className="table">
             <table>
-              <thead><tr><th>Coin</th><th>Hooks</th><th className="r">Price</th><th className="r">Market cap</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Age</th></tr></thead>
+              <thead><tr><th>Coin</th><th className="hide-m">Hooks</th><th className="r hide-m">Price</th><th className="r">Market cap</th><th className="r">24h</th><th className="r hide-m">Volume 24h</th><th className="r hide-m">Age</th></tr></thead>
               <tbody>
                 {list.map((c) => {
                   const a = of(c);
@@ -191,12 +191,12 @@ export function Explore() {
                   return (
                     <tr key={c.address} className="link" onClick={() => nav(`/coin/${c.address}`)}>
                       <td><div className="coincell"><CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={38} /><div><b>{c.name}</b><small>${c.symbol}</small></div></div></td>
-                      <td><div className="row gap-s">{mods.slice(0, 6).map((m) => <span key={m.key} title={m.name}><ModuleIcon bit={m.bit} /></span>)}{mods.length === 0 && <span className="faint small">base fee only</span>}</div></td>
-                      <td className="r num">{usd(c.priceUsd, false)}</td>
+                      <td className="hide-m"><div className="row gap-s">{mods.slice(0, 6).map((m) => <span key={m.key} title={m.name}><ModuleIcon bit={m.bit} /></span>)}{mods.length === 0 && <span className="faint small">base fee only</span>}</div></td>
+                      <td className="r num hide-m">{usd(c.priceUsd, false)}</td>
                       <td className="r num">{usd(c.fdvUsd)}</td>
                       <td className="r num"><Change v={a?.change} /></td>
-                      <td className="r num">{act ? usd(a?.usd ?? 0) : "…"}</td>
-                      <td className="r num faint">{ago(c.createdAt, chainNow())}</td>
+                      <td className="r num hide-m">{act ? usd(a?.usd ?? 0) : "…"}</td>
+                      <td className="r num faint hide-m">{ago(c.createdAt, chainNow())}</td>
                     </tr>
                   );
                 })}

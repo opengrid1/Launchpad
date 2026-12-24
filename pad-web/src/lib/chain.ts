@@ -12,7 +12,7 @@ const snapshot = recorded["../demo/snapshot.json"] ?? {};
 
 async function replay(r: Rpc): Promise<unknown> {
   const hit = snapshot[keyOf(r)];
-  if (hit === undefined) throw new Error("Preview with sample data: this is not available here.");
+  if (hit === undefined) throw new Error("This is a preview with sample data: quotes and trades are off.");
   return hit;
 }
 

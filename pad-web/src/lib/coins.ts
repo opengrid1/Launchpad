@@ -94,7 +94,8 @@ function toMarket(m: any): Market {
   const quoteUsd = Number(m.quoteUsd8) / 1e8;
   const price = priceFromSqrt(m.sqrtPriceX96, m.coinIs0, quoteDecimals);
   return {
-    quote: m.quote, quoteSymbol: m.quoteSymbol, quoteDecimals, poolId: m.poolId, coinIs0: m.coinIs0,
+    // the pair is wrapped ETH on chain; people pay and are paid in ETH, so that is its name on every page
+    quote: m.quote, quoteSymbol: LIVE && m.quote.toLowerCase() === A.weth.toLowerCase() ? "ETH" : m.quoteSymbol, quoteDecimals, poolId: m.poolId, coinIs0: m.coinIs0,
     sqrtPriceX96: m.sqrtPriceX96, tick: Number(m.tick), quoteUsd, fdvUsd: Number(m.fdvUsd8) / 1e8, price, priceUsd: price * quoteUsd,
     quoteReserve: m.quoteReserve, launchLiquidity: m.launchLiquidity, hookTaxBps: Number(m.hookTaxBps), dynMaxBps: Number(m.dynMaxBps),
     snipeBpsNow: Number(m.snipeBpsNow), creatorFees: m.creatorFees, creatorFeesTotal: m.creatorFeesTotal, platformFees: m.platformFees,

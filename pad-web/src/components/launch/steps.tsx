@@ -107,9 +107,6 @@ export function StepCoin({ form, set, ctx, startMcapUsd }: StepProps & { startMc
           </div>
         </div>
       </Card>
-      <p className="hint">
-          The description, the logo link and the links are saved on chain with the coin, so they need no server. Every coin has a supply of 1,000,000,000{startMcapUsd ? ` and opens at a market cap of ${usd(startMcapUsd)}` : ""}. The whole supply goes into the pool: you receive no coins unless you make a dev buy in the last step.
-        </p>
     </div>
   );
 }

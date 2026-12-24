@@ -10,7 +10,7 @@ import { ModuleList } from "../components/ModuleList";
 import { openModule } from "../components/ModuleSheet";
 import { ModulePanels } from "../components/ModulePanels";
 import { TradePanel } from "../components/TradePanel";
-import { Addr, AssetDot, Bar, Button, Card, CoinLogo, Empty, KV, Seg, Skeleton } from "../components/ui";
+import { Addr, AssetDot, Bar, Button, Card, CoinLogo, Empty, KV, Seg, Skeleton, useEscape } from "../components/ui";
 import { loadAccount, loadDetail } from "../lib/coins";
 import { ago, amount, isAddress, num, pct, price, short, units, usd } from "../lib/format";
 import { candles, loadHistory, volume } from "../lib/history";
@@ -43,6 +43,7 @@ export function CoinPage() {
   const [advanced, setAdvanced] = useState(ADVANCED);
   const [unit, setUnit] = useState<"mcap" | "price">("mcap");
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
+  useEscape(sheet !== null, () => setSheet(null));
   const [copied, setCopied] = useState(false);
   const coin = d?.coin;
   const market = coin?.markets[Math.min(mi, (coin?.markets.length ?? 1) - 1)];

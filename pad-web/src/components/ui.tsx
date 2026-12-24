@@ -1,6 +1,6 @@
 import { pairInfo } from "../lib/pairs";
 import { IconCheck, IconCopy } from "./icons";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { explorer } from "../config";
 import { short } from "../lib/format";
 import { metaNow } from "../lib/meta";
@@ -80,6 +80,16 @@ export function Input(p: {
 }
 
 /** A segmented control. */
+/** Runs `close` when Escape is pressed, while `open` is true. */
+export function useEscape(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export function Seg<T extends string | number>(p: {
   options: { value: T; label: ReactNode; className?: string }[]; value: T; onChange: (v: T) => void; block?: boolean; className?: string;
 }) {
@@ -237,6 +247,7 @@ export function Skeleton(p: { height?: number }) {
 }
 
 export function Modal(p: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  useEscape(true, p.onClose);
   return (
     <div className="modal" onClick={p.onClose}>
       <div className="card" onClick={(e) => e.stopPropagation()}>

@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { CAP, MODULES, MORE } from "../lib/modules";
 import { IconArrow, IconX, ModuleIcon, moduleColor } from "./icons";
+import { useEscape } from "./ui";
 
 let current: string | null = null;
 const subs = new Set<() => void>();
@@ -16,6 +17,7 @@ export function ModuleSheet() {
   const loc = useLocation();
   // moving to another page closes it
   useEffect(() => { openModule(null); }, [loc.pathname]);
+  useEscape(key !== null, () => openModule(null));
   const m = MODULES.find((x) => x.key === key);
   if (!m) return null;
   const n = MODULES.indexOf(m) + 1;
