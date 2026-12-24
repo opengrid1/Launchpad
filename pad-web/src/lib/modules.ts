@@ -85,6 +85,6 @@ export const MORE: Record<string, string[]> = {
   DYNAMIC_FEES: ["The hook tax moves between the minimum and the maximum you set.", "The bigger the share of the pool's depth a trade uses, the higher its tax.", "Small trades pay the minimum."],
   FIXED_FEES: ["A flat hook tax on every trade, up to 9%, on top of the 1% base fee.", "It fills the hook pot.", "Your other hooks decide where the pot goes."],
   VELOCITY_FEE: ["A sell that pushes the price below its 4 hour average pays extra, up to the limit you set.", "A buy below the average earns its hook tax back.", "In a calm market it changes nothing."],
-  POOL_ONLY: ["The coin can only be traded through its own pool here.", "A copy pool elsewhere cannot trade it, so every trade pays the coin's fees.", "The platform admin can switch this off for a coin. It cannot be switched back on."],
+  POOL_ONLY: ["The coin can only be traded through its own pool here.", "A copy pool elsewhere cannot trade it, so every trade pays the coin's fees.", "Sending the coin from one wallet to another still works."],
   MULTI_PAIR: ["One coin launches on 2 to 5 pair assets at once.", "Each pair is its own pool with its own share of the supply.", "It costs more gas, and liquidity is spread thinner."],
 };

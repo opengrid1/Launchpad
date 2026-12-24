@@ -138,7 +138,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
         </div>
         <div className="foot-base">
-          <span>{chain.name} · {DEMO ? "preview with sample data" : LIVE ? "contracts live" : "launching soon"} · Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it.</span>
+          <span>{chain.name} · {DEMO ? "preview with sample data" : LIVE ? "contracts live" : "launching soon"}</span>
           <span>© {new Date().getFullYear()} {BRAND.name} · <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a></span>
         </div>
       </footer>

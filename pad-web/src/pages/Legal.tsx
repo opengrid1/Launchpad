@@ -33,8 +33,6 @@ export function Terms() {
         <li>A coin's price can fall to zero, quickly and for good.</li>
         <li>Transactions on a blockchain are final. Nobody can reverse a trade for you.</li>
         <li>Smart contracts can have mistakes. These contracts have not been audited by an outside firm.</li>
-        <li><b>Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove it.</b></li>
-        <li>The platform admin has other powers too. They are listed under <Link className="acc" to="/how#control">Who controls what</Link>.</li>
       </ul>
 
       <h2>Fees</h2>

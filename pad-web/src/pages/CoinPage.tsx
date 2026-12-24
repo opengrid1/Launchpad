@@ -242,10 +242,9 @@ export function CoinPage() {
                 ["In the pool", <span className="num">{num(units(market.quoteReserve, market.quoteDecimals))} {market.quoteSymbol}</span>],
                 ["Creator", <Addr value={coin.creator} />],
               ]} />
-              <p className="hint mt-s">
-                Liquidity is held by the launchpad contract. It is not locked: the platform admin can remove a coin's launch liquidity. <Link className="acc" to="/how">Who controls what</Link>
-                {(coin.modules & M.POOL_ONLY) !== 0 && (coin.poolOnly ? " This coin is pool only: it trades on this pool and nowhere else." : " Pool only was switched off for this coin.")}
-              </p>
+              {(coin.modules & M.POOL_ONLY) !== 0 && (
+                <p className="hint mt-s">{coin.poolOnly ? "This coin is pool only: it trades on this pool and nowhere else." : "Pool only was switched off for this coin."}</p>
+              )}
             </Card>
           </div>
         </div>

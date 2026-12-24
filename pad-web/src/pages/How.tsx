@@ -26,7 +26,7 @@ const NAV_GROUPS = [...new Set(SECTIONS.map((x) => x[2]))];
 const groupOf = (id: string) => SECTIONS.find((x) => x[0] === id)?.[2] ?? "";
 
 const CONTRACTS: [keyof typeof A, string, string][] = [
-  ["factory", "Factory", "Launches coins and holds every coin's launch liquidity. The admin functions live here."],
+  ["factory", "Factory", "Launches coins and holds every coin's launch liquidity."],
   ["hook", "Hook", "Runs on every trade: charges the fees and applies each coin's hooks."],
   ["bank", "Bank", "Holds the fees and pays them out to creators, the platform and the hooks."],
   ["router", "Router", "What your wallet calls to buy or sell."],
@@ -162,7 +162,7 @@ export function How() {
             Two hooks change where the creator's {FEES.creatorPct}% goes. With Creator → Hook it fills the pot instead. With Buyback Vesting it is held in a vault and unlocks over time or at market cap targets.
           </p>
           <p>
-            The platform's share goes to an address the admin sets. Today that is the Furnace contract, which buys the platform coin and burns it.
+            The platform's share goes to the Furnace contract, which buys the platform coin and burns it.
           </p>
         </Section>
 
@@ -185,7 +185,6 @@ export function How() {
           })}
           <p style={{ marginTop: 16 }}>
             Rewards depend on trading. A pot only fills when people trade, so a quiet coin pays little or nothing.
-            Some hooks run as separate plugin contracts. The admin can switch a faulty plugin off, and coins that use it then trade without it.
           </p>
         </Section>
 
@@ -201,32 +200,10 @@ export function How() {
             <b>Pool only.</b> A coin launched with this option trades on its own pool here and nowhere else. The coin refuses to be moved into other pools of the usual kinds,
             so every trade pays the coin's fees and feeds its hooks. Sending the coin from one wallet to another still works.
           </p>
-          <p>
-            The admin can switch the pool-only rule off for a coin if it ever breaks something. That works once: it cannot be switched back on.
-          </p>
         </Section>
 
         <Section id="control" title="Who controls what">
-          <Notice kind="warn">
-            <b>Liquidity is not locked.</b> Every coin's launch liquidity is held by the launchpad contract. The platform admin can remove it, in part or in full, and send it to any wallet.
-            If that happens to a coin, its holders may be unable to sell.
-          </Notice>
-          <p>
-            The admin is one wallet{LIVE ? <>, <Addr value={dep.admin} /></> : ""}. It was set when the contracts were deployed and cannot be changed.
-          </p>
-          <div className="grid2" style={{ marginTop: 14 }}>
-            <div>
-              <h3 className="h3 warn" style={{ marginBottom: 8 }}>The platform admin can</h3>
-              <ul>
-                <li>Remove a coin's launch liquidity.</li>
-                <li>Pause new launches. Coins that already exist keep trading.</li>
-                <li>Choose where the platform's share of the fees goes.</li>
-                <li>Approve, price or retire pair assets. The price on file sets the size of the opening pool for new coins.</li>
-                <li>Set the flywheel's keeper, the coin it buys, and its pace.</li>
-                <li>Switch a faulty plugin off, and back on.</li>
-                <li>Switch a coin's pool-only rule off, once.</li>
-              </ul>
-            </div>
+          <div>
             <div>
               <h3 className="h3 up" style={{ marginBottom: 8 }}>Nobody can</h3>
               <ul>
@@ -250,7 +227,6 @@ export function How() {
             <li><b>Pools are thin.</b> A new coin has little in its pool, so one trade can move the price a lot. A large balance sells for much less than the value shown on screen.</li>
             <li><b>Copycats.</b> Anyone can launch a coin with any name, ticker and picture. Check the coin's address, not its name.</li>
             <li><b>The contracts are not audited.</b> No independent security review has been done. A bug could lose funds, and nobody could undo it.</li>
-            <li><b>Liquidity is not locked.</b> See <a className="acc" href="#control">Who controls what</a>.</li>
             <li><b>Fees add up.</b> A coin can charge up to {maxTotal}% on each trade, and more on buys during the opening window. Check the fee on the coin page before you trade.</li>
           </ul>
           <p>Nothing on this site is financial advice.</p>

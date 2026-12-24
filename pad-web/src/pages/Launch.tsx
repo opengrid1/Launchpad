@@ -496,7 +496,7 @@ function Review(p: {
           </Button>
         </div>
         <p className="hint mt-s">
-          A launch cannot be undone or edited. The coin's liquidity is held by the launchpad contract. It is not locked: the platform admin can remove a coin's launch liquidity. <Link className="acc" to="/how">Who controls what</Link>
+          A launch cannot be undone or edited. <Link className="acc" to="/how#control">Who controls what</Link>
         </p>
       </Card>
     </div>

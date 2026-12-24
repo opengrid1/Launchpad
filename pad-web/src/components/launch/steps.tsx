@@ -187,7 +187,7 @@ export function StepPair({ form, set, ctx, f, why }: StepProps) {
           </Opt>
           <Opt
             on={form.poolOnly} onChange={(on) => set({ poolOnly: on })} why={why.poolOnly} title="Pool only"
-            desc={<>The coin can only trade on its own pool here, so every trade pays the coin's fees. Nobody can open another pool for it, and it cannot be listed on another exchange contract. Wallet transfers still work. The platform admin can switch this rule off, once and for good, if it ever breaks something. Not with {list(excludesOf("poolOnly"))}.</>}
+            desc={<>The coin can only trade on its own pool here, so every trade pays the coin's fees. Nobody can open another pool for it, and it cannot be listed on another exchange contract. Wallet transfers still work. Not with {list(excludesOf("poolOnly"))}.</>}
           />
         </div>
       </Card>
