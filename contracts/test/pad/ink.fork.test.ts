@@ -29,7 +29,7 @@ run("Pad on a fork of Ink mainnet", function () {
 
   const params = (over: Record<string, any> = {}) => ({
     name: "Fork Coin", symbol: "FORK", metadataURI: "ipfs://fork", quote: INK.weth, markets: [],
-    modules: 0, hookTaxBps: 0, dynMaxBps: 0, dynSigmaBps: 0, snipeBps: 0, snipeWindow: 0, maxTxBps: 0,
+    modules: 0, hookTaxBps: 0, dynMaxBps: 0, dynSigmaBps: 0, snipeBps: 0, snipeWindow: 0, maxTxBps: 0, maxTxLiftTicks: 0,
     sinks: [], plugins: [], vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: 0n, ...over,
   });
   const launch = async (over: Record<string, any> = {}, label?: string) => {

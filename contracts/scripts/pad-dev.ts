@@ -76,7 +76,7 @@ async function main() {
 
   const base = {
     metadataURI: "", quote: WETH, markets: [] as any[], modules: 0, hookTaxBps: 0, dynMaxBps: 0, dynSigmaBps: 0, snipeBps: 0,
-    snipeWindow: 0, maxTxBps: 0, sinks: [] as any[], plugins: [] as any[], vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: 0n,
+    snipeWindow: 0, maxTxBps: 0, maxTxLiftTicks: 0, sinks: [] as any[], plugins: [] as any[], vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: 0n,
   };
   const launch = async (over: Record<string, any>) => {
     const p = { ...base, ...over };
@@ -92,7 +92,7 @@ async function main() {
   coins.plain = await launch({ name: "Plain Jane", symbol: "PLAIN", metadataURI: meta("No modules: the 1% base fee only.", 20) });
   coins.burner = await launch({
     name: "Slow Burn", symbol: "BURN", metadataURI: meta("2% hook tax: 80% buys back and burns, 20% deepens the pool.", 8),
-    modules: M.FIXED_FEES | M.ANTI_SNIPE | M.ANTI_MEV | M.MAX_TX, hookTaxBps: 200, snipeBps: 9000, snipeWindow: 20, maxTxBps: 250,
+    modules: M.FIXED_FEES | M.ANTI_SNIPE | M.ANTI_MEV | M.MAX_TX, hookTaxBps: 200, snipeBps: 9000, snipeWindow: 20, maxTxBps: 250, maxTxLiftTicks: 17918,
     sinks: [{ kind: SINK.BURN, bps: 8000 }, { kind: SINK.DEEPEN, bps: 2000 }],
   });
   coins.floor = await launch({

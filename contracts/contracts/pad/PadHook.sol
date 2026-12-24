@@ -68,6 +68,9 @@ contract PadHook is IHooks, IPadHook, IPadVenue {
     error SandwichBlocked();
     error ExactOutputBuy();
     error MaxTxExceeded(uint256 amount, uint256 cap);
+    event MaxTxLifted(PoolId indexed id);
+    /// @notice True once a pool's price has reached its Max Tx lift: the cap is gone for good.
+    mapping(PoolId => bool) public maxTxLifted;
     error NotEnoughGas();
     error VenueOnly();
     error HookNotImplemented();
@@ -168,7 +171,9 @@ contract PadHook is IHooks, IPadHook, IPadVenue {
         }
         if (m & Mods.MAX_TX != 0) {
             if (c.maxTxBps < 10 || c.maxTxBps > 250) revert BadModules(12);
-        } else if (c.maxTxBps != 0) {
+            // the lift, when there is one, sits between 1.2 times and about 22,000 times the launch price
+            if (c.maxTxLiftTicks != 0 && (c.maxTxLiftTicks < 1_800 || c.maxTxLiftTicks > 100_000)) revert BadModules(12);
+        } else if (c.maxTxBps != 0 || c.maxTxLiftTicks != 0) {
             revert BadModules(12);
         }
         if (pluginCount > MAX_PLUGINS) revert BadModules(13);
@@ -404,9 +409,15 @@ contract PadHook is IHooks, IPadHook, IPadVenue {
             a.poolQuote = dq < 0 ? uint256(uint128(-dq)) : uint256(uint128(dq));
             a.coinAmount = dc < 0 ? uint256(uint128(-dc)) : uint256(uint128(dc));
         }
-        if (!c.exempt && p.modules & Mods.MAX_TX != 0) {
-            uint256 cap = (PadMath.SUPPLY * p.maxTxBps) / BPS;
-            if (a.coinAmount > cap) revert MaxTxExceeded(a.coinAmount, cap);
+        if (!c.exempt && p.modules & Mods.MAX_TX != 0 && !maxTxLifted[id]) {
+            // the price before this trade decides: one large buy cannot lift its own cap
+            if (p.maxTxLiftTicks != 0 && c.tickBefore >= p.launchTick + int24(p.maxTxLiftTicks)) {
+                maxTxLifted[id] = true;
+                emit MaxTxLifted(id);
+            } else {
+                uint256 cap = (PadMath.SUPPLY * p.maxTxBps) / BPS;
+                if (a.coinAmount > cap) revert MaxTxExceeded(a.coinAmount, cap);
+            }
         }
 
         bool feeTaken = c.isBuy == c.exactIn;

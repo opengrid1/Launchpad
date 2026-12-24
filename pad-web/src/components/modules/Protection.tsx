@@ -1,7 +1,8 @@
+import { liftUsdOf } from "../../lib/launch";
 import { PLUGINS } from "../../config";
 import { agentGateAbi, gatedBuyAbi } from "../../abi";
 import { pc } from "../../lib/chain";
-import { amount, pct } from "../../lib/format";
+import { amount, pct, usd } from "../../lib/format";
 import { has, M } from "../../lib/modules";
 import { useLoad, useNow } from "../../lib/query";
 import { Badge, Card } from "../ui";
@@ -60,9 +61,18 @@ export function ProtectionCard({ c }: { c: Ctx }) {
       )}
 
       {has(mods, M.MAX_TX) && (
-        <Line name="Max Tx" right={<span className="num small">{coinsText((SUPPLY * cfg.maxTxBps) / 10_000)} {c.coin.symbol}</span>}>
-          The most one trade can move: {pct(cfg.maxTxBps)} of the launch supply. A larger trade is refused; split it.
-        </Line>
+        c.detail.maxTxLifted ? (
+          <Line name="Max Tx" right={<Badge>lifted</Badge>}>
+            The cap on trade size is gone: the coin reached the market cap set at launch. It does not come back.
+          </Line>
+        ) : (
+          <Line name="Max Tx" right={<span className="num small">{coinsText((SUPPLY * cfg.maxTxBps) / 10_000)} {c.coin.symbol}</span>}>
+            The most one trade can move: {pct(cfg.maxTxBps)} of the launch supply. A larger trade is refused; split it.
+            {cfg.maxTxLiftTicks > 0
+              ? ` The cap lifts for good at a market cap of ${usd(liftUsdOf(cfg.maxTxLiftTicks, c.detail.startMcapUsd))}.`
+              : " It stays for the life of the coin."}
+          </Line>
+        )
       )}
 
       {gated && (

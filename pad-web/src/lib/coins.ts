@@ -1,6 +1,6 @@
 import type { Address, Hex } from "viem";
 import { A, LIVE } from "../config";
-import { lensAbi } from "../abi";
+import { factoryAbi, hookAbi, lensAbi } from "../abi";
 import { pc } from "./chain";
 
 /** One pair a coin trades on, with its live pool state. */
@@ -53,7 +53,13 @@ export type CoinDetail = {
   cfg: {
     launchedAt: number; hookTaxBps: number; dynMaxBps: number; dynSigmaBps: number; snipeBps: number; snipeWindow: number;
     maxTxBps: number; launchTick: number;
+    /** Price ticks above launch where Max Tx lifts; 0 means it never does. */
+    maxTxLiftTicks: number;
   };
+  /** The cap is gone: the price reached the lift. */
+  maxTxLifted: boolean;
+  /** The market cap every coin opens at, in USD (what the lift is measured from). */
+  startMcapUsd: number;
   sinks: { kind: number; bps: number; target: Address }[];
   plugins: Address[];
   floor: { cash: bigint; lent: bigint; priceX18: bigint; loans: boolean };
@@ -121,13 +127,24 @@ export async function loadCoinsByAddress(list: Address[]): Promise<Coin[]> {
 
 export async function loadDetail(address: Address): Promise<CoinDetail> {
   const d: any = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "detail", args: [address] });
+  const lift = Number(d.cfg.maxTxLiftTicks ?? 0);
+  // only a coin whose Max Tx can lift needs these two reads
+  let maxTxLifted = false, startMcapUsd = 5000;
+  if (lift > 0) {
+    const [lifted, start] = await Promise.all([
+      pc.readContract({ address: A.hook, abi: hookAbi, functionName: "maxTxLifted", args: [d.view_.markets[0].poolId] }),
+      pc.readContract({ address: A.factory, abi: factoryAbi, functionName: "INITIAL_MARKET_CAP_USD_8" }),
+    ]);
+    maxTxLifted = lifted as boolean; startMcapUsd = Number(start) / 1e8;
+  }
   return {
     coin: toCoin(d.view_),
     cfg: {
       launchedAt: Number(d.cfg.launchedAt), hookTaxBps: Number(d.cfg.hookTaxBps), dynMaxBps: Number(d.cfg.dynMaxBps),
       dynSigmaBps: Number(d.cfg.dynSigmaBps), snipeBps: Number(d.cfg.snipeBps), snipeWindow: Number(d.cfg.snipeWindow),
-      maxTxBps: Number(d.cfg.maxTxBps), launchTick: Number(d.cfg.launchTick),
+      maxTxBps: Number(d.cfg.maxTxBps), launchTick: Number(d.cfg.launchTick), maxTxLiftTicks: lift,
     },
+    maxTxLifted, startMcapUsd,
     sinks: d.sinks.map((s: any) => ({ kind: Number(s.kind), bps: Number(s.bps), target: s.target })),
     plugins: [...d.plugins],
     floor: { cash: d.floorCash, lent: d.floorLent, priceX18: d.floorPriceX18, loans: d.loans },

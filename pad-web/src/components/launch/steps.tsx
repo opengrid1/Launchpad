@@ -228,12 +228,17 @@ export function StepProtection({ form, set, f, why }: StepProps) {
           />
           <Opt
             on={form.maxTx} onChange={(on) => set({ maxTx: on })} title="Max Tx"
-            desc="No single trade can move more than a set share of the supply, so nobody takes a big bag in one go. Larger traders must split their trade. The cap stays for the life of the coin. Your own dev buy is not capped."
+            desc="No single trade can move more than a set share of the supply, so nobody takes a big bag in one go. Larger traders must split their trade. You choose the market cap where the cap lifts for good, or leave that empty to keep it for the life of the coin. Your own dev buy is not capped."
           >
             <div className="grid2">
               <Pct label="Largest single trade" note="0.1 to 2.5 of supply" value={form.maxTxPct} onChange={(v) => set({ maxTxPct: v })} />
               <div className="field"><label>That is</label><div className="input row num" style={{ background: "transparent" }}>{maxTxBps ? `${num(maxTxBps * 100_000)} coins` : "—"}</div></div>
             </div>
+            <div className="grid2 mt-s">
+              <Num label="Lifts at a market cap of" note="empty = never" value={form.maxTxLiftUsd ?? ""} onChange={(v) => set({ maxTxLiftUsd: v })} suffix="USD" placeholder="Never" wide />
+            </div>
+            <p className="hint mt-s">Once the coin trades at that market cap, the cap is gone and does not come back, even if the price falls again. The level is fixed against the launch price, so on an ETH pair it follows the price of ETH at launch.</p>
+
           </Opt>
           <Opt
             on={form.gate === "list"} onChange={(on) => set({ gate: on ? "list" : "none" })} title="Gated Buy"

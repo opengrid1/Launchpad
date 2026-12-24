@@ -78,6 +78,7 @@ struct PoolCfg {
     uint16 snipeBps; // opening anti-snipe tax
     uint32 snipeWindow; // seconds
     uint16 maxTxBps; // of supply
+    uint24 maxTxLiftTicks; // price ticks above launch where the cap lifts for good; 0 = it never lifts
     int24 tickLower; // launch position
     int24 tickUpper;
     int24 launchTick; // price tick at launch, higher = dearer coin

@@ -72,7 +72,7 @@ run("Pad pair assets on a fork of Ink mainnet", function () {
       // launch on it: a 2% hook tax that goes to the creator
       const p = {
         name: `On ${pair.symbol}`, symbol: `P${lettersOnly(pair.symbol).slice(0, 8).toUpperCase()}`, metadataURI: "", quote: pair.address, markets: [],
-        modules: (1 << 23) | (1 << 15), hookTaxBps: 200, dynMaxBps: 0, dynSigmaBps: 0, snipeBps: 0, snipeWindow: 0, maxTxBps: 0,
+        modules: (1 << 23) | (1 << 15), hookTaxBps: 200, dynMaxBps: 0, dynSigmaBps: 0, snipeBps: 0, snipeWindow: 0, maxTxBps: 0, maxTxLiftTicks: 0,
         sinks: [{ kind: 4, bps: 10_000, target: ethers.ZeroAddress }], plugins: [], vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: 0n,
       };
       const rc = await (await c.factory.connect(creator).launch(p)).wait();

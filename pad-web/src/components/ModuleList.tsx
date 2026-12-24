@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { CoinDetail } from "../lib/coins";
-import { amount, pct, units } from "../lib/format";
+import { amount, pct, units, usd } from "../lib/format";
+import { liftUsdOf } from "../lib/launch";
 import { has, M, MODULES, SINK } from "../lib/modules";
 import { PLUGINS } from "../config";
 import { ModuleIcon, moduleColor } from "./icons";
@@ -28,7 +29,9 @@ export function ModuleList({ detail }: { detail: CoinDetail }) {
     switch (bit) {
       case M.ANTI_SNIPE: return join(m.snipeBpsNow > 0 ? `${pct(m.snipeBpsNow)} on buys right now` : "opening tax has ended", `${pct(cfg.snipeBps)} at launch`);
       case M.ANTI_MEV: return ["no buy then sell in one block"];
-      case M.MAX_TX: return [`${pct(cfg.maxTxBps)} of supply per trade`];
+      case M.MAX_TX:
+        if (detail.maxTxLifted) return ["lifted: no cap any more"];
+        return join(`${pct(cfg.maxTxBps)} of supply per trade`, cfg.maxTxLiftTicks > 0 ? `lifts at ${usd(liftUsdOf(cfg.maxTxLiftTicks, detail.startMcapUsd))} market cap` : "for the life of the coin");
       case M.AUTO_BURN: return join(ofPot(share(SINK.BURN)), burned > 0n && `${((units(burned) / 1e9) * 100).toFixed(2)}% burned`, burnSpent > 0n && `${amount(burnSpent, m.quoteDecimals)} ${sym} spent`);
       case M.DEEPEN_LPS: return join(ofPot(share(SINK.DEEPEN)), m.deepened > 0n && `${amount(m.deepened, m.quoteDecimals)} ${sym} added to the pool`);
       case M.BACKED_FLOOR: return join(ofPot(share(SINK.FLOOR)), `${amount(floor.cash + floor.lent, m.quoteDecimals)} ${sym} backing`);

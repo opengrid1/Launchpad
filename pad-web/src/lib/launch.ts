@@ -35,6 +35,8 @@ export type LaunchForm = {
   antiSnipe: boolean; snipePct: string; snipeSeconds: string;
   antiMev: boolean;
   maxTx: boolean; maxTxPct: string;
+  /** Market cap in USD where Max Tx lifts for good; empty means it never lifts. */
+  maxTxLiftUsd: string;
   gate: "none" | "list" | "agents";
   gateMinutes: string; gateCap: string; gateWallets: string;
   // 4. fees
@@ -64,11 +66,26 @@ export type LaunchForm = {
 export type QuoteInfo = { address: Address; symbol: string; decimals: number; usd8: bigint };
 
 /** What the form needs to know about the chain and the connected wallet. */
+/**
+ * The Max Tx lift as the contracts take it: how far above the launch price, in
+ * price ticks (1.0001 each), the cap goes away. The launch price is the opening
+ * market cap, so a market cap in USD turns into ticks with a logarithm.
+ */
+export function liftTicks(liftUsd: string | undefined, startMcapUsd: number): number {
+  const lift = Number((liftUsd ?? "").trim() || 0);
+  if (!isFinite(lift) || lift <= startMcapUsd) return 0;
+  return Math.max(1_800, Math.min(100_000, Math.round(Math.log(lift / startMcapUsd) / Math.log(1.0001))));
+}
+/** The market cap a number of ticks above launch stands for. */
+export const liftUsdOf = (ticks: number, startMcapUsd: number) => startMcapUsd * 1.0001 ** ticks;
+
 export type LaunchCtx = {
   weth: Address;
   /** Approved pair assets with a price, in the factory's order. */
   quotes: QuoteInfo[];
   launchFee: bigint;
+  /** The market cap every coin opens at, in USD. */
+  startMcapUsd?: number;
   paused?: boolean;
   creator?: Address;
   /** The connected wallet holds an Agent Pass (needed by Memory). */
@@ -85,7 +102,7 @@ export type LaunchCtx = {
 export type LaunchParams = {
   name: string; symbol: string; metadataURI: string; quote: Address;
   markets: { quote: Address; supplyBps: number }[];
-  modules: number; hookTaxBps: number; dynMaxBps: number; dynSigmaBps: number; snipeBps: number; snipeWindow: number; maxTxBps: number;
+  modules: number; hookTaxBps: number; dynMaxBps: number; dynSigmaBps: number; snipeBps: number; snipeWindow: number; maxTxBps: number; maxTxLiftTicks: number;
   sinks: { kind: number; bps: number }[];
   plugins: { module: number; potBps: number; data: Hex }[];
   vesting: Hex; airdrop: Hex; evolve: Hex; dao: Hex; devBuy: bigint;
@@ -144,7 +161,7 @@ export function defaultForm(): LaunchForm {
     quote: "", multi: false, markets: [], poolOnly: false,
     antiSnipe: false, snipePct: "50", snipeSeconds: "60",
     antiMev: false,
-    maxTx: false, maxTxPct: "1",
+    maxTx: false, maxTxPct: "1", maxTxLiftUsd: "30000",
     gate: "none", gateMinutes: "60", gateCap: "", gateWallets: "",
     feeMode: "none", fixedPct: "2",
     dynMinPct: "1", dynMaxPct: "5", dynSatPct: "100",
@@ -491,6 +508,14 @@ export function check(form: LaunchForm, ctx: LaunchCtx): Problem[] {
     const b = toBps(form.maxTxPct);
     if (b == null || b < LIMITS.maxTxBps.min || b > LIMITS.maxTxBps.max) bad("protection", "Max Tx: the cap must be 0.1% to 2.5% of the supply.");
   }
+  if (form.maxTx && (form.maxTxLiftUsd ?? "").trim() !== "") {
+    const lift = Number(form.maxTxLiftUsd);
+    const start = ctx.startMcapUsd ?? 5000;
+    const money = (n: number) => "$" + Math.ceil(n).toLocaleString("en-US");
+    if (!isFinite(lift) || lift < start * 1.2 || lift > start * 20_000) {
+      bad("protection", "Max Tx: the market cap where it lifts must be between " + money(start * 1.2) + " and " + money(start * 20_000) + ". Leave it empty for a cap that never lifts.");
+    }
+  }
   if (form.gate !== "none") {
     const label = form.gate === "list" ? "Gated Buy" : "AI agent only";
     const m = toInt(form.gateMinutes);
@@ -769,6 +794,7 @@ export function buildParams(form: LaunchForm, ctx: LaunchCtx): { params: LaunchP
     snipeBps: form.antiSnipe ? u16(toBps(form.snipePct)) : 0,
     snipeWindow: form.antiSnipe ? u32(toInt(form.snipeSeconds)) : 0,
     maxTxBps: form.maxTx ? u16(toBps(form.maxTxPct)) : 0,
+    maxTxLiftTicks: form.maxTx ? liftTicks(form.maxTxLiftUsd, ctx.startMcapUsd ?? 5000) : 0,
     sinks,
     plugins,
     vesting: form.vesting ? encodeSchedule(form.vestMode, (toInt(form.vestDays) ?? 0) * 86_400, form.vestRungs) : hex0,

@@ -174,6 +174,7 @@ export function Launch() {
     weth: A.weth,
     quotes: chain.data?.quotes ?? [],
     launchFee: chain.data?.launchFee ?? 0n,
+    startMcapUsd: chain.data?.startMcapUsd,
     paused: chain.data?.paused,
     missingPlugins: chain.data?.missingPlugins,
     creator: w.address,
@@ -389,7 +390,7 @@ function Review(p: {
   const protection: [ReactNode, ReactNode][] = [];
   if (form.antiSnipe) protection.push(["Anti-Snipe", `${form.snipePct}% on buys, fading to zero over ${form.snipeSeconds} seconds`]);
   if (form.antiMev) protection.push(["Anti-MEV", "no buy and sell by one wallet in the same block"]);
-  if (form.maxTx) protection.push(["Max Tx", `${form.maxTxPct}% of the supply per trade`]);
+  if (form.maxTx) protection.push(["Max Tx", form.maxTxPct + "% of the supply per trade, " + ((form.maxTxLiftUsd ?? "").trim() ? "lifts at a $" + Number(form.maxTxLiftUsd).toLocaleString("en-US") + " market cap" : "for the life of the coin")]);
   if (form.gate === "list") protection.push(["Gated Buy", `${wallets} listed ${wallets === 1 ? "wallet" : "wallets"} for the first ${form.gateMinutes} minutes${form.gateCap.trim() ? `, ${form.gateCap} ${f.symbol} each at most` : ""}`]);
   if (form.gate === "agents") protection.push(["AI agent only", `only AI agents for the first ${form.gateMinutes} minutes`]);
 

@@ -165,6 +165,38 @@ describe("Pad core: fee engine, sinks and platform admin", function () {
     expect(await coin.balanceOf(p.alice.address)).to.equal(E(8_000_000));
   });
 
+  it("max tx lifts for good once the price reaches the level set at launch", async () => {
+    // a 2.5% cap that lifts at 1.2 times the launch price (1,824 ticks: 1.0001^1824 = 1.2)
+    const { coin, addr, id } = await launch(p, { modules: M.MAX_TX, maxTxBps: 250, maxTxLiftTicks: 1824 });
+    const big = E(40_000_000); // 4% of the supply, over the cap
+    await expectInnerRevert(p.router.connect(p.alice).buyExactOut(addr, big, p.alice.address, { value: E(5) }), p.hook, "MaxTxExceeded");
+    expect(await p.hook.maxTxLifted(id)).to.equal(false);
+
+    // capped buys walk the price up: 1 - 1/sqrt(1.2) = 8.7% of the supply takes it past the lift
+    for (const who of [p.alice, p.bob, p.carol, p.alice]) {
+      await p.router.connect(who).buyExactOut(addr, E(24_000_000), who.address, { value: E(5) });
+    }
+    // the price is past the lift now, and the next trade, of any size, records it
+    expect(await p.hook.maxTxLifted(id)).to.equal(false);
+    await p.router.connect(p.bob).buyExactOut(addr, big, p.bob.address, { value: E(5) });
+    expect(await p.hook.maxTxLifted(id)).to.equal(true);
+
+    // it does not come back when the price falls under the level again
+    for (const who of [p.alice, p.bob, p.carol]) await sell(p, who, coin, await coin.balanceOf(who.address));
+    await p.router.connect(p.alice).buyExactOut(addr, big, p.alice.address, { value: E(5) });
+    expect(await coin.balanceOf(p.alice.address)).to.equal(big);
+  });
+
+  it("refuses a max tx lift outside its range, or without max tx", async () => {
+    await expectInnerRevert(launch(p, { modules: M.MAX_TX, maxTxBps: 100, maxTxLiftTicks: 1_000 }), p.hook, "BadModules");
+    await expectInnerRevert(launch(p, { modules: M.MAX_TX, maxTxBps: 100, maxTxLiftTicks: 100_001 }), p.hook, "BadModules");
+    await expectInnerRevert(launch(p, { modules: 0, maxTxLiftTicks: 2_000 }), p.hook, "BadModules");
+    // a cap with no lift stays as it was: for the life of the coin
+    const { addr, id } = await launch(p, { modules: M.MAX_TX, maxTxBps: 100 });
+    await p.router.connect(p.alice).buyExactOut(addr, E(9_000_000), p.alice.address, { value: E(5) });
+    expect(await p.hook.maxTxLifted(id)).to.equal(false);
+  });
+
   it("dynamic fees ramp with the share of in-range quote depth a swap uses", async () => {
     const { addr, id } = await launch(p, {
       modules: M.DYNAMIC_FEES, hookTaxBps: 100, dynMaxBps: 900, dynSigmaBps: 10000,

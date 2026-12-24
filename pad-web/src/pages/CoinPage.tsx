@@ -1,3 +1,4 @@
+import { liftUsdOf } from "../lib/launch";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { A, FEES, PLUGINS } from "../config";
@@ -195,7 +196,8 @@ export function CoinPage() {
                 ["of it to the platform", <span className="num">{FEES.platformPct}%</span>],
                 ["Hook tax", <span className="num">{market.dynMaxBps > 0 ? `${pct(market.hookTaxBps)} to ${pct(market.dynMaxBps)}` : pct(market.hookTaxBps)}</span>],
                 d.cfg.snipeBps > 0 && ["Opening tax now", <span className="num">{pct(market.snipeBpsNow)}</span>],
-                d.cfg.maxTxBps > 0 && ["Max size per trade", <span className="num">{pct(d.cfg.maxTxBps)} of supply</span>],
+                d.cfg.maxTxBps > 0 && ["Max size per trade", <span className="num">{d.maxTxLifted ? "lifted" : `${pct(d.cfg.maxTxBps)} of supply`}</span>],
+                d.cfg.maxTxBps > 0 && d.cfg.maxTxLiftTicks > 0 && !d.maxTxLifted && ["Lifts at a market cap of", <span className="num">{usd(liftUsdOf(d.cfg.maxTxLiftTicks, d.startMcapUsd))}</span>],
               ]} />
               {d.sinks.length > 0 && (
                 <>

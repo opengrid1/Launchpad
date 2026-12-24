@@ -24,7 +24,7 @@ async function main() {
 
   const p = (name: string, symbol: string) => ({
     name, symbol, metadataURI: "", quote: ethers.getAddress(INK.weth), markets: [], modules: 0, hookTaxBps: 0, dynMaxBps: 0, dynSigmaBps: 0,
-    snipeBps: 0, snipeWindow: 0, maxTxBps: 0, sinks: [], plugins: [], vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: 0n,
+    snipeBps: 0, snipeWindow: 0, maxTxBps: 0, maxTxLiftTicks: 0, sinks: [], plugins: [], vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: 0n,
   });
   await (await factory.connect(creator).launch(p("Official", "OFF"))).wait();
   await (await factory.connect(creator).launch(p("Other", "OTH"))).wait();

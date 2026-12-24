@@ -191,6 +191,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         uint16 snipeBps;
         uint32 snipeWindow;
         uint16 maxTxBps;
+        uint24 maxTxLiftTicks; // how far above the launch price Max Tx lifts, in ticks; 0 = never
         SinkInit[] sinks;
         PluginInit[] plugins;
         bytes vesting;
@@ -550,6 +551,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             snipeBps: p.snipeBps,
             snipeWindow: p.snipeWindow,
             maxTxBps: p.maxTxBps,
+            maxTxLiftTicks: p.maxTxLiftTicks,
             tickLower: tickLower,
             tickUpper: tickUpper,
             launchTick: tokenIs0 ? tick : -tick,
