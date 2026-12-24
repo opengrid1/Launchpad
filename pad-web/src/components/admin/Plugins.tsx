@@ -24,7 +24,7 @@ export function Plugins({ plugins, isAdmin, error }: { plugins?: PluginRow[]; is
           <span className="faint small">{plugins ? `${plugins.filter((p) => p.halted).length} halted` : ""}</span>
         </div>
         <p className="hint" style={{ marginTop: -6 }}>
-          Modules that run as their own contract. Halt switches a faulty one off for every coin that uses it: the hook stops calling it on trades and those pools keep trading without it.
+          Hooks that run as their own contract. Halt switches a faulty one off for every coin that uses it: the hook stops calling it on trades and those pools keep trading without it.
           Resume switches it back on. Neither moves any funds.
         </p>
       </div>
@@ -33,7 +33,7 @@ export function Plugins({ plugins, isAdmin, error }: { plugins?: PluginRow[]; is
         : (
           <div className="table" style={{ borderTop: "1px solid var(--line)" }}>
             <table>
-              <thead><tr><th>Module</th><th>Plugin contract</th><th>Status</th><th className="r">Action</th></tr></thead>
+              <thead><tr><th>Hook</th><th>Plugin contract</th><th>Status</th><th className="r">Action</th></tr></thead>
               <tbody>
                 {plugins.map((p) => (
                   <tr key={p.address}>

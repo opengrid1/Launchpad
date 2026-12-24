@@ -18,14 +18,14 @@ const GROUPS: { group: ModuleGroup; title: string; about: string }[] = [
 ];
 
 const SECTIONS = [
-  ["launch", "A launch"], ["fees", "Fees"], ["modules", "Modules"], ["pairs", "Pairs and pool only"],
+  ["launch", "A launch"], ["fees", "Fees"], ["modules", "Hooks"], ["pairs", "Pairs and pool only"],
   ["control", "Who controls what"], ["risks", "Risks"], ["contracts", "Contracts"],
 ] as const;
 
 const CONTRACTS: [keyof typeof A, string, string][] = [
   ["factory", "Factory", "Launches coins and holds every coin's launch liquidity. The admin functions live here."],
-  ["hook", "Hook", "Runs on every trade: charges the fees and applies each coin's modules."],
-  ["bank", "Bank", "Holds the fees and pays them out to creators, the platform and the modules."],
+  ["hook", "Hook", "Runs on every trade: charges the fees and applies each coin's hooks."],
+  ["bank", "Bank", "Holds the fees and pays them out to creators, the platform and the hooks."],
   ["router", "Router", "What your wallet calls to buy or sell."],
   ["lens", "Lens", "Read only. This website reads coin data through it."],
   ["furnace", "Furnace", "Receives the platform share, buys the platform coin with it and burns the coins."],
@@ -75,7 +75,7 @@ export function How() {
       <div className="stack">
         <Section id="launch" title="What a launch is">
           <p>
-            A launch is <b>one transaction</b>. It creates the coin, opens its pool, switches on the modules the creator picked and, if the creator wants, makes their first buy.
+            A launch is <b>one transaction</b>. It creates the coin, opens its pool, switches on the hooks the creator picked and, if the creator wants, makes their first buy.
             When the transaction confirms, the coin is trading.
           </p>
           <div className="grid4" style={{ margin: "14px 0" }}>
@@ -88,14 +88,14 @@ export function How() {
             <li><b>The coin.</b> 1,000,000,000 coins are created. That is the whole supply: the contract has no way to create more. Coins can be burned, which lowers the supply.</li>
             <li><b>The pool.</b> Every coin gets its own Uniswap v4 pool. The full supply goes into that pool. Nothing is set aside for the creator or for the platform.</li>
             <li><b>The price.</b> Every coin opens at a market cap of about {mcap}. Buying from the pool moves the price up. Selling back into it moves the price down.</li>
-            <li><b>The modules.</b> The creator picks the rules the coin follows on every trade. They are fixed in the launch transaction.</li>
+            <li><b>The hooks.</b> The creator picks the rules the coin follows on every trade. They are fixed in the launch transaction.</li>
             <li>
               <b>The dev buy.</b> Optional. The creator can buy inside the launch transaction, so nobody can trade before them.
               That buy pays the base fee and the hook tax like any other. It skips the opening tax, the buy gates and the max trade size.
             </li>
             <li><b>The cost.</b> {!terms ? "The network's gas, plus any launch fee." : terms.launchFee === 0n ? "There is no launch fee. You only pay the network's gas." : `The launch fee is ${launchFee}, plus the network's gas.`}</li>
           </ul>
-          <p>All pools share one hook contract. It charges the fees and runs each coin's modules on every trade.</p>
+          <p>All pools share one hook contract. It charges the fees and runs each coin's hooks on every trade.</p>
         </Section>
 
         <Section id="fees" title="Fees">
@@ -120,27 +120,27 @@ export function How() {
               Every coin pays it and nobody can change it.
             </li>
             <li>
-              <b>Hook tax: 0% to {maxTax}%, chosen at launch.</b> It goes into the coin's pot. The pot is spent by the coin's modules:
+              <b>Hook tax: 0% to {maxTax}%, chosen at launch.</b> It goes into the coin's pot. The pot is spent by the coin's hooks:
               burning coins, adding liquidity, backing a floor, paying holders, running a game, or paying the creator.
             </li>
-            <li><b>Surcharges.</b> A few modules add a little to certain trades, such as a sell that dumps the price. The base fee, hook tax and surcharges together never pass {maxTotal}%.</li>
+            <li><b>Surcharges.</b> A few hooks add a little to certain trades, such as a sell that dumps the price. The base fee, hook tax and surcharges together never pass {maxTotal}%.</li>
             <li>
               <b>Opening tax.</b> A coin launched with Anti-Snipe charges buyers an extra tax right after launch. It starts at the level the creator set, which can be very high,
               and falls to zero over a window of at most one hour. Sells never pay it. It is split like the base fee. The coin page shows the tax a buy would pay right now.
             </li>
           </ul>
           <p>
-            Two modules change where the creator's {FEES.creatorPct}% goes. With Creator → Hook it fills the pot instead. With Buyback Vesting it is held in a vault and unlocks over time or at market cap targets.
+            Two hooks change where the creator's {FEES.creatorPct}% goes. With Creator → Hook it fills the pot instead. With Buyback Vesting it is held in a vault and unlocks over time or at market cap targets.
           </p>
           <p>
             The platform's share goes to an address the admin sets. Today that is the Furnace contract, which buys the platform coin and burns it.
           </p>
         </Section>
 
-        <Section id="modules" title="Modules">
+        <Section id="modules" title="Hooks">
           <p>
-            A module is a rule the coin follows on every trade. The creator picks any mix at launch. After that the set cannot be changed, by anyone.
-            A coin with no modules charges the {base}% base fee and nothing else.
+            A hook is a rule the coin follows on every trade. The creator picks any mix at launch. After that the set cannot be changed, by anyone.
+            A coin with no hooks charges the {base}% base fee and nothing else.
           </p>
           {GROUPS.map((g) => {
             const list = MODULES.filter((m) => m.group === g.group);
@@ -156,13 +156,13 @@ export function How() {
           })}
           <p style={{ marginTop: 16 }}>
             Rewards depend on trading. A pot only fills when people trade, so a quiet coin pays little or nothing.
-            Some modules run as separate plugin contracts. The admin can switch a faulty plugin off, and coins that use it then trade without it.
+            Some hooks run as separate plugin contracts. The admin can switch a faulty plugin off, and coins that use it then trade without it.
           </p>
         </Section>
 
         <Section id="pairs" title="Several pairs and pool only">
           <p>
-            <b>Several pairs.</b> A coin can launch against 2 to 5 pair assets at once, for example ETH and a stablecoin. Each pair is its own pool with the same modules.
+            <b>Several pairs.</b> A coin can launch against 2 to 5 pair assets at once, for example ETH and a stablecoin. Each pair is its own pool with the same hooks.
             The creator decides at launch how the supply is split between the pools. Fees in each pool are paid in that pool's pair asset, so a creator or holder can be owed several assets.
           </p>
           <p>
@@ -170,7 +170,7 @@ export function How() {
           </p>
           <p>
             <b>Pool only.</b> A coin launched with this option trades on its own pool here and nowhere else. The coin refuses to be moved into other pools of the usual kinds,
-            so every trade pays the coin's fees and feeds its modules. Sending the coin from one wallet to another still works.
+            so every trade pays the coin's fees and feeds its hooks. Sending the coin from one wallet to another still works.
           </p>
           <p>
             The admin can switch the pool-only rule off for a coin if it ever breaks something. That works once: it cannot be switched back on.
@@ -202,7 +202,7 @@ export function How() {
               <h3 className="h3 up" style={{ marginBottom: 8 }}>Nobody can</h3>
               <ul>
                 <li>
-                  Change a coin's modules or fees after launch. The one exception is a coin launched with Evolve: its decider can move the fee and its split,
+                  Change a coin's hooks or fees after launch. The one exception is a coin launched with Evolve: its decider can move the fee and its split,
                   only inside the caps fixed at launch. The decider is the creator, or the holders' vote on a DAO coin.
                 </li>
                 <li>Create more of a coin.</li>
@@ -245,7 +245,7 @@ export function How() {
                   ))}
                   {MODULES.filter((m) => m.plugin).map((m) => (
                     <tr key={m.key}>
-                      <td style={{ whiteSpace: "normal" }}><b>{m.name}</b><span className="hint" style={{ display: "block" }}>The plugin contract that runs the {m.name} module.</span></td>
+                      <td style={{ whiteSpace: "normal" }}><b>{m.name}</b><span className="hint" style={{ display: "block" }}>The plugin contract that runs the {m.name} hook.</span></td>
                       <td className="r"><Addr value={(PLUGINS as Record<string, string>)[m.plugin!]} /></td>
                     </tr>
                   ))}

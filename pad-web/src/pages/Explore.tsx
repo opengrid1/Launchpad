@@ -183,7 +183,7 @@ export function Explore() {
         <section className="card flush">
           <div className="table">
             <table>
-              <thead><tr><th>Coin</th><th>Modules</th><th className="r">Price</th><th className="r">Market cap</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Age</th></tr></thead>
+              <thead><tr><th>Coin</th><th>Hooks</th><th className="r">Price</th><th className="r">Market cap</th><th className="r">24h</th><th className="r">Volume 24h</th><th className="r">Age</th></tr></thead>
               <tbody>
                 {list.map((c) => {
                   const a = of(c);

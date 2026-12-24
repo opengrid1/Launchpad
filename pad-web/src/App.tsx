@@ -28,6 +28,7 @@ export default function App() {
             <Route path="/launch" element={<Launch />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/how" element={<How />} />
+            <Route path="/hooks" element={<Modules />} />
             <Route path="/modules" element={<Modules />} />
             <Route path="/flywheel" element={<FlywheelPage />} />
             <Route path="/analytics" element={<Analytics />} />

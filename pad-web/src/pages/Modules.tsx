@@ -12,7 +12,7 @@ export function Modules() {
   const list = MODULES.filter((m) => group === "All" || m.group === group);
   return (
     <main className="page">
-      <h1 className="title">Modules</h1>
+      <h1 className="title">Hooks</h1>
       <p className="sub" style={{ margin: "8px 0 18px", maxWidth: "60ch" }}>
         {MODULES.length} building blocks. Pick the ones your coin runs on every trade; they are fixed at launch unless you choose Evolve.
       </p>
@@ -36,7 +36,7 @@ export function Modules() {
         ))}
       </div>
       <div className="cta" style={{ marginTop: 26 }}>
-        <div><h2>Ready to build one?</h2><p>Choose your modules in the launch steps. Nothing is sent until you confirm at the end.</p></div>
+        <div><h2>Ready to build one?</h2><p>Choose your hooks in the launch steps. Nothing is sent until you confirm at the end.</p></div>
         <Link to="/launch" className="btn primary lg"><IconRocket size={20} />Launch a coin</Link>
       </div>
     </main>

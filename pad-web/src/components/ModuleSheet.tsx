@@ -27,7 +27,7 @@ export function ModuleSheet() {
         <div className="msheet-head">
           <span className="ico" style={{ background: `color-mix(in srgb, ${color} 14%, transparent)` }}><ModuleIcon bit={m.bit} size={26} /></span>
           <div className="grow">
-            <span className="kicker">Module {String(n).padStart(2, "0")} / {m.group}</span>
+            <span className="kicker">Hook {String(n).padStart(2, "0")} / {m.group}</span>
             <h2 style={{ color }}>{m.name}</h2>
           </div>
           <button className="iconbtn round" aria-label="Close" onClick={() => openModule(null)}><IconX size={16} /></button>
@@ -44,7 +44,7 @@ export function ModuleSheet() {
           <Link to="/how" className="btn">All the details</Link>
           {onLaunch
             ? <button className="btn primary" onClick={() => openModule(null)}>Got it</button>
-            : <Link to={`/launch?module=${m.key}`} className="btn primary">Use this module<IconArrow size={16} /></Link>}
+            : <Link to={`/launch?hook=${m.key}`} className="btn primary">Use this hook<IconArrow size={16} /></Link>}
         </div>
       </div>
     </div>

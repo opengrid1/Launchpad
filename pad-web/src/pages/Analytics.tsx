@@ -47,7 +47,7 @@ export function Analytics() {
       {!LIVE ? <Empty title="Not live yet">Numbers start with the first launch.</Empty> : error && !coins ? <Empty title="Could not reach the chain">{error}</Empty> : (
         <>
           <div className="figs">
-            <div className="fig"><span>coins launched</span><b>{coins ? num(data!.total, 0) : "…"}</b><small>{coins ? `${t.withModules} with modules` : ""}</small></div>
+            <div className="fig"><span>coins launched</span><b>{coins ? num(data!.total, 0) : "…"}</b><small>{coins ? `${t.withModules} with hooks` : ""}</small></div>
             <div className="fig"><span>volume 24h</span><b>{act ? usd(t.vol) : "…"}</b><small>{act ? `${num(t.trades, 0)} trades` : ""}</small></div>
             <div className="fig"><span>market cap</span><b>{coins ? usd(t.mcap) : "…"}</b><small>all coins</small></div>
             <div className="fig"><span>liquidity</span><b>{coins ? usd(t.liquidity) : "…"}</b><small>{act ? `${t.active} coins traded` : ""}</small></div>
@@ -65,7 +65,7 @@ export function Analytics() {
                 ))}
               </div>
             </Card>
-            <Card title="Modules in use" hint="How many live coins run each module.">
+            <Card title="Hooks in use" hint="How many live coins run each hook.">
               <div className="rank">
                 {uses.map(({ m, n }) => (
                   <button key={m.key} type="button" onClick={() => openModule(m.key)}>
@@ -75,7 +75,7 @@ export function Analytics() {
                     <span className="track"><i style={{ width: `${(n / maxUse) * 100}%` }} /></span>
                   </button>
                 ))}
-                {coins && uses.length === 0 && <p className="muted small">No coin uses a module yet.</p>}
+                {coins && uses.length === 0 && <p className="muted small">No coin uses a hook yet.</p>}
               </div>
             </Card>
           </div>

@@ -132,7 +132,7 @@ export function Panel<T>(p: {
   return (
     <Card title={p.title} right={p.right} hint={p.hint}>
       {p.state.data !== undefined ? p.children(p.state.data)
-        : p.state.error ? <Notice kind="warn">Could not read this module from the chain. {p.state.error}</Notice>
+        : p.state.error ? <Notice kind="warn">Could not read this hook from the chain. {p.state.error}</Notice>
         : <Skeleton height={72} />}
     </Card>
   );

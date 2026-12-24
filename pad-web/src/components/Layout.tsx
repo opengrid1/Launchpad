@@ -22,7 +22,7 @@ export function Mark() {
 
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode; cta?: boolean }[] = [
   { to: "/", label: "Explore", end: true, icon: <IconCompass size={16} /> },
-  { to: "/modules", label: "Modules", icon: <IconGrid size={16} /> },
+  { to: "/hooks", label: "Hooks", icon: <IconGrid size={16} /> },
   { to: "/launch", label: "Launch", icon: <IconRocket size={16} />, cta: true },
   { to: "/flywheel", label: "Flywheel", icon: <IconFlame size={16} /> },
   { to: "/analytics", label: "Analytics", icon: <IconBars size={16} /> },
@@ -84,7 +84,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </footer>
       <nav className="dock" aria-label="Main">
         <NavLink to="/" end className={cls}><IconCompass size={23} /><span>Explore</span></NavLink>
-        <NavLink to="/modules" className={cls}><IconGrid size={23} /><span>Modules</span></NavLink>
+        <NavLink to="/hooks" className={cls}><IconGrid size={23} /><span>Hooks</span></NavLink>
         <NavLink to="/launch" className="launch"><i><IconRocket size={26} /></i><span>Launch</span></NavLink>
         <NavLink to="/flywheel" className={cls}><IconFlame size={23} /><span>Flywheel</span></NavLink>
         {isAdmin

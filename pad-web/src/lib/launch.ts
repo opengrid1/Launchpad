@@ -136,7 +136,7 @@ export const PLUGIN_BIT: Record<PluginKey, number> = {
   boss: M.BOSS_RAID, king: M.KING_OF_HILL, ath: M.ATH_BREAKER, forward: M.FEE_FORWARD, builder: M.BUILDER_CODE, nft: M.NFT_STRATEGY, memory: M.MEMORY,
 };
 export const PLUGIN_KEYS: PluginKey[] = ["boss", "king", "ath", "forward", "builder", "nft", "memory"];
-export const moduleName = (bit: number) => MODULES.find((m) => m.bit === bit)?.name ?? "Module";
+export const moduleName = (bit: number) => MODULES.find((m) => m.bit === bit)?.name ?? "Hook";
 
 export function defaultForm(): LaunchForm {
   return {
@@ -581,7 +581,7 @@ export function check(form: LaunchForm, ctx: LaunchCtx): Problem[] {
       else if (b === 0 && k !== "memory") bad("pot", `${label} is on but has no share. Give it a share or switch it off.`);
       if (missing(PLUGIN_BIT[k])) bad("pot", `${label} is not available on this network.`);
     }
-    if (count > LIMITS.plugins) bad("pot", `A coin can carry at most ${LIMITS.plugins} plugin modules. This one has ${count}.`);
+    if (count > LIMITS.plugins) bad("pot", `A coin can carry at most ${LIMITS.plugins} plugin hooks. This one has ${count}.`);
 
     if (form.boss.on) {
       const d = f.decimals;

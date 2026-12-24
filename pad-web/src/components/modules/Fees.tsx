@@ -220,7 +220,7 @@ export function ForwardCard({ c }: { c: Ctx }) {
             </div>
           ))}
           <p className="hint mt-s">
-            The module's share of the pot is split between these addresses, fixed at launch. Each trade books every address its part.
+            The hook's share of the pot is split between these addresses, fixed at launch. Each trade books every address its part.
             Anyone can press the button: the {c.sym} always goes to the address it is booked to, never to the sender.
             The amount counts every coin that forwards to that address.
           </p>

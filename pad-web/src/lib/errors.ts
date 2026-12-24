@@ -8,7 +8,7 @@ const FRIENDLY: Record<string, string> = {
   PairNotAllowed: "That pair asset is not approved.",
   BadValue: "The ETH sent does not match the launch fee plus the dev buy.",
   InvalidParams: "The launch settings do not add up. Check names, markets and shares.",
-  BadPlugin: "A plugin module is set up wrong (Velocity takes exactly 10% of the pot when there is a hook tax).",
+  BadPlugin: "A plugin hook is set up wrong (Velocity takes exactly 10% of the pot when there is a hook tax).",
   BadSinks: "The pot destinations must add up to 100%.",
   NotEligible: "This coin is gated: your wallet is not on the list while the window is open.",
   NotAnAgent: "Only AI agents can buy this coin while its window is open.",

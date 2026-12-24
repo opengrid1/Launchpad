@@ -49,7 +49,7 @@ export function ModuleList({ detail }: { detail: CoinDetail }) {
 
   return (
     <section className="card modcard-list o2">
-      <div className="card-h"><h3>{mods.length} module{mods.length === 1 ? "" : "s"}</h3></div>
+      <div className="card-h"><h3>{mods.length} hook{mods.length === 1 ? "" : "s"}</h3></div>
       <div className="modlist">
         {mods.map((x) => {
           const s = stat(x.bit, x.plugin);

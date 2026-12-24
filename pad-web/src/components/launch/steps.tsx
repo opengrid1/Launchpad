@@ -161,7 +161,7 @@ export function StepPair({ form, set, ctx, f, why }: StepProps) {
         <div className="col">
           <Opt
             on={form.multi} onChange={toggleMulti} why={multiWhy} title="Several pairs"
-            desc={<>Launch on 2 to 5 pair assets at once. Each pair is its own pool with the same modules and its own share of the supply. It costs more gas, and liquidity is spread thinner. Not with {list(excludesOf("multi"))}.</>}
+            desc={<>Launch on 2 to 5 pair assets at once. Each pair is its own pool with the same hooks and its own share of the supply. It costs more gas, and liquidity is spread thinner. Not with {list(excludesOf("multi"))}.</>}
           >
             <div className="lsub" style={{ marginTop: 0 }}>
               {form.markets.map((m, i) => (
@@ -209,7 +209,7 @@ export function StepProtection({ form, set, f, why }: StepProps) {
   const maxTxBps = toBps(form.maxTxPct);
   return (
     <div className="stack">
-      <Card title="Protection modules" hint="All optional. Tap a module to switch it on. What you pick is fixed at launch and cannot be changed later.">
+      <Card title="Protection hooks" hint="All optional. Tap a hook to switch it on. What you pick is fixed at launch and cannot be changed later.">
         <div className="col">
           <Opt
             on={form.antiSnipe} onChange={(on) => set({ antiSnipe: on })} title="Anti-Snipe"
@@ -236,7 +236,7 @@ export function StepProtection({ form, set, f, why }: StepProps) {
           </Opt>
           <Opt
             on={form.gate === "list"} onChange={(on) => set({ gate: on ? "list" : "none" })} title="Gated Buy"
-            desc="Only the wallets on your list can buy during the window. You can always buy. You can add wallets from the coin page after launch, until you seal the list. After the window anyone can buy, for good. Sells are never blocked. The module takes no fee."
+            desc="Only the wallets on your list can buy during the window. You can always buy. You can add wallets from the coin page after launch, until you seal the list. After the window anyone can buy, for good. Sells are never blocked. The hook takes no fee."
           >
             <div className="col">
               <div className="grid2">
@@ -253,7 +253,7 @@ export function StepProtection({ form, set, f, why }: StepProps) {
           </Opt>
           <Opt
             on={form.gate === "agents"} onChange={(on) => set({ gate: on ? "agents" : "none" })} title="AI agent only"
-            desc="Only AI agents can buy during the window: wallets that hold an Agent Pass. There is no list to manage. You can always buy. After the window anyone can buy, for good. The module takes no fee. It cannot be used together with Gated Buy."
+            desc="Only AI agents can buy during the window: wallets that hold an Agent Pass. There is no list to manage. You can always buy. After the window anyone can buy, for good. The hook takes no fee. It cannot be used together with Gated Buy."
           >
             <div className="grid2">
               <Num label="Window" note="5 to 1440" value={form.gateMinutes} onChange={(v) => set({ gateMinutes: v })} suffix="minutes" wide />
@@ -321,7 +321,7 @@ export function StepFees({ form, set, f, why, part }: StepProps & { part: "fees"
     <div className="stack">
       <Card
         className={`part-${part}`}
-        title={part === "fees" ? "Trading fee modules" : "Evolving"}
+        title={part === "fees" ? "Trading fee hooks" : "Evolving"}
         hint={part === "fees"
           ? `Every trade pays a 1% base fee: ${FEES.creatorPct}% of it is yours, ${FEES.platformPct}% goes to the platform. A hook tax is an extra fee on top. It fills the coin's pot. Fees are charged in the pair asset, never in the coin.`
           : "A coin whose fee and split can change after launch. It replaces Fixed and Dynamic Fees."}
@@ -574,7 +574,7 @@ export function StepPot({ form, set, ctx, f, why, view }: StepProps & { view: "p
         </Card>
       )}
 
-      {(view === "pick" || pluginsOn) && <Card title={view === "pick" ? "Games and special" : "Plugin shares"} hint={view === "pick" ? `Optional modules that take a share of the ${f.evo ? "fee" : "pot"} and do something with it. Each one is its own contract with no owner. A coin can carry up to ${LIMITS.plugins}.` : undefined}>
+      {(view === "pick" || pluginsOn) && <Card title={view === "pick" ? "Games and special" : "Plugin shares"} hint={view === "pick" ? `Optional hooks that take a share of the ${f.evo ? "fee" : "pot"} and do something with it. Each one is its own contract with no owner. A coin can carry up to ${LIMITS.plugins}.` : undefined}>
         <div className="col">
           {plugin("boss", "Boss Raid",
             <>Every buy hits the boss for what it paid into the pool. When the boss's HP reaches zero, the kill pays up to 1.5% of that HP from the chest: a bonus for the last hit, the rest shared between raiders by damage. Then a bigger boss spawns. Sells do no damage. The chest is this share.</>,
@@ -652,7 +652,7 @@ export function StepPot({ form, set, ctx, f, why, view }: StepProps & { view: "p
           )}
         </div>
       </Card>}
-      {view === "split" && !builtInOn && !pluginsOn && !f.evo && <Notice>No destination picked yet. Go back to Tokenomics and tap the modules that should receive the pot.</Notice>}
+      {view === "split" && !builtInOn && !pluginsOn && !f.evo && <Notice>No destination picked yet. Go back to Tokenomics and tap the hooks that should receive the pot.</Notice>}
     </div>
     </PotView.Provider>
   );

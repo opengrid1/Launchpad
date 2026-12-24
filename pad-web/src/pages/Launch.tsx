@@ -24,7 +24,7 @@ const STEPS: { key: View; label: string; lead: string }[] = [
   { key: "protection", label: "Protection", lead: "Stop bots, cap trade size, choose who buys first." },
   { key: "tokenomics", label: "Tokenomics", lead: "Where the hook pot goes: burns, a floor, holders, games, or back to you." },
   { key: "fees", label: "Trading fees", lead: "What fills the hook pot: a fixed tax, dynamic fees, or a fee on dumps." },
-  { key: "pot", label: "Fee split", lead: "Give every module you picked its share of the pot." },
+  { key: "pot", label: "Fee split", lead: "Give every hook you picked its share of the pot." },
   { key: "review", label: "Review & launch", lead: "Check everything. Nothing is sent until you press Launch." },
 ];
 /** The page of the form a step of the checks belongs to. */
@@ -145,7 +145,7 @@ export function Launch() {
 
   // arriving from a module's page: switch that module on and open its step
   const [query, setQuery] = useSearchParams();
-  const wanted = query.get("module");
+  const wanted = query.get("hook") ?? query.get("module");
   useEffect(() => {
     if (!wanted) return;
     const pre = preset(wanted, form);
@@ -245,7 +245,7 @@ export function Launch() {
       <div className="spread wrap lhead">
         <div>
           <span className="lbadge"><IconRocket size={13} />Launch</span>
-          <h1 className="title ltitle">Build your coin, module by module</h1>
+          <h1 className="title ltitle">Build your coin, hook by hook</h1>
           <p className="sub llead">{STEPS.find((s) => s.key === step)?.lead}</p>
         </div>
         <button
@@ -360,8 +360,8 @@ function Summary({ form, ctx, f, problems, built }: { form: LaunchForm; ctx: Lau
           </>
         )}
       </Card>
-      <Card title="Modules" hint={mods.length === 0 ? undefined : "Fixed at launch."}>
-        {mods.length === 0 ? <p className="muted small">None yet. A coin with no modules pays the 1% base fee only.</p> : (
+      <Card title="Hooks" hint={mods.length === 0 ? undefined : "Fixed at launch."}>
+        {mods.length === 0 ? <p className="muted small">None yet. A coin with no hooks pays the 1% base fee only.</p> : (
           <div className="chips">{mods.map((m) => <Badge key={m.key} title={m.blurb} kind={m.group === "Launch option" ? "accent" : undefined}>{m.name}</Badge>)}</div>
         )}
       </Card>
@@ -456,8 +456,8 @@ function Review(p: {
         </Card>
       )}
 
-      <Card title="Modules on this coin" hint="This set is fixed in the launch transaction. It cannot be changed afterwards.">
-        {mods.length === 0 ? <p className="muted small">No modules: the 1% base fee only.</p> : (
+      <Card title="Hooks on this coin" hint="This set is fixed in the launch transaction. It cannot be changed afterwards.">
+        {mods.length === 0 ? <p className="muted small">No hooks: the 1% base fee only.</p> : (
           <div className="chips">{mods.map((m) => <Badge key={m.key} title={m.blurb} kind={m.group === "Launch option" ? "accent" : undefined}>{m.name}</Badge>)}</div>
         )}
       </Card>
@@ -475,7 +475,7 @@ function Review(p: {
           devBuy > 0n && ["Dev buy", <span className="num">{amount(devBuy, f.decimals, 6)} {f.symbol}</span>],
           ["Sent with the launch", <b className="num">{amount(built.value, 18, 6)} ETH</b>],
         ]} />
-        <p className="hint mt-s">Plus the network's gas. A launch with many modules or several pairs uses more gas.{f.primary && f.pairIsWeth && built.value > 0n ? ` About ${usd((Number(built.value) / 1e18) * (Number(f.primary.usd8) / 1e8))}.` : ""}</p>
+        <p className="hint mt-s">Plus the network's gas. A launch with many hooks or several pairs uses more gas.{f.primary && f.pairIsWeth && built.value > 0n ? ` About ${usd((Number(built.value) / 1e18) * (Number(f.primary.usd8) / 1e8))}.` : ""}</p>
 
         {list.length > 0 && (
           <div className="mt">
