@@ -13,10 +13,13 @@ import { Explore } from "./pages/Explore";
 
 const TokenPage = lazy(() => import("./pages/Token").then((m) => ({ default: m.TokenPage })));
 const LaunchPage = lazy(() => import("./pages/Launch").then((m) => ({ default: m.LaunchPage })));
+const PROTOCOL = String(import.meta.env.VITE_PROTOCOL ?? "");
 const AdminPage =
-  String(import.meta.env.VITE_PROTOCOL ?? "") === "stable-v3"
+  PROTOCOL === "stable-v3"
     ? lazy(() => import("./pages/AdminStable").then((m) => ({ default: m.AdminStable })))
-    : lazy(() => import("./pages/Admin").then((m) => ({ default: m.AdminPage })));
+    : PROTOCOL === "pad"
+      ? lazy(() => import("./pages/AdminPad").then((m) => ({ default: m.AdminPad })))
+      : lazy(() => import("./pages/Admin").then((m) => ({ default: m.AdminPage })));
 const DocsPage = lazy(() => import("./pages/Docs").then((m) => ({ default: m.DocsPage })));
 const ProfilePage = lazy(() => import("./pages/Profile").then((m) => ({ default: m.ProfilePage })));
 const FlywheelPage = lazy(() => import("./pages/Flywheel").then((m) => ({ default: m.FlywheelPage })));

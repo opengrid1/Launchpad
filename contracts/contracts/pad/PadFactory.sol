@@ -117,6 +117,8 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         address buybackVault;
         address evolve;
         address dao;
+        uint256 wethUsd8; // ETH price on file at deployment
+        address wethFeed; // ETH/USD feed, or zero
     }
 
     struct QuoteAsset {
@@ -227,6 +229,10 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         feeRecipient = feeRecipient_;
         INITIAL_MARKET_CAP_USD_8 = startMcapUsd8_;
         LAUNCH_FEE = launchFee_;
+        // ETH is a pair asset from the start; the admin can re-price it, never retire it
+        require(d.wethUsd8 > 0 || d.wethFeed != address(0), "eth price");
+        quoteAssets[d.weth] = QuoteAsset({approved: true, listed: true, usd8: d.wethUsd8, feed: d.wethFeed});
+        quoteList.push(d.weth);
         for (uint256 i = 0; i < pluginModules.length; i++) {
             pluginOf[pluginModules[i]] = pluginAddrs[i];
             isListedPlugin[pluginAddrs[i]] = true;

@@ -97,6 +97,7 @@ export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigi
     poolManager: PM, hook: hookAddr, bank: BANK, weth: WETH, coinDeployer: await coinDeployer.getAddress(),
     floorVault: await floor.getAddress(), holderVault: await holders.getAddress(), buybackVault: await vest.getAddress(),
     evolve: await evolve.getAddress(), dao: await dao.getAddress(),
+    wethUsd8: opts.ethUsd8 ?? 3_000n * 10n ** 8n, wethFeed: ethers.ZeroAddress,
   };
   const factory = await d(
     "PadFactory", deployer.address, admin.address, deps, await furnace.getAddress(),
@@ -110,7 +111,6 @@ export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigi
 
   const router = await d("PadRouter", PM, FACTORY, WETH);
   await (await factory.setConverter(await router.getAddress())).wait();
-  await (await factory.connect(admin).setQuoteAsset(WETH, true, opts.ethUsd8 ?? 3_000n * 10n ** 8n, ethers.ZeroAddress)).wait();
 
   return {
     deployer, admin, creator, alice, bob, carol, keeper,
