@@ -12,6 +12,8 @@
   --accent: #7c4dff;
   --accent-ink: #fff;
   --accent-text: #a98bff;
+  /* buttons: blue-violet that turns to orchid */
+  --accent-fill: linear-gradient(120deg, #4a35ff 0%, #8a4dff 55%, #c85cff 100%);
   --up: #22c55e;
   --down: #ef4444;
   --warn: #f2b84b;
@@ -107,7 +109,7 @@ img { display: block; max-width: 100%; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 17px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); font-weight: 600; cursor: pointer; white-space: nowrap; transition: filter 0.12s, border-color 0.12s; }
 .btn:hover:not(:disabled) { border-color: var(--ink-3); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary { background: var(--accent-fill) border-box; color: var(--accent-ink); border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26); }
 .btn.buy { background: var(--up); color: #04150d; border-color: var(--up); }
 .btn.sell { background: var(--down); color: #1c0508; border-color: var(--down); }
 .btn.primary:hover:not(:disabled), .btn.buy:hover:not(:disabled), .btn.sell:hover:not(:disabled) { filter: brightness(1.08); }
@@ -385,7 +387,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .dock a.on { color: var(--ink); }
   .dock a.on svg { color: var(--accent-text); }
   .dock .launch { margin-top: -26px; padding-top: 0; }
-  .dock .launch i { width: 56px; height: 56px; border-radius: 18px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 0 0 5px var(--bg), 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .dock .launch i { width: 56px; height: 56px; border-radius: 18px; background: var(--accent-fill); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 0 0 5px var(--bg), 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent); }
   .dock .launch span { color: var(--ink); margin-top: 3px; }
   .foot-in { padding: 16px 16px 26px; }
   .toasts { bottom: calc(80px + env(safe-area-inset-bottom)); }
@@ -626,7 +628,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .nav a.on { background: #15131a; border-color: #2c2934; color: #f3f1f6; }
   .top-actions { gap: 8px; }
   .top .btn { height: 44px; padding: 0 14px; border-radius: 6px; font-size: 15px; font-weight: 600; background: #000; border-color: rgba(255, 255, 255, 0.12); }
-  .top .btn.launchcta { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); border-radius: 11px; padding: 0 16px; }
+  .top .btn.launchcta { background: var(--accent-fill) border-box; border-color: transparent; color: var(--accent-ink); border-radius: 11px; padding: 0 16px; }
   .top .iconbtn { width: 40px; height: 40px; border-radius: 8px; }
   .page { padding-top: 22px; }
   .title { font-size: 34px; line-height: 34px; letter-spacing: -0.02em; }
@@ -756,9 +758,9 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 .nav a.on svg { color: var(--accent-text); opacity: 1; }
 .dock a svg, .dock button svg { width: 22px; height: 22px; }
 .dock a.on svg { color: var(--accent-text); }
-.dock .launch i { background: linear-gradient(160deg, #9a75ff, #6d3df5); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 4px rgba(10, 10, 12, 0.96), 0 10px 26px color-mix(in srgb, var(--accent) 28%, transparent); }
+.dock .launch i { background: var(--accent-fill); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 4px rgba(10, 10, 12, 0.96), 0 10px 26px color-mix(in srgb, var(--accent) 28%, transparent); }
 .dock .launch i svg { width: 26px; height: 26px; }
-.top .btn.launchcta { background: linear-gradient(160deg, #9a75ff, #6d3df5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); border-color: #8257ff; }
+.top .btn.launchcta { background: var(--accent-fill) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 22px rgba(120, 70, 255, 0.30); border-color: transparent; }
 .lbadge svg { flex: none; }
 @media (max-width: 720px) {
   .dock .launch i { width: 48px; height: 48px; border-radius: 14px; margin-top: -6px; }
