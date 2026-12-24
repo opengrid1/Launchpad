@@ -10,7 +10,7 @@
 // created without it. Plain ethers, resumable: every step is recorded in
 // DEPLOY_FILE and skipped when already done. Build first with the size config:
 //   HARDHAT_CONFIG=hardhat.config.size.ts npx hardhat compile
-//   CHAIN=ink|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
+//   CHAIN=ink|inkpad3|base|basepad [STOCKS=0] [RENOUNCE=0] RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [SWEEP_TO=0x...] node scripts/deploy-stockpad.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
@@ -29,6 +29,22 @@ const CHAINS = {
     set: "pad2",
     platformBps: 2000,
     record: "ink-pad2.json",
+    tipGwei: "0.001",
+  },
+  // The modular launchpad on Ink (contracts/v4/pad3): a 1% base fee on every coin, of which the
+  // platform keeps PLATFORM_BPS (default 30%) and the creator the rest; each coin adds its own
+  // modules. The factory has no liquidity removal. Not named yet.
+  inkpad3: {
+    chainId: 57073,
+    poolManager: "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    weth: "0x4200000000000000000000000000000000000006",
+    swapRouter02: "0x177778F19E89dD1012BdBe603F144088A95C4B53",
+    ethUsdFeed: "0x963d5d3aD2Dfd3fe759d376fF62A0963176DBdF5",
+    payoutLimits: [50, 25, 1_000_000],
+    quotes: "ink-stock-quotes.json",
+    set: "pad3",
+    platformBps: Number(process.env.PLATFORM_BPS ?? 3000),
+    record: "ink-pad3.json",
     tipGwei: "0.001",
   },
   base: {
@@ -73,8 +89,16 @@ const FLAG_MASK = (1n << 14n) - 1n;
 const BATCH = Number(process.env.BATCH ?? 20);
 
 const art = (rel, name) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${name}.sol`, `${name}.json`), "utf8"));
-const PAD2 = C.set === "pad2";
-const A = {
+const PAD3 = C.set === "pad3";
+// The modular set is deployed and wired exactly like the second one.
+const PAD2 = C.set === "pad2" || PAD3;
+const A = PAD3 ? {
+  HookDeployer: art("v4/test", "HookDeployer"),
+  Hook: art("v4/pad3", "Pad3Hook"),
+  TokenDeployer: art("v4/pad3", "Pad3TokenDeployer"),
+  Factory: art("v4/pad3", "Pad3Factory"),
+  Router: art("v4/pad2", "PadV2Router"), // reads only the factory's listings and pool keys, which pad3 keeps
+} : {
   HookDeployer: art("v4/test", "HookDeployer"),
   Hook: PAD2 ? art("v4/pad2", "PadV2Hook") : art("v4/eth", "StockPadHook"),
   TokenDeployer: PAD2 ? art("v4/pad2", "PadV2TokenDeployer") : art("v4/eth", "StockPadTokenDeployer"),
@@ -227,7 +251,7 @@ const A = {
   Object.assign(dep, {
     chainId: Number(net.chainId), admin, feeRecipient: await factory.feeRecipient(), deployer: wallet.address, ethUsd8: price.toString(),
     uniswap: { poolManager: POOL_MANAGER, weth: WETH, swapRouter02: ROUTER02 },
-    fees: PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
+    fees: PAD3 ? { baseBps: 100, platformBpsOfBase: C.platformBps, perCoin: "hook tax 0 to 9% and where its pot goes, anti-snipe, Max Tx, Anti-MEV and creator vesting, chosen by each coin's creator" } : PAD2 ? { platformBps: C.platformBps, perCoin: "trade fee 1 to 3% and its division between creator, holders and buyback-and-burn, chosen by each coin's creator" } : { taxBps: TAX_BPS, creatorBps: CREATOR_BPS, holderBps: HOLDER_BPS, platformBps: 10000 - CREATOR_BPS - HOLDER_BPS },
     payoutLimits: { visits: PAYOUT_LIMITS[0], sends: PAYOUT_LIMITS[1], minSendUsd8: PAYOUT_LIMITS[2] },
     rewards: "sent to holders' wallets by the coin: on the holder's own move and in rotation on every swap",
   });

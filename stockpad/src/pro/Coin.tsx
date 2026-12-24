@@ -106,7 +106,7 @@ function Coin({ t }: { t: Token }) {
 
           <section className="k-panel k-what">
             <h2>What this coin does</h2>
-            <div className="k-what-fee"><b>{t.fees.taxPct}%</b><span>fee on every buy and sell, taken in {unit} inside the pool</span></div>
+            <div className="k-what-fee"><b>{t.fees.taxPct}%</b><span>fee on every buy and sell, taken in {unit} inside the pool{t.fees.mods && t.fees.mods.hookTaxPct > 0 ? `: ${t.fees.mods.basePct}% base fee plus ${t.fees.mods.hookTaxPct}% hook tax` : ""}</span></div>
             {mechsOf(t.fees).map((k) => { const m = MECHS[k]; return (
               <div className="k-what-row" key={k} style={{ ["--c" as string]: m.color }}>
                 <i><m.Icon weight="fill" /></i>

@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-route
 import { useAccount } from "wagmi";
 
 import { Icon } from "./components/Icon";
-import { BRAND, DEMO, env, INK, PRO, NEXT, LEGACY } from "./lib/env";
+import { BRAND, DEMO, env, INK, PAD3, PRO, NEXT, LEGACY } from "./lib/env";
 import { short, usd } from "./lib/format";
 import { useConfig, useIsAdmin, useToast } from "./lib/hooks";
 import { openWalletModal } from "./lib/wallet";
@@ -17,6 +17,7 @@ import Stats from "./pro/Stats";
 import Stocks from "./pro/Stocks";
 import ProLaunch from "./pro/Launch";
 import ProDocs from "./pro/Docs";
+import Pad3Launch from "./pad3/Launch";
 import { InkShell } from "./inkpro/Shell";
 import InkExplore from "./inkpro/Explore";
 import Markets from "./ink/Markets";
@@ -47,7 +48,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/t/:address" element={<ProCoin />} />
-          <Route path="/launch" element={<ProLaunch />} />
+          <Route path="/launch" element={PAD3 ? <Pad3Launch /> : <ProLaunch />} />
           <Route path="/portfolio" element={<Me />} />
           <Route path="/me" element={<Navigate to="/portfolio" replace />} />
           <Route path="/mechanics" element={<Mechanics />} />

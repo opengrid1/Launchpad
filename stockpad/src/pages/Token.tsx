@@ -9,7 +9,7 @@ import { Chart } from "../components/Chart";
 import { Art } from "../components/Art";
 import { Copy } from "../components/Copy";
 import { client, type CoinFees, type PairInfo } from "../lib/client";
-import { AUTO_SEND, env, FEE_SPLIT, FEES, feeSplitLabel, NEXT, isPinned } from "../lib/env";
+import { AUTO_SEND, env, FEE_SPLIT, FEES, feeSplitLabel, NEXT, isPinned, PAD3 } from "../lib/env";
 import { ago, cnum, dateShort, hype, num, pct, short, usd, wei } from "../lib/format";
 import { runTx, useBalances, useCandles, useEthUsd, useFeeNow, useHolders, useRewards, useToken, useTrades, type Token } from "../lib/hooks";
 import { ensureWallet, openWalletModal } from "../lib/wallet";
@@ -151,11 +151,12 @@ export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "b
   const pairPerEth = pair.usd > 0 && ethUsd > 0 ? ethUsd / pair.usd : 1;
   const k = payEth && !pair.isNative ? pairPerEth : 1;
   const spot = priceWei > 0n ? (side === "buy" ? BigInt(Math.floor((Number(amountWei) * k * 1e18) / Number(priceWei))) : BigInt(Math.floor((Number(amountWei) * Number(priceWei)) / 1e18 / k))) : 0n;
-  const feeBps = fee?.total ?? baseTaxPct * 100;
+  // Modular set: the launch surcharge is on buys only, so a sell pays the steady fee.
+  const feeBps = fee ? (PAD3 && side === "sell" ? fee.base : fee.total) : baseTaxPct * 100;
   const out = sim ?? (spot * BigInt(10_000 - feeBps)) / 10_000n;
   const outNum = wei(out);
   const impact = spot > 0n && sim != null ? (1 - Number(sim) / Number(spot)) * 100 : null;
-  const surcharge = !!fee && fee.total > fee.base;
+  const surcharge = !!fee && feeBps > fee.base;
   const over = side === "buy" ? !!bal && amountWei > payBal : !!bal && amountWei > bal.token;
   const max = () => { if (!bal) return; if (side === "buy") { const keep = payEth ? parseEther("0.005") : 0n; setAmt(formatEther(payBal > keep ? payBal - keep : 0n)); } else setAmt(formatEther(bal.token)); };
   const chip = (f: number) => { if (side === "buy") setAmt(String(f)); else if (bal) setAmt(formatEther((bal.token * BigInt(Math.round(f * 100))) / 100n)); };
@@ -186,7 +187,7 @@ export function TradePanel({ token, symbol, priceWei, pair, ethUsd, initial = "b
         <dt>{sim != null ? "Price impact" : "Quote"}</dt><dd>{sim != null ? (impact != null ? `${Math.max(0, impact).toFixed(2)}%` : "—") : "spot"}</dd>
         <dt>Fee</dt><dd className={surcharge ? "down" : ""}>{(feeBps / 100).toFixed(0)}%{surcharge ? " · launch surcharge" : ` · ${fees ? feeSplitLabel(fees) : FEE_SPLIT}`}</dd>
       </dl>
-      {surcharge && <div className="warn">Anti-snipe: the fee is {(feeBps / 100).toFixed(0)}% right now and drops back to {baseTaxPct}% within 20 seconds of launch.</div>}
+      {surcharge && <div className="warn">Anti-snipe: the fee is {(feeBps / 100).toFixed(0)}% right now and drops back to {baseTaxPct}% {PAD3 && fees?.mods?.snipeSeconds ? `within ${fees.mods.snipeSeconds} seconds of launch. Sells are not affected.` : "within 20 seconds of launch."}</div>}
       {over && <div className="warn">More than you have.</div>}
       <button className={"big " + (side === "sell" ? "down" : "up")} disabled={isConnected && (amountWei === 0n || over)} onClick={go}>{!isConnected ? "Connect wallet" : side === "buy" ? `Buy ${symbol}` : `Sell ${symbol}`}</button>
       <p className="note">{NEXT
@@ -211,7 +212,8 @@ export function Rewards({ token, pair, fees }: { token: Address; pair: PairInfo;
       {data.isCreator && (fees?.creatorPct ?? FEES.creatorPct) > 0 && (
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
           <div className="between"><div><div className="caps">Creator fees</div><div className="v">{hype(wei(data.creatorFees), 5)} <span className="dim" style={{ fontSize: 14, fontWeight: 600 }}>{unit}</span></div></div><span className="faint" style={{ fontSize: 12 }}>lifetime {hype(wei(data.totalCreator), 4)}</span></div>
-          {data.creatorFees > 0n && <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}><button className="btn acc sm" onClick={claim("Claim creator fees", () => client.claimCreatorFees(token, false))}>Claim {pair.isNative ? "ETH" : unit}</button>{canEth && <button className="btn sm" onClick={claim("Claim creator fees as ETH", () => client.claimCreatorFees(token, true))}>Claim as ETH</button>}</div>}
+          {data.creatorClaimable < data.creatorFees && <p className="note" style={{ marginTop: 8 }}>Vesting: {hype(wei(data.creatorClaimable), 5)} {unit} can be claimed now; {hype(wei(data.creatorFees - data.creatorClaimable), 5)} {unit} is still locked{fees?.mods?.vestDays ? ` and unlocks over ${+fees.mods.vestDays.toFixed(1)} days from launch` : ""}.</p>}
+          {data.creatorClaimable > 0n && <div className="row" style={{ marginTop: 12, flexWrap: "wrap" }}><button className="btn acc sm" onClick={claim("Claim creator fees", () => client.claimCreatorFees(token, false))}>Claim {pair.isNative ? "ETH" : unit}</button>{canEth && <button className="btn sm" onClick={claim("Claim creator fees as ETH", () => client.claimCreatorFees(token, true))}>Claim as ETH</button>}</div>}
         </div>
       )}
       {!NEXT && <p className="note">{AUTO_SEND

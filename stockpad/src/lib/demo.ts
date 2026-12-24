@@ -142,7 +142,7 @@ export class DemoClient extends StockPadClient {
   override subscribeToTrades(): () => void { return () => undefined; }
   override async rewards(token: Address): Promise<RewardsView> {
     const t = this.find(token); const rw = t?.rewards ?? { holders: 0n, creator: 0n, platform: 0n };
-    return { pending: 0n, creatorFees: 0n, platformFees: rw.platform / 5n, totalHolder: rw.holders, totalCreator: rw.creator, totalPlatform: rw.platform, isCreator: false, balance: 0n };
+    return { pending: 0n, creatorFees: 0n, creatorClaimable: 0n, platformFees: rw.platform / 5n, totalHolder: rw.holders, totalCreator: rw.creator, totalPlatform: rw.platform, isCreator: false, balance: 0n };
   }
   override async feeNow(token: Address): Promise<{ total: number; base: number }> { const t = this.find(token); const fresh = !!t && NOW - t.createdAt < 20; return { total: fresh ? 6000 : FEES.taxPct * 100, base: FEES.taxPct * 100 }; }
   override async previewSwapOut(): Promise<bigint | null> { return null; }

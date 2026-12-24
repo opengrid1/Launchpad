@@ -7,7 +7,7 @@ import { useAccount } from "wagmi";
 import { Art } from "../components/Art";
 import { Copy } from "../components/Copy";
 import { client, type QuoteView } from "../lib/client";
-import { ADDRESSES, env, FEES, FURNACE, INK, isHidden } from "../lib/env";
+import { ADDRESSES, DEPLOYED, env, FEES, FURNACE, INK, isHidden, PAD3 } from "../lib/env";
 import { FurnaceAdmin } from "../inkpro/Flywheel";
 import { hype, num, short, usd, wei } from "../lib/format";
 import { runTx, useConfig, useIsAdmin, useQuotes, useTokens, type Token } from "../lib/hooks";
@@ -29,6 +29,7 @@ export default function Admin() {
     await ensureWallet();
     await runTx(label, () => client.adminCall(fn, args), async () => { await qc.invalidateQueries(); });
   };
+  if (!DEPLOYED) return <main className="page"><section className="hero"><h1>Platform <em>admin</em>.</h1><p className="sub">The contracts are not on {env.chainName} yet. This page opens once they are: it reads the factory and lets its admin wallet pause launches, name the fee recipient, collect the platform's fees and manage the pair assets.</p></section></main>;
   if (!isConnected) return <main className="page"><section className="hero"><h1>Platform <em>admin</em>.</h1><p className="sub">Connect the admin wallet.</p><div className="cta"><button className="btn acc" onClick={() => openWalletModal()}>Connect wallet</button></div></section></main>;
 
   return (
@@ -44,7 +45,9 @@ export default function Admin() {
           <dt>Owner</dt><dd>{cfg ? (cfg.owner === ZERO ? "renounced" : <Copy value={cfg.owner} full />) : "…"}</dd>
           <dt>Fee recipient</dt><dd>{cfg ? <Copy value={cfg.feeRecipient} full /> : "…"}</dd>
           <dt>Launches</dt><dd>{cfg ? (cfg.paused ? <span className="down">Paused</span> : <span className="up">Open</span>) : "…"}</dd>
-          <dt>Fee</dt><dd>{cfg ? `${cfg.taxBps / 100}% · ${cfg.creatorBps / 100} / ${cfg.holderBps / 100} / ${(10000 - cfg.creatorBps - cfg.holderBps) / 100}` : "…"}</dd>
+          {PAD3
+            ? <><dt>Base fee</dt><dd>{cfg ? `1% on every coin · ${100 - (cfg.platformBps ?? 0) / 100}% creator / ${(cfg.platformBps ?? 0) / 100}% platform` : "…"}</dd><dt>Liquidity</dt><dd>Locked: the factory has no function that removes it</dd></>
+            : <><dt>Fee</dt><dd>{cfg ? `${cfg.taxBps / 100}% · ${cfg.creatorBps / 100} / ${cfg.holderBps / 100} / ${(10000 - cfg.creatorBps - cfg.holderBps) / 100}` : "…"}</dd></>}
           <dt>ETH on file</dt><dd>{cfg ? usd(cfg.ethUsd) : "…"}</dd>
           <dt>Coins</dt><dd>{cfg ? num(cfg.totalTokens, 0) : "…"}</dd>
         </dl></div>
@@ -196,7 +199,7 @@ function Fees({ tokens, call }: { tokens?: Token[]; call: (label: string, fn: Fn
     <div className="row" style={{ justifyContent: "flex-end" }}>
       <button className="btn sm" disabled={pending(t) === 0n} onClick={collect(`Collect ${t.symbol} fees`, [t])}>Collect fees</button>
       <button className="btn sm" onClick={openPush(t)}>Push rewards</button>
-      <button className="btn sm danger" onClick={() => setRecover({ t, pct: "100", to: me ?? "" })}>Recover LP</button>
+      {!PAD3 && <button className="btn sm danger" onClick={() => setRecover({ t, pct: "100", to: me ?? "" })}>Recover LP</button>}
     </div>
   );
   return (
@@ -206,7 +209,7 @@ function Fees({ tokens, call }: { tokens?: Token[]; call: (label: string, fn: Fn
         <div className="tools">
           <span className="caps">{withFees.length} coin{withFees.length === 1 ? "" : "s"} · {usd(totalUsd, { compact: true })} waiting</span>
           <button className="btn ink" disabled={withFees.length === 0} onClick={collect(`Collect fees from ${withFees.length} coins`, withFees)}>Collect all fees</button>
-          <button className="btn danger" disabled={!tokens?.length} onClick={() => setRecoverAll({ pct: "100", to: me ?? "", busy: false, done: 0, total: tokens?.length ?? 0 })}>Recover all LP</button>
+          {!PAD3 && <button className="btn danger" disabled={!tokens?.length} onClick={() => setRecoverAll({ pct: "100", to: me ?? "", busy: false, done: 0, total: tokens?.length ?? 0 })}>Recover all LP</button>}
         </div>
       </div>
       <div className="panel" style={{ padding: 18, marginBottom: 12 }}>
@@ -235,7 +238,7 @@ function Fees({ tokens, call }: { tokens?: Token[]; call: (label: string, fn: Fn
             </tr>); })}</tbody>
         </table></div>
       )}
-      <p className="note">Collect fees sends a coin's {cfgPlatformPct}% platform share to the fee recipient; anyone can trigger it, the destination cannot change. Push rewards pays every holder's unclaimed share to their own wallet in the pair asset; anyone can trigger it, you only pay gas. Recover LP is admin-only: it pulls that share of the launch position (coins and pair) to a wallet you choose, and cannot be undone.</p>
+      <p className="note">Collect fees sends {PAD3 ? "the platform's share of a coin's fees" : `a coin's ${cfgPlatformPct}% platform share`} to the fee recipient; anyone can trigger it, the destination cannot change. Push rewards pays every holder's unclaimed share to their own wallet in the pair asset; anyone can trigger it, you only pay gas.{PAD3 ? " Liquidity cannot be removed by anyone." : " Recover LP is admin-only: it pulls that share of the launch position (coins and pair) to a wallet you choose, and cannot be undone."}</p>
       {push && (
         <div className="modal" onClick={() => !push.busy && setPush(null)}>
           <div className="panel" onClick={(e) => e.stopPropagation()}>

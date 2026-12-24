@@ -2,12 +2,17 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChartLineDown, ClockCountdown, LockKey, Stairs } from "@phosphor-icons/react";
 
-import { BRAND, FEES, INK, isHidden, LIQUIDITY_LOCKED } from "../lib/env";
+import { BRAND, FEES, INK, isHidden, LIQUIDITY_LOCKED, PAD3 } from "../lib/env";
 import { Flywheel } from "../inkpro/Flywheel";
 import { useTokens } from "../lib/hooks";
 import { MECHS, MECH_KEYS } from "./mech";
 
-const NEXT = [
+const NEXT = PAD3 ? [
+  { Icon: Stairs, t: "Backed floor", d: "Part of the fee backs a floor price that holders can always redeem at." },
+  { Icon: ChartLineDown, t: "Dynamic fees", d: "The fee rises with the size of the trade, so big dumps pay more." },
+  { Icon: ClockCountdown, t: "Diamond hands", d: "The longer a wallet holds, the less its sells pay." },
+  { Icon: LockKey, t: "Jackpot", d: "Every buy is a ticket; part of the fee is drawn to a buyer." },
+] : [
   { Icon: ChartLineDown, t: "Dynamic fees", d: "The fee rises with the size of the trade, so big dumps pay more." },
   { Icon: LockKey, t: "Gated buy", d: "For a window after launch, only chosen wallets or holders of a chosen coin can buy." },
   { Icon: ClockCountdown, t: "Creator vesting", d: "The creator's share unlocks over time, not all at once." },
@@ -54,7 +59,7 @@ export default function Mechanics() {
     <main className="k-page k-narrow">
       <header className="k-phead">
         <h1>Mechanics</h1>
-        <p>A creator picks these once, when the coin is launched. After that nobody can change them, the creator included.</p>
+        <p>{PAD3 ? "Modules a creator can switch on when the coin is launched. After that nobody can change them, the creator included." : "A creator picks these once, when the coin is launched. After that nobody can change them, the creator included."}</p>
       </header>
       <div className="k-mgrid">
         {MECH_KEYS.map((k) => { const m = MECHS[k]; const n = tokens.filter((t) => m.has(t.fees)).length; return (
@@ -70,9 +75,15 @@ export default function Mechanics() {
       <section className="k-fixed">
         <h2>The same for every coin</h2>
         <dl>
+          {PAD3 ? (<>
+          <div><dt>Base fee</dt><dd>1% of every buy and sell, in ETH or the paired stock</dd></div>
+          <div><dt>Who gets it</dt><dd>{100 - FEES.platformPct}% the creator, {FEES.platformPct}% the platform</dd></div>
+          <div><dt>Hook tax</dt><dd>Optional, up to 9% more. It fills the coin's pot, which goes to burn, Deepen LP, holders and the creator in the shares set at launch</dd></div>
+          </>) : (<>
           <div><dt>Trade fee</dt><dd>1%, 2% or 3%, chosen by the creator</dd></div>
           <div><dt>Platform share</dt><dd>{FEES.platformPct}% of every fee</dd></div>
           <div><dt>First 20 seconds</dt><dd>The fee starts at 99% and falls to the coin's own fee. The extra goes to the platform</dd></div>
+          </>)}
           <div><dt>Supply</dt><dd>1,000,000,000, all placed in the pool at launch</dd></div>
           <div><dt>Liquidity</dt><dd>{LIQUIDITY_LOCKED ? "Locked in the pool for good" : "Held by the launchpad contract. It is not locked: the platform admin can remove it"}</dd></div>
         </dl>

@@ -18,13 +18,30 @@ export const BASE = !!import.meta.env.VITE_BASE;
  *  on the second contract set (each creator picks what the fee does), in the
  *  third design (src/pro). Coins pair with ETH. */
 export const PADBASE = !!import.meta.env.VITE_PADBASE;
-/** Builds in the third design (src/pro) on the second contract set. */
-export const PRO = INK || PADBASE;
+/** VITE_PAD3=1 builds the modular launchpad on Ink (contracts/v4/pad3): a 1% base fee on every
+ *  coin, and modules the creator switches on at launch (hook tax and its pot, anti-snipe, vesting).
+ *  It has no name yet: VITE_PAD_NAME sets one, and VITE_FACTORY / VITE_HOOK / VITE_ROUTER /
+ *  VITE_START_BLOCK point the build at a deployment. Without them the site says it is not live. */
+export const PAD3 = !!import.meta.env.VITE_PAD3;
+/** Builds in the third design (src/pro) on the second or the modular contract set. */
+export const PRO = INK || PADBASE || PAD3;
 /** Builds on Base, whichever launchpad. */
 const ON_BASE = BASE || PADBASE;
-/** Builds after the first design: Stonkyard, Inkreum and the new Base launchpad. */
-export const NEXT = INK || BASE || PADBASE;
-const GEN = BASE
+/** Builds on Ink, whichever launchpad. */
+const ON_INK = INK || PAD3;
+/** Builds after the first design: Stonkyard, Inkreum, the new Base launchpad and the modular one. */
+export const NEXT = INK || BASE || PADBASE || PAD3;
+const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+const GEN = PAD3
+  ? {
+      // The modular launchpad: not deployed yet. `fees` describes the 1% base fee, of which the
+      // platform keeps `platformPct` and the creator the rest; each coin adds its own modules.
+      factory: ZERO_ADDR, hook: ZERO_ADDR, router: ZERO_ADDR,
+      startBlock: "0", fees: { taxPct: 1, creatorPct: 70, holderPct: 0, platformPct: 30 },
+      pinned: [] as string[],
+      hidden: String(import.meta.env.VITE_HIDDEN ?? "").toLowerCase().split(",").filter(Boolean),
+    }
+  : BASE
   ? {
       // Stonkyard on Base, deployed 2026-12-15 (contracts/deployments/base-stockpad.json).
       // It replaced a first deployment of the same day (base-stockpad-retired-1.json).
@@ -93,7 +110,7 @@ const NET = ON_BASE
       /** Holders paid per swap by the coin, and the smallest amount it sends. */
       paidPerSwap: 15, minSendUsd: 0.05,
     }
-  : INK
+  : ON_INK
   ? {
       chainId: 57073, chainName: "Ink", stockIssuer: "xStocks", rpcs: INK_RPCS, logRpcs: ["https://rpc-qnd.inkonchain.com", "https://rpc-gel.inkonchain.com"],
       explorerUrl: "https://explorer.inkonchain.com", explorerName: "Ink Explorer", dexscreenerChain: "ink", secondsPerBlock: 1,
@@ -156,8 +173,17 @@ export const chain = defineChain({
 });
 
 /** The new Base launchpad's name: one place to change it (VITE_PAD_NAME overrides). */
-const PAD_NAME = String(import.meta.env.VITE_PAD_NAME ?? "Eqty");
-export const BRAND = PADBASE
+const PAD_NAME = String(import.meta.env.VITE_PAD_NAME ?? (import.meta.env.VITE_PAD3 ? "Launchpad" : "Eqty"));
+export const BRAND = PAD3
+  ? {
+      name: PAD_NAME,
+      tagline: "Coins that choose what their fee does.",
+      url: String(import.meta.env.VITE_PAD_URL ?? ""),
+      x: String(import.meta.env.VITE_PAD_X ?? ""),
+      xSuspended: false,
+      description: "Launch a coin on Ink in one transaction. Every trade pays a 1% fee; add modules to burn, deepen the pool, pay holders or protect the launch.",
+    }
+  : PADBASE
   ? {
       name: PAD_NAME,
       tagline: "Meme coins paired with real stocks, on Base.",
@@ -219,7 +245,9 @@ export const HIDDEN_TOKENS = new Set<string>(GEN.hidden);
 export const isHidden = (address: string) => HIDDEN_TOKENS.has(address.toLowerCase());
 
 /** Colours the charts draw with (canvas and SVG cannot read the stylesheet's variables). */
-export const THEME = PADBASE
+export const THEME = PAD3
+  ? { acc: "#22D3EE", accRgb: "34,211,238", accInk: "#67E8F9", accInkRgb: "103,232,249", bg: "#0A0C10", line2: "#1E232C", ink3: "#6B7482" }
+  : PADBASE
   ? { acc: "#C6F432", accRgb: "198,244,50", accInk: "#D4FF5C", accInkRgb: "212,255,92", bg: "#09090B", line2: "#1F1F25", ink3: "#71717A" }
   : BASE
   ? { acc: "#1F5BFF", accRgb: "31,91,255", accInk: "#8FB0FF", accInkRgb: "143,176,255", bg: "#05070D", line2: "#1F2A42", ink3: "#6B7690" }
@@ -230,7 +258,7 @@ export const THEME = PADBASE
 /** The live factory has no admin liquidity removal. Eqty's factory still has `collect`, so it stays false there.
  *  Inkreum shows the locked wording while its factory is being replaced by one without `collect`;
  *  launching from the site is held (LAUNCH_HOLD) until the new factory is live, so no coin is launched under it early. */
-export const LIQUIDITY_LOCKED = INK;
+export const LIQUIDITY_LOCKED = INK || PAD3;
 export const LAUNCH_HOLD = INK;
 /** Every Inkreum coin so far is on the factory that still has `collect`, so a coin's own page says so,
  *  whatever the platform-wide wording (LIQUIDITY_LOCKED) describes. */

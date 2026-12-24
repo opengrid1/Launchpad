@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowsLeftRight, Check, Coins, RocketLaunch, X as XIcon } from "@phosphor-icons/react";
 
 import { Copy } from "../components/Copy";
-import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, FEES, INK, LIQUIDITY_LOCKED } from "../lib/env";
+import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, FEES, INK, LIQUIDITY_LOCKED, PAD3 } from "../lib/env";
 import { useQuotes } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
 import { MECH_KEYS, MECHS } from "./mech";
@@ -25,7 +25,7 @@ export default function Docs() {
 
       <div className="k-dgrid">
         <nav className="k-toc" aria-label="On this page">
-          {SECTIONS.filter(([id]) => (id !== "contracts" || live) && !(INK && (id === "mechanics" || id === "payouts")) && !(!INK && id === "flywheel")).map(([id, t]) => <a key={id} href={`#${id}`}>{t}</a>)}
+          {SECTIONS.filter(([id]) => (id !== "contracts" || live) && !(PAD3 && id === "open") && !(INK && (id === "mechanics" || id === "payouts")) && !(!INK && id === "flywheel")).map(([id, t]) => <a key={id} href={`#${id}`}>{t}</a>)}
         </nav>
 
         <div className="k-dmain">
@@ -41,9 +41,16 @@ export default function Docs() {
           <section id="fee">
             <h2>The fee</h2>
             <dl className="k-dl">
+              {PAD3 ? (<>
+              <div><dt>Base fee</dt><dd>1% of every buy and sell, on every coin. {100 - FEES.platformPct}% of it goes to the coin's creator and {FEES.platformPct}% to the platform.</dd></div>
+              <div><dt>Hook tax</dt><dd>Optional: the creator can add up to 9% on top, so a coin's whole fee is between 1% and 10%. The hook tax fills the coin's pot.</dd></div>
+              <div><dt>The pot</dt><dd>Divided by the creator between buyback and burn, deeper liquidity, holders and the creator, in shares that add up to 100%. A creator can also send their own part of the base fee into the pot.</dd></div>
+              <div><dt>What cannot be spent</dt><dd>A burn or liquidity amount the pool cannot take on the spot waits and is tried again on the coin's next trade. It is never given to anyone else.</dd></div>
+              </>) : (<>
               <div><dt>Trade fee</dt><dd>{INK ? "1% or 3%" : "1%, 2% or 3%"}. The creator picks one at launch.</dd></div>
               <div><dt>Platform</dt><dd>{FEES.platformPct}% of every fee, the same for every coin.</dd></div>
               <div><dt>The other {100 - FEES.platformPct}%</dt><dd>{INK ? "To the creator, who claims it any time." : "Divided by the creator between holders, the creator, buyback and burn, and deeper liquidity, in steps of 5%."}</dd></div>
+              </>)}
               <div><dt>After launch</dt><dd>Fixed. Neither the creator nor the platform can change a coin's fee or how it is divided.</dd></div>
             </dl>
           </section>
@@ -71,10 +78,10 @@ export default function Docs() {
 
           {INK && <section id="flywheel"><Flywheel /></section>}
 
-          <section id="open">
+          {!PAD3 && <section id="open">
             <h2>The first 20 seconds</h2>
             <p className="k-dp">For the first 20 seconds after launch the fee starts at 99% and falls steadily to the coin's own fee. The extra goes to the platform. It makes buying in the launch block expensive for bots; no buy is refused.</p>
-          </section>
+          </section>}
 
           <section id="control">
             <h2>Who controls what</h2>

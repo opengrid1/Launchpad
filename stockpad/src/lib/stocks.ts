@@ -34,7 +34,7 @@ export interface Stock {
 }
 
 /** VITE_INK=1 builds for Ink: its wrapped ether and its stock list (stocks-ink.ts). */
-const ON_INK = !!import.meta.env.VITE_INK;
+const ON_INK = !!import.meta.env.VITE_INK || !!import.meta.env.VITE_PAD3;
 /** VITE_BASE=1 builds for Base: coins pair with ETH; no tokenized stock has a real pool there yet. */
 const ON_BASE = !!import.meta.env.VITE_BASE || !!import.meta.env.VITE_PADBASE;
 /** The new Base launchpad: pairs with cbBTC and Coinbase's stocks (stocks-base.ts). */

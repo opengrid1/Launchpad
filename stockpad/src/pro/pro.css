@@ -515,3 +515,14 @@ html[data-pad="ink"] .k-logo span em{font-style:normal;color:var(--acc2)}
 .k-creator-c{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2);font-size:13px;color:var(--ink2)}
 .k-creator-c b{color:var(--acc2)}
 .k-creator-c div{display:flex;gap:6px}
+
+/* The modular launchpad (VITE_PAD3): the same frame in slate with a cyan accent. It has no name yet. */
+html[data-brand][data-skin="pro"][data-pad="pad3"]{
+  --bg:#0A0C10; --bg2:#0E1116; --tile:#11151B; --tile2:#171C24; --tile3:#222935;
+  --line:#1A1F27; --line2:#1E232C; --line3:#2C3440;
+  --ink:#F4F7FA; --ink2:#A3ADBA; --ink3:#6B7482; --ink4:#4D5562;
+  --acc:#22D3EE; --acc2:#67E8F9; --acc-soft:#06222A; --acc-line:#136478; --acc-ink:#67E8F9; --on-acc:#04141A;
+  --acc-rgb:34,211,238; --bg-rgb:10,12,16; --tile-rgb:17,21,27; --tile3-rgb:34,41,53;
+  --btn1:#22D3EE; --btn2:#22D3EE; --btn1h:#67E8F9; --btn2h:#67E8F9;
+}
+html[data-pad="pad3"] .k-logo span{font-weight:700;letter-spacing:-.035em;font-size:20px}

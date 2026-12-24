@@ -1,9 +1,11 @@
-import { Drop, Fire, HandCoins, Ruler, ShieldCheck, User, type Icon } from "@phosphor-icons/react";
+import { Crosshair, Drop, Fire, HandCoins, Hourglass, Ruler, ShieldCheck, User, type Icon } from "@phosphor-icons/react";
 
 import type { CoinFees } from "../lib/client";
+import { PAD3 } from "../lib/contracts";
 import { STOCKS } from "../lib/stocks";
 
-export type MechKey = "holders" | "burn" | "lp" | "creator" | "mev" | "max";
+export type MechKey = "holders" | "burn" | "lp" | "creator" | "mev" | "max" | "snipe" | "vest";
+const days = (d: number) => (d >= 365 && d % 365 === 0 ? `${d / 365} year${d === 365 ? "" : "s"}` : `${+d.toFixed(1)} days`);
 
 /** The mechanics a creator can give a coin: what each is called, how it reads
  *  on a card, and whether a coin has it. */
@@ -41,11 +43,24 @@ export const MECHS: Record<MechKey, { label: string; title: string; color: strin
   max: {
     label: "Max swap", title: "Max swap", color: "#FACC15", Icon: Ruler,
     say: "Every buy and sell is capped at a share of the supply.",
-    how: "Between 0.5% and 2.5% of supply per trade, set at launch. Bigger trades have to be split, so nobody takes a large bag in one go.",
+    how: `Between ${PAD3 ? "0.1%" : "0.5%"} and 2.5% of supply per trade, set at launch. Bigger trades have to be split, so nobody takes a large bag in one go.`,
     has: (f) => f.maxTxPct > 0, detail: (f) => `${f.maxTxPct}% of supply per trade`,
   },
+  snipe: {
+    label: "Anti-snipe", title: "Anti-snipe", color: "#F87171", Icon: Crosshair,
+    say: "Buys in the first seconds after launch pay an extra fee that falls to zero.",
+    how: "The creator sets how high it starts and how long it lasts, up to 10 minutes. It only ever applies to buys; sells pay the normal fee. It is divided like the base fee, between the creator and the platform.",
+    has: (f) => (f.mods?.snipePct ?? 0) > 0, detail: (f) => `Buys paid up to ${f.mods!.snipePct}% extra for the first ${f.mods!.snipeSeconds} seconds`,
+  },
+  vest: {
+    label: "Vesting", title: "Creator vesting", color: "#2DD4BF", Icon: Hourglass,
+    say: "What the creator earns unlocks over time, not all at once.",
+    how: "The creator picks 7 days to 5 years at launch. Their earnings unlock in a straight line from the launch; until the time is up they can only claim the unlocked part.",
+    has: (f) => (f.mods?.vestDays ?? 0) > 0, detail: (f) => `Creator's earnings unlock over ${days(f.mods!.vestDays)} from launch`,
+  },
 };
-export const MECH_KEYS = Object.keys(MECHS) as MechKey[];
+/** Anti-snipe and vesting are the creator's choice on the modular set only. */
+export const MECH_KEYS = (Object.keys(MECHS) as MechKey[]).filter((k) => PAD3 || (k !== "snipe" && k !== "vest"));
 export const mechsOf = (f: CoinFees) => MECH_KEYS.filter((k) => MECHS[k].has(f));
 
 /** A coin's mechanics as small coloured tags. */

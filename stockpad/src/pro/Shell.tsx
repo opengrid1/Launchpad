@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { useAccount } from "wagmi";
 import { BookOpen, Briefcase, ChartBar, ChartLineUp, Compass, Cube, RocketLaunch, SlidersHorizontal, Wallet, XLogo } from "@phosphor-icons/react";
 
-import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, INK, PADBASE } from "../lib/env";
+import { ADDRESSES, BRAND, DEMO, DEPLOYED, env, INK, PAD3, PADBASE } from "../lib/env";
 import { short } from "../lib/format";
 import { useIsAdmin } from "../lib/hooks";
 import { STOCKS } from "../lib/stocks";
@@ -21,7 +21,11 @@ const InkMark = () => (
 );
 /** Inkreum's logo: three rising candles drawn in ink (public-ink/icon.svg). */
 const InkreumMark = () => <img src="/icon.svg" alt="" className="k-mark" />;
-export const Mark = () => (PADBASE ? <EqtyMark /> : INK ? <InkreumMark /> : <InkMark />);
+/** The modular launchpad has no name or logo yet: a plain mark of stacked blocks (its modules). */
+const ModMark = () => (
+  <svg viewBox="0 0 32 32" className="k-mark" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)" /><rect x="8" y="8" width="7" height="7" rx="2" fill="var(--on-acc, #0A0A0A)" /><rect x="17" y="8" width="7" height="7" rx="2" fill="var(--on-acc, #0A0A0A)" opacity=".55" /><rect x="8" y="17" width="7" height="7" rx="2" fill="var(--on-acc, #0A0A0A)" opacity=".55" /><rect x="17" y="17" width="7" height="7" rx="2" fill="var(--on-acc, #0A0A0A)" /></svg>
+);
+export const Mark = () => (PAD3 ? <ModMark /> : PADBASE ? <EqtyMark /> : INK ? <InkreumMark /> : <InkMark />);
 
 /** Inkreum's frame: a top bar with the sections and search, a dock on phones, a footer. */
 export function Shell({ children }: { children: ReactNode }) {

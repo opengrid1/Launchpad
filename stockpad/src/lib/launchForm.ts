@@ -4,14 +4,36 @@ import { useQueryClient } from "@tanstack/react-query";
 import { parseEther, type Address } from "viem";
 import { useAccount } from "wagmi";
 
-import { client } from "./client";
-import { PAD2 } from "./contracts";
+import { client, type LaunchMods } from "./client";
+import { PAD2, PAD3 } from "./contracts";
 import { FEES, INK } from "./env";
 import { friendlyError, runTx, setToast, useEthUsd, useQuotes } from "./hooks";
 import { WETH } from "./stocks";
 import { ensureWallet, openWalletModal } from "./wallet";
 
 export type Mech = { tax: number; creator: number; holders: number; burn: number; lp: number; maxTx: number; antiMev: boolean };
+/** The modular set's choices, as the form holds them: `tax` is the hook tax in percent on top of
+ *  the 1% base fee; burn / lp / holders / creator are percent of the pot; `snipe` is the extra a
+ *  buy pays at the first second, in percent, falling to zero over `snipeSeconds`. */
+export type Mods3 = { tax: number; burn: number; lp: number; holders: number; creator: number; creatorToPot: boolean; maxTx: number; antiMev: boolean; snipe: number; snipeSeconds: number; vestDays: number };
+const NO_MODS: Mods3 = { tax: 0, burn: 0, lp: 0, holders: 0, creator: 0, creatorToPot: false, maxTx: 0, antiMev: false, snipe: 0, snipeSeconds: 0, vestDays: 0 };
+export const PRESETS3: { name: string; say: string; m: Mods3 }[] = [
+  { name: "Plain", say: "The 1% base fee and nothing else.", m: NO_MODS },
+  { name: "Burner", say: "A 2% hook tax that buys the coin back and burns it, with launch protection.", m: { ...NO_MODS, tax: 2, burn: 100, antiMev: true, snipe: 50, snipeSeconds: 30 } },
+  { name: "Holders", say: "A 3% hook tax, most of it paid out to holders; swaps capped at 1%.", m: { ...NO_MODS, tax: 3, holders: 80, lp: 20, maxTx: 1 } },
+  { name: "Deep pool", say: "A 2% hook tax split between deeper liquidity and burn.", m: { ...NO_MODS, tax: 2, lp: 60, burn: 40, antiMev: true } },
+  { name: "Builder", say: "A 2% hook tax to the creator, unlocking over 90 days.", m: { ...NO_MODS, tax: 2, creator: 100, vestDays: 90 } },
+  { name: "No-tax burn", say: "No extra fee: the creator's own part of the base fee burns the coin.", m: { ...NO_MODS, creatorToPot: true, burn: 100 } },
+];
+/** The form's choices as the factory takes them. A pot nothing feeds has no shares. */
+export function toLaunchMods(m: Mods3): LaunchMods {
+  const fed = m.tax > 0 || m.creatorToPot;
+  const bps = (n: number) => (fed ? Math.round(n * 100) : 0);
+  return {
+    taxBps: Math.round(m.tax * 100), burnBps: bps(m.burn), lpBps: bps(m.lp), holderBps: bps(m.holders), creatorBps: m.creatorToPot ? 0 : bps(m.creator), creatorToPot: m.creatorToPot,
+    maxTxBps: Math.round(m.maxTx * 100), antiMev: m.antiMev, snipeBps: m.snipe > 0 ? Math.round(m.snipe * 100) : 0, snipeSeconds: m.snipe > 0 ? m.snipeSeconds : 0, vestSeconds: Math.round(m.vestDays * 86_400),
+  };
+}
 
 /** Everything the launch form keeps and does, apart from how it looks. */
 export function useLaunchForm() {
@@ -42,8 +64,12 @@ export function useLaunchForm() {
   // Inkreum: the creator picks 1% or 3%; the creator gets everything but the platform's share.
   const [mech, setMech] = useState<Mech>(INK ? { tax: 1, creator: SHARE, holders: 0, burn: 0, lp: 0, maxTx: 0, antiMev: false } : PRESETS[0].m);
   const [sample, setSample] = useState(0.1);
+  // Modular set: the modules, and whether the pot's shares add up (only when something feeds it).
+  const [mods, setMods] = useState<Mods3>(PRESETS3[1].m);
+  const potFed = mods.tax > 0 || mods.creatorToPot;
+  const potSum = mods.burn + mods.lp + mods.holders + (mods.creatorToPot ? 0 : mods.creator);
   const assigned = mech.creator + mech.holders + mech.burn + mech.lp;
-  const splitOk = !PAD2 || assigned === SHARE;
+  const splitOk = PAD3 ? !potFed || potSum === 100 : !PAD2 || assigned === SHARE;
   const SHARES = [["holders", "Holders", "sent automatically"], ["creator", "You, the creator", "claim any time"], ["burn", "Buyback and burn", "bought back and destroyed"], ["lp", "Deeper liquidity", "added to the pool for good"]] as const;
   const samePreset = (m: Mech) => (Object.keys(m) as (keyof Mech)[]).every((k) => m[k] === mech[k]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -85,7 +111,7 @@ export function useLaunchForm() {
       if (f.telegram.trim()) meta.telegram = /^https?:/i.test(f.telegram.trim()) ? f.telegram.trim() : `https://t.me/${f.telegram.trim().replace(/^@/, "")}`;
       if (logo) meta.logo = logo;
       const devWei = dev ? parseEther(dev as `${number}`) : 0n;
-      const p = { name: f.name.trim(), symbol, metadataURI: JSON.stringify(meta), pair: pair.address, devBuyWei: devWei, fees: PAD2 ? { taxBps: mech.tax * 100, creatorBps: mech.creator * 100, holderBps: mech.holders * 100, burnBps: mech.burn * 100, lpBps: mech.lp * 100, maxTxBps: Math.round(mech.maxTx * 100), antiMev: mech.antiMev } : undefined };
+      const p = { name: f.name.trim(), symbol, metadataURI: JSON.stringify(meta), pair: pair.address, devBuyWei: devWei, mods: PAD3 ? toLaunchMods(mods) : undefined, fees: PAD3 ? undefined : PAD2 ? { taxBps: mech.tax * 100, creatorBps: mech.creator * 100, holderBps: mech.holders * 100, burnBps: mech.burn * 100, lpBps: mech.lp * 100, maxTxBps: Math.round(mech.maxTx * 100), antiMev: mech.antiMev } : undefined };
       try { await client.estimateLaunch(p, me!); } catch (err) { setToast({ kind: "err", text: friendlyError(err) }); return; }
       let created: `0x${string}` | null = null;
       const ok = await runTx(`Launch ${symbol}`, () => client.createToken(p), async () => {
@@ -100,6 +126,6 @@ export function useLaunchForm() {
   /** A chain with no stock to pair with: the coin pairs with ETH and the picker is left out. */
   const onlyEth = pairs.filter((p) => p.approved).length <= 1;
   const cta = !isConnected ? "Connect wallet" : busy ? "Launching…" : `Launch ${symbol}`;
-  return { f, setF, set, logo, setLogo, onFile, fileRef, busy, mech, setMech, PRESETS, SHARE, SHARES, samePreset, assigned, splitOk, sample, setSample,
+  return { mods, setMods, potFed, potSum, f, setF, set, logo, setLogo, onFile, fileRef, busy, mech, setMech, PRESETS, SHARE, SHARES, samePreset, assigned, splitOk, sample, setSample,
     symbol, pairs, pair, pairSym, isEth, canDevBuy, dev, submit, onlyEth, cta, ethUsd, setPairAddr, isConnected };
 }

@@ -2,7 +2,7 @@ import { createPublicClient, encodeFunctionData, fallback, http, parseAbi, type 
 import type { Candle, CandleInterval, HolderRecord, TokenSummary, TradeRecord } from "@launchpad/sdk";
 import { INTERVAL_SECONDS } from "@launchpad/sdk";
 
-import { factoryAbi, hookAbi, PAD2, pad2, routerAbi, tokenAbi } from "./contracts";
+import { factoryAbi, hookAbi, PAD2, PAD3, pad2, pad3, routerAbi, tokenAbi } from "./contracts";
 import { ADDRESSES, AUTO_SEND, chain, env, FEES } from "./env";
 import { hasEthRoute, pairDecimals, routeFor, stockByAddress, WETH } from "./stocks";
 
@@ -126,9 +126,52 @@ export interface CoinFees {
   maxTxPct: number;
   /** One wallet cannot buy and sell in the same block. */
   antiMev: boolean;
+  /** Modular set only: the coin's modules as chosen at launch. On that set the shares above are
+   *  worked out from them, as shares of the whole steady fee (base plus hook tax). */
+  mods?: CoinMods;
+}
+/** A modular coin's settings: the hook tax on top of the 1% base fee, where its pot goes
+ *  (percent of the pot), and the launch protections. */
+export interface CoinMods {
+  basePct: number; hookTaxPct: number;
+  pot: { burn: number; lp: number; holders: number; creator: number };
+  creatorToPot: boolean;
+  /** The platform's share of the base fee, percent. */
+  platformOfBasePct: number;
+  /** Anti-snipe: the extra fee a buy pays at the first second (percent), falling to zero over `snipeSeconds`. */
+  snipePct: number; snipeSeconds: number;
+  /** Creator vesting, in days (0 = none). */
+  vestDays: number;
 }
 /** What a creator chooses at launch on the second contract set, in bps. */
 export interface LaunchFees { taxBps: number; creatorBps: number; holderBps: number; burnBps: number; lpBps: number; maxTxBps: number; antiMev: boolean }
+/** What a creator chooses at launch on the modular set (Pad3Factory.LaunchParams, without the coin's name and pair). */
+export interface LaunchMods {
+  taxBps: number; burnBps: number; lpBps: number; holderBps: number; creatorBps: number; creatorToPot: boolean;
+  maxTxBps: number; antiMev: boolean; snipeBps: number; snipeSeconds: number; vestSeconds: number;
+}
+type Pad3Config = { taxBps: number; burnBps: number; lpBps: number; holderBps: number; creatorBps: number; platformBps: number; maxTxBps: number; snipeBps: number; snipeSeconds: number; creatorToPot: boolean; antiMev: boolean };
+const BASE_BPS = 100;
+const round1 = (n: number) => Math.round(n * 10) / 10;
+/** A modular coin's fee as the pages show it: each destination's share of the whole steady fee. */
+export function pad3Fees(c: Pad3Config, vestSeconds: number): CoinFees {
+  const tax = Number(c.taxBps), total = BASE_BPS + tax;
+  const platform = (BASE_BPS * Number(c.platformBps)) / 10_000;
+  const creatorBase = c.creatorToPot ? 0 : BASE_BPS - platform;
+  const pot = tax + (c.creatorToPot ? BASE_BPS - platform : 0);
+  const part = (bps: number) => (pot * Number(bps)) / 10_000;
+  const pct = (x: number) => round1((x / total) * 100);
+  return {
+    taxPct: total / 100, creatorPct: pct(creatorBase + part(c.creatorBps)), holderPct: pct(part(c.holderBps)), burnPct: pct(part(c.burnBps)), lpPct: pct(part(c.lpBps)),
+    platformPct: pct(platform), maxTxPct: Number(c.maxTxBps) / 100, antiMev: c.antiMev,
+    mods: {
+      basePct: BASE_BPS / 100, hookTaxPct: tax / 100,
+      pot: { burn: Number(c.burnBps) / 100, lp: Number(c.lpBps) / 100, holders: Number(c.holderBps) / 100, creator: Number(c.creatorBps) / 100 },
+      creatorToPot: c.creatorToPot, platformOfBasePct: Number(c.platformBps) / 100,
+      snipePct: Number(c.snipeBps) / 100, snipeSeconds: Number(c.snipeSeconds), vestDays: vestSeconds / 86_400,
+    },
+  };
+}
 
 export type StockToken = TokenSummary & {
   fees: CoinFees;
@@ -148,7 +191,10 @@ export type StockToken = TokenSummary & {
 
 export interface RewardsView {
   pending: bigint;
+  /** Creator fees not claimed yet. With vesting, part of it may still be locked: see `creatorClaimable`. */
   creatorFees: bigint;
+  /** What the creator can claim right now (all of `creatorFees` where there is no vesting). */
+  creatorClaimable: bigint;
   platformFees: bigint;
   totalHolder: bigint;
   totalCreator: bigint;
@@ -273,7 +319,14 @@ export class StockPadClient {
           try { metadata = JSON.parse(metaURI); } catch { metadata = { description: metaURI }; }
           // Second contract set: the division of the fee is the coin's own.
           let split: { creator: number; holder: number; burn: number; lp: number; maxTx: number; antiMev: boolean } | undefined;
-          if (PAD2) {
+          let fees3: CoinFees | undefined;
+          if (PAD3) {
+            const [cfg, vest] = (await this.pc.multicall({ allowFailure: false, contracts: [
+              { address: ADDRESSES.hook, abi: pad3.hookAbi, functionName: "config", args: [listing[4]] },
+              { address: token, abi: pad3.tokenAbi, functionName: "vestSeconds" },
+            ] })) as [Pad3Config, number];
+            fees3 = pad3Fees(cfg, Number(vest));
+          } else if (PAD2) {
             const [creator, holder, cfg] = (await this.pc.multicall({ allowFailure: false, contracts: [
               { address: token, abi: pad2.tokenAbi, functionName: "creatorBps" },
               { address: token, abi: pad2.tokenAbi, functionName: "holderBps" },
@@ -281,7 +334,7 @@ export class StockPadClient {
             ] })) as [number, number, { burnBps: number; lpBps: number; maxTxBps: number; antiMev: boolean }];
             split = { creator: Number(creator), holder: Number(holder), burn: Number(cfg.burnBps), lp: Number(cfg.lpBps), maxTx: Number(cfg.maxTxBps), antiMev: cfg.antiMev };
           }
-          return { token, listing, name, symbol, metadata, split };
+          return { token, listing, name, symbol, metadata, split, fees3 };
         } catch { return null; /* picked up next refresh */ }
       }));
       await launched;
@@ -292,7 +345,7 @@ export class StockPadClient {
           address: r.token, creator: r.listing[0].toLowerCase() as Address, pair, taxBps: Number(r.listing[2]), poolId: r.listing[4],
           launchBlock: launchBlocks.get(r.token) ?? env.startBlock, createdAt: Number(r.listing[3]), name: r.name, symbol: r.symbol, metadata: r.metadata,
           tokenIsCurrency0: BigInt(r.token) < BigInt(pair),
-          fees: r.split
+          fees: r.fees3 ? r.fees3 : r.split
             ? { taxPct: Number(r.listing[2]) / 100, creatorPct: r.split.creator / 100, holderPct: r.split.holder / 100, burnPct: r.split.burn / 100, lpPct: r.split.lp / 100,
                 platformPct: (10_000 - r.split.creator - r.split.holder - r.split.burn - r.split.lp) / 100, maxTxPct: r.split.maxTx / 100, antiMev: r.split.antiMev }
             : { ...FEES, burnPct: 0, lpPct: 0, maxTxPct: 0, antiMev: false },
@@ -733,6 +786,7 @@ export class StockPadClient {
 
   async rewards(token: Address, account?: Address): Promise<RewardsView> {
     const who = account ?? ZERO;
+    const claimable = PAD3 ? ((await this.pc.readContract({ address: token, abi: pad3.tokenAbi, functionName: "creatorClaimable" })) as bigint) : null;
     const [pending, creatorFees, platformFees, th, tc, tp, creator, balance] = (await this.pc.multicall({ allowFailure: false, contracts: [
       { address: token, abi: tokenAbi, functionName: "pendingRewards", args: [who] },
       { address: token, abi: tokenAbi, functionName: "creatorFees" },
@@ -745,7 +799,7 @@ export class StockPadClient {
     ] })) as [bigint, bigint, bigint, bigint, bigint, bigint, Address, bigint];
     await this.loadCores();
     const k = pairScale(this.cores.get(token.toLowerCase())?.pair ?? WETH);
-    return { pending: pending * k, creatorFees: creatorFees * k, platformFees: platformFees * k, totalHolder: th * k, totalCreator: tc * k, totalPlatform: tp * k, isCreator: !!account && creator.toLowerCase() === account.toLowerCase(), balance };
+    return { pending: pending * k, creatorFees: creatorFees * k, creatorClaimable: (claimable ?? creatorFees) * k, platformFees: platformFees * k, totalHolder: th * k, totalCreator: tc * k, totalPlatform: tp * k, isCreator: !!account && creator.toLowerCase() === account.toLowerCase(), balance };
   }
 
   private async routeOf(token: Address): Promise<{ pair: Address; route: Hex | null }> {
@@ -872,14 +926,18 @@ export class StockPadClient {
   // -- launch -------------------------------------------------------------
 
   /** The launch call's first argument: on the second contract set it carries the creator's fee choices. */
-  private launchParams(p: { name: string; symbol: string; metadataURI: string; fees?: LaunchFees }, pair: Address) {
+  private launchParams(p: { name: string; symbol: string; metadataURI: string; fees?: LaunchFees; mods?: LaunchMods }, pair: Address) {
     const base = { name: p.name, symbol: p.symbol, metadataURI: p.metadataURI, pair };
     if (!PAD2) return base;
+    if (PAD3) {
+      if (!p.mods) throw new Error("Choose the coin's modules.");
+      return { ...base, ...p.mods };
+    }
     if (!p.fees) throw new Error("Choose the trade fee and how it is divided.");
     return { ...base, ...p.fees };
   }
 
-  async createToken(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint; fees?: LaunchFees }): Promise<Hex> {
+  async createToken(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint; fees?: LaunchFees; mods?: LaunchMods }): Promise<Hex> {
     const wc = this.wallet();
     const pair = p.pair.toLowerCase() as Address;
     const route = routeFor(pair);
@@ -889,17 +947,17 @@ export class StockPadClient {
     crypto.getRandomValues(salt);
     const saltHex = `0x${Array.from(salt, (b) => b.toString(16).padStart(2, "0")).join("")}` as Hex;
     return wc.writeContract({
-      address: ADDRESSES.factory, abi: (PAD2 ? pad2.factoryAbi : factoryAbi) as typeof factoryAbi, functionName: "launch",
+      address: ADDRESSES.factory, abi: (PAD3 ? pad3.factoryAbi : PAD2 ? pad2.factoryAbi : factoryAbi) as typeof factoryAbi, functionName: "launch",
       args: [this.launchParams(p, pair), saltHex, route ?? "0x"],
       value: dev > 0n ? dev : undefined, chain: wc.chain, account: wc.account!,
     });
   }
 
   /** Gas estimate for a launch, so the form can warn before a wallet prompt. */
-  async estimateLaunch(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint; fees?: LaunchFees }, from: Address): Promise<bigint> {
+  async estimateLaunch(p: { name: string; symbol: string; metadataURI: string; pair: Address; devBuyWei?: bigint; fees?: LaunchFees; mods?: LaunchMods }, from: Address): Promise<bigint> {
     const pair = p.pair.toLowerCase() as Address;
     return this.pc.estimateContractGas({
-      address: ADDRESSES.factory, abi: (PAD2 ? pad2.factoryAbi : factoryAbi) as typeof factoryAbi, functionName: "launch",
+      address: ADDRESSES.factory, abi: (PAD3 ? pad3.factoryAbi : PAD2 ? pad2.factoryAbi : factoryAbi) as typeof factoryAbi, functionName: "launch",
       args: [this.launchParams(p, pair), `0x${"11".repeat(32)}` as Hex, routeFor(pair) ?? "0x"],
       value: p.devBuyWei ?? 0n, account: from,
     });
@@ -975,6 +1033,11 @@ export class StockPadClient {
     await this.loadCores();
     const core = this.cores.get(token.toLowerCase());
     if (!core) return { total: 0, base: 0 };
+    if (PAD3) {
+      // What a buy pays right now (the surcharge is on buys only), and the steady fee: base plus hook tax.
+      const [t, tax] = (await this.pc.readContract({ address: ADDRESSES.hook, abi: pad3.hookAbi, functionName: "feeBpsNow", args: [core.poolId, ADDRESSES.router, true] })) as readonly [number, number];
+      return { total: Number(t), base: BASE_BPS + Number(tax) };
+    }
     const [total, base] = (await this.pc.readContract({ address: ADDRESSES.hook, abi: hookAbi, functionName: "feeBpsNow", args: [core.poolId, ADDRESSES.router] })) as readonly [number, number];
     return { total: Number(total), base: Number(base) };
   }

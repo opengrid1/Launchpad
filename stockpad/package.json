@@ -11,6 +11,7 @@
     "build:all": "npm run build && npm run build:v1 && cp vercel.json dist/vercel.json",
     "build:ink": "tsc -p tsconfig.json && VITE_INK=1 vite build --outDir dist-ink && cp vercel.ink.json dist-ink/vercel.json && cp -r vercel-ink/. dist-ink/",
     "build:base": "tsc -p tsconfig.json && VITE_BASE=1 vite build --outDir dist-base && cp vercel.static.json dist-base/vercel.json",
+    "build:pad3": "tsc -p tsconfig.json && VITE_PAD3=1 vite build --outDir dist-pad3 && cp vercel.static.json dist-pad3/vercel.json",
     "build:padbase": "tsc -p tsconfig.json && VITE_PADBASE=1 vite build --outDir dist-padbase && cp vercel.static.json dist-padbase/vercel.json"
   },
   "dependencies": {

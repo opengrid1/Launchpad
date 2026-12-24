@@ -8,8 +8,18 @@ const INK = !!process.env.VITE_INK;
 const BASE = !!process.env.VITE_BASE;
 // VITE_PADBASE=1 builds the new launchpad on Base (not Stonkyard): third design, Base blue.
 const PADBASE = !!process.env.VITE_PADBASE;
-const PAD_NAME = process.env.VITE_PAD_NAME ?? "Eqty";
-const B = PADBASE
+// VITE_PAD3=1 builds the modular launchpad on Ink (contracts/v4/pad3). It has no name yet:
+// VITE_PAD_NAME and VITE_PAD_URL set one.
+const PAD3 = !!process.env.VITE_PAD3;
+const PAD_NAME = process.env.VITE_PAD_NAME ?? (PAD3 ? "Launchpad" : "Eqty");
+const B = PAD3
+  ? {
+      skin: "pro", title: PAD_NAME, theme: "#0A0C10", url: process.env.VITE_PAD_URL ?? "", dir: "public-pad3",
+      fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600",
+      description: "Launch a coin on Ink in one transaction. Every trade pays a 1% fee; add modules to burn, deepen the pool, pay holders or protect the launch.",
+      share: "Coins that choose what their fee does, on Ink.",
+    }
+  : PADBASE
   ? {
       skin: "pro", title: PAD_NAME, theme: "#09090B", url: "https://www.eqty.fun", dir: "public-pad",
       fonts: "family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@700;800&family=Unbounded:wght@700",
@@ -33,9 +43,9 @@ const B = PADBASE
 const brandHtml: Plugin = {
   name: "brand-html",
   transformIndexHtml(html) {
-    if (!INK && !BASE && !PADBASE) return html;
+    if (!INK && !BASE && !PADBASE && !PAD3) return html;
     return html
-      .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}${PADBASE ? ' data-pad="eqty"' : INK ? ' data-pad="ink"' : ""}>`)
+      .replace("<html lang=\"en\">", `<html lang="en" data-brand="ink"${B.skin ? ` data-skin="${B.skin}"` : ""}${PAD3 ? ' data-pad="pad3"' : PADBASE ? ' data-pad="eqty"' : INK ? ' data-pad="ink"' : ""}>`)
       .replace(/<meta name="color-scheme" content="[^"]*" \/>/, "<meta name=\"color-scheme\" content=\"dark\" />")
       .replace(/<meta name="theme-color" content="[^"]*" \/>/, `<meta name="theme-color" content="${B.theme}" />`)
       .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^"]*" \/>/, `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${B.fonts}&display=swap" />`)
@@ -51,6 +61,6 @@ const brandHtml: Plugin = {
 
 export default defineConfig({
   plugins: [react(), brandHtml],
-  publicDir: INK || BASE || PADBASE ? B.dir : "public",
+  publicDir: INK || BASE || PADBASE || PAD3 ? B.dir : "public",
   build: { target: "es2022", sourcemap: false },
 });
