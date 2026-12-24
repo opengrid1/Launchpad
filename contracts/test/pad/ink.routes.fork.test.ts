@@ -99,14 +99,16 @@ run("Pad ETH routes on a fork of Ink mainnet", function () {
       const ev = rc.logs.map((l: any) => { try { return c.factory.interface.parseLog(l); } catch { return null; } }).find((e: any) => e?.name === "Launched");
       const coin: any = await ethers.getContractAt("PadCoin", ev.args.token);
 
-      // buy with ETH: no stock in the wallet before or after
+      // buy with ETH: the wallet's own holding of the pair asset is not touched. (It is not always zero:
+      // when the pair tests run first in the same process, they leave some in this wallet.)
+      const walletHeld: bigint = await token.balanceOf(alice.address);
       const spend = E(0.02);
       const preview: bigint = await c.router.connect(alice).previewVia.staticCall(ev.args.token, r.asset, route, true, spend);
       expect(preview, "the preview answers").to.be.gt(0n);
       const buyRc = await (await c.router.connect(alice).buyVia(ev.args.token, r.asset, route, (preview * 99n) / 100n, alice.address, { value: spend })).wait();
       const got: bigint = await coin.balanceOf(alice.address);
       expect(got).to.equal(preview);
-      expect(await token.balanceOf(alice.address)).to.equal(0n);
+      expect(await token.balanceOf(alice.address)).to.equal(walletHeld);
       // $31 of ETH into a $5,000 coin: about 0.6% of the supply, less the fees on the way
       const usdIn = (Number(spend) / 1e18) * (Number(ethUsd8) / 1e8);
       const share = Number(got) / 1e27;
