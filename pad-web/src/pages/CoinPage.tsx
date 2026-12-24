@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { A, FEES, PLUGINS } from "../config";
 import { bankAbi } from "../abi";
+import { ADVANCED, AdvancedChart } from "../components/AdvancedChart";
 import { Chart } from "../components/Chart";
 import { IconBack, IconCheck, IconCopy, IconExternal, IconGlobe, IconReset, IconTelegram, IconXLogo, ModuleIcon } from "../components/icons";
 import { ModuleList } from "../components/ModuleList";
@@ -38,6 +39,8 @@ export function CoinPage() {
   const [frame, setFrame] = useState("5m");
   const [mode, setMode] = useState<"candles" | "line">("candles");
   const [view, setView] = useState(0);
+  // the licensed TradingView chart when this build has it, our own chart otherwise
+  const [advanced, setAdvanced] = useState(ADVANCED);
   const [unit, setUnit] = useState<"mcap" | "price">("mcap");
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
   const [copied, setCopied] = useState(false);
@@ -155,16 +158,16 @@ export function CoinPage() {
         <div className="c-mid">
           <section className="card chartcard o1">
             <div className="row wrap chartbar" style={{ gap: 8, marginBottom: 12 }}>
-              <Seg value={frame} onChange={setFrame} options={FRAMES} />
+              {!advanced && <Seg value={frame} onChange={setFrame} options={FRAMES} />}
               {coin.markets.length > 1 && (
                 <Seg value={mi} onChange={setMi} options={coin.markets.map((m, i) => ({ value: i, label: `${coin.symbol} / ${m.quoteSymbol.replace(/^WETH$/, "ETH")}` }))} />
               )}
               <span className="grow" />
-              <Seg value={mode} onChange={setMode} options={[{ value: "line", label: "Line" }, { value: "candles", label: "Candles" }]} />
+              {!advanced && <Seg value={mode} onChange={setMode} options={[{ value: "line", label: "Line" }, { value: "candles", label: "Candles" }]} />}
               <Seg value={unit} onChange={setUnit} options={[{ value: "price", label: "Price" }, { value: "mcap", label: "Market cap" }]} />
-              <button type="button" className="chartreset" aria-label="Reset the chart view" title="Reset view" onClick={() => setView((n) => n + 1)}><IconReset size={15} /></button>
+              {!advanced && <button type="button" className="chartreset" aria-label="Reset the chart view" title="Reset view" onClick={() => setView((n) => n + 1)}><IconReset size={15} /></button>}
             </div>
-            {!hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} mode={mode} show={show} view={view} height={440} />}
+            {advanced ? <AdvancedChart coin={coin} market={market} unit={unit} onMissing={() => setAdvanced(false)} /> : !hist ? <Skeleton height={360} /> : chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty> : <Chart data={chartData} mode={mode} show={show} view={view} height={440} />}
           </section>
 
           <div className="statstrip desk">

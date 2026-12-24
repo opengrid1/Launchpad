@@ -49,9 +49,20 @@ Until `ink.json` holds real addresses the site shows "launching soon".
 | `VITE_BRAND_X` | empty | Link to the X account, shown in the footer |
 | `VITE_DEPLOYMENT` | `local` in dev when present, else `ink` | Which file in `src/deployments` to use |
 | `VITE_RPC_URL` | the deployment's `rpcUrl` | RPC endpoint for reads |
+| `VITE_TV_ADVANCED` | empty | `1` shows TradingView Advanced Charts on the coin page. Needs the licensed library, see below |
 
 ## Notes
 
 - Wallets connect through the browser's injected provider (EIP-6963, with `window.ethereum` as the fallback). WalletConnect is not included.
 - A coin's logo is a URL (https or ipfs) stored in its metadata; there is no upload service.
 - After changing a contract, run `node scripts/export-pad-abi.js` in `contracts/` to refresh `src/abi/index.ts`.
+
+## TradingView Advanced Charts
+
+The coin page draws its chart with TradingView's free Lightweight Charts. It can use the full Advanced Charts instead, with drawing tools and indicators, but that library needs a licence from TradingView and is not in this repository.
+
+1. Apply at https://www.tradingview.com/advanced-charts/ with the site's details.
+2. When TradingView approves, put the files it sends in `public/charting_library/` (the folder is ignored by git: the licence does not allow publishing them in a repository).
+3. Build with `VITE_TV_ADVANCED=1`.
+
+`src/components/AdvancedChart.tsx` holds the datafeed that hands the library a coin's candles. It follows TradingView's published Datafeed API and has not been run against the library yet. If the library is missing or fails to load, the page shows its own chart.
