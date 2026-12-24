@@ -1,5 +1,5 @@
 import type { Address, Hex } from "viem";
-import { A, LIVE } from "../config";
+import { A, dep, LIVE } from "../config";
 import { factoryAbi, hookAbi, lensAbi } from "../abi";
 import { pc } from "./chain";
 
@@ -117,7 +117,10 @@ function toCoin(v: any): Coin {
 export async function loadCoins(offset = 0, limit = 100): Promise<{ coins: Coin[]; total: number }> {
   if (!LIVE) return { coins: [], total: 0 };
   const [page, total] = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "coins", args: [BigInt(offset), BigInt(limit)] });
-  return { coins: page.map(toCoin), total: Number(total) };
+  // a deployment can leave coins out of the site's lists (a mistaken launch, say); they stay on chain and open by address
+  const hidden = new Set((dep.hidden ?? []).map((a) => a.toLowerCase()));
+  const coins = page.map(toCoin).filter((c) => !hidden.has(c.address.toLowerCase()));
+  return { coins, total: Number(total) - (page.length - coins.length) };
 }
 
 export async function loadCoinsByAddress(list: Address[]): Promise<Coin[]> {

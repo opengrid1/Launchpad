@@ -36,5 +36,11 @@
     "MemoryHook": "0x5eCac9AAd3d85baF55026E8F1662C0005868c598",
     "BuilderCode": "0x69971F5c4EDaA9D437a060979d1901418F0952C1",
     "VelocityFee": "0xc737AbDC98fe1B3136DFf4cccea33431426Dbf95"
+  },
+  "officialCoin": "0x068e6e186a6966370ecB3601653e0DD5EDB1cA7E",
+  "creatorProxy": {
+    "address": "0xb21EB72CC6AF89471A02Bf0b46543369C220a1c7",
+    "owner": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "note": "creator of the official coin; passes its creator fees to the owner"
   }
 }

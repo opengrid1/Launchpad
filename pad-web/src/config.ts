@@ -14,6 +14,8 @@ export type Deployment = {
   admin: Address;
   cronWallet: Address;
   officialCoin: Address;
+  /** Coins left out of the site's lists. Optional. */
+  hidden?: string[];
   contracts: Record<
     "hook" | "bank" | "factory" | "router" | "furnace" | "floorVault" | "holderVault" | "buybackVault" | "evolve" | "dao"
     | "agentPass" | "poolManager" | "weth" | "lens",
