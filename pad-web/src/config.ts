@@ -60,7 +60,8 @@ export const chain: Chain = defineChain({
   id: dep.chainId,
   name: dep.chainName,
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-  rpcUrls: { default: { http: [String(import.meta.env.VITE_RPC_URL ?? dep.rpcUrl)] } },
+  // the second one is offered to a wallet too, so a trade can still be sent when the first is down
+  rpcUrls: { default: { http: [String(import.meta.env.VITE_RPC_URL ?? dep.rpcUrl), ...(dep.logsRpcUrl ? [dep.logsRpcUrl] : [])] } },
   blockExplorers: dep.explorerUrl ? { default: { name: "Explorer", url: dep.explorerUrl } } : undefined,
 });
 

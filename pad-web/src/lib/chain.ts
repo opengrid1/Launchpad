@@ -1,4 +1,4 @@
-import { createPublicClient, custom, http } from "viem";
+import { createPublicClient, custom, fallback, http } from "viem";
 import { chain, dep, DEMO } from "../config";
 import { setChainTime } from "./clock";
 
@@ -35,17 +35,22 @@ async function record(r: Rpc): Promise<unknown> {
 
 const RECORD = String(import.meta.env.VITE_RECORD ?? "") === "1";
 
+// A public RPC has bad minutes: every read may fall over to the deployment's second RPC, and comes back by itself.
+// With two, a failed request goes to the other at once and the pair is tried again; alone, one retries itself.
+const one = (u: string, retryCount: number) => http(u, { batch: true, retryCount, timeout: 12_000 });
+const both = (first: string, second?: string) => (second && second !== first ? fallback([one(first, 0), one(second, 0)], { retryCount: 2 }) : one(first, 2));
+
 /** Reads go straight to the chain's RPC. */
 export const pc = createPublicClient({
   chain,
-  transport: DEMO ? custom({ request: replay as never }) : RECORD ? custom({ request: record as never }) : http(url, { batch: true }),
+  transport: DEMO ? custom({ request: replay as never }) : RECORD ? custom({ request: record as never }) : both(url, dep.logsRpcUrl),
 });
 
 /**
  * Event history is read here. Public RPCs cap how many blocks one request may cover, and the caps differ:
  * a deployment can name a second RPC with a wider one. Preview and recording builds use the one client.
  */
-export const lc = DEMO || RECORD || !dep.logsRpcUrl ? pc : createPublicClient({ chain, transport: http(dep.logsRpcUrl, { batch: true }) });
+export const lc = DEMO || RECORD || !dep.logsRpcUrl ? pc : createPublicClient({ chain, transport: both(dep.logsRpcUrl, url) });
 
 const tooWide = (e: unknown) => /range|limit|max|too many|exceed/i.test(String((e as Error)?.message ?? e));
 
