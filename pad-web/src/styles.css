@@ -375,14 +375,14 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .coinhead h1 { font-size: 26px; }
   /* phones trade from a bar pinned above the dock; the side panel is hidden */
   .split .m-2 { display: none; }
-  .tradebar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 38; padding: 10px 14px; background: linear-gradient(to top, var(--bg) 62%, transparent); }
+  .tradebar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: fixed; left: 0; right: 0; bottom: 68px; z-index: 38; padding: 10px 14px; background: linear-gradient(to top, var(--bg) 62%, transparent); }
   .tradebar .btn { height: 54px; font-size: 17px; border-radius: 16px; font-weight: 700; }
   .has-tradebar { padding-bottom: 190px; }
   /* with the trade bar up, the launch button sits flat in the dock */
   .app:has(.tradebar) .dock .launch { margin-top: 0; padding-top: 7px; }
   .app:has(.tradebar) .dock .launch i { width: 34px; height: 26px; border-radius: 9px; box-shadow: none; }
   .app:has(.tradebar) .dock .launch i svg { width: 18px; height: 18px; }
-  .dock { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); height: calc(68px + env(safe-area-inset-bottom)); }
+  .dock { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 6px 6px 6px; height: calc(68px + 0px); }
   .dock a, .dock button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px 5px; color: var(--ink-3); font-size: 11.5px; font-weight: 600; text-align: center; }
   .dock a.on { color: var(--ink); }
   .dock a.on svg { color: var(--accent-text); }
@@ -390,7 +390,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .dock .launch i { width: 56px; height: 56px; border-radius: 18px; background: var(--accent-fill); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 0 0 5px var(--bg), 0 10px 30px color-mix(in srgb, var(--accent) 35%, transparent); }
   .dock .launch span { color: var(--ink); margin-top: 3px; }
   .foot-in { padding: 16px 16px 26px; }
-  .toasts { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: 80px; }
 }
 
 /* ---- phones: sizes set to measured values (px at a 390px-wide screen) ---- */
@@ -531,10 +531,11 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .addr svg { width: 12px; height: 12px; }
 
   /* trade bar and dock: 48px buttons over a 69px dock */
-  .tradebar { bottom: calc(69px + env(safe-area-inset-bottom)); padding: 10px 14px 11px; gap: 10px; }
+  .tradebar { bottom: 69px; padding: 10px 14px 11px; gap: 10px; }
   .tradebar .btn { height: 48px; font-size: 15px; font-weight: 700; border-radius: 8px; }
   .has-tradebar { padding-bottom: 170px; }
-  .dock { height: calc(69px + env(safe-area-inset-bottom)); padding: 0 12px env(safe-area-inset-bottom); background: rgba(10, 10, 12, 0.96); border-top-color: rgba(255, 255, 255, 0.08); align-items: stretch; }
+  /* a fixed 69px: the bar does not grow with the phone's bottom inset */
+  .dock { height: 69px; padding: 0 12px; background: rgba(10, 10, 12, 0.96); border-top-color: rgba(255, 255, 255, 0.08); align-items: stretch; }
   .dock a, .dock button { justify-content: flex-end; font: 500 10.5px/11.55px var(--sans); gap: 5.6px; padding: 0 4px 8px; color: #9a95a6; }
   .dock a.on { color: #f3f1f6; }
   .dock svg { width: 20px; height: 20px; }
