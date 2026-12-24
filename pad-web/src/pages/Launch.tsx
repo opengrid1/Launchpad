@@ -18,34 +18,43 @@ import { useLoad } from "../lib/query";
 import { connect, sendTx, useWallet } from "../lib/wallet";
 import "./launch.css";
 
-const STEPS: { key: Step; label: string; lead: string }[] = [
-  { key: "coin", label: "Coin", lead: "Name your coin and give it a face." },
-  { key: "pair", label: "Pair", lead: "Pick what your coin trades against, and where." },
+type View = "coin" | "protection" | "tokenomics" | "fees" | "pot" | "review";
+const STEPS: { key: View; label: string; lead: string }[] = [
+  { key: "coin", label: "Coin & pair", lead: "Name your coin and pick its pair." },
   { key: "protection", label: "Protection", lead: "Stop bots, cap trade size, choose who buys first." },
-  { key: "fees", label: "Trading fees", lead: "What fills the hook pot: a fixed tax, dynamic fees, or your share of the base fee." },
-  { key: "pot", label: "Fee split", lead: "Where the hook pot goes: burns, a floor, holders, games, or back to you." },
+  { key: "tokenomics", label: "Tokenomics", lead: "Where the hook pot goes: burns, a floor, holders, games, or back to you." },
+  { key: "fees", label: "Trading fees", lead: "What fills the hook pot: a fixed tax, dynamic fees, or a fee on dumps." },
+  { key: "pot", label: "Fee split", lead: "Give every module you picked its share of the pot." },
   { key: "review", label: "Review & launch", lead: "Check everything. Nothing is sent until you press Launch." },
 ];
+/** The page of the form a step of the checks belongs to. */
+const viewOf = (s: Step): View => (s === "pair" ? "coin" : s);
+/** The page where a problem is fixed: shares on the Fee split page, a module's own settings where it is picked. */
+const viewOfProblem = (p: { step: Step; text: string }): View => {
+  if (p.step === "pot") return /share|add up|assign|too little/i.test(p.text) && !/^Fee Forward/.test(p.text) ? "pot" : "tokenomics";
+  if (p.step === "fees") return /Evolve|DAO|vest|Creator → Hook|holder|airdrop|split/i.test(p.text) ? "tokenomics" : "fees";
+  return viewOf(p.step);
+};
 
 /** What opening the form from a module's page switches on, and the step it lands on. */
-function preset(key: string, form: LaunchForm): { patch: Partial<LaunchForm>; step: Step } | undefined {
+function preset(key: string, form: LaunchForm): { patch: Partial<LaunchForm>; step: View } | undefined {
   const funded = form.feeMode === "none" && !form.velocity && !form.creatorToHook ? { feeMode: "fixed" as const } : {};
-  const plugin = (k: "boss" | "king" | "ath" | "forward" | "builder" | "nft" | "memory") => ({ patch: { ...funded, [k]: { ...form[k], on: true } } as Partial<LaunchForm>, step: "pot" as Step });
+  const plugin = (k: "boss" | "king" | "ath" | "forward" | "builder" | "nft" | "memory") => ({ patch: { ...funded, [k]: { ...form[k], on: true } } as Partial<LaunchForm>, step: "tokenomics" as View });
   switch (key) {
     case "ANTI_SNIPE": return { patch: { antiSnipe: true }, step: "protection" };
     case "ANTI_MEV": return { patch: { antiMev: true }, step: "protection" };
     case "MAX_TX": return { patch: { maxTx: true }, step: "protection" };
     case "GATED_BUY": return { patch: { gate: "list" }, step: "protection" };
     case "AGENT_ONLY": return { patch: { gate: "agents" }, step: "protection" };
-    case "POOL_ONLY": return { patch: { poolOnly: true }, step: "pair" };
-    case "MULTI_PAIR": return { patch: {}, step: "pair" };
+    case "POOL_ONLY": return { patch: { poolOnly: true }, step: "coin" };
+    case "MULTI_PAIR": return { patch: {}, step: "coin" };
     case "FIXED_FEES": return { patch: { feeMode: "fixed" }, step: "fees" };
     case "DYNAMIC_FEES": return { patch: { feeMode: "dynamic" }, step: "fees" };
-    case "EVOLVE": return { patch: { feeMode: "evolve" }, step: "fees" };
-    case "DAO": return { patch: { feeMode: "evolve", dao: true }, step: "fees" };
+    case "EVOLVE": return { patch: { feeMode: "evolve" }, step: "tokenomics" };
+    case "DAO": return { patch: { feeMode: "evolve", dao: true }, step: "tokenomics" };
     case "VELOCITY_FEE": return { patch: { velocity: true }, step: "fees" };
-    case "CREATOR_TO_HOOK": return { patch: { creatorToHook: true }, step: "fees" };
-    case "BUYBACK_VESTING": return { patch: { vesting: true }, step: "fees" };
+    case "CREATOR_TO_HOOK": return { patch: { creatorToHook: true }, step: "tokenomics" };
+    case "BUYBACK_VESTING": return { patch: { vesting: true }, step: "tokenomics" };
     case "BOSS_RAID": return plugin("boss");
     case "KING_OF_HILL": return plugin("king");
     case "ATH_BREAKER": return plugin("ath");
@@ -53,8 +62,11 @@ function preset(key: string, form: LaunchForm): { patch: Partial<LaunchForm>; st
     case "BUILDER_CODE": return plugin("builder");
     case "NFT_STRATEGY": return plugin("nft");
     case "MEMORY": return plugin("memory");
-    case "AUTO_BURN": case "DEEPEN_LPS": case "BACKED_FLOOR": case "LOAN": case "HOLDER_AIRDROP": case "HOOK_TO_CREATOR":
-      return { patch: funded, step: "pot" };
+    case "AUTO_BURN": return { patch: { ...funded, burnPct: form.burnPct.trim() || "0" }, step: "tokenomics" };
+    case "DEEPEN_LPS": return { patch: { ...funded, deepenPct: form.deepenPct.trim() || "0" }, step: "tokenomics" };
+    case "BACKED_FLOOR": case "LOAN": return { patch: { ...funded, floorPct: form.floorPct.trim() || "0" }, step: "tokenomics" };
+    case "HOLDER_AIRDROP": return { patch: { ...funded, airdropPct: form.airdropPct.trim() || "0" }, step: "tokenomics" };
+    case "HOOK_TO_CREATOR": return { patch: { ...funded, creatorPct: form.creatorPct.trim() || "0" }, step: "tokenomics" };
   }
 }
 const PLUGIN_BITS = [M.GATED_BUY, M.AGENT_ONLY, M.NFT_STRATEGY, M.FEE_FORWARD, M.BOSS_RAID, M.KING_OF_HILL, M.ATH_BREAKER, M.MEMORY, M.BUILDER_CODE, M.VELOCITY_FEE];
@@ -127,8 +139,8 @@ export function Launch() {
   const w = useWallet();
   const navigate = useNavigate();
   const [form, setForm] = useState<LaunchForm>(loadDraft);
-  const [step, setStep] = useState<Step>("coin");
-  const [shown, setShown] = useState<Step[]>([]); // steps whose problems are on screen
+  const [step, setStep] = useState<View>("coin");
+  const [shown, setShown] = useState<View[]>([]); // steps whose problems are on screen
   const set = useCallback((patch: Partial<LaunchForm>) => setForm((prev) => ({ ...prev, ...patch })), []);
 
   // arriving from a module's page: switch that module on and open its step
@@ -178,8 +190,8 @@ export function Launch() {
 
   const steps = STEPS.filter((s) => s.key !== "pot" || f.funded);
   const at = Math.max(0, steps.findIndex((s) => s.key === step));
-  const go = (s: Step) => {
-    setStep(s);
+  const go = (s: Step | View) => {
+    setStep(viewOf(s as Step));
     window.scrollTo({ top: 0 });
   };
   useEffect(() => {
@@ -201,7 +213,7 @@ export function Launch() {
     );
   }
 
-  const here = problems.filter((p) => p.step === step);
+  const here = problems.filter((p) => viewOfProblem(p) === step);
   const showHere = shown.includes(step) && here.length > 0;
   const next = () => {
     if (!shown.includes(step)) setShown((s) => [...s, step]);
@@ -251,11 +263,11 @@ export function Launch() {
       <nav className="lsteps" aria-label="Steps">
         {STEPS.map((s, i) => {
           const skipped = s.key === "pot" && !f.funded;
-          const bad = !skipped && (shown.includes(s.key) || step === "review") && problems.some((p) => p.step === s.key);
+          const bad = !skipped && (shown.includes(s.key) || step === "review") && problems.some((p) => viewOfProblem(p) === s.key);
           return (
             <button
               key={s.key} type="button" disabled={skipped} className={`${s.key === step ? "on" : ""} ${bad ? "bad" : ""}`} onClick={() => go(s.key)}
-              title={skipped ? "Skipped: nothing fills the pot. Add a hook tax, Velocity Fee or Creator → Hook in the fees step." : undefined}
+              title={skipped ? "Nothing fills the pot yet. Pick a trading fee, or Creator → Hook in Tokenomics." : undefined}
             >
               <i>{bad ? "!" : i + 1}</i>{s.label}{skipped ? " · skipped" : ""}
             </button>
@@ -265,11 +277,11 @@ export function Launch() {
 
       <div className="split">
         <div>
-          {step === "coin" && <StepCoin {...props} startMcapUsd={chain.data.startMcapUsd} />}
-          {step === "pair" && <StepPair {...props} />}
+          {step === "coin" && <div className="stack"><StepCoin {...props} startMcapUsd={chain.data.startMcapUsd} /><StepPair {...props} /></div>}
           {step === "protection" && <StepProtection {...props} />}
-          {step === "fees" && <StepFees {...props} />}
-          {step === "pot" && <StepPot {...props} />}
+          {step === "tokenomics" && <div className="stack"><StepPot {...props} view="pick" /><StepFees {...props} part="tokenomics" /></div>}
+          {step === "fees" && <StepFees {...props} part="fees" />}
+          {step === "pot" && <StepPot {...props} view="split" />}
           {step === "review" && (
             <Review form={form} set={set} ctx={ctx} f={f} problems={problems} built={built} go={go} onLaunch={launch} connected={!!w.address} balance={me.data} />
           )}
@@ -282,8 +294,8 @@ export function Launch() {
               </Notice>
             </div>
           )}
-          {step === "fees" && !f.funded && (
-            <div className="mt"><Notice>Nothing fills the pot with these choices, so the next step is skipped. Add a hook tax, Velocity Fee or Creator → Hook to use burns, floors, airdrops and the plugin games.</Notice></div>
+          {(step === "tokenomics" || step === "fees") && !f.funded && (
+            <div className="mt"><Notice>Nothing fills the pot yet, so the Fee split step is skipped. {step === "fees" ? "Pick a trading fee above" : "Pick a trading fee in the next step, or Creator → Hook here,"} to use burns, floors, airdrops and the games.</Notice></div>
           )}
           <div className="lnav">
             <button type="button" className="btn" disabled={at === 0} onClick={() => go(steps[at - 1].key)}>Back</button>
@@ -363,7 +375,7 @@ function Summary({ form, ctx, f, problems, built }: { form: LaunchForm; ctx: Lau
 
 function Review(p: {
   form: LaunchForm; set: (patch: Partial<LaunchForm>) => void; ctx: LaunchCtx; f: Facts; problems: { step: Step; text: string }[]; built: Built;
-  go: (s: Step) => void; onLaunch: () => unknown; connected: boolean; balance?: { native: bigint; pairBalance?: bigint };
+  go: (s: Step | View) => void; onLaunch: () => unknown; connected: boolean; balance?: { native: bigint; pairBalance?: bigint };
 }) {
   const { form, ctx, f, built } = p;
   const params = built.params;
@@ -471,8 +483,8 @@ function Review(p: {
               <b>{list.length === 1 ? "1 thing to fix before you can launch" : `${list.length} things to fix before you can launch`}</b>
               <ul className="lproblems" style={{ marginTop: 4 }}>
                 {list.map((t) => {
-                  const s = p.problems.find((x) => x.text === t)!.step;
-                  return <li key={t}>{t}{s !== "review" && <> <button type="button" className="llink" style={{ color: "inherit", fontSize: "inherit", textDecoration: "underline" }} onClick={() => p.go(s)}>Go to {STEPS.find((x) => x.key === s)?.label.toLowerCase()}</button></>}</li>;
+                  const s = viewOfProblem(p.problems.find((x) => x.text === t)!);
+                  return <li key={t}>{t}{s !== "review" && <> <button type="button" className="llink" style={{ color: "inherit", fontSize: "inherit", textDecoration: "underline" }} onClick={() => p.go(s)}>Go to {STEPS.find((x) => x.key === s)?.label}</button></>}</li>;
                 })}
               </ul>
             </Notice>

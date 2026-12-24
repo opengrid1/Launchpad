@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
-import { IconCompass, IconGrid, IconRocket, IconSearch, IconShieldUser, IconUser, IconWallet } from "./icons";
+import { IconBars, IconCompass, IconFlame, IconGrid, IconRocket, IconSearch, IconShieldUser, IconUser, IconWallet } from "./icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -24,7 +24,8 @@ const LINKS = [
   { to: "/", label: "Explore", end: true },
   { to: "/modules", label: "Modules" },
   { to: "/launch", label: "Launch" },
-  { to: "/portfolio", label: "Portfolio" },
+  { to: "/flywheel", label: "Flywheel" },
+  { to: "/analytics", label: "Analytics" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -45,6 +46,11 @@ export function Layout({ children }: { children: ReactNode }) {
             <button className="iconbtn" aria-label="Find a coin" onClick={() => { nav("/?find=1"); setTimeout(() => document.getElementById("find")?.focus(), 60); }}>
               <IconSearch />
             </button>
+            <Link to="/portfolio" className="iconbtn profile" aria-label="Your portfolio">
+              {w.address
+                ? <i style={{ background: `linear-gradient(135deg, hsl(${parseInt(w.address.slice(2, 8), 16) % 360} 80% 60%), hsl(${(parseInt(w.address.slice(2, 8), 16) + 70) % 360} 75% 45%))` }} />
+                : <IconUser size={18} />}
+            </Link>
             {w.address ? (
               <button className="btn" onClick={disconnect} title="Disconnect">
                 <span style={{ width: 8, height: 8, borderRadius: 8, background: w.chainId === chain.id ? "var(--up)" : "var(--warn)" }} />
@@ -79,10 +85,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <NavLink to="/" end className={cls}><IconCompass size={23} /><span>Explore</span></NavLink>
         <NavLink to="/modules" className={cls}><IconGrid size={23} /><span>Modules</span></NavLink>
         <NavLink to="/launch" className="launch"><i><IconRocket size={26} /></i><span>Launch</span></NavLink>
-        <NavLink to="/portfolio" className={cls}><IconUser size={23} /><span>Portfolio</span></NavLink>
+        <NavLink to="/flywheel" className={cls}><IconFlame size={23} /><span>Flywheel</span></NavLink>
         {isAdmin
           ? <NavLink to="/admin" className={cls}><IconShieldUser size={23} /><span>Admin</span></NavLink>
-          : <button onClick={() => (w.address ? disconnect() : void connect())}><IconWallet size={23} /><span>{w.address ? "Wallet" : "Connect"}</span></button>}
+          : <NavLink to="/analytics" className={cls}><IconBars size={23} /><span>Analytics</span></NavLink>}
       </nav>
       <ModuleSheet />
       <WalletPicker />

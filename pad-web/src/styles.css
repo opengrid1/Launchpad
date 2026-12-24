@@ -295,6 +295,28 @@ button.modcard:hover { border-color: var(--line-2); transform: translateY(-2px);
 button.chip.tap { cursor: pointer; font-family: inherit; }
 button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 .modlist > div[role="button"] { cursor: pointer; }
+/* the small boxed label above a page title */
+.lbadge { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 1px 6px; border: 1px solid var(--ink); font: 600 10px/14px var(--mono); letter-spacing: 0.2px; color: var(--ink); }
+.iconbtn.profile i { width: 26px; height: 26px; border-radius: 50%; display: block; }
+.iconbtn.profile { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+/* figures in a row, and ranked bars */
+.figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.fig { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 14px 16px; min-width: 0; }
+.fig span { display: block; font: 600 10px/15px var(--sans); letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink-3); }
+.fig b { display: block; margin-top: 6px; font: 650 20px/1.2 var(--sans); letter-spacing: -0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fig small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 12px; }
+.rank { display: flex; flex-direction: column; gap: 12px; }
+.rank > div, .rank > a, .rank > button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; cursor: pointer; }
+.rank .ico { width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); display: grid; place-items: center; }
+.rank .nm { font: 600 13px/1.3 var(--sans); }
+.rank .val { font: 500 12px var(--mono); color: var(--ink-2); }
+.rank .track { grid-column: 2 / -1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); overflow: hidden; margin-top: -4px; }
+.rank .track i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.steps3 > div { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--panel); }
+.steps3 i { display: grid; place-items: center; width: 24px; height: 24px; font: 600 11px var(--mono); font-style: normal; background: var(--accent); color: var(--accent-ink); margin-bottom: 10px; }
+.steps3 b { display: block; font-size: 15px; }
+.steps3 p { color: var(--ink-2); font-size: 13px; line-height: 1.5; margin-top: 4px; }
 .tradebar { display: none; }
 .sheet-back { position: fixed; inset: 0; z-index: 55; background: rgba(3, 4, 5, 0.72); display: flex; align-items: flex-end; }
 .sheet { width: 100%; max-height: 92dvh; overflow: auto; background: var(--panel); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 24px 24px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); animation: rise 0.22s ease-out; }
@@ -368,6 +390,12 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 @media (max-width: 720px) {
   body { font-size: 14px; }
   .hide-m { display: none !important; }
+  .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fig { padding: 12px; }
+  .fig b { font-size: 17px; }
+  .steps3 { grid-template-columns: minmax(0, 1fr); }
+  .iconbtn.profile { width: 36px; height: 36px; border-radius: 8px; }
+  .top .btn.wallet-short span.mono { max-width: 76px; overflow: hidden; text-overflow: ellipsis; }
 
   /* header: 58 high, 40px controls */
   .top { border-bottom: 0; background: rgba(0, 0, 0, 0.9); }
@@ -517,6 +545,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .ltitle { font-size: 30px; line-height: 1.05; letter-spacing: -0.03em; }
   .llead { font-size: 15px; }
   .lt-main b { font-size: 14px; }
+  .lsocs .input { font-size: 16px; }
   .lt-cap { font-size: 11.5px; }
   .modcard .ico { width: 36px; height: 36px; border-radius: 8px; margin-bottom: 12px; }
   .modcard .ico svg { width: 18px; height: 18px; }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { FEES } from "../../config";
 import { num, usd } from "../../lib/format";
 import {
@@ -7,8 +7,9 @@ import {
 } from "../../lib/launch";
 import { encodeMeta, metaNow } from "../../lib/meta";
 import { SINK } from "../../lib/modules";
+import { IconGlobe, IconImage, IconTelegram, IconXLogo, ModuleIcon } from "../icons";
 import { AssetDot, Bar, Card, CoinLogo, Field, Input, Notice } from "../ui";
-import { Choice, Num, Opt, Pct, Rungs, Total } from "./fields";
+import { Choice, moduleOf, Num, Opt, Pct, Rungs, Total } from "./fields";
 
 export type Facts = ReturnType<typeof facts>;
 export type StepProps = {
@@ -74,7 +75,7 @@ export function StepCoin({ form, set, ctx, startMcapUsd }: StepProps & { startMc
   const imageOk = useImageOk(form.image.trim());
   return (
     <div className="stack">
-      <Card title="Your coin" hint="The name and the symbol are fixed at launch. Nobody can change them later.">
+      <Card title="Coin details" hint="The name and the symbol are fixed at launch. Nobody can change them later.">
         <div className="col">
           <div className="grid2">
             <Field label="Name" note={`up to ${LIMITS.name} characters`}>
@@ -87,16 +88,21 @@ export function StepCoin({ form, set, ctx, startMcapUsd }: StepProps & { startMc
           <Field label="Description" note={`${form.description.length} / ${LIMITS.description}`}>
             <textarea className="input" value={form.description} maxLength={LIMITS.description} placeholder="What is this coin for? One or two sentences." onChange={(e) => set({ description: e.target.value })} />
           </Field>
-          <Field label="Logo link" note={imageOk === true ? <span className="up">image found</span> : "optional"} error={imageOk === false ? "This link did not load as an image. You can still launch: the coin shows a coloured mark until the link works." : null}>
+          <div className="llogo">
+            {imageOk === true && /^https:/i.test(form.image) ? <img src={form.image} alt="" /> : <IconImage size={22} />}
+            <span>Logo <em>{imageOk === true ? "image found" : "optional"}</em></span>
+            <small>Paste a link below · a square image works best</small>
+          </div>
+          <Field label="Logo link" error={imageOk === false ? "This link did not load as an image. You can still launch: the coin shows a coloured mark until the link works." : null}>
             <Input value={form.image} onChange={(v) => set({ image: v.trim() })} placeholder="https://… or ipfs://…" maxLength={LIMITS.url} />
           </Field>
           <p className="hint" style={{ marginTop: -4 }}>
-            There is no upload service here. Host the image yourself, or pin it to IPFS, and paste its link. It must start with https:// or ipfs://. A square image works best. With no logo, the coin gets a coloured mark with its first letter.
+            There is no upload service here. Host the image yourself, or pin it to IPFS, and paste its link. With no logo, the coin gets a coloured mark with its first letter.
           </p>
-          <div className="grid3">
-            <Field label="Website" note="optional"><Input value={form.website} onChange={(v) => set({ website: v.trim() })} placeholder="https://…" maxLength={LIMITS.url} /></Field>
-            <Field label="X" note="optional"><Input value={form.x} onChange={(v) => set({ x: v.trim() })} placeholder="https://x.com/…" maxLength={LIMITS.url} /></Field>
-            <Field label="Telegram" note="optional"><Input value={form.telegram} onChange={(v) => set({ telegram: v.trim() })} placeholder="https://t.me/…" maxLength={LIMITS.url} /></Field>
+          <div className="lsocs">
+            <label><span><IconXLogo size={15} /></span><input className="input" value={form.x} onChange={(e) => set({ x: e.target.value.trim() })} placeholder="https://x.com/…" maxLength={LIMITS.url} aria-label="X" /></label>
+            <label><span><IconTelegram size={16} /></span><input className="input" value={form.telegram} onChange={(e) => set({ telegram: e.target.value.trim() })} placeholder="https://t.me/…" maxLength={LIMITS.url} aria-label="Telegram" /></label>
+            <label><span><IconGlobe size={16} /></span><input className="input" value={form.website} onChange={(e) => set({ website: e.target.value.trim() })} placeholder="https://…" maxLength={LIMITS.url} aria-label="Website" /></label>
           </div>
         </div>
       </Card>
@@ -308,39 +314,35 @@ function AirdropSchedule({ form, set }: Pick<StepProps, "form" | "set">) {
   );
 }
 
-export function StepFees({ form, set, f, why }: StepProps) {
+export function StepFees({ form, set, f, why, part }: StepProps & { part: "fees" | "tokenomics" }) {
   const evoSum = [form.evoBurn, form.evoDeepen, form.evoHolders, form.evoCreator].reduce((s, t) => s + (toBps(t) ?? 0), 0);
   const over = form.velocity && FEES.baseBps + f.taxBps + f.malusBps > FEES.maxTotalBps;
   return (
     <div className="stack">
-      <Card title="Hook tax" hint={`Every trade pays a 1% base fee: ${FEES.creatorPct}% of it is yours, ${FEES.platformPct}% goes to the platform. A hook tax is an extra fee on top. It fills the coin's pot, and you choose where the pot goes in the next step. Fees are charged in the pair asset, never in the coin.`}>
-        <Choice
-          block value={form.feeMode} onChange={(v) => set({ feeMode: v })}
-          options={[
-            { value: "none", label: "None" }, { value: "fixed", label: "Fixed" }, { value: "dynamic", label: "Dynamic" },
-            { value: "evolve", label: "Evolve", disabled: !!why.evolve, title: why.evolve },
-          ]}
-        />
-        {why.evolve && <p className="warn small mt-s">Evolve: {why.evolve}</p>}
-        {form.feeMode === "none" && <p className="hint mt">No hook tax. A trade pays the 1% base fee and nothing else.</p>}
-        {form.feeMode === "fixed" && (
-          <div className="col mt">
-            <p className="hint">The same extra fee on every buy and every sell, for the life of the coin.</p>
+      <Card
+        className={`part-${part}`}
+        title={part === "fees" ? "Trading fee modules" : "Evolving"}
+        hint={part === "fees"
+          ? `Every trade pays a 1% base fee: ${FEES.creatorPct}% of it is yours, ${FEES.platformPct}% goes to the platform. A hook tax is an extra fee on top. It fills the coin's pot. Fees are charged in the pair asset, never in the coin.`
+          : "A coin whose fee and split can change after launch. It replaces Fixed and Dynamic Fees."}
+      >
+        <div className="col">
+        <Opt on={form.feeMode === "fixed"} onChange={(on) => set({ feeMode: on ? "fixed" : "none" })} title="Fixed Fees" desc="The same extra fee on every buy and every sell, for the life of the coin. It fills the pot.">
+          <div className="col">
             <div className="grid2"><Pct label="Hook tax" note="0.01 to 9" value={form.fixedPct} onChange={(v) => set({ fixedPct: v })} /></div>
           </div>
-        )}
-        {form.feeMode === "dynamic" && (
-          <div className="col mt">
-            <p className="hint">Small trades pay the minimum. The tax grows with the share of the pool's depth a trade uses, and reaches the maximum when a trade uses the saturation share. Big dumps and big snipes pay the most.</p>
+        </Opt>
+        <Opt on={form.feeMode === "dynamic"} onChange={(on) => set({ feeMode: on ? "dynamic" : "none" })} title="Dynamic Fees" desc="Small trades pay the minimum. The tax grows with the share of the pool's depth a trade uses, and reaches the maximum when a trade uses the saturation share. Big dumps and big snipes pay the most.">
+          <div className="col">
             <div className="grid3">
               <Pct label="Minimum" note="0 to 9" value={form.dynMinPct} onChange={(v) => set({ dynMinPct: v })} />
               <Pct label="Maximum" note="up to 9" value={form.dynMaxPct} onChange={(v) => set({ dynMaxPct: v })} />
               <Pct label="Saturation" note="of pool depth" value={form.dynSatPct} onChange={(v) => set({ dynSatPct: v })} />
             </div>
           </div>
-        )}
-        {form.feeMode === "evolve" && (
-          <div className="col mt">
+        </Opt>
+        <Opt on={form.feeMode === "evolve"} onChange={(on) => set({ feeMode: on ? "evolve" : "none" })} why={why.evolve} title="Evolve" desc="The fee and its split can change after launch, inside limits you fix now.">
+          <div className="col">
             <p className="hint">
               The fee and its split can change after launch. You decide, inside two limits fixed now: the fee cap, and a creator part of 20% at most. A cut applies at once; a raise, and any plugin change, is announced and applies 1 hour later. Evolve coins always pay their holders. Not with {list(excludesOf("evolve"))}.
             </p>
@@ -373,10 +375,7 @@ export function StepFees({ form, set, f, why }: StepProps) {
               </div>
             </Opt>
           </div>
-        )}
-      </Card>
-
-      <Card title="Add-on">
+        </Opt>
         <Opt
           on={form.velocity} onChange={(on) => set({ velocity: on })} why={why.velocity} title="Velocity Fee"
           desc="A sell that pushes the price well under its 4 hour average pays an extra fee, the malus, into the pot. The deeper the dump, the higher the malus. A buy made under the average earns back the hook tax it paid, as cashback. It never blocks a trade. Normal trades pay nothing extra."
@@ -394,9 +393,13 @@ export function StepFees({ form, set, f, why }: StepProps) {
             </p>
           </div>
         </Opt>
+        </div>
+        {part === "fees" && f.evo && <p className="hint mt">This is an Evolve coin: Evolve sets the fee. Picking Fixed or Dynamic Fees switches Evolve off.</p>}
+        {part === "fees" && form.feeMode === "none" && !form.velocity && <p className="hint mt">No hook tax picked. A trade pays the 1% base fee and nothing else.</p>}
       </Card>
 
-      <Card title="Your creator fees" hint={`Your ${FEES.creatorPct}% of the base fee is yours to claim at any time, unless you pick one of these.`}>
+      {part === "tokenomics" && (
+      <Card title="Creator" hint={`Your ${FEES.creatorPct}% of the base fee is yours to claim at any time, unless you pick one of these.`}>
         <div className="col">
           <Opt
             on={form.creatorToHook} onChange={(on) => set({ creatorToHook: on })} why={why.creatorToHook} title="Creator → Hook"
@@ -418,12 +421,15 @@ export function StepFees({ form, set, f, why }: StepProps) {
           </Opt>
         </div>
       </Card>
+      )}
 
+      {part === "fees" && (
       <Card title="What a trade pays">
         <FeeLines form={form} f={f} />
         {over && <div className="mt"><Notice kind="danger">1% base + {p100(f.taxBps)} hook tax + {p100(f.malusBps)} malus is {p100(FEES.baseBps + f.taxBps + f.malusBps)}. The most a trade can pay is 10%. Lower the hook tax or the malus.</Notice></div>}
         <p className="hint mt">Base fee, hook tax and malus together never go above 10% of a trade. The opening tax is separate and only runs on buys right after launch.</p>
       </Card>
+      )}
     </div>
   );
 }
@@ -432,26 +438,39 @@ export function StepFees({ form, set, f, why }: StepProps) {
 // 5. Where the pot goes
 // ---------------------------------------------------------------------------
 
-function Share(p: { title: ReactNode; desc: ReactNode; value: string; onChange: (v: string) => void; left: number; why?: string; children?: ReactNode }) {
+/** "pick": tiles and settings, no shares. "split": one row per chosen destination with its share. */
+const PotView = createContext<"pick" | "split">("pick");
+
+/** A share of the pot as a row: the module on the left, its percent on the right. */
+function ShareRow(p: { title: ReactNode; value: string; onChange: (v: string) => void; left: number; note?: ReactNode; fixed?: boolean }) {
+  const m = moduleOf(p.title);
   const now = toBps(p.value) ?? 0;
-  const offBlocked = !!p.why && now === 0;
   return (
     <div className="lshare">
-      <div>
-        <b>{p.title}</b>
-        <p className="hint">{p.desc}</p>
-        {p.why && <p className="warn small" style={{ marginTop: 3 }}>{p.why}</p>}
+      <div className="lshare-name">
+        {m && <span className="ico"><ModuleIcon bit={m.bit} size={18} /></span>}
+        <div><b>{p.title}</b>{p.note && <p className="hint">{p.note}</p>}</div>
       </div>
       <div className="lnum">
-        <Input numeric value={p.value} onChange={p.onChange} suffix="%" placeholder="0" disabled={offBlocked} />
-        {p.left > 0 && !offBlocked && <button type="button" className="llink" onClick={() => p.onChange(String((now + p.left) / 100))}>+ the {p100(p.left)} left</button>}
+        <Input numeric value={p.value} onChange={p.onChange} suffix="%" placeholder="0" disabled={p.fixed} />
+        {!p.fixed && p.left > 0 && <button type="button" className="llink" onClick={() => p.onChange(String((now + p.left) / 100))}>+ the {p100(p.left)} left</button>}
       </div>
-      {p.children && <div className="full">{p.children}</div>}
     </div>
   );
 }
 
-export function StepPot({ form, set, ctx, f, why }: StepProps) {
+function Share(p: { title: ReactNode; desc: ReactNode; value: string; onChange: (v: string) => void; left: number; why?: string; children?: ReactNode }) {
+  const view = useContext(PotView);
+  const on = p.value.trim() !== "";
+  if (view === "split") return on ? <ShareRow title={p.title} value={p.value} onChange={p.onChange} left={p.left} /> : null;
+  return (
+    <Opt on={on} onChange={(v) => p.onChange(v ? "0" : "")} title={p.title} desc={<>{p.desc} Its share of the pot is set in the Fee split step.</>} why={p.why}>
+      {p.children}
+    </Opt>
+  );
+}
+
+export function StepPot({ form, set, ctx, f, why, view }: StepProps & { view: "pick" | "split" }) {
   const left = 10_000 - f.totalBps;
   const setP = <K extends PluginKey>(k: K, patch: Partial<LaunchForm[K]>) => set({ [k]: { ...form[k], ...patch } } as Partial<LaunchForm>);
   const sym = f.symbol;
@@ -462,52 +481,72 @@ export function StepPot({ form, set, ctx, f, why }: StepProps) {
   if (form.velocity) fills.push(`the Velocity malus (up to ${p100(f.malusBps)} on sells that dump)`);
   if (form.creatorToHook) fills.push(`your ${FEES.creatorPct}% of the base fee`);
 
-  /** A plugin's switch, its share and its settings. */
-  const plugin = (k: PluginKey, title: string, desc: ReactNode, body?: ReactNode) => (
-    <Opt on={form[k].on} onChange={(on) => setP(k, { on } as Partial<LaunchForm[typeof k]>)} why={why[k]} title={title} desc={desc}>
-      <div className="col">
-        <div className="grid2">
-          <div className="lnum">
-            <Field label={f.evo ? "Share of the fee" : "Share of the pot"} note={left > 0 ? <button type="button" className="llink" onClick={() => setP(k, { share: String(((toBps(form[k].share) ?? 0) + left) / 100) } as Partial<LaunchForm[typeof k]>)}>+ the {p100(left)} left</button> : undefined}>
-              <Input numeric value={form[k].share} onChange={(v) => setP(k, { share: v } as Partial<LaunchForm[typeof k]>)} suffix="%" placeholder="0" />
-            </Field>
-          </div>
-        </div>
-        {body}
-      </div>
-    </Opt>
-  );
+  /** A plugin: a tile with its settings when picking, a row with its share when splitting. */
+  const plugin = (k: PluginKey, title: string, desc: ReactNode, body?: ReactNode) =>
+    view === "split" ? (
+      form[k].on ? <ShareRow key={k} title={title} value={form[k].share} onChange={(v) => setP(k, { share: v } as Partial<LaunchForm[typeof k]>)} left={left} /> : null
+    ) : (
+      <Opt on={form[k].on} onChange={(on) => setP(k, { on } as Partial<LaunchForm[typeof k]>)} why={why[k]} title={title} desc={<>{desc} Its share is set in the Fee split step.</>}>
+        {body && <div className="col">{body}</div>}
+      </Opt>
+    );
+  const pluginsOn = (["boss", "king", "ath", "forward", "builder", "nft", "memory"] as const).some((k) => form[k].on);
+  const builtInOn = [form.burnPct, form.deepenPct, form.floorPct, form.airdropPct, form.creatorPct].some((v) => v.trim() !== "");
+
+  /** Share the pot evenly between everything that was picked (what Velocity keeps is fixed). */
+  const BUILT = ["burnPct", "deepenPct", "floorPct", "airdropPct", "creatorPct"] as const;
+  const PLUGS = ["boss", "king", "ath", "forward", "builder", "nft", "memory"] as const;
+  const picked = [...BUILT.filter((k) => !f.evo && form[k].trim() !== ""), ...PLUGS.filter((k) => form[k].on)];
+  const allZero = picked.every((k) => (toBps(typeof form[k] === "string" ? (form[k] as string) : (form[k] as { share: string }).share) ?? 0) === 0);
+  const splitEvenly = () => {
+    if (picked.length === 0) return;
+    const avail = 10_000 - f.velocityBps;
+    const each = Math.floor(avail / picked.length);
+    const patch: Record<string, unknown> = {};
+    picked.forEach((k, i) => {
+      const v = String((each + (i === 0 ? avail - each * picked.length : 0)) / 100);
+      patch[k] = typeof form[k] === "string" ? v : { ...(form[k] as object), share: v };
+    });
+    set(patch as Partial<LaunchForm>);
+  };
+  // arriving at the split with nothing assigned yet: start from an even split
+  useEffect(() => {
+    if (view === "split" && !f.evo && picked.length > 0 && allZero) splitEvenly();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
 
   const builtInRows = potRows(form, ctx).filter((r) => r.kind !== SINK.PLUGIN);
 
   return (
+    <PotView.Provider value={view}>
     <div className="stack">
-      <Card title="Where the pot goes" hint={<>The pot is filled by {list(fills)}. It is paid out in {f.multi ? "each pair asset" : sym}, on every trade. {f.evo ? "On an Evolve coin, plugins take their share of the fee first and the built-in split spends the rest." : "Give every destination a share. The shares must add up to exactly 100%."}</>}>
+      {view === "split" && <Card title="Where the pot goes" hint={<>The pot is filled by {list(fills)}. It is paid out in {f.multi ? "each pair asset" : sym}, on every trade. {f.evo ? "On an Evolve coin, plugins take their share of the fee first and the built-in split spends the rest." : "Give every destination a share. The shares must add up to exactly 100%."}</>}>
         <Total label={f.evo ? "Taken by plugins" : "Assigned"} bps={f.totalBps} />
         {f.evo && <p className="hint mt-s">{p100(Math.max(0, 10_000 - f.totalBps))} of the fee is left for the built-in split.</p>}
-      </Card>
+        {!f.evo && picked.length > 1 && <button type="button" className="btn sm mt" onClick={splitEvenly}>Split evenly</button>}
+      </Card>}
 
-      {!f.evo && (
-        <Card title="Built-in destinations">
-          <div>
+      {!f.evo && (view === "pick" || builtInOn || form.velocity) && (
+        <Card title={view === "pick" ? "Burn, floor and rewards" : "Shares"} hint={view === "pick" ? "Where the pot can go. Tap the ones you want." : "Give every destination you picked a share. Together they must make 100%."}>
+          <div className="col">
             <Share title="Burn" left={left} value={form.burnPct} onChange={(v) => set({ burnPct: v })}
               desc="Buys the coin from its own pool and burns it after each trade. The supply shrinks over time." />
             <Share title="Deepen LPs" left={left} value={form.deepenPct} onChange={(v) => set({ deepenPct: v })}
               desc="Added to the pool as extra liquidity, so trades move the price less. It stays in the pool." />
             <Share title="Backed Floor" left={left} value={form.floorPct} onChange={(v) => set({ floorPct: v })} why={why.floor}
               desc={`Kept in a vault as ${sym} backing. Any holder can burn coins and take their share of it, so the coin has a floor price that only goes up.`}>
-              {f.builtIn.floor > 0 && (
+              {form.floorPct.trim() !== "" && (
                 <Opt on={form.loan} onChange={(on) => set({ loan: on })} title="Loan"
                   desc="Holders can lock coins and borrow their floor value for 7 to 90 days, for a one-off fee of 1% to 7% that stays in the vault and lifts the floor. A loan not repaid in time is settled by burning its coins." />
               )}
             </Share>
             <Share title="Holder Airdrop" left={left} value={form.airdropPct} onChange={(v) => set({ airdropPct: v })}
               desc={`Paid to the coin's holders in ${f.multi ? "each pair asset" : sym}, in proportion to what they hold. Pools and vaults get nothing. Holders claim it.`}>
-              {f.builtIn.airdrop > 0 && <div className="lsub" style={{ marginTop: 0 }}><AirdropSchedule form={form} set={set} /></div>}
+              {form.airdropPct.trim() !== "" && <div className="lsub" style={{ marginTop: 0 }}><AirdropSchedule form={form} set={set} /></div>}
             </Share>
             <Share title="Creator" left={left} value={form.creatorPct} onChange={(v) => set({ creatorPct: v })} why={why.creatorShare}
               desc={form.vesting ? "Paid to you, on top of your cut of the base fee. Buyback Vesting is on, so it unlocks on the schedule you set in the fees step." : "Paid to you, on top of your cut of the base fee. You claim it from the coin page."} />
-            {form.velocity && (
+            {view === "split" && form.velocity && (
               <div className="lshare">
                 <div>
                   <b>Velocity Fee rebates</b>
@@ -520,7 +559,9 @@ export function StepPot({ form, set, ctx, f, why }: StepProps) {
         </Card>
       )}
 
-      {f.evo && (
+      {f.evo && view === "pick" && <Card title="Burn, floor and rewards"><p className="muted small">On an Evolve coin the built-in split is part of Evolve's settings below.</p></Card>}
+
+      {f.evo && view === "split" && (
         <Card title="Built-in split" hint="Set in the fees step. This is what each part gets once the plugins below took their share.">
           {builtInRows.length === 0 ? <p className="muted small">Plugins take the whole fee. Nothing is left for the built-in split.</p> : (
             <div className="col gap-s">
@@ -533,7 +574,7 @@ export function StepPot({ form, set, ctx, f, why }: StepProps) {
         </Card>
       )}
 
-      <Card title="Plugins" hint={`Optional modules that take a share of the ${f.evo ? "fee" : "pot"} and do something with it. Each one is its own contract with no owner. A coin can carry up to ${LIMITS.plugins}.`}>
+      {(view === "pick" || pluginsOn) && <Card title={view === "pick" ? "Games and special" : "Plugin shares"} hint={view === "pick" ? `Optional modules that take a share of the ${f.evo ? "fee" : "pot"} and do something with it. Each one is its own contract with no owner. A coin can carry up to ${LIMITS.plugins}.` : undefined}>
         <div className="col">
           {plugin("boss", "Boss Raid",
             <>Every buy hits the boss for what it paid into the pool. When the boss's HP reaches zero, the kill pays up to 1.5% of that HP from the chest: a bonus for the last hit, the rest shared between raiders by damage. Then a bigger boss spawns. Sells do no damage. The chest is this share.</>,
@@ -610,7 +651,9 @@ export function StepPot({ form, set, ctx, f, why }: StepProps) {
             </>,
           )}
         </div>
-      </Card>
+      </Card>}
+      {view === "split" && !builtInOn && !pluginsOn && !f.evo && <Notice>No destination picked yet. Go back to Tokenomics and tap the modules that should receive the pot.</Notice>}
     </div>
+    </PotView.Provider>
   );
 }

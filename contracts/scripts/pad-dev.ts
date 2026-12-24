@@ -138,6 +138,8 @@ async function main() {
   // the flywheel
   await (await furnace.setKeeper(deployer.address)).wait();
   await (await furnace.setTarget(s.addresses.router, coins.official)).wait();
+  // the platform's share of every fee goes to the Furnace from the first trade
+  if ((await factory.feeRecipient()).toLowerCase() !== s.addresses.furnace.toLowerCase()) await (await factory.setFeeRecipient(s.addresses.furnace)).wait();
 
   // some history: trades spread over a few hours
   const wait = async (seconds: number) => { await ethers.provider.send("evm_increaseTime", [seconds]); await ethers.provider.send("evm_mine", []); };
@@ -169,6 +171,18 @@ async function main() {
   await (await router.connect(bob).buyOn(coins.multi, USDC, 250n * 10n ** 6n, 0, bob.address)).wait();
   await buy(alice, coins.gated, 0.1);
   await wait(60);
+
+  // the flywheel at work: the platform's share goes to the Furnace, which buys and burns the official coin
+  try {
+    await (await factory.pushPlatformFees(tradable)).wait();
+    console.log("furnace holds", ethers.formatEther(await furnace.pending()), "ETH to spend");
+    for (let i = 0; i < 3; i++) {
+      await (await furnace.burn(0, 0)).wait();
+      await wait(660);
+    }
+  } catch (e: any) {
+    console.log("flywheel seed skipped:", e.shortMessage ?? e.message);
+  }
 
   const out = {
     chainId: 31337, chainName: "Local", rpcUrl: "http://127.0.0.1:8545", explorerUrl: "", startBlock,

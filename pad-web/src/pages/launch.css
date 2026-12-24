@@ -21,28 +21,40 @@
 .lhead > .btn { position: absolute; right: 0; top: -4px; }
 .col:has(> .ltile) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 10px; }
 .col:has(> .ltile) > :not(.ltile) { grid-column: 1 / -1; }
-.ltile { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); min-width: 0; }
-.ltile.on { grid-column: 1 / -1; border-color: var(--ink); }
-.ltile.off { opacity: 0.5; }
-.lt-main { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 22px 10px 16px; }
+.ltile { display: contents; }
+.lt-cell { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); min-width: 0; display: flex; flex-direction: column; }
+.ltile.on > .lt-cell { border-color: var(--ink); }
+.ltile.off > .lt-cell { opacity: 0.5; }
+.lt-main { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 22px 10px 16px; }
 .lt-main:disabled { cursor: not-allowed; }
 .lt-main b { font-size: 15px; font-weight: 700; margin-top: 10px; }
 .lt-cap { color: var(--ink-2); font-size: 12.5px; line-height: 1.35; }
 .lt-ico { display: grid; place-items: center; height: 40px; }
-.lt-check { position: absolute; left: 10px; top: 10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
+.lt-check { position: absolute; left: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); }
 .lt-info { all: unset; cursor: pointer; position: absolute; right: 8px; top: 8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); border: 1px solid var(--line); }
 .lt-info:hover { color: var(--ink); border-color: var(--line-2); }
-.lt-why { padding: 0 12px 12px; text-align: center; margin: -6px 0 0; }
-.lt-body { padding: 14px; border-top: 1px solid var(--line); }
+.lt-why { padding: 0 10px 12px; text-align: center; margin: -6px 0 0; }
+/* the settings of a tile that is on: a panel across the row under it */
+.lt-body { grid-column: 1 / -1; padding: 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--bg); min-width: 0; }
+.lt-kicker { font: 600 10px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
 .lt-body > .hint { margin-bottom: 12px; }
-.ltile.on .lt-main { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 1px; align-items: center; text-align: left; padding: 14px 44px 14px 46px; }
-.ltile.on .lt-ico { grid-row: 1 / span 2; height: auto; }
-.ltile.on .lt-ico svg { width: 28px; height: 28px; }
-.ltile.on .lt-main b { margin-top: 0; align-self: end; }
-.ltile.on .lt-cap { align-self: start; }
-.ltile.on .lt-check { left: 14px; top: 24px; }
+.lt-body > .hint:last-child { margin-bottom: 0; }
+/* a single tile outside a grid keeps a tile's width */
+:not(.col) > .ltile > .lt-cell { max-width: 240px; margin-bottom: 10px; }
+
+/* coin step: the logo box and the links */
+.llogo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 118px; border: 1px dashed var(--line-2); border-radius: 14px; color: var(--ink-3); text-align: center; padding: 14px; }
+.llogo img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
+.llogo span { color: var(--ink-2); font-size: 13.5px; margin-top: 4px; }
+.llogo em { font: 600 10.5px var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-left: 4px; }
+.llogo small { font-size: 12px; }
+.lsocs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lsocs label { display: flex; border: 1px solid var(--line-2); min-width: 0; }
+.lsocs label span { width: 38px; flex: none; display: grid; place-items: center; border-right: 1px solid var(--line-2); color: var(--ink-2); }
+.lsocs .input { border: 0; border-radius: 0; height: 38px; padding: 0 10px; min-width: 0; font-size: 13px; }
+
 /* a tile inside a narrow row keeps the row's width */
-.lshare .ltile { grid-column: 1 / -1; }
+
 
 /* pair assets as cards */
 .lpairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -101,4 +113,64 @@ textarea.input.mono { font-family: var(--mono); font-size: 12px; min-height: 96p
   .lrow { grid-template-columns: minmax(0, 1fr) 92px auto; }
   .lnav .btn { flex: 1; min-width: 0; }
   .seg.block button { padding: 0 6px; }
+}
+
+/* the fees component is used twice: each part shows only its own tiles */
+.part-fees .ltile[data-m="EVOLVE"], .part-tokenomics .ltile[data-m="FIXED_FEES"], .part-tokenomics .ltile[data-m="DYNAMIC_FEES"], .part-tokenomics .ltile[data-m="VELOCITY_FEE"] { display: none; }
+.lshare-name { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.lshare-name .ico { width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); display: grid; place-items: center; flex: none; }
+.lshare { align-items: center; }
+
+/* ---- measured sizes of the form (px at a 390px-wide screen) ---- */
+.lbadge { height: 26px; padding: 1px 6px; gap: 5px; font: 600 10px/14px var(--mono); letter-spacing: 0.2px; }
+.ltitle { margin-top: 5px; max-width: none; font-size: 27.2px; line-height: 29.92px; font-weight: 700; letter-spacing: -0.544px; }
+.llead { margin-top: 12px; font-size: 15px; line-height: 23.25px; padding-bottom: 18px; }
+.lsteps { margin: 42px 0 32px; gap: 6px; }
+.lsteps button { height: 38px; padding: 0 12px 0 6px; gap: 8px; border: 1px solid rgba(255, 255, 255, 0.07); background: rgba(0, 0, 0, 0.35); color: #8f8a9b; font: 600 12.5px/18.75px var(--sans); letter-spacing: -0.0625px; }
+.lsteps button i { width: 24px; height: 24px; font: 600 11px/16.5px var(--mono); background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); color: #8f8a9b; }
+.lsteps button.on { border-color: rgba(255, 255, 255, 0.1); border-bottom: 2px solid var(--accent); background: transparent; color: #f3f1f6; }
+.page:has(.lsteps) .card { background: #000; border-radius: 14px; padding: 16px 18.4px; }
+.page:has(.lsteps) .card-h h3 { font: 600 16px/24px var(--sans); letter-spacing: 0; }
+.page:has(.lsteps) .card > .hint { font-size: 12px; line-height: 1.45; margin-bottom: 14px; }
+.page:has(.lsteps) .field label, .page:has(.lsteps) .field > .spread { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
+.page:has(.lsteps) .input, .page:has(.lsteps) .select { height: 44px; border-radius: 0; background: #111113; border: 1px solid rgba(255, 255, 255, 0.08); padding: 0 14px; }
+.page:has(.lsteps) textarea.input { height: 88px; padding: 12px 14px; }
+.page:has(.lsteps) .inwrap .suffix { height: 44px; }
+.llogo { min-height: 120px; border-radius: 22.4px; border-color: rgba(255, 255, 255, 0.15); background: rgba(0, 0, 0, 0.3); font-size: 11px; }
+.llogo span { font-size: 11px; }
+.llogo em { font: 600 10px var(--sans); letter-spacing: 0.4px; }
+.llogo small { font-size: 11px; }
+.lsocs { gap: 8px; }
+.lsocs label { border-color: rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.3); }
+.lsocs label span { width: 37px; border-right-color: rgba(255, 255, 255, 0.08); }
+.page:has(.lsteps) .lsocs .input { height: 36px; border: 0; background: transparent; padding: 0 10px; }
+.lpairs { gap: 8px; }
+.lpairs button { min-height: 121px; padding: 8.8px 5.6px 8px; gap: 5.6px; border-radius: 14px; border-color: rgba(255, 255, 255, 0.08); background: #000; justify-content: center; }
+.lpairs button.on { border-color: #fff; border-radius: 12px; }
+.lpairs .assetdot { margin-bottom: 6px; }
+.lpairs b { font: 700 11.52px/17.28px var(--mono); }
+.lpairs span:last-child { font-size: 13px; line-height: 19.5px; color: #a1a1aa; }
+
+/* tiles: 152 high, the name at 15px, the caption at 13px */
+.col:has(> .ltile) { gap: 10px; }
+.lt-cell { border-radius: 14px; border-color: rgba(255, 255, 255, 0.08); background: #000; min-height: 152px; }
+.ltile.on > .lt-cell { border-color: #fff; border-radius: 12px; }
+.lt-main { padding: 16px 9.6px 14.4px; gap: 0; justify-content: flex-end; }
+.lt-ico { height: 76px; margin-bottom: 2px; }
+.lt-ico svg { width: 44px; height: 44px; }
+.lt-main b { font: 600 15px/17.25px var(--sans); margin-top: 8px; }
+.lt-cap { font-size: 13px; line-height: 19.5px; color: #a1a1aa; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lt-info { right: 8px; top: 8px; width: 20px; height: 20px; background: rgba(0, 0, 0, 0.55); border-color: rgba(255, 255, 255, 0.1); }
+.lt-info svg { width: 12px; height: 12px; }
+.lt-check { left: 8px; top: 8px; width: 18px; height: 18px; }
+/* the settings of everything that is on come after the tiles, under one heading */
+.lt-body { order: 99; border-radius: 12px; border-color: rgba(255, 255, 255, 0.12); background: #000; padding: 16px 17.6px 17.6px; }
+.col:has(> .ltile.on)::after { content: "Your modules' settings"; order: 50; grid-column: 1 / -1; font: 400 11px/16.5px var(--mono); color: #a1a1aa; margin-top: 12px; }
+.lt-kicker { font: 700 16px/18.4px var(--mono); letter-spacing: 0; text-transform: none; color: var(--accent); margin-bottom: 10px; }
+.lt-body > .hint { font-size: 13px; line-height: 1.5; color: rgba(161, 161, 170, 0.9); }
+.lnav { margin-top: 18px; }
+.lnav .btn { height: 44px; border-radius: 10px; font-size: 14px; }
+:not(.col) > .ltile > .lt-cell { max-width: 155px; }
+@media (min-width: 721px) {
+  .col:has(> .ltile) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

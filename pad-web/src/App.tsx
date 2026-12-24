@@ -1,4 +1,6 @@
 import { lazy, Suspense } from "react";
+import { Analytics } from "./pages/Analytics";
+import { FlywheelPage } from "./pages/Flywheel";
 import { Modules } from "./pages/Modules";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
@@ -27,6 +29,8 @@ export default function App() {
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/how" element={<How />} />
             <Route path="/modules" element={<Modules />} />
+            <Route path="/flywheel" element={<FlywheelPage />} />
+            <Route path="/analytics" element={<Analytics />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<main className="page"><Empty title="Nothing here">That page does not exist.</Empty></main>} />
           </Routes>
