@@ -1,3 +1,4 @@
+import { IconUser } from "../components/icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { A, LIVE, chain } from "../config";
@@ -211,33 +212,35 @@ export function Portfolio() {
 
   if (!w.address) {
     return (
-      <main className="page narrow">
-        <section className="card" style={{ padding: "34px 22px", textAlign: "center" }}>
-          <h1 className="h2">Your portfolio</h1>
-          <p className="sub mt-s" style={{ maxWidth: "52ch", margin: "8px auto 0" }}>
-            Connect a wallet to see the coins you hold, the coins you launched, and the rewards and fees you can claim.
-          </p>
-          <div className="mt"><Button kind="primary" large disabled={w.connecting} onClick={() => connect()}>Connect wallet</Button></div>
+      <main className="page pfolio">
+        <div className="phead"><span className="pava"><IconUser size={22} /></span><h1>Portfolio</h1></div>
+        <p className="psub">The coins you hold, the coins you launched, and what you can claim.</p>
+        <section className="card phero">
+          <span>Your wallet</span>
+          <b>Not connected</b>
+          <div style={{ marginTop: 18 }}><Button kind="primary" large disabled={w.connecting} onClick={() => connect()}>Connect wallet</Button></div>
         </section>
       </main>
     );
   }
 
   return (
-    <main className="page">
-      <header className="spread wrap" style={{ marginBottom: 16 }}>
-        <div>
-          <h1 className="h2" style={{ fontSize: 24 }}>Portfolio</h1>
-          <p className="muted small mt-s">Coins held and launched by <Addr value={w.address} /> on {chain.name}.</p>
-        </div>
-        <Link to="/launch" className="btn">Launch a coin</Link>
-      </header>
-
-      <div className="grid3" style={{ marginBottom: 16 }}>
-        <div className="tile"><span>value of holdings</span><b>{data ? usd(data.valueUsd) : "…"}</b></div>
-        <div className="tile"><span>claimable now</span><b>{data ? usd(data.claimableUsd) : "…"}</b></div>
-        <div className="tile"><span>coins launched</span><b>{data ? data.launched.length : "…"}</b></div>
+    <main className="page pfolio">
+      <div className="phead">
+        <span className="pava" style={{ background: `linear-gradient(135deg, hsl(${parseInt(w.address.slice(2, 8), 16) % 360} 80% 60%), hsl(${(parseInt(w.address.slice(2, 8), 16) + 70) % 360} 75% 45%))` }} />
+        <h1>Portfolio</h1>
       </div>
+      <p className="psub"><Addr value={w.address} /> on {chain.name}</p>
+
+      <section className="card phero">
+        <span>Value of holdings</span>
+        <b>{data ? usd(data.valueUsd) : "…"}</b>
+        <div className="pfigs">
+          <div><span>Claimable now</span><b>{data ? usd(data.claimableUsd) : "…"}</b></div>
+          <div><span>Coins held</span><b>{data ? data.holdings.length : "…"}</b></div>
+          <div><span>Coins launched</span><b>{data ? data.launched.length : "…"}</b></div>
+        </div>
+      </section>
 
       {!LIVE ? (
         <section className="card"><Empty title={`Launching on ${chain.name} soon`}>Your coins will show here once the contracts are live.</Empty></section>

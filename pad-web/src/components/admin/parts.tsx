@@ -14,12 +14,12 @@ export function Step(p: { title: ReactNode; note?: ReactNode; children: ReactNod
 
 /** Inputs and a button on one line, wrapping on a narrow screen. */
 export function Line(p: { children: ReactNode }) {
-  return <div className="row wrap" style={{ alignItems: "stretch" }}>{p.children}</div>;
+  return <div className="row wrap aline" style={{ alignItems: "stretch" }}>{p.children}</div>;
 }
 
 /** A flexible slot for an input inside a Line. */
 export function Slot(p: { children: ReactNode; min?: number }) {
-  return <div className="grow" style={{ minWidth: p.min ?? 150, flexBasis: p.min ?? 150 }}>{p.children}</div>;
+  return <div className="grow aslot" style={{ minWidth: p.min ?? 150, flexBasis: p.min ?? 150 }}>{p.children}</div>;
 }
 
 export const ADMIN_ONLY = "Only the platform admin wallet can do this";

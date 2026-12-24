@@ -15,3 +15,32 @@
 @media (max-width: 680px) {
   .how .mods { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* the page as a manual: a list of sections at the side, plain sections with a kicker */
+.how .dsub { margin: 10px 0 34px; max-width: 60ch; }
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 64px; align-items: start; }
+.docnav { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 22px; }
+.docnav > div { display: flex; flex-direction: column; gap: 2px; }
+.dgroup, .dkicker { font: 600 11px/1.4 var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.dgroup { padding: 0 12px 8px; }
+.docnav a { padding: 8px 12px; border-radius: 8px; color: #9a95a6; font-size: 14px; }
+.docnav a:hover { color: var(--ink); }
+.docnav a.on { background: #15131a; color: var(--ink); }
+.doccol { display: flex; flex-direction: column; gap: 56px; min-width: 0; max-width: 864px; }
+.how section.doc { scroll-margin-top: 84px; }
+.doc h2 { font: 600 22px/1.3 var(--sans); letter-spacing: -0.01em; margin: 10px 0 18px; }
+.how .doc .prose p, .how .doc .prose li { font-size: 15px; line-height: 1.7; color: #a1a1aa; }
+.how .doc .tile, .how .doc .card { background: #0a0a0a; }
+@media (max-width: 980px) {
+  .docs { display: block; }
+  .docnav { position: sticky; top: 58px; z-index: 5; flex-direction: row; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 28px; padding: 10px 16px; background: rgba(0, 0, 0, 0.92); }
+  .docnav::-webkit-scrollbar { display: none; }
+  .docnav > div { display: contents; }
+  .dgroup { display: none; }
+  .docnav a { flex: none; height: 36px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); font-size: 14px; white-space: nowrap; }
+  .docnav a.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .doccol { gap: 44px; }
+  .how .dsub { margin-bottom: 14px; }
+  .doc h2 { font-size: 22px; margin: 8px 0 14px; }
+  .how section.doc { scroll-margin-top: 120px; }
+}

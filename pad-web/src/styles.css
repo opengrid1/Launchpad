@@ -708,3 +708,35 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .coinpage .tradelist .num { font-size: 12px; }
   .coinpage .kv { font-size: 13px; }
 }
+
+/* ---- portfolio: a centred head and one big figure ---- */
+.pfolio { max-width: 920px; }
+.phead { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
+.phead h1 { font: 700 30px/1.2 var(--sans); letter-spacing: -0.02em; }
+.pava { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.06); color: var(--ink-2); flex: none; }
+.psub { text-align: center; color: #a1a1aa; font-size: 14px; margin: 14px 0 34px; }
+.psub .addr { font-size: 14px; }
+.phero { text-align: center; padding: 34px 20px 26px; margin-bottom: 22px; background: #0a0a0a; border-radius: 16px; }
+.phero > span, .pfigs span { display: block; font: 500 11px/1.4 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: #a1a1aa; }
+.phero > b { display: block; font: 700 48px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 6px; }
+.pfigs { display: flex; justify-content: center; gap: 48px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.pfigs b { display: block; font: 650 17px/1.3 var(--sans); margin-top: 4px; }
+.pfolio .card { background: #0a0a0a; border-radius: 16px; }
+@media (max-width: 720px) {
+  .phead { margin-top: 6px; }
+  .phead h1 { font-size: 26px; }
+  .pava { width: 38px; height: 38px; }
+  .psub { margin: 10px 0 22px; font-size: 13px; }
+  .phero { padding: 24px 14px 18px; }
+  .phero > b { font-size: 36px; }
+  .pfigs { gap: 22px; }
+  .pfigs b { font-size: 15px; }
+  .phero > span, .pfigs span { font-size: 10px; }
+}
+
+/* admin on a phone: one control per line, so no placeholder is cut */
+@media (max-width: 720px) {
+  .aline { flex-direction: column; }
+  .aslot { min-width: 0 !important; flex-basis: auto !important; width: 100%; }
+  .aline > .btn { width: 100%; }
+}

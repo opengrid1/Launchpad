@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { A, BRAND, FEES, LIVE, PLUGINS, chain, dep } from "../config";
@@ -18,9 +19,11 @@ const GROUPS: { group: ModuleGroup; title: string; about: string }[] = [
 ];
 
 const SECTIONS = [
-  ["launch", "A launch"], ["fees", "Fees"], ["modules", "Hooks"], ["pairs", "Pairs and pool only"],
-  ["control", "Who controls what"], ["risks", "Risks"], ["contracts", "Contracts"],
+  ["launch", "A launch", "Basics"], ["fees", "Fees", "Basics"], ["modules", "Hooks", "Hooks"], ["pairs", "Pairs and pool only", "Hooks"],
+  ["control", "Who controls what", "Trust"], ["risks", "Risks", "Trust"], ["contracts", "Contracts", "Reference"],
 ] as const;
+const NAV_GROUPS = [...new Set(SECTIONS.map((x) => x[2]))];
+const groupOf = (id: string) => SECTIONS.find((x) => x[0] === id)?.[2] ?? "";
 
 const CONTRACTS: [keyof typeof A, string, string][] = [
   ["factory", "Factory", "Launches coins and holds every coin's launch liquidity. The admin functions live here."],
@@ -41,12 +44,30 @@ const CONTRACTS: [keyof typeof A, string, string][] = [
 
 function Section(p: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={p.id} className="card">
-      <h2 className="h2" style={{ marginBottom: 12 }}>{p.title}</h2>
+    <section id={p.id} className="doc">
+      <span className="dkicker">{groupOf(p.id)}</span>
+      <h2>{p.title}</h2>
       <div className="prose">{p.children}</div>
     </section>
   );
 }
+
+/** Which section is on screen, for the list at the side. */
+function useSpy(ids: readonly string[]) {
+  const [at, setAt] = useState(ids[0]);
+  useEffect(() => {
+    const on = () => {
+      let cur = ids[0];
+      for (const id of ids) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top < 140) cur = id; }
+      setAt(cur);
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, [ids]);
+  return at;
+}
+const IDS = SECTIONS.map((x) => x[0]);
 
 async function loadTerms() {
   const [mcap, fee] = await Promise.all([
@@ -62,17 +83,25 @@ export function How() {
   const maxTotal = FEES.maxTotalBps / 100;
   const maxTax = maxTotal - base;
   const mcap = terms ? usd(terms.mcapUsd, false) : "…";
+  const at = useSpy(IDS);
   const launchFee = !terms ? "…" : terms.launchFee === 0n ? "None" : `${amount(terms.launchFee, 18, 6)} ETH`;
 
   return (
-    <main className="page narrow how">
-      <h1 className="h1">How it works</h1>
-      <p className="sub mt-s">What a launch on {BRAND.name} does, what every trade costs, and who can change what afterwards.</p>
-      <nav className="toc" aria-label="On this page">
-        {SECTIONS.map(([id, label]) => <a key={id} className="btn ghost sm" href={`#${id}`}>{label}</a>)}
+    <main className="page how">
+      <h1 className="title">How {BRAND.name} works, in one place.</h1>
+      <p className="sub dsub">What a launch does, what every trade costs, and who can change what afterwards.</p>
+
+      <div className="docs">
+      <nav className="docnav" aria-label="On this page">
+        {NAV_GROUPS.map((g) => (
+          <div key={g}>
+            <span className="dgroup">{g}</span>
+            {SECTIONS.filter((x) => x[2] === g).map(([id, label]) => <a key={id} className={at === id ? "on" : ""} href={`#${id}`}>{label}</a>)}
+          </div>
+        ))}
       </nav>
 
-      <div className="stack">
+      <div className="doccol">
         <Section id="launch" title="What a launch is">
           <p>
             A launch is <b>one transaction</b>. It creates the coin, opens its pool, switches on the hooks the creator picked and, if the creator wants, makes their first buy.
@@ -227,9 +256,10 @@ export function How() {
           <p>Nothing on this site is financial advice.</p>
         </Section>
 
-        <section id="contracts" className="card flush">
-          <div style={{ padding: "16px 16px 4px" }}>
-            <h2 className="h2">Contracts</h2>
+        <section id="contracts" className="doc">
+          <span className="dkicker">Reference</span>
+          <div style={{ marginBottom: 12 }}>
+            <h2>Contracts</h2>
             <p className="hint mt-s">{LIVE ? `The addresses this site uses on ${chain.name}.` : `The contracts are not deployed on ${chain.name} yet.`}</p>
           </div>
           {LIVE && (
@@ -259,6 +289,7 @@ export function How() {
           <Link to="/launch" className="btn primary">Launch a coin</Link>
           <Link to="/" className="btn">Explore coins</Link>
         </div>
+      </div>
       </div>
     </main>
   );
