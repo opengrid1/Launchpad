@@ -24,9 +24,23 @@ import {PadMath} from "./PadMath.sol";
 import {Mods, SinkKind, Sink, PoolCfg, IPadHook, IPadBank, IWETH} from "./PadTypes.sol";
 
 interface ICoinDeployer {
-    function deploy(string calldata name, string calldata symbol, string calldata uri, address bank, address tracker)
-        external
-        returns (address);
+    struct Init {
+        string name;
+        string symbol;
+        string uri;
+        address factory;
+        address bank;
+        address tracker;
+        address poolManager;
+        address hook;
+        bool poolOnly;
+    }
+
+    function deploy(Init calldata i) external returns (address);
+}
+
+interface IPoolOnlyCoin {
+    function disablePoolOnly() external;
 }
 
 interface IFloorReg {
@@ -34,7 +48,7 @@ interface IFloorReg {
 }
 
 interface IHolderReg {
-    function register(address coin, address quote, address[] calldata noShare, bytes calldata config) external;
+    function register(address coin, address[] calldata quotes, address[] calldata noShare, bytes calldata config) external;
 }
 
 interface IVestReg {
@@ -66,12 +80,17 @@ interface IBankBps {
 ///         Liquidity is held by this contract. It is NOT locked: the platform
 ///         admin can remove a coin's launch liquidity with `collect`.
 ///
+///         A coin can launch on one pair, or on 2 to 5 pairs at once: each pair
+///         is its own pool with the same modules, and the supply is split
+///         between them in the shares the creator sets.
+///
 ///         Platform admin (immutable, survives an ownership renounce):
 ///           pause / resume          new launches only; trading keeps running
 ///           setFeeRecipient         where every coin's platform share is pushed
 ///           setQuoteAsset           approve, price or retire a pair asset
-///           collect                 remove launch liquidity to a chosen wallet
+///           collect / collectMarket remove launch liquidity to a chosen wallet
 ///           setPluginHalted         switch a faulty plugin off; pools trade on
+///           disablePoolOnly         switch a coin's pool-only rule off, for good
 ///         Anyone: pushPlatformFees, to the fee recipient only.
 contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     using SafeERC20 for IERC20;
@@ -83,6 +102,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     int24 public constant TICK_SPACING = 60;
     uint24 public constant LP_FEE = 0;
     uint256 public constant FEED_MAX_AGE = 1 days;
+    uint256 public constant MAX_MARKETS = 5;
 
     /// @notice Opening market cap in USD (8 decimals).
     uint256 public immutable INITIAL_MARKET_CAP_USD_8;
@@ -147,6 +167,11 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         uint16 bps;
     }
 
+    struct Market {
+        address quote;
+        uint16 supplyBps; // share of the 1B supply seeded on this pair
+    }
+
     struct PluginInit {
         uint32 module; // one Mods bit
         uint16 potBps; // its share of the hook pot (of Evolve's fee on Evolve coins)
@@ -157,7 +182,8 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         string name;
         string symbol;
         string metadataURI;
-        address quote;
+        address quote; // the pair asset, or the first market's on a multi-pair launch
+        Market[] markets; // empty for one pair; 2 to 5 entries adding to 10_000 for several
         uint32 modules; // built-in modules; plugin modules come from `plugins`
         uint16 hookTaxBps;
         uint16 dynMaxBps;
@@ -179,7 +205,8 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     mapping(uint32 module => address) public pluginOf;
     mapping(address => bool) public isListedPlugin;
     mapping(address token => Listing) public listings;
-    mapping(address token => Position) public positions;
+    mapping(address token => mapping(address quote => Position)) public marketPositions;
+    mapping(address token => address[]) internal _marketsOf;
     address[] public allTokens;
     mapping(address creator => address[]) internal _tokensByCreator;
 
@@ -294,29 +321,47 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         bank.pushPlatformFees(coins, feeRecipient);
     }
 
-    function claimPlatformFees(address coin) external {
-        address[] memory coins = new address[](1);
-        coins[0] = coin;
-        bank.pushPlatformFees(coins, feeRecipient);
+    /// @notice Switch a coin's pool-only rule off if it ever breaks something.
+    ///         One way: it can never be switched back on.
+    function disablePoolOnly(address token) external onlyProtocolAdmin {
+        IPoolOnlyCoin(token).disablePoolOnly();
     }
 
     /// @notice Remove `liquidityBps` of a coin's launch liquidity and send the
     ///         coins and the pair asset to `recipient`. Platform admin only.
     ///         Not reversible; trading on an emptied pool stops working.
+    ///         On a multi-pair coin this is its first market: see `collectMarket`.
     function collect(address token, uint16 liquidityBps, address recipient)
         external
         onlyProtocolAdmin
         nonReentrant
         returns (uint256 tokenAmount, uint256 pairAmount)
     {
+        return _collect(token, listings[token].pair, liquidityBps, recipient);
+    }
+
+    /// @notice The same, for one market of a multi-pair coin.
+    function collectMarket(address token, address quote, uint16 liquidityBps, address recipient)
+        external
+        onlyProtocolAdmin
+        nonReentrant
+        returns (uint256 tokenAmount, uint256 pairAmount)
+    {
+        return _collect(token, quote, liquidityBps, recipient);
+    }
+
+    function _collect(address token, address quote, uint16 liquidityBps, address recipient)
+        private
+        returns (uint256 tokenAmount, uint256 pairAmount)
+    {
         if (liquidityBps == 0 || liquidityBps > 10_000 || recipient == address(0)) revert InvalidParams();
-        Position storage pos = positions[token];
+        Position storage pos = marketPositions[token][quote];
         uint128 held = pos.liquidity;
         uint128 removed = uint128((uint256(held) * liquidityBps) / 10_000);
         if (removed == 0) revert InvalidParams();
         pos.liquidity = held - removed;
 
-        PoolKey memory key = poolKeyOf(token);
+        PoolKey memory key = poolKeyFor(token, quote);
         bool tokenIs0 = Currency.unwrap(key.currency0) == token;
         bytes memory res = poolManager.unlock(
             abi.encode(uint8(1), abi.encode(key, pos.tickLower, pos.tickUpper, removed, recipient, tokenIs0))
@@ -333,33 +378,54 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     function launch(LaunchParams calldata p) external payable nonReentrant returns (address token, bytes32 poolId) {
         if (launchesPaused) revert LaunchesPaused();
         if (bytes(p.name).length == 0 || bytes(p.symbol).length == 0) revert InvalidParams();
-        if (!quoteAssets[p.quote].approved) revert PairNotAllowed();
+        uint256 n = p.markets.length; // 0: one pair, on p.quote
+        if (n == 1 || n > MAX_MARKETS || (n != 0 && p.markets[0].quote != p.quote)) revert InvalidParams();
         if (msg.value != LAUNCH_FEE + (p.quote == weth ? p.devBuy : 0)) revert BadValue();
 
         (uint32 modules, address[] memory plugins, bytes[] memory plugData, uint16[] memory plugBps) = _modules(p);
         token = coinDeployer.deploy(
-            p.name, p.symbol, p.metadataURI, address(bank), modules & Mods.HOLDER_AIRDROP != 0 ? holderVault : address(0)
+            ICoinDeployer.Init({
+                name: p.name,
+                symbol: p.symbol,
+                uri: p.metadataURI,
+                factory: address(this),
+                bank: address(bank),
+                tracker: modules & Mods.HOLDER_AIRDROP != 0 ? holderVault : address(0),
+                poolManager: address(poolManager),
+                hook: address(hook),
+                poolOnly: modules & Mods.POOL_ONLY != 0
+            })
         );
 
-        bool tokenIs0 = token < p.quote;
-        PoolKey memory key = PoolKey({
-            currency0: Currency.wrap(tokenIs0 ? token : p.quote),
-            currency1: Currency.wrap(tokenIs0 ? p.quote : token),
-            fee: LP_FEE,
-            tickSpacing: TICK_SPACING,
-            hooks: IHooks(address(hook))
-        });
-        PoolId id = key.toId();
-        poolId = PoolId.unwrap(id);
-
-        PoolCfg memory cfg = _seed(p, key, token, tokenIs0, modules);
-        hook.configure(key, cfg, plugins, plugData);
-
         bool evo = modules & Mods.EVOLVE != 0;
-        bank.register(key, cfg, evo ? new Sink[](0) : _sinks(p, plugins, plugBps, modules));
-        _registerVaults(p, id, token, modules);
+        if (evo && p.sinks.length != 0) revert InvalidParams();
+        Sink[] memory sinks = evo ? new Sink[](0) : _sinks(p, plugins, plugBps, modules);
+
+        // one pool per market, each seeded with its share of the supply
+        address[] memory quotes = new address[](n == 0 ? 1 : n);
+        PoolKey memory firstKey;
+        uint256 left = TOTAL_SUPPLY;
+        uint256 bpsSum;
+        for (uint256 i = 0; i < quotes.length; i++) {
+            address quote = n == 0 ? p.quote : p.markets[i].quote;
+            if (n != 0) bpsSum += p.markets[i].supplyBps;
+            uint256 amount = i + 1 == quotes.length ? left : (TOTAL_SUPPLY * p.markets[i].supplyBps) / 10_000;
+            if (amount == 0 || amount > left || marketPositions[token][quote].liquidity != 0) revert InvalidParams();
+            left -= amount;
+            quotes[i] = quote;
+            (PoolKey memory key, PoolCfg memory cfg) = _seed(p, token, quote, amount, modules);
+            hook.configure(key, cfg, plugins, plugData);
+            bank.register(key, cfg, sinks);
+            if (modules & Mods.BUYBACK_VESTING != 0) IVestReg(buybackVault).register(key.toId(), quote, msg.sender, p.vesting);
+            if (i == 0) firstKey = key;
+        }
+        if (n != 0 && bpsSum != 10_000) revert InvalidParams();
+        _marketsOf[token] = quotes;
+        _registerVaults(p, token, quotes, modules);
+
+        PoolId id = firstKey.toId();
+        poolId = PoolId.unwrap(id);
         if (evo) {
-            if (p.sinks.length != 0) revert InvalidParams();
             bool isDao = modules & Mods.DAO != 0;
             IEvolveReg(evolve).register(id, isDao ? dao : msg.sender, p.evolve, plugins, plugBps);
             if (isDao) IDaoReg(dao).register(id, token, p.dao);
@@ -375,7 +441,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             (bool ok,) = feeRecipient.call{value: LAUNCH_FEE}("");
             require(ok, "launch fee");
         }
-        if (p.devBuy > 0) _devBuy(p, key, token, tokenIs0);
+        if (p.devBuy > 0) _devBuy(p, firstKey, token, Currency.unwrap(firstKey.currency0) == token);
     }
 
     /// @dev Built-in module bits, plus one bit per plugin picked. A sink implies its module.
@@ -384,7 +450,8 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         view
         returns (uint32 modules, address[] memory plugins, bytes[] memory data, uint16[] memory bps)
     {
-        modules = p.modules & ~Mods.PLUGIN_MASK;
+        modules = p.modules & ~(Mods.PLUGIN_MASK | Mods.MULTI_PAIR);
+        if (p.markets.length > 1) modules |= Mods.MULTI_PAIR;
         if (modules & Mods.LOAN != 0) modules |= Mods.BACKED_FLOOR;
         if (modules & Mods.DAO != 0) modules |= Mods.EVOLVE;
         if (modules & Mods.EVOLVE != 0) modules |= Mods.HOLDER_AIRDROP;
@@ -437,15 +504,24 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         if (funded && n == 0) revert InvalidParams();
     }
 
-    /// @dev Deploys nothing: initializes the pool at the opening price and adds
-    ///      the whole supply as single-sided liquidity above it.
-    function _seed(LaunchParams calldata p, PoolKey memory key, address token, bool tokenIs0, uint32 modules)
+    /// @dev Initializes one market's pool at the opening price and adds its share of
+    ///      the supply as single-sided liquidity above it.
+    function _seed(LaunchParams calldata p, address token, address quote, uint256 amount, uint32 modules)
         private
-        returns (PoolCfg memory cfg)
+        returns (PoolKey memory key, PoolCfg memory cfg)
     {
-        uint256 usd = quoteUsd8(p.quote);
+        if (!quoteAssets[quote].approved) revert PairNotAllowed();
+        uint256 usd = quoteUsd8(quote);
         if (usd == 0) revert PairNotAllowed();
-        uint256 priceQ = Math.mulDiv(INITIAL_MARKET_CAP_USD_8, 10 ** _decimals(p.quote), TOTAL_SUPPLY_WHOLE * usd);
+        bool tokenIs0 = token < quote;
+        key = PoolKey({
+            currency0: Currency.wrap(tokenIs0 ? token : quote),
+            currency1: Currency.wrap(tokenIs0 ? quote : token),
+            fee: LP_FEE,
+            tickSpacing: TICK_SPACING,
+            hooks: IHooks(address(hook))
+        });
+        uint256 priceQ = Math.mulDiv(INITIAL_MARKET_CAP_USD_8, 10 ** _decimals(quote), TOTAL_SUPPLY_WHOLE * usd);
         if (priceQ == 0) revert InvalidParams();
         (uint160 sqrtPriceX96, int24 tickLower, int24 tickUpper) = _initialPosition(tokenIs0, priceQ);
         poolManager.initialize(key, sqrtPriceX96);
@@ -453,15 +529,15 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         uint160 a = TickMath.getSqrtPriceAtTick(tickLower);
         uint160 b = TickMath.getSqrtPriceAtTick(tickUpper);
         uint128 liquidity = tokenIs0
-            ? LiquidityAmounts.getLiquidityForAmount0(a, b, TOTAL_SUPPLY)
-            : LiquidityAmounts.getLiquidityForAmount1(a, b, TOTAL_SUPPLY);
-        positions[token] = Position({tickLower: tickLower, tickUpper: tickUpper, liquidity: liquidity});
+            ? LiquidityAmounts.getLiquidityForAmount0(a, b, amount)
+            : LiquidityAmounts.getLiquidityForAmount1(a, b, amount);
+        marketPositions[token][quote] = Position({tickLower: tickLower, tickUpper: tickUpper, liquidity: liquidity});
         poolManager.unlock(abi.encode(uint8(0), abi.encode(key, tickLower, tickUpper, liquidity)));
 
         int24 tick = TickMath.getTickAtSqrtPrice(sqrtPriceX96);
         cfg = PoolCfg({
             coin: token,
-            quote: p.quote,
+            quote: quote,
             creator: msg.sender,
             coinIs0: tokenIs0,
             launchedAt: uint40(block.timestamp),
@@ -479,8 +555,8 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         });
     }
 
-    function _registerVaults(LaunchParams calldata p, PoolId id, address token, uint32 modules) private {
-        if (modules & Mods.BACKED_FLOOR != 0) IFloorReg(floorVault).register(token, p.quote, modules & Mods.LOAN != 0);
+    function _registerVaults(LaunchParams calldata p, address token, address[] memory quotes, uint32 modules) private {
+        if (modules & Mods.BACKED_FLOOR != 0) IFloorReg(floorVault).register(token, quotes[0], modules & Mods.LOAN != 0);
         if (modules & Mods.HOLDER_AIRDROP != 0) {
             address[] memory noShare = new address[](5);
             noShare[0] = address(poolManager);
@@ -488,9 +564,8 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             noShare[2] = address(bank);
             noShare[3] = address(hook);
             noShare[4] = floorVault;
-            IHolderReg(holderVault).register(token, p.quote, noShare, p.airdrop);
+            IHolderReg(holderVault).register(token, quotes, noShare, p.airdrop);
         }
-        if (modules & Mods.BUYBACK_VESTING != 0) IVestReg(buybackVault).register(id, p.quote, msg.sender, p.vesting);
     }
 
     /// @dev The creator's buy, inside the launch, so nobody can trade first. It
@@ -552,6 +627,12 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             ModifyLiquidityParams({tickLower: lower, tickUpper: upper, liquidityDelta: -int256(uint256(removed)), salt: bytes32(0)}),
             ""
         );
+        {
+            int128 coinOut = tokenIsCurrency0 ? delta1.amount0() : delta1.amount1();
+            if (coinOut > 0) {
+                hook.allowVenueOut(Currency.unwrap(tokenIsCurrency0 ? key1.currency0 : key1.currency1), uint256(uint128(coinOut)));
+            }
+        }
         uint256 amt0 = _takePositive(key1.currency0, delta1.amount0(), recipient);
         uint256 amt1 = _takePositive(key1.currency1, delta1.amount1(), recipient);
         return tokenIsCurrency0 ? abi.encode(amt0, amt1) : abi.encode(amt1, amt0);
@@ -644,9 +725,25 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         return quoteList.length;
     }
 
-    function poolKeyOf(address token) public view returns (PoolKey memory key) {
-        address pair = listings[token].pair;
-        if (pair == address(0)) revert InvalidParams();
+    /// @notice A coin's pair assets, one per market, the first one first.
+    function marketsOf(address token) external view returns (address[] memory) {
+        return _marketsOf[token];
+    }
+
+    /// @notice The launch position of a coin's first market.
+    function positions(address token) external view returns (int24 tickLower, int24 tickUpper, uint128 liquidity) {
+        Position storage pos = marketPositions[token][listings[token].pair];
+        return (pos.tickLower, pos.tickUpper, pos.liquidity);
+    }
+
+    /// @notice The pool of a coin's first market.
+    function poolKeyOf(address token) public view returns (PoolKey memory) {
+        return poolKeyFor(token, listings[token].pair);
+    }
+
+    function poolKeyFor(address token, address pair) public view returns (PoolKey memory key) {
+        Position storage pos = marketPositions[token][pair];
+        if (pair == address(0) || pos.tickLower == pos.tickUpper) revert InvalidParams();
         bool tokenIs0 = token < pair;
         key = PoolKey({
             currency0: Currency.wrap(tokenIs0 ? token : pair),
@@ -655,14 +752,5 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             tickSpacing: TICK_SPACING,
             hooks: IHooks(address(hook))
         });
-    }
-
-    /// @notice Live pool price for a coin: sqrtPriceX96, the coin's side and the pair's decimals.
-    function poolSpot(address token) external view returns (uint160 sqrtPriceX96, bool tokenIsCurrency0, uint8 pairDecimals) {
-        address pair = listings[token].pair;
-        if (pair == address(0)) revert InvalidParams();
-        tokenIsCurrency0 = token < pair;
-        pairDecimals = _decimals(pair);
-        (sqrtPriceX96,,,) = poolManager.getSlot0(poolKeyOf(token).toId());
     }
 }

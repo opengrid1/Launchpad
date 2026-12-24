@@ -36,6 +36,11 @@ library Mods {
     uint32 internal constant DYNAMIC_FEES = 1 << 22;
     uint32 internal constant FIXED_FEES = 1 << 23;
     uint32 internal constant VELOCITY_FEE = 1 << 24;
+    // Launch options
+    /// @dev The coin only trades on its own pool here: copycat pools cannot receive it.
+    uint32 internal constant POOL_ONLY = 1 << 25;
+    /// @dev Set by the factory when a coin launches on more than one pair.
+    uint32 internal constant MULTI_PAIR = 1 << 26;
 
     /// @dev Modules that run as a separate plugin contract.
     uint32 internal constant PLUGIN_MASK = GATED_BUY | AGENT_ONLY | NFT_STRATEGY | FEE_FORWARD | BOSS_RAID
@@ -138,6 +143,7 @@ interface IPadHook {
     function unplug(PoolId id, address plugin) external;
     function setLaunchLiquidity(PoolId id, uint128 liquidity) external;
     function setHalted(address plugin, bool halted) external;
+    function allowVenueOut(address coin, uint256 amount) external;
     function evolve() external view returns (address);
     function factory() external view returns (address);
 }
@@ -150,6 +156,7 @@ interface IPadBank {
     function route(PoolId id, uint8 kind, uint256 amount) external;
     function deepened(PoolId id) external view returns (uint256);
     function poolOf(address coin) external view returns (PoolId);
+    function poolsOf(address coin) external view returns (PoolId[] memory);
     function platformFeesOf(address coin) external view returns (uint256);
     function pushPlatformFees(address[] calldata coins, address recipient) external;
 }
@@ -159,6 +166,13 @@ interface IPadFactory {
     function feeRecipient() external view returns (address);
     function admin() external view returns (address);
     function poolKeyOf(address coin) external view returns (PoolKey memory);
+    function poolKeyFor(address coin, address quote) external view returns (PoolKey memory);
+}
+
+/// @notice What a pool-only coin asks the hook before it moves in or out of the PoolManager.
+interface IPadVenue {
+    function venueIn(uint256 amount) external;
+    function venueOut(uint256 amount) external;
 }
 
 interface IPadCoin {

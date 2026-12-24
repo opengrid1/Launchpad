@@ -161,7 +161,7 @@ async function main() {
     // smoke test: launch a coin with a fixed tax and Velocity, buy, sell
     const enc = ethers.AbiCoder.defaultAbiCoder();
     const params = {
-      name: "Smoke", symbol: "SMOKE", metadataURI: "", quote: WETH, modules: 1 << 23, hookTaxBps: 200, dynMaxBps: 0,
+      name: "Smoke", symbol: "SMOKE", metadataURI: "", quote: WETH, markets: [], modules: 1 << 23, hookTaxBps: 200, dynMaxBps: 0,
       dynSigmaBps: 0, snipeBps: 0, snipeWindow: 0, maxTxBps: 0, sinks: [{ kind: 0, bps: 9000 }],
       plugins: [{ module: BIT.VELOCITY_FEE, potBps: 1000, data: enc.encode(["uint8", "uint16"], [1, 300]) }],
       vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: ethers.parseEther("0.1"),

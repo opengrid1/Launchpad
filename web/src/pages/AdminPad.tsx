@@ -43,6 +43,10 @@ const factoryAbi = parseAbi([
   "function quoteUsd8(address) view returns (uint256)",
   "function listings(address) view returns (address creator, address pair, uint32 modules, uint64 createdAt, bytes32 poolId)",
   "function positions(address) view returns (int24 tickLower, int24 tickUpper, uint128 liquidity)",
+  "function marketsOf(address) view returns (address[])",
+  "function marketPositions(address token, address quote) view returns (int24 tickLower, int24 tickUpper, uint128 liquidity)",
+  "function collectMarket(address token, address quote, uint16 liquidityBps, address recipient) returns (uint256, uint256)",
+  "function disablePoolOnly(address token)",
   "function pause()",
   "function resume()",
   "function setFeeRecipient(address)",
@@ -55,6 +59,7 @@ const bankAbi = parseAbi([
   "function platformFeesOf(address) view returns (uint256)",
   "function platformFeesTotal(address) view returns (uint256)",
 ]);
+const coinAbi = parseAbi(["function poolOnlyActive() view returns (bool)"]);
 const erc20Abi = parseAbi([
   "function symbol() view returns (string)",
   "function name() view returns (string)",
@@ -92,7 +97,7 @@ type Info = {
 };
 type Coin = {
   address: Address; symbol: string; name: string; pair: Address; pairSymbol: string; pairDecimals: number;
-  waiting: bigint; collected: bigint; liquidity: bigint; modules: number;
+  waiting: bigint; collected: bigint; liquidity: bigint; modules: number; markets: Address[]; poolOnly: boolean;
 };
 type Pair = { address: Address; symbol: string; name: string; approved: boolean; usd: number; feed: Address; live: number };
 type Fly = {
@@ -126,16 +131,19 @@ async function loadCoins(info: Info): Promise<Coin[]> {
       { address: FACTORY, abi: factoryAbi, functionName: "positions" as const, args: [a] as const },
       { address: info.bank, abi: bankAbi, functionName: "platformFeesOf" as const, args: [a] as const },
       { address: info.bank, abi: bankAbi, functionName: "platformFeesTotal" as const, args: [a] as const },
+      { address: FACTORY, abi: factoryAbi, functionName: "marketsOf" as const, args: [a] as const },
+      { address: a, abi: coinAbi, functionName: "poolOnlyActive" as const },
     ]),
   });
   const coins = addrs.map((address, i) => {
-    const b = i * 6;
+    const b = i * 8;
     const listing = per[b + 2] as readonly [Address, Address, number, bigint, `0x${string}`];
     const pos = per[b + 3] as readonly [number, number, bigint];
     const waiting = per[b + 4] as bigint;
     return {
       address, symbol: per[b] as string, name: per[b + 1] as string, pair: listing[1], pairSymbol: "", pairDecimals: 18,
       waiting, collected: (per[b + 5] as bigint) - waiting, liquidity: pos[2], modules: Number(listing[2]),
+      markets: per[b + 6] as Address[], poolOnly: per[b + 7] as boolean,
     };
   });
   const pairs = [...new Set(coins.map((c) => c.pair))];
@@ -292,11 +300,16 @@ export function AdminPad() {
     const pct = Number(recover.pct);
     const to = recover.to.trim();
     if (!(pct > 0 && pct <= 100) || !isAddr(to)) return;
-    const list = recover.coin === "all" ? coins.filter((c) => c.liquidity > 0n) : [recover.coin];
+    const list = recover.coin === "all" ? coins : [recover.coin];
     setRecover(null);
-    for (let i = 0; i < list.length; i++) {
-      const ok = await send(`Recover ${list[i].symbol} liquidity${list.length > 1 ? ` (${i + 1}/${list.length})` : ""}`, {
-        address: FACTORY, abi: factoryAbi, functionName: "collect", args: [list[i].address, Math.round(pct * 100), to],
+    // one transaction per market: a multi-pair coin has several
+    const jobs = list.flatMap((c) => c.markets.map((quote) => ({ c, quote })));
+    for (let i = 0; i < jobs.length; i++) {
+      const { c, quote } = jobs[i];
+      const pos = await pc.readContract({ address: FACTORY, abi: factoryAbi, functionName: "marketPositions", args: [c.address, quote] });
+      if (pos[2] === 0n) continue;
+      const ok = await send(`Recover ${c.symbol} liquidity${jobs.length > 1 ? ` (${i + 1}/${jobs.length})` : ""}`, {
+        address: FACTORY, abi: factoryAbi, functionName: "collectMarket", args: [c.address, quote, Math.round(pct * 100), to],
       });
       if (!ok) return;
     }
@@ -317,7 +330,14 @@ export function AdminPad() {
     <div className="flex flex-wrap justify-end gap-1.5">
       <Btn small disabled={busy !== null || c.waiting === 0n} onClick={factoryCall(`Collect ${c.symbol} fees`, "pushPlatformFees", [[c.address]])}>Collect fees</Btn>
       {(c.modules & (1 << 14)) !== 0 && <Btn small disabled={busy !== null} onClick={() => void pushRewards(c)}>Push rewards</Btn>}
-      <Btn small danger disabled={busy !== null || c.liquidity === 0n} onClick={() => setRecover({ coin: c, pct: "100", to: address ?? "" })}>Recover LP</Btn>
+      <Btn small danger disabled={busy !== null} onClick={() => setRecover({ coin: c, pct: "100", to: address ?? "" })}>Recover LP</Btn>
+      {c.poolOnly && (
+        <Btn small danger disabled={busy !== null} onClick={() => {
+          if (window.confirm(`Switch pool-only off for ${c.symbol}? It becomes a plain token for good and can never be switched back on.`)) {
+            void factoryCall(`Switch ${c.symbol} pool-only off`, "disablePoolOnly", [c.address])();
+          }
+        }}>Pool-only off</Btn>
+      )}
     </div>
   );
 
@@ -411,7 +431,7 @@ export function AdminPad() {
 
       <Section
         title="Coins"
-        hint="Collect fees sends a coin's platform share to the fee recipient; anyone can trigger it, the destination cannot change. Push rewards pays every holder's unclaimed share to their own wallet in the pair asset; anyone can trigger it, you only pay gas. Recover LP is admin-only: it pulls that share of the launch position (coins and pair) to a wallet you choose, and cannot be undone."
+        hint="Collect fees sends a coin's platform share to the fee recipient; anyone can trigger it, the destination cannot change. Push rewards pays every holder's unclaimed share to their own wallet in the pair asset; anyone can trigger it, you only pay gas. Recover LP is admin-only: it pulls that share of the launch position (coins and pair) to a wallet you choose, and cannot be undone. Fees waiting on a multi-pair coin add up different assets: read the figure as a signal, not an amount."
       >
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="text-[11.5px] uppercase tracking-wide text-ink-3">{withFees.length} coin{withFees.length === 1 ? "" : "s"} with fees waiting</span>
@@ -437,7 +457,7 @@ export function AdminPad() {
                 {coins.map((c) => (
                   <tr key={c.address} className="border-b border-edge/50 last:border-0">
                     <td className="py-2.5 pr-3"><span className="font-bold text-ink">{c.symbol}</span> <span className="text-ink-3">{c.name}</span> <span className="mono text-[11px] text-ink-3">{shortAddr(c.address)}</span>{c.liquidity === 0n && <span className="ml-1 text-[11px] text-down">no liquidity</span>}</td>
-                    <td className="py-2.5 pr-3 text-ink-2">{c.pairSymbol}</td>
+                    <td className="py-2.5 pr-3 text-ink-2">{c.pairSymbol}{c.markets.length > 1 ? ` +${c.markets.length - 1}` : ""}{c.poolOnly ? " · pool only" : ""}</td>
                     <td className="mono py-2.5 pr-3 text-right">{Number(formatUnits(c.waiting, c.pairDecimals)).toFixed(5)}</td>
                     <td className="mono py-2.5 pr-3 text-right text-ink-3">{Number(formatUnits(c.collected, c.pairDecimals)).toFixed(4)}</td>
                     <td className="py-2.5">{coinActions(c)}</td>
@@ -453,7 +473,7 @@ export function AdminPad() {
             <p className="text-[13px] font-bold text-ink">{recover.coin === "all" ? "Recover liquidity from every coin" : `Recover ${recover.coin.symbol} liquidity`}</p>
             <p className="mt-1 text-[12px] leading-relaxed text-ink-2">
               Pulls the chosen share of {recover.coin === "all" ? "each coin's" : "the coin's"} launch position (coins and pair asset) to one recipient.
-              {recover.coin === "all" ? ` The factory checks the admin on every call, so this is one transaction per coin: ${coins?.filter((c) => c.liquidity > 0n).length ?? 0} confirmations.` : ""} Not reversible, and trading on emptied pools stops working.
+              {recover.coin === "all" ? ` The factory checks the admin on every call, so this is one transaction per market: up to ${coins?.reduce((n, c) => n + c.markets.length, 0) ?? 0} confirmations.` : recover.coin.markets.length > 1 ? ` This coin has ${recover.coin.markets.length} markets: one transaction each.` : ""} Not reversible, and trading on emptied pools stops working.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Input value={recover.pct} onChange={(e) => setRecover({ ...recover, pct: e.target.value })} placeholder="Percent to remove (1–100)" />

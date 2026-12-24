@@ -26,7 +26,7 @@ interface IFloorVault {
 }
 
 interface IHolderVault {
-    function fund(address coin, uint256 amount) external;
+    function fund(address coin, address quote, uint256 amount) external;
     function observe(address coin, uint256 fdvUsd8) external;
 }
 
@@ -77,7 +77,9 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
     }
 
     mapping(PoolId => PoolInfo) public info;
+    /// @notice A coin's first pool. A multi-pair coin has more: see `poolsOf`.
     mapping(address coin => PoolId) public poolOf;
+    mapping(address coin => PoolId[]) internal _poolsOf;
     mapping(PoolId => Sink[]) internal _sinks;
 
     /// @notice Balances owned by vaults, plugins and anyone who deposited.
@@ -85,7 +87,10 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
 
     mapping(PoolId => uint256) public creatorFees; // claimable by the creator
     mapping(PoolId => uint256) public creatorFeesTotal;
-    mapping(address coin => uint256) public platformFeesOf; // waiting to be pushed
+    mapping(PoolId => uint256) public platformFees; // waiting to be pushed, in the pool's pair asset
+    /// @notice The same, summed over the coin's pools. On a multi-pair coin the pools
+    ///         are in different assets: read it as "something is waiting", not as an amount.
+    mapping(address coin => uint256) public platformFeesOf;
     mapping(address coin => uint256) public platformFeesTotal;
     mapping(PoolId => uint256) public pendingBurn;
     mapping(PoolId => uint256) public pendingDeepen;
@@ -158,7 +163,8 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
             tickSpacing: key.tickSpacing,
             quoteDecimals: _decimals(c.quote)
         });
-        poolOf[c.coin] = id;
+        if (_poolsOf[c.coin].length == 0) poolOf[c.coin] = id;
+        _poolsOf[c.coin].push(id);
         _setSinks(id, sinks, c.modules);
     }
 
@@ -189,6 +195,10 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
         emit SinksSet(id, sinks.length);
     }
 
+    function poolsOf(address coin) external view returns (PoolId[] memory) {
+        return _poolsOf[coin];
+    }
+
     function sinksOf(PoolId id) external view returns (Sink[] memory) {
         return _sinks[id];
     }
@@ -215,6 +225,7 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
         uint256 platform = (baseFee * PLATFORM_BPS) / BPS;
         uint256 creatorCut = baseFee - platform;
         if (platform > 0) {
+            platformFees[id] += platform;
             platformFeesOf[p.coin] += platform;
             platformFeesTotal[p.coin] += platform;
             emit PlatformFee(p.coin, platform);
@@ -278,7 +289,7 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
             IFloorVault(floorVault).fund(p.coin, amount);
         } else if (kind == SinkKind.AIRDROP) {
             ledger[holderVault][p.quote] += amount;
-            IHolderVault(holderVault).fund(p.coin, amount);
+            IHolderVault(holderVault).fund(p.coin, p.quote, amount);
         } else if (kind == SinkKind.CREATOR) {
             _creditCreator(id, amount);
         } else {
@@ -471,24 +482,34 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
 
     /// @notice The creator claims the fees credited to them, in the quote asset.
     function claimCreatorFees(address coin) external nonReentrant returns (uint256 amount) {
-        PoolId id = poolOf[coin];
-        PoolInfo storage p = info[id];
-        if (msg.sender != p.creator) revert NotCreator();
-        amount = creatorFees[id];
-        creatorFees[id] = 0;
-        _send(p.quote, msg.sender, amount);
-        emit CreatorClaimed(id, msg.sender, amount);
+        PoolId[] storage pools = _poolsOf[coin];
+        if (pools.length == 0 || msg.sender != info[pools[0]].creator) revert NotCreator();
+        // one payment per pool, each in its own pair asset; the return value is their raw sum
+        for (uint256 i = 0; i < pools.length; i++) {
+            PoolId id = pools[i];
+            uint256 part = creatorFees[id];
+            if (part == 0) continue;
+            creatorFees[id] = 0;
+            amount += part;
+            _send(info[id].quote, msg.sender, part);
+            emit CreatorClaimed(id, msg.sender, part);
+        }
     }
 
     /// @notice Push each coin's waiting platform share to the fee recipient.
     ///         Called through the factory, which anyone can call.
     function pushPlatformFees(address[] calldata coins, address recipient) external onlyFactory nonReentrant {
         for (uint256 i = 0; i < coins.length; i++) {
-            uint256 amount = platformFeesOf[coins[i]];
-            if (amount == 0) continue;
+            if (platformFeesOf[coins[i]] == 0) continue;
             platformFeesOf[coins[i]] = 0;
-            _send(info[poolOf[coins[i]]].quote, recipient, amount);
-            emit PlatformPushed(coins[i], recipient, amount);
+            PoolId[] storage pools = _poolsOf[coins[i]];
+            for (uint256 j = 0; j < pools.length; j++) {
+                uint256 amount = platformFees[pools[j]];
+                if (amount == 0) continue;
+                platformFees[pools[j]] = 0;
+                _send(info[pools[j]].quote, recipient, amount);
+                emit PlatformPushed(coins[i], recipient, amount);
+            }
         }
     }
 

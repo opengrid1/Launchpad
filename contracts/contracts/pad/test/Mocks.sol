@@ -133,3 +133,14 @@ contract MockVenue {
         donatedTo[code] += msg.value;
     }
 }
+
+/// @dev A v2 / v3 style pair: all a pool-only coin looks at is token0() and token1().
+contract MockPair {
+    address public token0;
+    address public token1;
+
+    constructor(address t0, address t1) {
+        token0 = t0;
+        token1 = t1;
+    }
+}

@@ -7,7 +7,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 interface IFurnaceRouter {
-    function buyWithQuote(address coin, uint256 quoteIn, uint256 minOut, address to) external returns (uint256 out);
+    function buyOn(address coin, address quote, uint256 quoteIn, uint256 minOut, address to) external returns (uint256 out);
     function factory() external view returns (address);
 }
 
@@ -202,7 +202,7 @@ contract Furnace is ReentrancyGuard {
         uint256 bought;
         if (spend > 0) {
             IERC20(weth).forceApprove(router, spend);
-            bought = IFurnaceRouter(router).buyWithQuote(coin, spend, minOut, address(this));
+            bought = IFurnaceRouter(router).buyOn(coin, weth, spend, minOut, address(this));
         }
         total = IERC20(coin).balanceOf(address(this));
         if (total == 0) revert NothingToBurn();

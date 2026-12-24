@@ -13,7 +13,7 @@ import {SafeCast} from "@uniswap/v4-core/src/libraries/SafeCast.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 
 import {PadMath} from "./PadMath.sol";
-import {Mods, PoolCfg, AttachCtx, SwapCtx, AfterCtx, PluginCaps, IPadPlugin, IPadHook, IPadBank} from "./PadTypes.sol";
+import {Mods, PoolCfg, AttachCtx, SwapCtx, AfterCtx, PluginCaps, IPadPlugin, IPadHook, IPadBank, IPadVenue} from "./PadTypes.sol";
 
 /// @title PadHook
 /// @notice The one Uniswap v4 hook every coin trades through. Each pool has a
@@ -27,7 +27,7 @@ import {Mods, PoolCfg, AttachCtx, SwapCtx, AfterCtx, PluginCaps, IPadPlugin, IPa
 ///              coin's sinks.
 ///         The fee is minted to the bank as PoolManager claims, so it never
 ///         depends on the manager's spare balance in the middle of a swap.
-contract PadHook is IHooks, IPadHook {
+contract PadHook is IHooks, IPadHook, IPadVenue {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
     using SafeCast for uint256;
@@ -69,6 +69,7 @@ contract PadHook is IHooks, IPadHook {
     error ExactOutputBuy();
     error MaxTxExceeded(uint256 amount, uint256 cap);
     error NotEnoughGas();
+    error VenueOnly();
     error HookNotImplemented();
 
     event PoolConfigured(PoolId indexed id, address indexed coin, uint32 modules, uint16 hookTaxBps);
@@ -171,6 +172,11 @@ contract PadHook is IHooks, IPadHook {
             revert BadModules(12);
         }
         if (pluginCount > MAX_PLUGINS) revert BadModules(13);
+        // several pairs: no shared floor, no Evolve, no pool-only, no single-price game
+        if (
+            m & Mods.MULTI_PAIR != 0
+                && m & (Mods.BACKED_FLOOR | Mods.EVOLVE | Mods.POOL_ONLY | Mods.ATH_BREAKER) != 0
+        ) revert BadModules(14);
     }
 
     function _plug(PoolId id, address plugin, bytes calldata data) private {
@@ -227,6 +233,41 @@ contract PadHook is IHooks, IPadHook {
 
     function setLaunchLiquidity(PoolId id, uint128 liquidity) external onlyFactory {
         _cfg[id].liquidity = liquidity;
+    }
+
+    // ---------------------------------------------------------------------
+    // Pool-only coins: what a trade on the coin's own pool moves through the
+    // PoolManager. Counted per transaction; the coin checks its transfers
+    // against it, so it cannot enter or leave the manager for any other pool.
+    // ---------------------------------------------------------------------
+
+    uint256 private constant V_IN = 0x7061642e76696e; // "pad.vin"
+    uint256 private constant V_OUT = 0x7061642e766f7574; // "pad.vout"
+
+    function _venueSlot(address coin, uint256 side) private pure returns (uint256) {
+        return uint256(keccak256(abi.encode(coin, side)));
+    }
+
+    function _venueUse(uint256 slot, uint256 amount) private {
+        uint256 left = _tget(slot);
+        if (left < amount) revert VenueOnly();
+        _tset(slot, left - amount);
+    }
+
+    /// @notice Called by a pool-only coin when it is paid into the PoolManager.
+    function venueIn(uint256 amount) external {
+        _venueUse(_venueSlot(msg.sender, V_IN), amount);
+    }
+
+    /// @notice Called by a pool-only coin when it is taken out of the PoolManager.
+    function venueOut(uint256 amount) external {
+        _venueUse(_venueSlot(msg.sender, V_OUT), amount);
+    }
+
+    /// @notice The factory lets liquidity it removes leave the PoolManager.
+    function allowVenueOut(address coin, uint256 amount) external onlyFactory {
+        uint256 slot = _venueSlot(coin, V_OUT);
+        _tset(slot, _tget(slot) + amount);
     }
 
     function setHalted(address plugin, bool isHalted) external onlyFactory {
@@ -398,6 +439,11 @@ contract PadHook is IHooks, IPadHook {
             if (fee > 0) poolManager.mint(address(bank), Currency.wrap(p.quote).toId(), fee);
         }
 
+        if (p.modules & Mods.POOL_ONLY != 0) {
+            // a buy may take its coins out, a sell must pay its coins in
+            uint256 slot = _venueSlot(p.coin, c.isBuy ? V_OUT : V_IN);
+            _tset(slot, _tget(slot) + a.coinAmount);
+        }
         if (fee > 0) bank.onFees(id, basePart, fee - basePart, sqrtAfter);
         emit Traded(id, c.trader, c.isBuy, a.grossQuote, a.coinAmount, fee, a.taxBps, uint16(surBps), uint16(snipe));
         return (IHooks.afterSwap.selector, feeTaken ? int128(0) : fee.toInt128());

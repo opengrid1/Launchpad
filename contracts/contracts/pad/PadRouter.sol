@@ -100,12 +100,44 @@ contract PadRouter is IUnlockCallback, ReentrancyGuard {
     }
 
     // ---------------------------------------------------------------------
+    // One market of a multi-pair coin, picked by its pair asset
+    // ---------------------------------------------------------------------
+
+    function buyOn(address coin, address quote, uint256 quoteIn, uint256 minOut, address to)
+        external
+        nonReentrant
+        returns (uint256 out)
+    {
+        PoolKey memory key = factory.poolKeyFor(coin, quote);
+        IERC20(quote).safeTransferFrom(msg.sender, address(this), quoteIn);
+        (, out) = _swap(key, coin, true, -int256(quoteIn));
+        if (out < minOut) revert Slippage();
+        IERC20(coin).safeTransfer(to, out);
+    }
+
+    function sellOn(address coin, address quote, uint256 amountIn, uint256 minOut, address to)
+        external
+        nonReentrant
+        returns (uint256 out)
+    {
+        PoolKey memory key = factory.poolKeyFor(coin, quote);
+        IERC20(coin).safeTransferFrom(msg.sender, address(this), amountIn);
+        (out,) = _swap(key, coin, false, -int256(amountIn));
+        if (out < minOut) revert Slippage();
+        IERC20(quote).safeTransfer(to, out);
+    }
+
+    // ---------------------------------------------------------------------
     // Internals
     // ---------------------------------------------------------------------
 
+    /// @dev The coin's ETH market: its only pair, or the ETH one of a multi-pair coin.
     function _ethKey(address coin) private view returns (PoolKey memory key) {
-        key = factory.poolKeyOf(coin);
-        if (_quoteOf(key, coin) != weth) revert NotEthPair();
+        try factory.poolKeyFor(coin, weth) returns (PoolKey memory k) {
+            key = k;
+        } catch {
+            revert NotEthPair();
+        }
     }
 
     function _quoteOf(PoolKey memory key, address coin) private pure returns (address) {

@@ -10,7 +10,8 @@ interface IBankPay {
 
 /// @title HolderVault
 /// @notice Holder Airdrop: a share of a coin's hook pot is paid to that coin's
-///         holders, in the quote asset, pro-rata to what they hold.
+///         holders, in the pair asset, pro-rata to what they hold. A coin
+///         launched on several pairs pays in each of them.
 ///
 ///         The coin reports every transfer here, so shares are live balances.
 ///         Pools, the bank and the vaults hold no share. Rewards are released
@@ -29,36 +30,40 @@ contract HolderVault is IHolderTracker, ReentrancyGuard {
     address public immutable deployer;
     address public factory;
 
-    struct Pot {
-        address quote;
+    struct Coin {
         bool active;
         uint8 mode; // 0 time window, 1 until FDV
         uint32 epoch;
-        uint40 lastRelease;
-        uint256 received;
-        uint256 released;
-        uint256 acc;
         uint256 totalShares;
         uint256 fdvHigh;
+        address[] quotes;
         uint256[] rungFdv;
         uint16[] rungBps;
     }
 
-    mapping(address coin => Pot) internal _pots;
+    struct Pot {
+        uint40 lastRelease;
+        uint256 received;
+        uint256 released;
+        uint256 acc;
+    }
+
+    mapping(address coin => Coin) internal _coins;
+    mapping(address coin => mapping(address quote => Pot)) internal _pots;
     mapping(address coin => mapping(address => bool)) public excluded;
     mapping(address coin => mapping(address => uint256)) public shares;
-    mapping(address coin => mapping(address => uint256)) internal _paidAcc;
-    mapping(address coin => mapping(address => uint256)) internal _owed;
-    mapping(address coin => mapping(address => uint256)) public claimed;
+    mapping(address coin => mapping(address quote => mapping(address => uint256))) internal _paidAcc;
+    mapping(address coin => mapping(address quote => mapping(address => uint256))) internal _owed;
+    mapping(address coin => mapping(address quote => mapping(address => uint256))) public claimedIn;
 
     error NotBank();
     error NotFactory();
     error BadConfig();
 
-    event Registered(address indexed coin, uint8 mode, uint32 epoch);
-    event Funded(address indexed coin, uint256 amount);
-    event Released(address indexed coin, uint256 amount);
-    event Claimed(address indexed coin, address indexed holder, uint256 amount);
+    event Registered(address indexed coin, uint8 mode, uint32 epoch, uint256 quotes);
+    event Funded(address indexed coin, address indexed quote, uint256 amount);
+    event Released(address indexed coin, address indexed quote, uint256 amount);
+    event Claimed(address indexed coin, address indexed quote, address indexed holder, uint256 amount);
 
     constructor(IBankPay bank_) {
         bank = bank_;
@@ -70,21 +75,24 @@ contract HolderVault is IHolderTracker, ReentrancyGuard {
         factory = factory_;
     }
 
+    /// @param quotes the coin's pair assets (one per market)
     /// @param config empty for the defaults (5 minute window), or
     ///        abi.encode(uint8 mode, uint32 epoch, uint256[] rungFdvUsd8, uint16[] rungBps)
-    function register(address coin, address quote, address[] calldata noShare, bytes calldata config) external {
+    function register(address coin, address[] calldata quotes, address[] calldata noShare, bytes calldata config) external {
         if (msg.sender != factory) revert NotFactory();
-        Pot storage p = _pots[coin];
-        p.quote = quote;
-        p.active = true;
-        p.epoch = 300;
-        p.lastRelease = uint40(block.timestamp);
+        Coin storage c = _coins[coin];
+        c.active = true;
+        c.epoch = 300;
+        c.quotes = quotes;
+        for (uint256 i = 0; i < quotes.length; i++) {
+            _pots[coin][quotes[i]].lastRelease = uint40(block.timestamp);
+        }
         if (config.length != 0) {
             (uint8 mode, uint32 epoch, uint256[] memory fdv, uint16[] memory bps) =
                 abi.decode(config, (uint8, uint32, uint256[], uint16[]));
             if (mode == 0) {
                 if (epoch < MIN_EPOCH || epoch > MAX_EPOCH || fdv.length != 0) revert BadConfig();
-                p.epoch = epoch;
+                c.epoch = epoch;
             } else if (mode == 1) {
                 if (fdv.length == 0 || fdv.length > 6 || fdv.length != bps.length) revert BadConfig();
                 uint256 sum;
@@ -93,9 +101,9 @@ contract HolderVault is IHolderTracker, ReentrancyGuard {
                     sum += bps[i];
                 }
                 if (sum != 10_000) revert BadConfig();
-                p.mode = 1;
-                p.rungFdv = fdv;
-                p.rungBps = bps;
+                c.mode = 1;
+                c.rungFdv = fdv;
+                c.rungBps = bps;
             } else {
                 revert BadConfig();
             }
@@ -106,7 +114,7 @@ contract HolderVault is IHolderTracker, ReentrancyGuard {
         excluded[coin][address(this)] = true;
         excluded[coin][address(0)] = true;
         excluded[coin][0x000000000000000000000000000000000000dEaD] = true;
-        emit Registered(coin, p.mode, p.epoch);
+        emit Registered(coin, c.mode, c.epoch, quotes.length);
     }
 
     // ---------------------------------------------------------------------
@@ -115,83 +123,103 @@ contract HolderVault is IHolderTracker, ReentrancyGuard {
 
     function sync(address from, address to, uint256 amount) external override {
         address coin = msg.sender;
-        Pot storage p = _pots[coin];
-        if (!p.active || amount == 0) return;
+        Coin storage c = _coins[coin];
+        if (!c.active || amount == 0) return;
         if (!excluded[coin][from]) {
-            _settle(coin, p, from);
+            _settle(coin, c, from);
             shares[coin][from] -= amount;
-            p.totalShares -= amount;
+            c.totalShares -= amount;
         }
         if (!excluded[coin][to]) {
-            _settle(coin, p, to);
+            _settle(coin, c, to);
             shares[coin][to] += amount;
-            p.totalShares += amount;
+            c.totalShares += amount;
         }
     }
 
-    function _settle(address coin, Pot storage p, address holder) private {
+    /// @dev Books what a holder earned so far, in every pair asset, before its share changes.
+    function _settle(address coin, Coin storage c, address holder) private {
         uint256 s = shares[coin][holder];
-        uint256 paid = _paidAcc[coin][holder];
-        if (s != 0 && p.acc != paid) _owed[coin][holder] += (s * (p.acc - paid)) / ACC;
-        _paidAcc[coin][holder] = p.acc;
+        for (uint256 i = 0; i < c.quotes.length; i++) {
+            address q = c.quotes[i];
+            uint256 acc = _pots[coin][q].acc;
+            uint256 paid = _paidAcc[coin][q][holder];
+            if (acc == paid) continue;
+            if (s != 0) _owed[coin][q][holder] += (s * (acc - paid)) / ACC;
+            _paidAcc[coin][q][holder] = acc;
+        }
     }
 
     // ---------------------------------------------------------------------
     // Funding and release
     // ---------------------------------------------------------------------
 
-    function fund(address coin, uint256 amount) external {
+    function fund(address coin, address quote, uint256 amount) external {
         if (msg.sender != address(bank)) revert NotBank();
-        Pot storage p = _pots[coin];
-        p.received += amount;
-        emit Funded(coin, amount);
-        _release(coin, p);
+        _pots[coin][quote].received += amount;
+        emit Funded(coin, quote, amount);
+        _release(coin, _coins[coin], quote);
     }
 
     function observe(address coin, uint256 fdvUsd8) external {
         if (msg.sender != address(bank)) revert NotBank();
-        Pot storage p = _pots[coin];
-        if (fdvUsd8 > p.fdvHigh) p.fdvHigh = fdvUsd8;
-        _release(coin, p);
+        Coin storage c = _coins[coin];
+        if (fdvUsd8 > c.fdvHigh) c.fdvHigh = fdvUsd8;
+        _releaseAll(coin, c);
     }
 
     /// @notice Release what the window or the FDV target allows. Anyone can call it.
     function poke(address coin) external {
-        _release(coin, _pots[coin]);
+        _releaseAll(coin, _coins[coin]);
     }
 
     /// @notice Share of the pot the FDV reached so far unlocks, in bps (10_000 on a time window).
     function unlockedBps(address coin) public view returns (uint256 bps) {
-        Pot storage p = _pots[coin];
-        if (p.mode == 0) return 10_000;
-        for (uint256 i = 0; i < p.rungFdv.length; i++) {
-            if (p.fdvHigh >= p.rungFdv[i]) bps += p.rungBps[i];
+        Coin storage c = _coins[coin];
+        if (c.mode == 0) return 10_000;
+        for (uint256 i = 0; i < c.rungFdv.length; i++) {
+            if (c.fdvHigh >= c.rungFdv[i]) bps += c.rungBps[i];
         }
     }
 
-    function _release(address coin, Pot storage p) private {
-        if (p.totalShares == 0) return;
+    function _releaseAll(address coin, Coin storage c) private {
+        for (uint256 i = 0; i < c.quotes.length; i++) {
+            _release(coin, c, c.quotes[i]);
+        }
+    }
+
+    function _release(address coin, Coin storage c, address quote) private {
+        if (c.totalShares == 0) return;
+        Pot storage p = _pots[coin][quote];
         uint256 unlocked = (p.received * unlockedBps(coin)) / 10_000;
         if (unlocked <= p.released) return;
-        if (p.mode == 0 && block.timestamp < uint256(p.lastRelease) + p.epoch) return;
+        if (c.mode == 0 && block.timestamp < uint256(p.lastRelease) + c.epoch) return;
         uint256 amount = unlocked - p.released;
         p.released = unlocked;
         p.lastRelease = uint40(block.timestamp);
-        p.acc += (amount * ACC) / p.totalShares;
-        emit Released(coin, amount);
+        p.acc += (amount * ACC) / c.totalShares;
+        emit Released(coin, quote, amount);
     }
 
     // ---------------------------------------------------------------------
     // Payout
     // ---------------------------------------------------------------------
 
-    function pendingRewards(address coin, address holder) public view returns (uint256) {
-        Pot storage p = _pots[coin];
-        return _owed[coin][holder] + (shares[coin][holder] * (p.acc - _paidAcc[coin][holder])) / ACC;
+    /// @notice A holder's unclaimed share in one pair asset.
+    function pendingRewardsIn(address coin, address quote, address holder) public view returns (uint256) {
+        return _owed[coin][quote][holder]
+            + (shares[coin][holder] * (_pots[coin][quote].acc - _paidAcc[coin][quote][holder])) / ACC;
     }
 
-    function claim(address coin) external nonReentrant returns (uint256) {
-        return _pay(coin, msg.sender);
+    /// @notice A holder's unclaimed share in the coin's first pair asset.
+    function pendingRewards(address coin, address holder) external view returns (uint256) {
+        address[] storage q = _coins[coin].quotes;
+        return q.length == 0 ? 0 : pendingRewardsIn(coin, q[0], holder);
+    }
+
+    /// @notice Claim in every pair asset the coin pays in.
+    function claim(address coin) external nonReentrant {
+        _pay(coin, msg.sender);
     }
 
     /// @notice Pay each listed holder their unclaimed share, straight to their wallet.
@@ -201,24 +229,32 @@ contract HolderVault is IHolderTracker, ReentrancyGuard {
         }
     }
 
-    function _pay(address coin, address holder) private returns (uint256 amount) {
-        Pot storage p = _pots[coin];
-        _release(coin, p);
-        _settle(coin, p, holder);
-        amount = _owed[coin][holder];
-        if (amount == 0) return 0;
-        _owed[coin][holder] = 0;
-        claimed[coin][holder] += amount;
-        bank.pay(p.quote, holder, amount);
-        emit Claimed(coin, holder, amount);
+    function _pay(address coin, address holder) private {
+        Coin storage c = _coins[coin];
+        _releaseAll(coin, c);
+        _settle(coin, c, holder);
+        for (uint256 i = 0; i < c.quotes.length; i++) {
+            address q = c.quotes[i];
+            uint256 amount = _owed[coin][q][holder];
+            if (amount == 0) continue;
+            _owed[coin][q][holder] = 0;
+            claimedIn[coin][q][holder] += amount;
+            bank.pay(q, holder, amount);
+            emit Claimed(coin, q, holder, amount);
+        }
     }
 
-    function potOf(address coin)
-        external
-        view
-        returns (address quote, uint8 mode, uint32 epoch, uint256 received, uint256 released, uint256 totalShares, uint256 fdvHigh)
-    {
-        Pot storage p = _pots[coin];
-        return (p.quote, p.mode, p.epoch, p.received, p.released, p.totalShares, p.fdvHigh);
+    function quotesOf(address coin) external view returns (address[] memory) {
+        return _coins[coin].quotes;
+    }
+
+    function coinOf(address coin) external view returns (uint8 mode, uint32 epoch, uint256 totalShares, uint256 fdvHigh) {
+        Coin storage c = _coins[coin];
+        return (c.mode, c.epoch, c.totalShares, c.fdvHigh);
+    }
+
+    function potOf(address coin, address quote) external view returns (uint256 received, uint256 released, uint40 lastRelease) {
+        Pot storage p = _pots[coin][quote];
+        return (p.received, p.released, p.lastRelease);
     }
 }

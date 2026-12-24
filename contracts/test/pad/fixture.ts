@@ -13,7 +13,7 @@ export const M = {
   EVOLVE: 1 << 10, DAO: 1 << 11, FEE_FORWARD: 1 << 12, LOAN: 1 << 13, HOLDER_AIRDROP: 1 << 14,
   HOOK_TO_CREATOR: 1 << 15, CREATOR_TO_HOOK: 1 << 16, BOSS_RAID: 1 << 17, KING_OF_HILL: 1 << 18,
   ATH_BREAKER: 1 << 19, MEMORY: 1 << 20, BUILDER_CODE: 1 << 21, DYNAMIC_FEES: 1 << 22, FIXED_FEES: 1 << 23,
-  VELOCITY_FEE: 1 << 24,
+  VELOCITY_FEE: 1 << 24, POOL_ONLY: 1 << 25, MULTI_PAIR: 1 << 26,
 };
 export const SINK = { BURN: 0, DEEPEN: 1, FLOOR: 2, AIRDROP: 3, CREATOR: 4, PLUGIN: 5 };
 export const E = (n: string | number) => ethers.parseEther(String(n));
@@ -123,7 +123,7 @@ export type Pad = Awaited<ReturnType<typeof deployPad>>;
 
 export function launchParams(p: Pad, over: Record<string, any> = {}) {
   return {
-    name: "Test Coin", symbol: "TEST", metadataURI: "ipfs://x", quote: p.WETH,
+    name: "Test Coin", symbol: "TEST", metadataURI: "ipfs://x", quote: p.WETH, markets: [],
     modules: 0, hookTaxBps: 0, dynMaxBps: 0, dynSigmaBps: 0, snipeBps: 0, snipeWindow: 0, maxTxBps: 0,
     sinks: [], plugins: [], vesting: "0x", airdrop: "0x", evolve: "0x", dao: "0x", devBuy: 0n,
     ...over,
