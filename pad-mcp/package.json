@@ -1,0 +1,17 @@
+{
+  "name": "origink-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for the Origink launchpad on Ink: lets an AI agent read coins, quote and send trades, and launch coins.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "origink-mcp": "./dist/server.js" },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node test/local.mjs"
+  },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.0", "viem": "^2.21.0", "zod": "^3.25.0 || ^4.0.0" },
+  "devDependencies": { "tsup": "^8.0.0", "typescript": "~5.8.3" },
+  "engines": { "node": ">=18" }
+}

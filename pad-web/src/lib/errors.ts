@@ -68,7 +68,10 @@ function findError(hex: string): string | undefined {
 /** One readable line for anything a wallet or the chain throws. */
 export function errorText(err: unknown): string {
   const e = err as { shortMessage?: string; message?: string; walk?: (f: (x: unknown) => boolean) => unknown; code?: number };
-  const raw = String(e?.message ?? err);
+  // a revert the wallet library could not name keeps its data on an inner error: read it from there too
+  let inner = "";
+  try { e?.walk?.((x) => { const d = x as { raw?: unknown; data?: unknown }; for (const v of [d?.raw, d?.data]) if (typeof v === "string" && v.startsWith("0x")) inner += ` ${v}`; return false; }); } catch { /* not a chained error */ }
+  const raw = String(e?.message ?? err) + inner;
   if (e?.code === 4001 || /user rejected|denied transaction|rejected the request/i.test(raw)) return "Rejected in the wallet.";
   if (/insufficient funds/i.test(raw)) return "Not enough ETH for this transaction and its gas.";
   const data = raw.match(/0x[0-9a-fA-F]{8,}/g) ?? [];

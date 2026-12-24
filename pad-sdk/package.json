@@ -1,0 +1,20 @@
+{
+  "name": "origink-sdk",
+  "version": "0.1.0",
+  "description": "Read coins, quote and send trades, and launch coins on the Origink launchpad (Ink).",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "README.md"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node test/local.mjs"
+  },
+  "peerDependencies": { "viem": "^2.21.0" },
+  "devDependencies": { "tsup": "^8.0.0", "typescript": "~5.8.3", "viem": "^2.21.0" },
+  "engines": { "node": ">=18" }
+}

@@ -126,6 +126,11 @@ export function Layout({ children }: { children: ReactNode }) {
               {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer">Updates on X</a>}
             </div>
             <div>
+              <h4>Builders</h4>
+              <a href="/build#sdk">SDK</a>
+              <a href="/build#mcp">MCP server</a>
+            </div>
+            <div>
               <h4>Legal</h4>
               <Link to="/terms">Terms of use</Link>
               <Link to="/privacy">Privacy policy</Link>

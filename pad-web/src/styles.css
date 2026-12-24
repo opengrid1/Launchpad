@@ -812,7 +812,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 .foot-in { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.4fr); gap: 40px; padding: 44px 24px 34px; justify-content: initial; }
 .foot .brand { color: var(--ink); }
 .foot-brand p { margin: 12px 0 0; color: var(--ink-2); font-size: 15px; max-width: 26ch; }
-.foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px; }
+.foot-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px 24px; }
 .foot-cols > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .foot-cols h4 { margin: 0 0 4px; font: 600 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
 .foot-cols a { color: var(--ink-2); width: fit-content; }
@@ -832,3 +832,13 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
 .legal p { margin: 0 0 10px; }
 .legal ul { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; }
 .legal b { color: var(--ink); font-weight: 600; }
+
+/* ---- code on the Build page ---- */
+.codeblock { margin: 14px 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow-x: auto; font: 500 13px/1.6 var(--mono); color: var(--ink); tab-size: 2; }
+.codeblock code { font: inherit; white-space: pre; }
+.legal .table td.mono { white-space: nowrap; color: var(--ink); }
+.legal .table td { color: var(--ink-2); font-size: 14px; }
+@media (max-width: 720px) {
+  .codeblock { font-size: 12px; padding: 14px; margin-left: -4px; margin-right: -4px; }
+  .legal .table td.mono { white-space: normal; overflow-wrap: anywhere; }
+}

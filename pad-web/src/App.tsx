@@ -12,6 +12,7 @@ const Launch = lazy(() => import("./pages/Launch").then((m) => ({ default: m.Lau
 const Portfolio = lazy(() => import("./pages/Portfolio").then((m) => ({ default: m.Portfolio })));
 const How = lazy(() => import("./pages/How").then((m) => ({ default: m.How })));
 const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
+const Build = lazy(() => import("./pages/Build").then((m) => ({ default: m.Build })));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
 
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/flywheel" element={<FlywheelPage />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/build" element={<Build />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="*" element={<main className="page"><Empty title="Nothing here">That page does not exist.</Empty></main>} />
