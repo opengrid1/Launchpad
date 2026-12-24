@@ -16,7 +16,9 @@ export function usd(n: number | undefined | null, compact = true): string {
   if (a === 0) return "$0";
   if (a < 0.000001) return `$${n.toExponential(2)}`;
   if (a < 1) return `$${n.toPrecision(3)}`;
-  return `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  // whole dollars stand alone; anything else shows both cents digits ($958.20, never $958.2)
+  const cents = Math.round(a * 100) % 100 === 0 ? 0 : 2;
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: cents, maximumFractionDigits: cents })}`;
 }
 
 /** A plain number with sensible digits: 1,234.5 · 0.00123 · 1.2M */

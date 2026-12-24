@@ -139,21 +139,52 @@ export type CoinActivity = { usd: number; trades: number; spark: number[]; chang
  * the window. `pools` maps a pool id to its coin and its pair asset's price.
  */
 export async function loadVolumes(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = 90_000) {
+  return (await loadActivity(pools, blocks)).byCoin;
+}
+
+/** One trade anywhere on the launchpad, priced in dollars. */
+export type Mark = { time: number; coin: string; usd: number; feeUsd: number; isBuy: boolean };
+
+/** Block times for many logs. A few hundred blocks are read exactly; past that, 60 are read and the rest fall between them. */
+async function timesFor(blocks: bigint[]): Promise<(b: bigint) => number> {
+  const uniq = [...new Set(blocks)].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+  if (uniq.length <= 300) {
+    await timesOf(uniq);
+    return (b) => blockTimes.get(b) ?? 0;
+  }
+  const anchors = Array.from({ length: 60 }, (_, i) => uniq[Math.round((i * (uniq.length - 1)) / 59)]);
+  await timesOf(anchors);
+  return (b) => {
+    const known = blockTimes.get(b);
+    if (known !== undefined) return known;
+    let lo = anchors[0], hi = anchors[anchors.length - 1];
+    for (const x of anchors) { if (x <= b) lo = x; if (x >= b) { hi = x; break; } }
+    const t0 = blockTimes.get(lo) ?? 0, t1 = blockTimes.get(hi) ?? t0;
+    return hi === lo ? t0 : Math.round(t0 + ((t1 - t0) * Number(b - lo)) / Number(hi - lo));
+  };
+}
+
+/** Recent trades on every pool: totals per coin, and each trade with its time when `timed` is set. */
+export async function loadActivity(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = 90_000, timed = false) {
   const latest = await pc.getBlockNumber();
   const floor = latest > BigInt(blocks) ? latest - BigInt(blocks) : 0n;
   const from = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
   const logs = await ranged(from, latest, (a, b) => pc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
+  const timeOf = timed ? await timesFor(logs.map((l) => l.blockNumber)) : () => 0;
   const byCoin = new Map<string, CoinActivity>();
+  const marks: Mark[] = [];
   for (const l of logs) {
     const p = pools.get(String(l.args.id).toLowerCase());
     if (!p) continue;
-    const cur = byCoin.get(p.coin.toLowerCase()) ?? { usd: 0, trades: 0, spark: [], change: null };
+    const key = p.coin.toLowerCase();
+    const cur = byCoin.get(key) ?? { usd: 0, trades: 0, spark: [], change: null };
     const quote = Number(l.args.grossQuote!) / 10 ** p.quoteDecimals;
     const coins = Number(l.args.coinAmount!) / 1e18;
     cur.usd += quote * p.quoteUsd;
     cur.trades++;
     if (coins > 0) cur.spark.push((quote / coins) * p.quoteUsd);
-    byCoin.set(p.coin.toLowerCase(), cur);
+    byCoin.set(key, cur);
+    if (timed) marks.push({ time: timeOf(l.blockNumber), coin: key, usd: quote * p.quoteUsd, feeUsd: (Number(l.args.fee!) / 10 ** p.quoteDecimals) * p.quoteUsd, isBuy: l.args.isBuy! });
   }
   for (const a of byCoin.values()) {
     if (a.spark.length >= 2) a.change = a.spark[a.spark.length - 1] / a.spark[0] - 1;
@@ -163,5 +194,5 @@ export async function loadVolumes(pools: Map<string, { coin: Address; quoteUsd: 
       a.spark = Array.from({ length: 40 }, (_, i) => a.spark[Math.min(a.spark.length - 1, Math.round((i + 1) * step) - 1)]);
     }
   }
-  return byCoin;
+  return { byCoin, marks };
 }
