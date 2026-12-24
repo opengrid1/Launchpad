@@ -67,6 +67,7 @@ contract AthBreaker is PluginBase {
     function onAttach(AttachCtx calldata a, bytes calldata data) external override onlyHook {
         uint8 preset = abi.decode(data, (uint8));
         State storage s = states[a.id];
+        if (s.coin != address(0)) return; // re-plugged: the ATH, the pot and the preset carry on
         s.coin = a.coin;
         s.quote = a.quote;
         s.launchTick = a.launchTick;

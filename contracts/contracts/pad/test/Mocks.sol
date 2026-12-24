@@ -124,3 +124,12 @@ contract Multicaller {
 
     receive() external payable {}
 }
+
+/// @dev A stand-in builder venue: records donations per builder code.
+contract MockVenue {
+    mapping(uint256 => uint256) public donatedTo;
+
+    function donate(uint256 code) external payable {
+        donatedTo[code] += msg.value;
+    }
+}

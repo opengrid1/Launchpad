@@ -54,6 +54,7 @@ contract KingOfHill is PluginBase {
         (uint32 countdown, uint8 split) = abi.decode(data, (uint32, uint8));
         if (countdown != 300 && countdown != 600 && countdown != 3600) revert BadConfig();
         Hill storage h = _hills[a.id];
+        if (h.quote != address(0)) return; // re-plugged: the hill and its pot carry on
         h.quote = a.quote;
         h.countdown = countdown;
         if (split == 0) (h.kingBps, h.prevBps) = (10_000, 0);

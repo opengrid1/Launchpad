@@ -101,6 +101,7 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
     error AlreadySet();
     error BadSinks();
     error Insufficient();
+    error NotEnoughGas();
 
     event CreatorFee(PoolId indexed id, uint256 amount);
     event PlatformFee(address indexed coin, uint256 amount);
@@ -282,6 +283,7 @@ contract PadBank is IPadBank, IUnlockCallback, ReentrancyGuard {
             _creditCreator(id, amount);
         } else {
             ledger[target][p.quote] += amount;
+            if (gasleft() < 420_000) revert NotEnoughGas();
             try IPadPlugin(target).onFunds{gas: 400_000}(id, amount) {}
             catch {
                 emit SinkFailed(id, kind, target);

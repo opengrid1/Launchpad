@@ -388,6 +388,14 @@ describe("Pad core: fee engine, sinks and platform admin", function () {
     });
   });
 
+  it("a launch fee in ETH goes to the fee recipient (the Furnace wraps it)", async () => {
+    const q = await deployPad({ launchFee: E(0.0005) });
+    await expect(q.factory.connect(q.creator).launch(launchParams(q), { value: 0 })).to.be.revertedWithCustomError(q.factory, "BadValue");
+    const { coin } = await launch(q, { devBuy: E(0.1) });
+    expect(await q.weth.balanceOf(await q.furnace.getAddress())).to.equal(E(0.0005));
+    expect(await coin.balanceOf(q.creator.address)).to.be.gt(0n);
+  });
+
   describe("Furnace (flywheel)", () => {
     it("the keeper buys the platform coin with the platform share and burns it, at the admin's pace", async () => {
       const official = await launch(p, { name: "Official", symbol: "OFF" });

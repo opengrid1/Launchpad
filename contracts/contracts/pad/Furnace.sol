@@ -30,6 +30,10 @@ interface IBurnable {
     function burn(uint256 amount) external;
 }
 
+interface IWrap {
+    function deposit() external payable;
+}
+
 /// @title Furnace
 /// @notice The flywheel. It is the factory's fee recipient: the platform share
 ///         of every coin lands here, in ETH (WETH) or in the pair asset the
@@ -104,6 +108,11 @@ contract Furnace is ReentrancyGuard {
         maxPerBurn = 0.005 ether;
         minInterval = 10 minutes;
         floorBps = 9_000;
+    }
+
+    /// @notice ETH sent here (launch fees) is wrapped and joins the buyback.
+    receive() external payable {
+        IWrap(weth).deposit{value: msg.value}();
     }
 
     // ---------------------------------------------------------------------

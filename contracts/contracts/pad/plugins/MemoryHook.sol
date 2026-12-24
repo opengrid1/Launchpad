@@ -113,7 +113,11 @@ contract MemoryHook is PluginBase {
 
     /// @param data abi.encode(uint16 capBps, uint16 reserveBps, uint8 routeKind, uint32 dailyLimit)
     function onAttach(AttachCtx calldata a, bytes calldata data) external override onlyHook {
-        if (a.modules & Mods.EVOLVE == 0 || !agentPass.isAgent(_decider(a.id))) revert NotAgentCoin();
+        // Inside the launch the decider is not recorded yet: it will be the creator,
+        // unless the coin is a DAO, whose decider is never an agent.
+        address decider = _decider(a.id);
+        if (decider == address(0) && a.modules & Mods.DAO == 0) decider = a.creator;
+        if (a.modules & Mods.EVOLVE == 0 || !agentPass.isAgent(decider)) revert NotAgentCoin();
         (uint16 capBps, uint16 reserveBps, uint8 routeKind, uint32 dailyLimit) = abi.decode(data, (uint16, uint16, uint8, uint32));
         if (capBps > MAX_FEE_BPS || reserveBps > 10_000) revert BadRules();
         if (routeKind != SinkKind.BURN && routeKind != SinkKind.DEEPEN && routeKind != SinkKind.AIRDROP) revert BadRules();

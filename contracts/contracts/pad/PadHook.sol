@@ -68,6 +68,7 @@ contract PadHook is IHooks, IPadHook {
     error SandwichBlocked();
     error ExactOutputBuy();
     error MaxTxExceeded(uint256 amount, uint256 cap);
+    error NotEnoughGas();
     error HookNotImplemented();
 
     event PoolConfigured(PoolId indexed id, address indexed coin, uint32 modules, uint16 hookTaxBps);
@@ -468,7 +469,9 @@ contract PadHook is IHooks, IPadHook {
                 // a buy can be refused by a gate: the revert is the guard
                 sur += IPadPlugin(pl.plugin).beforeSwap(c);
             } else {
-                // a plugin can never stop a sell
+                // a plugin can never stop a sell; it always gets its full gas, so a
+                // seller cannot starve it to dodge a surcharge
+                if (gasleft() < PLUGIN_GAS + PLUGIN_GAS / 32) revert NotEnoughGas();
                 try IPadPlugin(pl.plugin).beforeSwap{gas: PLUGIN_GAS}(c) returns (uint16 s) {
                     sur += s;
                 } catch {
@@ -483,6 +486,7 @@ contract PadHook is IHooks, IPadHook {
         for (uint256 i = 0; i < list.length; i++) {
             Plug memory pl = list[i];
             if (pl.caps & PluginCaps.AFTER == 0 || halted[pl.plugin]) continue;
+            if (gasleft() < PLUGIN_GAS + PLUGIN_GAS / 32) revert NotEnoughGas();
             try IPadPlugin(pl.plugin).afterSwap{gas: PLUGIN_GAS}(c, a) returns (uint16 s) {
                 sur += s;
             } catch {

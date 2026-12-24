@@ -25,6 +25,7 @@ contract GatedBuy is PluginBase {
     mapping(PoolId => mapping(address => uint256)) public spent;
 
     error BadWindow();
+    error LaunchOnly();
     error NotEligible();
     error ExactInputOnly();
     error CapExceeded(uint256 left);
@@ -43,6 +44,8 @@ contract GatedBuy is PluginBase {
 
     /// @param data abi.encode(uint32 windowSeconds, uint256 walletCap, address[] wallets)
     function onAttach(AttachCtx calldata a, bytes calldata data) external override onlyHook {
+        // a gate exists only from the launch: it can never be plugged on a live coin
+        if (hook.poolCfg(a.id).launchedAt != block.timestamp || gates[a.id].opensAt != 0) revert LaunchOnly();
         (uint32 window, uint256 walletCap, address[] memory wallets) = abi.decode(data, (uint32, uint256, address[]));
         if (window < 5 minutes || window > 24 hours) revert BadWindow();
         gates[a.id] = Gate({creator: a.creator, opensAt: uint40(block.timestamp + window), sealed_: false, walletCap: walletCap});
@@ -109,6 +112,7 @@ contract AgentGate is PluginBase {
     mapping(PoolId => Gate) public gates;
 
     error BadWindow();
+    error LaunchOnly();
     error NotAnAgent();
 
     event GateSet(PoolId indexed id, uint40 opensAt);
@@ -123,6 +127,7 @@ contract AgentGate is PluginBase {
 
     /// @param data abi.encode(uint32 windowSeconds)
     function onAttach(AttachCtx calldata a, bytes calldata data) external override onlyHook {
+        if (hook.poolCfg(a.id).launchedAt != block.timestamp || gates[a.id].opensAt != 0) revert LaunchOnly();
         uint32 window = abi.decode(data, (uint32));
         if (window < 5 minutes || window > 24 hours) revert BadWindow();
         gates[a.id] = Gate({creator: a.creator, opensAt: uint40(block.timestamp + window)});

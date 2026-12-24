@@ -1,5 +1,5 @@
 import { ethers } from "hardhat";
-import { readFileSync, existsSync } from "fs";
+import { readFileSync, existsSync, readdirSync } from "fs";
 import { join } from "path";
 
 // Hook permission bits the PadHook address must carry: beforeInitialize,
@@ -27,8 +27,10 @@ const PLUGINS: [string, number][] = [
 ];
 
 function hasArtifact(name: string) {
-  const base = join(__dirname, "../../artifacts-pad/contracts/pad");
-  return existsSync(join(base, "plugins", `${name}.sol`, `${name}.json`));
+  // a contract may live in a file named after another one (AgentGate is in GatedBuy.sol)
+  const base = join(__dirname, "../../artifacts-pad/contracts/pad/plugins");
+  if (!existsSync(base)) return false;
+  return readdirSync(base).some((dir) => existsSync(join(base, dir, `${name}.json`)));
 }
 
 export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigint; ethUsd8?: bigint } = {}) {
