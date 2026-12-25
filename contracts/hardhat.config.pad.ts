@@ -8,12 +8,14 @@ import * as dotenv from "dotenv";
 
 dotenv.config();
 dotenv.config({ path: ".env.deployer" });
+dotenv.config({ path: ".env.deployer.base" }); // Base deploys from a wallet of its own
 
 const INK_RPC_URL = process.env.INK_RPC_URL ?? "https://rpc-gel.inkonchain.com";
 const BASE_RPC_URL = process.env.BASE_RPC_URL ?? "https://base-rpc.publicnode.com";
 // FORK=1 forks Ink; FORK=1 FORK_CHAIN=base forks Base
 const FORK_BASE = process.env.FORK_CHAIN === "base";
 const PRIVATE_KEY = process.env.PRIVATE_KEY;
+const BASE_PRIVATE_KEY = process.env.BASE_PRIVATE_KEY ?? PRIVATE_KEY;
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -39,7 +41,7 @@ const config: HardhatUserConfig = {
         : {}),
     },
     ink: { url: INK_RPC_URL, chainId: 57073, accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [] },
-    base: { url: BASE_RPC_URL, chainId: 8453, accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [] },
+    base: { url: BASE_RPC_URL, chainId: 8453, accounts: BASE_PRIVATE_KEY ? [BASE_PRIVATE_KEY] : [] },
     // a local `hardhat node` started with FORK=1 on another port, for rehearsals
     inkfork: { url: process.env.INK_FORK_NODE ?? "http://127.0.0.1:8546", chainId: 57073 },
   },
