@@ -101,6 +101,9 @@ export const LabAdmin = (p: P) => (
   <Svg {...p}><path d="M5 7.500h9M18 7.500h1M5 16.500h1M10 16.500h9" /><circle cx="16" cy="7.500" r="2" /><circle cx="8" cy="16.500" r="2" /></Svg>
 );
 
+export const LabPicture = (p: P) => (
+  <Svg {...p}><Tone d="M6.5 4.5h11A2.5 2.5 0 0 1 20 7v6.2l-3.200-3.100a1.500 1.500 0 0 0-2.100 0L8.500 16.200 4 13V7a2.500 2.500 0 0 1 2.500-2.500Z" /><rect x="4" y="4.500" width="16" height="15" rx="2.500" /><path d="m4 15.500 3.700-3.400a1.500 1.500 0 0 1 2 0l3.300 3M12.500 15.500l2.200-2.100a1.500 1.500 0 0 1 2.100 0L20 16.500" /><circle cx="9" cy="9" r="1.400" /></Svg>
+);
 export const LabMenu = (p: P) => (
   <Svg {...p}><path d="M4.5 8.5h15M4.5 15.5h15" /></Svg>
 );

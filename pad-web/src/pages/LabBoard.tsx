@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BRAND, DEMO, FEES, LIVE, chain } from "../config";
-import { LabArrow, LabBars, LabBolt, LabCoin, LabFlask, LabGrid, LabList, LabLoop, LabPen, LabUsers } from "../components/lab/icons";
+import { BRAND, FEES, LIVE, chain } from "../config";
+import { LabArrow, LabBars, LabCoin, LabFlask, LabGrid, LabList, LabLoop, LabPen, LabUsers } from "../components/lab/icons";
 import { AssetDot, CoinArt, CoinLogo, Empty } from "../components/ui";
 import { LabFace, LabSpark } from "../components/lab/Spark";
 import { chainNow } from "../lib/clock";
@@ -43,6 +43,7 @@ export function LabBoard() {
   const setView = (v: "grid" | "list") => setBoard({ view: v });
   // once the sorting row has scrolled under the top bar, the bar carries it
   const tools = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const see = () => { const el = tools.current; setBoard({ pinned: !!el && el.getBoundingClientRect().bottom < 70 }); };
     see();
@@ -75,12 +76,6 @@ export function LabBoard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [coins, act],
   );
-  const totals = useMemo(() => {
-    let vol = 0, trades = 0;
-    act?.forEach((v) => { vol += v.usd; trades += v.trades; });
-    return { vol, trades, mcap: (coins ?? []).reduce((s, c) => s + c.fdvUsd, 0) };
-  }, [act, coins]);
-
   if (!LIVE) {
     return (
       <main className="page">
@@ -94,8 +89,6 @@ export function LabBoard() {
     );
   }
 
-  const star = busiest[0];
-  const starAct = star && of(star);
   const tags = (c: Coin) => (
     <>
       {(c.modules & M.HOLDER_AIRDROP) !== 0 && <span className="lab-tagchip" title="The creator's fees are paid to holders"><LabUsers size={13} />Holders earn</span>}
@@ -110,60 +103,27 @@ export function LabBoard() {
         <>
           <section className="lab-hero">
             <div className="lab-hero-in">
-              <div className="lab-hero-copy">
-                <p className="lab-eyebrow"><i />{DEMO ? "Ink" : chain.name} · Uniswap v4</p>
-                <h1>Launch a coin<br />in <em>one step</em>.</h1>
-                <p className="lab-hero-sub">Name it, sign once, and it trades in its own pool from the same block. No curve to sell out, nothing to graduate.</p>
-                <div className="lab-hero-cta">
-                  <Link to="/launch" className="btn primary lg"><LabFlask size={19} />Launch a coin</Link>
-                  <Link to="/how" className="btn lg">How it works<LabArrow size={18} /></Link>
-                </div>
-                <dl className="lab-hero-stats">
-                  <div><dt>Coins</dt><dd>{coins ? num(coins.length, 0) : "…"}</dd></div>
-                  <div><dt>Volume 24h</dt><dd>{act ? usd(totals.vol) : "…"}</dd></div>
-                  <div><dt>Trades 24h</dt><dd>{act ? num(totals.trades, 0) : "…"}</dd></div>
-                  <div><dt>Market cap</dt><dd>{coins ? usd(totals.mcap) : "…"}</dd></div>
-                </dl>
+              <div className="lab-hero-top">
+                <h1>Launches</h1>
+                <Link to="/launch" className="lab-hero-cta">Launch a coin</Link>
               </div>
-
-              {star ? (
-                <Link to={`/coin/${star.address}`} className="lab-star">
-                  <div className="lab-star-art"><CoinArt address={star.address} uri={star.metadataURI} symbol={star.symbol} /></div>
-                  <div className="lab-star-body">
-                    <p className="lab-star-kicker"><LabBolt size={14} />Most traded today</p>
-                    <div className="lab-star-name"><b>{star.name}</b><span>${star.symbol}</span></div>
-                    <div className="lab-star-cap"><strong>{usd(star.fdvUsd)}</strong><Change v={starAct?.change} pill /></div>
-                    <div className="lab-star-spark"><LabSpark points={starAct?.spark ?? []} height={60} /></div>
-                    <dl>
-                      <div><dt>Volume 24h</dt><dd>{act ? usd(starAct?.usd ?? 0) : "…"}</dd></div>
-                      <div><dt>Trades</dt><dd>{act ? num(starAct?.trades ?? 0, 0) : "…"}</dd></div>
-                      <div><dt>Age</dt><dd>{ago(star.createdAt, chainNow())}</dd></div>
-                    </dl>
-                    <span className="lab-star-go">Open the market<LabArrow size={17} /></span>
-                  </div>
-                </Link>
-              ) : (
-                <div className="lab-star skeleton" style={{ minHeight: 340 }} />
-              )}
-            </div>
-          </section>
-
-          {busiest.length > 1 && (
-            <div className="lab-tape" aria-label="Prices">
-              <div className="lab-tape-run">
-                {[0, 1].map((k) => (
-                  <div key={k} aria-hidden={k === 1}>
-                    {busiest.slice(0, 14).map((c) => (
-                      <Link key={c.address} to={`/coin/${c.address}`} tabIndex={k === 1 ? -1 : undefined}>
-                        <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={22} />
-                        <b>{c.symbol}</b><span>{usd(c.fdvUsd)}</span><Change v={of(c)?.change} />
-                      </Link>
-                    ))}
-                  </div>
+              <div className="lab-trend-head">
+                <h2>Trending</h2>
+                <span>Last 24 hours</span>
+                <button type="button" aria-label="Earlier" onClick={() => strip.current?.scrollBy({ left: -460, behavior: "smooth" })}><LabArrow size={17} /></button>
+                <button type="button" aria-label="More" onClick={() => strip.current?.scrollBy({ left: 460, behavior: "smooth" })}><LabArrow size={17} /></button>
+              </div>
+              <div className="lab-trend" ref={strip}>
+                {!coins ? [0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="lab-trend-item wait"><span /><b /><i /></div>) : busiest.slice(0, 12).map((c, i) => (
+                  <Link key={c.address} to={`/coin/${c.address}`} className="lab-trend-item">
+                    <span className="lab-trend-art"><CoinArt address={c.address} uri={c.metadataURI} symbol={c.symbol} /></span>
+                    <span className="lab-trend-name"><i>{i + 1}</i><b>{c.name}</b></span>
+                    <span className="lab-trend-cap"><strong>{usd(c.fdvUsd)}</strong><Change v={of(c)?.change} /></span>
+                  </Link>
                 ))}
               </div>
             </div>
-          )}
+          </section>
         </>
       )}
 

@@ -25,9 +25,9 @@ function LabMissing() {
   return (
     <main className="page lab-missing">
       <b>404</b>
-      <h1>This page is not on the board</h1>
+      <h1>There is nothing at this address</h1>
       <p>The link may be old, or the address mistyped. Coins are found by name, ticker or address from the search box.</p>
-      <div><Link to="/" className="btn primary lg">Back to the board</Link><Link to="/launch" className="btn lg">Launch a coin</Link></div>
+      <div><Link to="/" className="btn primary lg">Back to launches</Link><Link to="/launch" className="btn lg">Launch a coin</Link></div>
     </main>
   );
 }

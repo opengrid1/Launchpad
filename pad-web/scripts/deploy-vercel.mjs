@@ -26,7 +26,7 @@ await Promise.all(Array.from({ length: 12 }, async () => {
   }
 }));
 if (failed.length) { console.log("UPLOAD FAILED", failed.length, failed.slice(0, 5)); process.exit(1); }
-const vercelJson = Buffer.from(JSON.stringify({ rewrites: [{ source: "/((?!assets/|.*\\..*).*)", destination: "/index.html" }] }));
+const vercelJson = Buffer.from(JSON.stringify({ rewrites: [{ source: "/((?!api/|assets/|.*\\..*).*)", destination: "/index.html" }] }));
 const body = JSON.stringify({ name, target: "production", files: [...files.map(({ file, sha, size }) => ({ file, sha, size })), { file: "vercel.json", data: vercelJson.toString("base64"), encoding: "base64" }], projectSettings: { framework: null, buildCommand: null, installCommand: null, outputDirectory: null } });
 const bodyPath = join(tmpdir(), "vercel-deploy-body.json");
 writeFileSync(bodyPath, body);

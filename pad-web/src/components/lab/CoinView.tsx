@@ -64,7 +64,7 @@ export function LabCoinView(p: {
 
   return (
     <main className="page lab-coin has-tradebar">
-      <nav className="lab-crumb" aria-label="Breadcrumb"><Link to="/">Board</Link><i>/</i><span>{coin.symbol}</span></nav>
+      <nav className="lab-crumb" aria-label="Breadcrumb"><Link to="/">Launches</Link><i>/</i><span>{coin.symbol}</span></nav>
 
       <header className="lab-ch">
         <div className="lab-ch-id">

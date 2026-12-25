@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { DEMO, FEES } from "../../config";
 import { amount, usd } from "../../lib/format";
 import { LIMITS, toBps, type LaunchCtx, type LaunchForm } from "../../lib/launch";
+import { PICTURE_TYPES, uploadPicture } from "../../lib/upload";
 import { IconGlobe, IconTelegram, IconXLogo } from "../icons";
-import { LabArrow, LabBolt, LabCoin, LabLoop, LabPercent, LabPen, LabUsers } from "../lab/icons";
+import { LabArrow, LabBolt, LabCoin, LabLoop, LabPercent, LabPicture, LabUsers } from "../lab/icons";
 import { AssetDot, Button, Field, Input, Notice, Seg } from "../ui";
 import type { Facts } from "./steps";
 
@@ -69,10 +70,24 @@ export function LabForm(p: {
   const totalBps = FEES.baseBps + taxBps;
   const sideBps = creatorBps + taxBps; // the creator's side of a trade: their share of the fee, plus the whole creator fee
   const problems = [...new Set(p.problems.map((x) => x.text))];
-  const image = /^https:\/\/\S+$/i.test(form.image.trim()) ? form.image.trim() : "";
+  const file = useRef<HTMLInputElement>(null);
+  const [local, setLocal] = useState("");
+  const [sending, setSending] = useState(false);
+  const [pictureError, setPictureError] = useState("");
+  const choose = async (f: File | undefined) => {
+    if (!f) return;
+    setPictureError(""); setSending(true);
+    const shown = URL.createObjectURL(f);
+    setLocal(shown);
+    try { set({ image: await uploadPicture(f) }); } catch (e) { setPictureError(e instanceof Error ? e.message : "The picture could not be saved."); setLocal(""); }
+    setSending(false);
+    URL.revokeObjectURL(shown);
+    if (file.current) file.current.value = "";
+  };
+  const saved = /^https:\/\/\S+$/i.test(form.image.trim()) ? form.image.trim() : "";
+  const image = sending && local ? local : saved;
   const named = form.name.trim() !== "" && form.symbol.trim() !== "";
   const touched = !!(form.name || form.symbol || form.description || form.image);
-  const toPicture = () => { const el = document.getElementById("lab-picture"); el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); };
   const pair = ctx.quotes.find((q) => same(q.address, f.primaryAddr));
 
   return (
@@ -81,11 +96,13 @@ export function LabForm(p: {
 
       <section className="lab-wiz">
         <aside className="lab-wiz-side">
-          <div className={`lab-wiz-art ${image ? "has" : ""}`}>
+          <div className={`lab-wiz-art ${image ? "has" : ""} ${sending ? "busy" : ""}`}>
             {image && <img src={image} alt="" />}
-            <button type="button" onClick={() => { setStep(1); setTimeout(toPicture, 60); }}><LabPen size={20} />{image ? "Change" : "Add image"}</button>
-            {!image && <small>A link to a square image</small>}
+            <input ref={file} type="file" accept={PICTURE_TYPES} hidden onChange={(e) => void choose(e.target.files?.[0])} />
+            <button type="button" disabled={sending} onClick={() => file.current?.click()}><LabPicture size={20} />{sending ? "Uploading…" : image ? "Change" : "Add image"}</button>
+            {!image && <small>Square, PNG, JPEG or WebP</small>}
           </div>
+          {pictureError && <p className="lab-wiz-err" role="alert">{pictureError}</p>}
           {(form.name.trim() || form.symbol) && (
             <div className="lab-wiz-id">
               <b>{form.name.trim() || "Your coin"}</b><small>${form.symbol || "TICKER"}</small>
@@ -125,15 +142,13 @@ export function LabForm(p: {
               <Field label="Description" note={`${form.description.length}/${LIMITS.description}`}>
                 <textarea className="input" value={form.description} maxLength={LIMITS.description} placeholder="Optional" onChange={(e) => set({ description: e.target.value })} />
               </Field>
-              <Field label="Picture link" note="square works best">
-                <input id="lab-picture" className="input" value={form.image} onChange={(e) => set({ image: e.target.value.trim() })} placeholder="https://… or ipfs://…" maxLength={LIMITS.url} spellCheck={false} autoComplete="off" />
-              </Field>
               <button type="button" className={`lab-more ${links ? "open" : ""}`} onClick={() => setLinks(!links)} aria-expanded={links}>{links ? "Links" : "Add links"}<LabArrow size={15} /></button>
               {links && (
                 <div className="lab-linkrows">
                   <LinkRow icon={<IconXLogo size={15} />} label="X" value={form.x} onChange={(v) => set({ x: v })} placeholder="X link" />
                   <LinkRow icon={<IconTelegram size={17} />} label="Telegram" value={form.telegram} onChange={(v) => set({ telegram: v })} placeholder="Telegram link" />
                   <LinkRow icon={<IconGlobe size={17} />} label="Website" value={form.website} onChange={(v) => set({ website: v })} placeholder="Website link" />
+                  <LinkRow icon={<LabPicture size={17} />} label="Picture link" value={form.image} onChange={(v) => set({ image: v })} placeholder="Picture link, in place of an upload" />
                 </div>
               )}
               <div className="lab-wiz-foot">

@@ -18,12 +18,12 @@ const Wordmark = () => {
 };
 
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
-  { to: "/", label: "Board", end: true, icon: <LabBoard size={20} /> },
+  { to: "/", label: "Launches", end: true, icon: <LabBoard size={20} /> },
   { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
 ];
 /** What the menu of a narrow screen lists: one line each. */
 const MENU: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
-  { to: "/", label: "Board", end: true, icon: <LabBoard size={20} /> },
+  { to: "/", label: "Launches", end: true, icon: <LabBoard size={20} /> },
   { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
   { to: "/launch", label: "Launch a coin", icon: <LabFlask size={20} /> },
   { to: "/portfolio", label: "Portfolio", icon: <LabUsers size={20} /> },
