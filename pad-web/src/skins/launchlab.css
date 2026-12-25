@@ -8,8 +8,8 @@
   --panel: #ffffff;
   --panel-2: #f2eefb;
   --panel-3: #e7e0f8;
-  --line: rgba(46, 24, 110, 0.09);
-  --line-2: rgba(46, 24, 110, 0.16);
+  --line: rgba(10, 12, 20, 0.09);
+  --line-2: rgba(10, 12, 20, 0.16);
   --ink: #150f2c;
   --ink-2: #51496b;
   --ink-3: #8b84a1;
@@ -24,8 +24,8 @@
   --down-soft: #fde8ec;
   --warn: #a86200;
   --radius: 20px;
-  --sh-1: 0 1px 2px rgba(34, 14, 92, 0.05), 0 8px 24px -16px rgba(52, 20, 140, 0.28);
-  --sh-2: 0 2px 4px rgba(34, 14, 92, 0.05), 0 26px 56px -30px rgba(52, 20, 140, 0.5);
+  --sh-1: 0 1px 2px rgba(12, 14, 22, 0.05), 0 8px 24px -16px rgba(12, 14, 22, 0.28);
+  --sh-2: 0 2px 4px rgba(12, 14, 22, 0.05), 0 26px 56px -30px rgba(12, 14, 22, 0.5);
   --display: "Sora Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -41,7 +41,7 @@
    The frame
    ===================================================================== */
 .skin-launchlab .lab-top { position: sticky; top: 0; z-index: 30; padding: 12px 20px 0; pointer-events: none; }
-.skin-launchlab .lab-top-in { pointer-events: auto; max-width: 1280px; margin: 0 auto; height: 64px; padding: 0 11px 0 16px; display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.82); backdrop-filter: saturate(1.5) blur(18px); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 1px 2px rgba(34, 14, 92, 0.05), 0 16px 40px -22px rgba(52, 20, 140, 0.42); }
+.skin-launchlab .lab-top-in { pointer-events: auto; max-width: 1280px; margin: 0 auto; height: 64px; padding: 0 11px 0 16px; display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.82); backdrop-filter: saturate(1.5) blur(18px); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 1px 2px rgba(12, 14, 22, 0.05), 0 16px 40px -22px rgba(12, 14, 22, 0.42); }
 .skin-launchlab .lab-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); flex: none; }
 .skin-launchlab .lab-mark { display: block; flex: none; filter: drop-shadow(0 6px 10px rgba(113, 50, 245, 0.28)); }
 .skin-launchlab .lab-word { font: 700 20.5px/1 var(--display); letter-spacing: -0.05em; }
@@ -138,7 +138,7 @@
 .skin-launchlab .lab-hero { position: relative; overflow: hidden; margin-top: -10px; border-bottom: 1px solid var(--line); background:
   radial-gradient(900px 420px at 88% -10%, rgba(113, 50, 245, 0.16), transparent 62%),
   radial-gradient(700px 380px at 4% 110%, rgba(113, 50, 245, 0.09), transparent 60%),
-  radial-gradient(rgba(46, 24, 110, 0.1) 1px, transparent 1px) 0 0 / 24px 24px; }
+  radial-gradient(rgba(10, 12, 20, 0.1) 1px, transparent 1px) 0 0 / 24px 24px; }
 .skin-launchlab .lab-hero-in { max-width: 1280px; margin: 0 auto; padding: 56px 28px 52px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 56px; align-items: center; }
 .skin-launchlab .lab-hero h1 { margin-top: 20px; font: 700 clamp(40px, 5.4vw, 68px)/1 var(--display); letter-spacing: -0.06em; }
 .skin-launchlab .lab-hero h1 em { font-style: normal; color: var(--accent); }
@@ -151,7 +151,7 @@
 .skin-launchlab .lab-hero-stats dd { margin: 4px 0 0; font: 700 22px var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 
 .skin-launchlab .lab-star { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 20px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 28px; box-shadow: var(--sh-2); color: var(--ink); transition: transform 0.2s, box-shadow 0.2s; }
-.skin-launchlab .lab-star:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(34, 14, 92, 0.05), 0 36px 70px -32px rgba(52, 20, 140, 0.62); }
+.skin-launchlab .lab-star:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(12, 14, 22, 0.05), 0 36px 70px -32px rgba(12, 14, 22, 0.62); }
 .skin-launchlab .lab-star-art { border-radius: 20px; overflow: hidden; align-self: stretch; min-height: 100%; }
 .skin-launchlab .lab-star-art .art { height: 100%; aspect-ratio: auto; border-radius: 0; }
 .skin-launchlab .lab-star-body { display: flex; flex-direction: column; min-width: 0; padding: 6px 6px 4px 0; }
@@ -192,7 +192,7 @@
 .skin-launchlab .lab-tabs2 button.on::after, .skin-launchlab .lab-pin button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; border-radius: 2px; background: var(--accent); transform-origin: left; animation: lab-grow 0.35s var(--ease) both; }
 .skin-launchlab .lab-view, .skin-launchlab .lab-pin-view { display: flex; gap: 2px; padding: 3px; border-radius: 13px; background: var(--panel-2); }
 .skin-launchlab .lab-view button, .skin-launchlab .lab-pin-view button { all: unset; box-sizing: border-box; width: 34px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-3); cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
-.skin-launchlab .lab-view button.on, .skin-launchlab .lab-pin-view button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(34, 14, 92, 0.16); }
+.skin-launchlab .lab-view button.on, .skin-launchlab .lab-pin-view button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(12, 14, 22, 0.16); }
 
 .skin-launchlab .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(286px, 1fr)); gap: 16px; }
 .skin-launchlab .lab-coincard { display: flex; flex-direction: column; padding: 20px 20px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--sh-1); cursor: pointer; }
@@ -290,7 +290,7 @@
 .skin-launchlab .lab-frames button.on { color: var(--accent-text); background: var(--accent-soft); }
 .skin-launchlab .lab-two { flex: none; display: flex; padding: 3px; border-radius: 11px; background: var(--panel-2); }
 .skin-launchlab .lab-two button { all: unset; box-sizing: border-box; height: 28px; padding: 0 10px; display: grid; place-items: center; border-radius: 8px; font: 600 12.5px var(--sans); color: var(--ink-3); cursor: pointer; }
-.skin-launchlab .lab-two button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(34, 14, 92, 0.16); }
+.skin-launchlab .lab-two button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(12, 14, 22, 0.16); }
 .skin-launchlab .lab-reset { all: unset; box-sizing: border-box; flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-3); cursor: pointer; }
 .skin-launchlab .lab-reset:hover { background: var(--panel-2); color: var(--ink); }
 .skin-launchlab .lab-pick { flex: none; height: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--panel); font: 600 12.5px var(--mono); }
@@ -344,7 +344,7 @@
 .skin-launchlab .lab-ticket .kv dd.warn { color: var(--warn); }
 .skin-launchlab .lab-ticket .seg:not(.trade) { padding: 3px !important; border-radius: 11px !important; background: var(--panel-2) !important; border: 0 !important; }
 .skin-launchlab .lab-ticket .seg:not(.trade) button { height: 28px !important; padding: 0 9px !important; border-radius: 8px !important; font: 600 12px var(--mono) !important; color: var(--ink-3); }
-.skin-launchlab .lab-ticket .seg:not(.trade) button.on { background: var(--panel) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(34, 14, 92, 0.16) !important; }
+.skin-launchlab .lab-ticket .seg:not(.trade) button.on { background: var(--panel) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(12, 14, 22, 0.16) !important; }
 .skin-launchlab .lab-ticket .btn.lg { height: 56px; border-radius: 18px; font-size: 16.5px; font-weight: 700; }
 .skin-launchlab .lab-ticket .hint.center { font-size: 12px; line-height: 1.5; color: var(--ink-3); }
 .skin-launchlab .lab-ticket .notice { border-radius: 14px; }
@@ -367,7 +367,7 @@
 .skin-launchlab .lab-fees-tags span { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); font: 600 12.5px var(--sans); }
 .skin-launchlab .lab-fees > p, .skin-launchlab .lab-claim > p { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
 .skin-launchlab .lab-claim .btn { margin-top: 14px; }
-.skin-launchlab .sheet-back { background: rgba(26, 14, 60, 0.45) !important; backdrop-filter: blur(3px); }
+.skin-launchlab .sheet-back { background: rgba(10, 12, 20, 0.45) !important; backdrop-filter: blur(3px); }
 .skin-launchlab .sheet { background: var(--panel) !important; border-radius: 28px 28px 0 0 !important; }
 .skin-launchlab .sheet.lab-ticket > .card { box-shadow: none; border: 0; padding: 0; }
 
@@ -377,13 +377,13 @@
    ===================================================================== */
 .skin-launchlab .lab-launch { max-width: 1008px; padding-top: 40px; }
 .skin-launchlab .lab-wiz-note { margin-bottom: 14px; }
-.skin-launchlab .lab-wiz { display: grid; grid-template-columns: 388px minmax(0, 1fr); gap: 40px; padding: 16px 40px 16px 16px; background: var(--panel); border: 0; border-radius: 28px; box-shadow: 0 1px 2px rgba(34, 14, 92, 0.06), 0 8px 24px rgba(34, 14, 92, 0.09), 0 30px 60px -30px rgba(34, 14, 92, 0.25); }
+.skin-launchlab .lab-wiz { display: grid; grid-template-columns: 388px minmax(0, 1fr); gap: 40px; padding: 16px 40px 16px 16px; background: var(--panel); border: 0; border-radius: 28px; box-shadow: 0 1px 2px rgba(12, 14, 22, 0.06), 0 8px 24px rgba(12, 14, 22, 0.09), 0 30px 60px -30px rgba(12, 14, 22, 0.25); }
 .skin-launchlab .lab-wiz-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .skin-launchlab .lab-wiz-art { position: relative; aspect-ratio: 388 / 420; border-radius: 18px; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 12px; background:
   repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.5) 0 28px, rgba(255, 255, 255, 0) 28px 66px), linear-gradient(160deg, #d9ccff, #b79bff 55%, #9a78f5); }
 .skin-launchlab .lab-wiz-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.skin-launchlab .lab-wiz-art button { all: unset; box-sizing: border-box; position: relative; width: 108px; height: 108px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 6px; background: #fff; color: var(--ink); font: 500 13.5px var(--sans); cursor: pointer; box-shadow: 0 10px 30px -12px rgba(34, 14, 92, 0.5); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
-.skin-launchlab .lab-wiz-art button:hover { transform: scale(1.05); box-shadow: 0 16px 36px -12px rgba(34, 14, 92, 0.6); }
+.skin-launchlab .lab-wiz-art button { all: unset; box-sizing: border-box; position: relative; width: 108px; height: 108px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 6px; background: #fff; color: var(--ink); font: 500 13.5px var(--sans); cursor: pointer; box-shadow: 0 10px 30px -12px rgba(12, 14, 22, 0.5); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+.skin-launchlab .lab-wiz-art button:hover { transform: scale(1.05); box-shadow: 0 16px 36px -12px rgba(12, 14, 22, 0.6); }
 .skin-launchlab .lab-wiz-art.has button { position: absolute; right: 12px; bottom: 12px; width: auto; height: 34px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .skin-launchlab .lab-wiz-art.has button .lab-ico { width: 15px; height: 15px; }
 .skin-launchlab .lab-wiz-art small { position: relative; font: 500 13px var(--sans); color: #2a1a5e; }
@@ -436,14 +436,14 @@
 .skin-launchlab .lab-row-ctl { display: flex; justify-content: flex-end; }
 .skin-launchlab .lab-row-ctl .inwrap { width: 100%; }
 .skin-launchlab .lab-switch { all: unset; box-sizing: border-box; width: 52px; height: 30px; border-radius: 999px; background: var(--panel-3); position: relative; cursor: pointer; transition: background 0.25s ease; }
-.skin-launchlab .lab-switch i { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(34, 14, 92, 0.3); transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.6, 1); }
+.skin-launchlab .lab-switch i { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(12, 14, 22, 0.3); transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.6, 1); }
 .skin-launchlab .lab-switch.on { background: var(--accent); }
 .skin-launchlab .lab-switch.on i { transform: translateX(22px); }
 .skin-launchlab .lab-switch:disabled { cursor: not-allowed; }
 .skin-launchlab .lab-sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-left: 56px; padding: 8px 8px 8px 14px; border-radius: 13px; background: var(--panel-2); font-size: 13px; color: var(--ink-2); animation: lab-in 0.3s var(--ease) both; }
 .skin-launchlab .lab-sub .seg { padding: 3px !important; border-radius: 10px !important; background: transparent !important; border: 0 !important; }
 .skin-launchlab .lab-sub .seg button { height: 30px !important; padding: 0 11px !important; border-radius: 8px !important; font: 500 13px var(--sans) !important; }
-.skin-launchlab .lab-sub .seg button.on { background: var(--panel) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(34, 14, 92, 0.14) !important; }
+.skin-launchlab .lab-sub .seg button.on { background: var(--panel) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(12, 14, 22, 0.14) !important; }
 .skin-launchlab .lab-note { margin-left: 56px; padding: 11px 14px; border-radius: 13px; background: var(--accent-soft); font-size: 13px; line-height: 1.5; color: var(--accent-text); animation: lab-in 0.3s var(--ease) both; }
 .skin-launchlab .lab-problems { margin: 0; padding: 12px 14px 12px 32px; border-radius: 13px; background: #fff6e2; color: #7d4a00; font-size: 13px; line-height: 1.55; }
 .skin-launchlab .lab-fine { text-align: center; font-size: 12.5px; color: var(--ink-3); }
@@ -481,7 +481,7 @@
 .skin-launchlab .lab-rank strong { font: 600 13.5px var(--mono); font-variant-numeric: tabular-nums; text-align: right; min-width: 70px; }
 .skin-launchlab .lab-rank .when { font: 500 12px var(--mono); color: var(--ink-3); }
 .skin-launchlab .lab-burnlink { margin-top: 16px; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 18px 22px 18px 18px; border-radius: 24px; background: var(--ink); color: #fff; transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
-.skin-launchlab .lab-burnlink:hover { transform: translateY(-2px); box-shadow: 0 26px 50px -28px rgba(34, 14, 92, 0.9); }
+.skin-launchlab .lab-burnlink:hover { transform: translateY(-2px); box-shadow: 0 26px 50px -28px rgba(12, 14, 22, 0.9); }
 .skin-launchlab .lab-burnlink span { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--accent); }
 .skin-launchlab .lab-burnlink b { font: 650 16.5px var(--display); letter-spacing: -0.03em; }
 .skin-launchlab .lab-burnlink p { margin-top: 3px; font-size: 13.5px; color: rgba(255, 255, 255, 0.7); }
@@ -541,16 +541,16 @@
    Pages that keep the shared markup: portfolio, burn, admin
    ===================================================================== */
 .skin-launchlab .msheet { background: var(--panel) !important; }
-.skin-launchlab .msheet-back { background: rgba(26, 14, 60, 0.42) !important; }
+.skin-launchlab .msheet-back { background: rgba(10, 12, 20, 0.42) !important; }
 .skin-launchlab .toast { background: var(--panel) !important; box-shadow: var(--sh-2) !important; border-radius: 14px !important; }
 .skin-launchlab .rank .ico, .skin-launchlab .pava, .skin-launchlab .modcard-list .modlist .ico { background: var(--panel-2) !important; }
-.skin-launchlab .rank .track, .skin-launchlab .an-row .bar, .skin-launchlab .an-hooks .share, .skin-launchlab .pulse-cols button > i.none { background: rgba(46, 24, 110, 0.09) !important; }
+.skin-launchlab .rank .track, .skin-launchlab .an-row .bar, .skin-launchlab .an-hooks .share, .skin-launchlab .pulse-cols button > i.none { background: rgba(10, 12, 20, 0.09) !important; }
 .skin-launchlab .pulse.wait { background: var(--panel-2) !important; }
-.skin-launchlab .pulse-top, .skin-launchlab .pulse-mid { border-top-color: rgba(46, 24, 110, 0.14) !important; }
+.skin-launchlab .pulse-top, .skin-launchlab .pulse-mid { border-top-color: rgba(10, 12, 20, 0.14) !important; }
 .skin-launchlab .iconbtn, .skin-launchlab .iconbtn.sm, .skin-launchlab .iconbtn.soft { background: var(--panel) !important; border: 1px solid var(--line-2) !important; border-radius: 12px !important; }
 .skin-launchlab .seg { background: var(--panel-2) !important; border-color: transparent !important; border-radius: 13px !important; padding: 3px !important; }
 .skin-launchlab .seg button { border-radius: 10px !important; }
-.skin-launchlab .seg button.on { background: var(--panel) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(34, 14, 92, 0.16) !important; }
+.skin-launchlab .seg button.on { background: var(--panel) !important; color: var(--ink) !important; box-shadow: 0 1px 2px rgba(12, 14, 22, 0.16) !important; }
 .skin-launchlab .pill.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #fff !important; }
 .skin-launchlab .search { background: var(--panel) !important; border-color: var(--line-2) !important; border-radius: 14px !important; }
 .skin-launchlab .modcard, .skin-launchlab button.modcard, .skin-launchlab .phero, .skin-launchlab .pfolio .card { background: var(--panel) !important; border-radius: 22px !important; }
@@ -603,7 +603,7 @@
   .skin-launchlab .lab-foot-brand { grid-column: 1 / -1; }
   .skin-launchlab .lab-foot-end { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
   .skin-launchlab .dock { display: none !important; }
-  .skin-launchlab .tradebar { bottom: calc(12px + env(safe-area-inset-bottom)) !important; left: 12px !important; right: 12px !important; padding: 8px !important; gap: 8px !important; border-radius: 20px; background: rgba(255, 255, 255, 0.94) !important; border: 1px solid var(--line-2); backdrop-filter: blur(16px); box-shadow: 0 16px 36px -18px rgba(34, 14, 92, 0.5); }
+  .skin-launchlab .tradebar { bottom: calc(12px + env(safe-area-inset-bottom)) !important; left: 12px !important; right: 12px !important; padding: 8px !important; gap: 8px !important; border-radius: 20px; background: rgba(255, 255, 255, 0.94) !important; border: 1px solid var(--line-2); backdrop-filter: blur(16px); box-shadow: 0 16px 36px -18px rgba(12, 14, 22, 0.5); }
   .skin-launchlab .tradebar .btn { height: 48px !important; border-radius: 14px !important; font-size: 15.5px !important; }
   .skin-launchlab .has-tradebar { padding-bottom: 110px !important; }
 }
@@ -742,8 +742,8 @@
    ===================================================================== */
 .skin-launchlab .lab-burger { all: unset; box-sizing: border-box; display: none; place-items: center; flex: none; width: 40px; border-radius: 13px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
 .skin-launchlab .lab-burger.on { background: var(--ink); border-color: var(--ink); color: #fff; }
-.skin-launchlab .lab-menu-back { pointer-events: auto; position: fixed; inset: 0; z-index: -1; background: rgba(26, 14, 60, 0.28); backdrop-filter: blur(2px); animation: lab-fade 0.25s ease both; }
-.skin-launchlab .lab-menu { pointer-events: auto; max-width: 1280px; margin: 8px auto 0; padding: 8px; display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 60px -28px rgba(34, 14, 92, 0.6); animation: lab-in 0.35s var(--ease) both; }
+.skin-launchlab .lab-menu-back { pointer-events: auto; position: fixed; inset: 0; z-index: -1; background: rgba(10, 12, 20, 0.28); backdrop-filter: blur(2px); animation: lab-fade 0.25s ease both; }
+.skin-launchlab .lab-menu { pointer-events: auto; max-width: 1280px; margin: 8px auto 0; padding: 8px; display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 60px -28px rgba(12, 14, 22, 0.6); animation: lab-in 0.35s var(--ease) both; }
 .skin-launchlab .lab-menu a:not(.btn) { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 10px; border-radius: 15px; transition: background 0.2s ease; }
 .skin-launchlab .lab-menu a:not(.btn):active, .skin-launchlab .lab-menu a.on:not(.btn) { background: var(--panel-2); }
 .skin-launchlab .lab-menu a span { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: var(--bg); color: var(--ink-2); }
@@ -758,7 +758,7 @@
    The bar takes on the board's sorting once that row has scrolled away
    ===================================================================== */
 .skin-launchlab .lab-top-in { transition: background 0.42s var(--ease), box-shadow 0.42s var(--ease), border-color 0.42s var(--ease); }
-.skin-launchlab .lab-top-in.scrolled { background: rgba(255, 255, 255, 0.94); box-shadow: 0 1px 2px rgba(34, 14, 92, 0.06), 0 22px 46px -22px rgba(52, 20, 140, 0.55); }
+.skin-launchlab .lab-top-in.scrolled { background: rgba(255, 255, 255, 0.94); box-shadow: 0 1px 2px rgba(12, 14, 22, 0.06), 0 22px 46px -22px rgba(12, 14, 22, 0.55); }
 .skin-launchlab .lab-word { display: inline-block; overflow: hidden; max-width: 140px; white-space: nowrap; transition: max-width 0.5s var(--ease), opacity 0.3s ease, margin 0.5s var(--ease); }
 .skin-launchlab .lab-top-in.pinned .lab-word { max-width: 0; opacity: 0; margin-left: -10px; }
 .skin-launchlab .lab-pin { display: flex; gap: 22px; margin-left: 12px; padding-left: 18px; border-left: 1px solid var(--line-2); animation: lab-rise 0.42s var(--ease) both; }
@@ -832,7 +832,7 @@
    ===================================================================== */
 .skin-launchlab { --night: #130d28; --night-2: #1e1643; --lilac: #b79bff; }
 .skin-launchlab .lab-top-in { background: var(--night); border-color: transparent; color: #fff; box-shadow: none; backdrop-filter: none; transition: background-color 0.42s var(--ease), box-shadow 0.42s var(--ease); }
-.skin-launchlab .lab-top-in.scrolled { background: var(--night-2); box-shadow: 0 18px 40px -20px rgba(19, 13, 40, 0.75); }
+.skin-launchlab .lab-top-in.scrolled { background: var(--night-2); box-shadow: 0 18px 40px -20px rgba(8, 10, 16, 0.75); }
 .skin-launchlab .lab-top .lab-brand { color: #fff; }
 .skin-launchlab .lab-top .lab-word b { color: var(--lilac); }
 .skin-launchlab .lab-top .lab-mark { filter: none; }
@@ -862,7 +862,7 @@
 .skin-launchlab .lab-glow::after { background: linear-gradient(90deg, transparent, #b79bff 22%, #efe6ff 50%, #b79bff 78%, transparent); filter: drop-shadow(0 -1px 5px rgba(183, 155, 255, 0.95)); }
 
 /* the notice of a preview build steps out of the way: a small tag in a corner */
-.skin-launchlab .demo-bar { position: fixed; left: 16px; bottom: 16px; z-index: 25; width: auto; max-width: none; margin: 0; padding: 6px 12px; font-size: 11.5px; box-shadow: 0 10px 24px -12px rgba(34, 14, 92, 0.5); }
+.skin-launchlab .demo-bar { position: fixed; left: 16px; bottom: 16px; z-index: 25; width: auto; max-width: none; margin: 0; padding: 6px 12px; font-size: 11.5px; box-shadow: 0 10px 24px -12px rgba(12, 14, 22, 0.5); }
 /* on a phone a coin has its buy and sell bar down there: the tag sits just above it */
 @media (max-width: 980px) { .skin-launchlab .app.lab:has(.tradebar) .demo-bar { bottom: calc(88px + env(safe-area-inset-bottom)) !important; } }
 
@@ -895,7 +895,7 @@
    The menu of a narrow screen: a small dark list under the button that opens it. One line each, nothing else.
    ===================================================================== */
 .skin-launchlab .lab-menu-back { background: none; backdrop-filter: none; animation: none; }
-.skin-launchlab .lab-menu { position: absolute; right: 16px; top: 62px; width: 236px; max-width: calc(100vw - 32px); margin: 0; padding: 8px; display: grid; gap: 4px; background: var(--night-2); border: 0; border-radius: 26px; box-shadow: 0 24px 50px -18px rgba(10, 6, 30, 0.7); transform-origin: top right; animation: lab-pop 0.32s var(--ease) both; }
+.skin-launchlab .lab-menu { position: absolute; right: 16px; top: 62px; width: 236px; max-width: calc(100vw - 32px); margin: 0; padding: 8px; display: grid; gap: 4px; background: var(--night-2); border: 0; border-radius: 26px; box-shadow: 0 24px 50px -18px rgba(6, 8, 14, 0.7); transform-origin: top right; animation: lab-pop 0.32s var(--ease) both; }
 .skin-launchlab .lab-menu a, .skin-launchlab .lab-menu a:not(.btn) { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 14px; border-radius: 999px; font: 500 15px var(--sans); color: rgba(255, 255, 255, 0.62); background: none; transition: background 0.2s ease, color 0.2s ease; }
 .skin-launchlab .lab-menu a .lab-ico { width: 19px; height: 19px; flex: none; }
 .skin-launchlab .lab-menu a:active { background: rgba(255, 255, 255, 0.06); }
@@ -915,7 +915,7 @@
 .skin-launchlab .lab-set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 15px; color: var(--ink); }
 .skin-launchlab .lab-pick2 { display: flex; padding: 4px; border-radius: 999px; background: var(--panel-2); }
 .skin-launchlab .lab-pick2 button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 92px; height: 38px; padding: 0 16px; border-radius: 999px; font: 500 14px var(--sans); color: var(--ink-2); cursor: pointer; white-space: nowrap; transition: background 0.25s var(--ease), color 0.2s ease, box-shadow 0.25s var(--ease); }
-.skin-launchlab .lab-pick2 button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(34, 14, 92, 0.12), 0 6px 14px -8px rgba(34, 14, 92, 0.4); }
+.skin-launchlab .lab-pick2 button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(12, 14, 22, 0.12), 0 6px 14px -8px rgba(12, 14, 22, 0.4); }
 .skin-launchlab .lab-set-note { font-size: 13px; line-height: 1.5; color: var(--ink-3); }
 .skin-launchlab .lab-set-end { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; font-size: 13px; color: var(--ink-3); }
 
@@ -1002,3 +1002,40 @@
   .skin-launchlab .lab-sub, .skin-launchlab .lab-note { margin-left: 0; }
   .skin-launchlab .lab-builtin { font-size: 12.5px; padding: 0 6px; }
 }
+
+/* =====================================================================
+   The palette, settled: neutral greys and near-black, white cards, a dark neutral bar,
+   and violet as the one accent. Green and red are kept for up and down, buy and sell.
+   ===================================================================== */
+.skin-launchlab {
+  --bg: #f5f5f7;
+  --panel: #ffffff;
+  --panel-2: #efeff2;
+  --panel-3: #e3e3e8;
+  --line: rgba(10, 12, 20, 0.07);
+  --line-2: rgba(10, 12, 20, 0.13);
+  --ink: #0b0c11;
+  --ink-2: #4b4e58;
+  --ink-3: #8b8e98;
+  --accent-soft: #f1ebff;
+  --up: #059669;
+  --up-soft: #e3f6ee;
+  --down: #e5484d;
+  --down-soft: #fdebec;
+  --night: #0a0c13;
+  --night-2: #161a26;
+  --sh-1: 0 1px 2px rgba(12, 14, 22, 0.05), 0 8px 24px -14px rgba(12, 14, 22, 0.16);
+  --sh-2: 0 1px 2px rgba(12, 14, 22, 0.06), 0 8px 24px rgba(12, 14, 22, 0.08), 0 30px 60px -30px rgba(12, 14, 22, 0.22);
+}
+.skin-launchlab .skeleton { background: linear-gradient(90deg, var(--panel-2) 0%, #fafafb 50%, var(--panel-2) 100%); background-size: 200% 100%; }
+.skin-launchlab .lab-hero { background:
+  radial-gradient(760px 420px at 86% 4%, rgba(113, 50, 245, 0.5), transparent 62%),
+  radial-gradient(620px 360px at 4% 110%, rgba(113, 50, 245, 0.26), transparent 60%),
+  linear-gradient(180deg, var(--night) 0%, #0d1019 100%); }
+.skin-launchlab .lab-wallet:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+.skin-launchlab .lab-wiz-art { background: repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.55) 0 28px, rgba(255, 255, 255, 0) 28px 66px), linear-gradient(160deg, #e6e2f3, #cfc6ee 55%, #b7a6ee); }
+.skin-launchlab .lab-wiz-art small { color: var(--ink-2); }
+.skin-launchlab .lab-burnlink { background: var(--night); }
+.skin-launchlab .lab-how li:last-child { background: var(--night); border-color: var(--night); }
+.skin-launchlab .lab-missing b { background: linear-gradient(135deg, #a47bff, #5a1fe0); -webkit-background-clip: text; background-clip: text; }
+.skin-launchlab .demo-bar { background: #fff7e6; border-color: #f1dfb6; color: #7a5200; }
