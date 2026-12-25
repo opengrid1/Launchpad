@@ -36,6 +36,8 @@ library Mods {
     uint32 internal constant DYNAMIC_FEES = 1 << 22;
     uint32 internal constant FIXED_FEES = 1 << 23;
     uint32 internal constant VELOCITY_FEE = 1 << 24;
+    /// @dev A sell below the wallet's own buy price pays extra into the pot.
+    uint32 internal constant JEET_TAX = 1 << 27;
     // Launch options
     /// @dev The coin only trades on its own pool here: copycat pools cannot receive it.
     uint32 internal constant POOL_ONLY = 1 << 25;
@@ -44,7 +46,7 @@ library Mods {
 
     /// @dev Modules that run as a separate plugin contract.
     uint32 internal constant PLUGIN_MASK = GATED_BUY | AGENT_ONLY | NFT_STRATEGY | FEE_FORWARD | BOSS_RAID
-        | KING_OF_HILL | ATH_BREAKER | MEMORY | BUILDER_CODE | VELOCITY_FEE;
+        | KING_OF_HILL | ATH_BREAKER | MEMORY | BUILDER_CODE | VELOCITY_FEE | JEET_TAX;
 }
 
 /// @notice Where a share of the hook pot goes.

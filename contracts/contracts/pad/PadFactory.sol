@@ -500,7 +500,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             if (plugBps[i] != 0) sinks[j++] = Sink({kind: SinkKind.PLUGIN, bps: plugBps[i], target: plugins[i]});
         }
         // a funded pot needs a 100% destination
-        bool funded = taxed || modules & (Mods.CREATOR_TO_HOOK | Mods.VELOCITY_FEE) != 0;
+        bool funded = taxed || modules & (Mods.CREATOR_TO_HOOK | Mods.VELOCITY_FEE | Mods.JEET_TAX) != 0;
         if (funded && n == 0) revert InvalidParams();
     }
 
