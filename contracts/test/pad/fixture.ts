@@ -141,7 +141,7 @@ export async function launch(p: Pad, over: Record<string, any> = {}, value?: big
   const ev = rc.logs.map((l: any) => { try { return p.factory.interface.parseLog(l); } catch { return null; } })
     .find((e: any) => e && e.name === "Launched");
   const addr: string = ev.args.token;
-  const coin: any = await ethers.getContractAt("PadCoin", addr);
+  const coin: any = await ethers.getContractAt("PadCoinPlus", addr);
   return { coin, addr, id: ev.args.poolId as string, rc };
 }
 

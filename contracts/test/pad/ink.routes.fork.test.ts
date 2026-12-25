@@ -97,7 +97,7 @@ run("Pad ETH routes on a fork of Ink mainnet", function () {
       };
       const rc = await (await c.factory.connect(creator).launch(p)).wait();
       const ev = rc.logs.map((l: any) => { try { return c.factory.interface.parseLog(l); } catch { return null; } }).find((e: any) => e?.name === "Launched");
-      const coin: any = await ethers.getContractAt("PadCoin", ev.args.token);
+      const coin: any = await ethers.getContractAt("PadCoinPlus", ev.args.token);
 
       // buy with ETH: the wallet's own holding of the pair asset is not touched. (It is not always zero:
       // when the pair tests run first in the same process, they leave some in this wallet.)

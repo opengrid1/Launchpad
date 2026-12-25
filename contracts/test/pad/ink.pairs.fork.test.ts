@@ -77,7 +77,7 @@ run("Pad pair assets on a fork of Ink mainnet", function () {
       };
       const rc = await (await c.factory.connect(creator).launch(p)).wait();
       const ev = rc.logs.map((l: any) => { try { return c.factory.interface.parseLog(l); } catch { return null; } }).find((e: any) => e?.name === "Launched");
-      const coin: any = await ethers.getContractAt("PadCoin", ev.args.token);
+      const coin: any = await ethers.getContractAt("PadCoinPlus", ev.args.token);
 
       // buy about $25 worth with the real token, then sell half back
       const spend = (25n * 10n ** 8n * 10n ** BigInt(decimals)) / usd8;

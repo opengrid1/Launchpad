@@ -38,7 +38,7 @@ const d = JSON.parse(readFileSync(join(__dirname, "../../deployments/ink-pad.jso
     const rc = await (await proxy.connect(launcher).launch(p)).wait();
     const ev = rc.logs.map((l: any) => { try { return factory.interface.parseLog(l); } catch { return null; } }).find((e: any) => e?.name === "Launched");
     const coinAddr = ev.args.token;
-    const coin: any = await ethers.getContractAt("PadCoin", coinAddr);
+    const coin: any = await ethers.getContractAt("PadCoinPlus", coinAddr);
     expect(await coin.name()).to.equal(p.name);
     expect(await coin.symbol()).to.equal(p.symbol);
     expect(ev.args.creator).to.equal(await proxy.getAddress());

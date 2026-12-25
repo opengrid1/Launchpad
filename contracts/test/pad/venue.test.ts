@@ -158,11 +158,11 @@ describe("Pad pool-only coins and multi-pair launches", function () {
       expect(await usdc.balanceOf(p.creator.address)).to.equal(owedUsd);
       const F = await p.furnace.getAddress();
       const platUsd = await p.bank.platformFees(usdPool);
-      expect(await coin.platformFees()).to.be.gt(0n);
+      expect(await p.bank.platformFeesOf(await coin.getAddress())).to.be.gt(0n);
       await p.factory.pushPlatformFees([addr]);
       expect(await p.weth.balanceOf(F)).to.equal(E(0.002));
       expect(await usdc.balanceOf(F)).to.equal(platUsd);
-      expect(await coin.platformFees()).to.equal(0n);
+      expect(await p.bank.platformFeesOf(await coin.getAddress())).to.equal(0n);
     });
 
     it("holders are paid in every pair asset the coin trades in", async () => {

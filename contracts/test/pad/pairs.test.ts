@@ -27,7 +27,7 @@ describe("pad: opening price on any pair asset", () => {
       await p.factory.connect(p.admin).setQuoteAsset(addr, true, usd8, ethers.ZeroAddress);
 
       const { addr: coinAddr, id } = await launch(p, { quote: addr, name: `Coin ${i}`, symbol: `C${i}` });
-      const coin: any = await ethers.getContractAt("PadCoin", coinAddr);
+      const coin: any = await ethers.getContractAt("PadCoinPlus", coinAddr);
 
       // the market cap the pool opens at, from the lens
       const view = await p.lens.coin(coinAddr);

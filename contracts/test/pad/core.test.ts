@@ -21,7 +21,7 @@ describe("Pad core: fee engine, sinks and platform admin", function () {
     // dev buy: 0.1 ETH in, 1% fee
     expect(await p.bank.creatorFees(id)).to.equal(E(0.0008));
     expect(await p.bank.platformFeesOf(addr)).to.equal(E(0.0002));
-    expect(await coin.platformFees()).to.equal(E(0.0002));
+    expect(await p.bank.platformFeesOf(await coin.getAddress())).to.equal(E(0.0002));
 
     // exact-input buy: the fee is 1% of what the buyer pays
     await buy(p, p.alice, addr, E(1));

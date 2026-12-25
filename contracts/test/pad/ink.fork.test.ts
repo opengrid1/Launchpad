@@ -40,7 +40,7 @@ run("Pad on a fork of Ink mainnet", function () {
     const rc = await (await c.factory.connect(creator).launch(p, { value: p.quote === ethers.getAddress(INK.weth) ? p.devBuy : 0n })).wait();
     if (label) gas[label] = rc.gasUsed;
     const ev = rc.logs.map((l: any) => { try { return c.factory.interface.parseLog(l); } catch { return null; } }).find((e: any) => e?.name === "Launched");
-    return { addr: ev.args.token as string, id: ev.args.poolId as string, coin: (await ethers.getContractAt("PadCoin", ev.args.token)) as any, rc };
+    return { addr: ev.args.token as string, id: ev.args.poolId as string, coin: (await ethers.getContractAt("PadCoinPlus", ev.args.token)) as any, rc };
   };
   const buy = async (who: any, coin: string, eth: bigint) => (await c.router.connect(who).buy(coin, 0, who.address, { value: eth })).wait();
   const sell = async (who: any, coin: any, amount: bigint) => {
