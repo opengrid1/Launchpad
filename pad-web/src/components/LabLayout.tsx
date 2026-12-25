@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
@@ -49,10 +49,27 @@ export function LabLayout({ children }: { children: ReactNode }) {
     window.addEventListener("scroll", see, { passive: true });
     return () => window.removeEventListener("scroll", see);
   }, []);
+  // a light on the lower edge of the bar sits under the current link, and slides to the next one
+  const bar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = bar.current; if (!el) return;
+      const at = el.querySelector<HTMLElement>(".lab-pin button.on, .lab-nav a.on, .lab-cta.on");
+      const shown = at && at.offsetParent !== null;
+      el.style.setProperty("--go", shown ? "1" : "0");
+      if (shown) { const a = at.getBoundingClientRect(), b = el.getBoundingClientRect(); el.style.setProperty("--gx", `${a.left - b.left - 14}px`); el.style.setProperty("--gw", `${a.width + 28}px`); }
+    };
+    place();
+    const late = setTimeout(place, 480); // once the links have finished arriving
+    window.addEventListener("resize", place);
+    void document.fonts?.ready.then(place);
+    return () => { clearTimeout(late); window.removeEventListener("resize", place); };
+  }, [loc.pathname, pinned, board.tab, finding, isAdmin]);
   const sortBy = (t: BoardTab) => {
     setBoard({ tab: t });
-    const top = document.querySelector(".lab-list");
-    if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.scrollY - 84, behavior: "smooth" });
+    // back to the first row of coins, with the sorting row still tucked under the bar
+    const row = document.querySelector(".lab-list-tools");
+    if (row) window.scrollTo({ top: row.getBoundingClientRect().bottom + window.scrollY - 60, behavior: "smooth" });
   };
   // the menu closes when a page is chosen, and on Escape
   useEffect(() => { setMenu(false); }, [loc.pathname, loc.search]);
@@ -88,7 +105,8 @@ export function LabLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app lab">
       <header className="lab-top">
-        <div className={`lab-top-in ${finding ? "finding" : ""} ${pinned ? "pinned" : ""} ${scrolled ? "scrolled" : ""}`}>
+        <div ref={bar} className={`lab-top-in ${finding ? "finding" : ""} ${pinned ? "pinned" : ""} ${scrolled ? "scrolled" : ""}`}>
+          <i className="lab-glow" aria-hidden />
           <Link to="/" className="lab-brand" aria-label={BRAND.name}><LabMark size={34} /><Wordmark /></Link>
           {pinned ? (
             <div className="lab-pin" key="pin" role="tablist" aria-label="Sort the board">

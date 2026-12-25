@@ -773,3 +773,120 @@
   .skin-launchlab .lab-top-in.pinned .lab-wallet { display: none; }
   .skin-launchlab .lab-top-in.pinned .lab-find { margin-left: auto; }
 }
+
+/* =====================================================================
+   The bar, to measure: a full pill, 56 tall on a wide screen and 48 on a narrow one, 8 from the top,
+   everything in it 40 tall. A light on its lower edge marks the current link and slides to the next.
+   ===================================================================== */
+.skin-launchlab .lab-top { padding: 8px 24px 0; }
+.skin-launchlab .lab-top-in { position: relative; overflow: hidden; max-width: 1392px; height: 56px; padding: 0 8px 0 12px; gap: 6px; border-radius: 28px; }
+.skin-launchlab .lab-brand { height: 44px; padding: 0 8px 0 0; gap: 9px; }
+.skin-launchlab .lab-top .lab-mark { width: 30px; height: 30px; }
+.skin-launchlab .lab-word { font-size: 19px; }
+.skin-launchlab .lab-nav { gap: 4px; margin-left: 4px; padding-left: 0; border-left: 0; }
+.skin-launchlab .lab-nav a { height: 40px; padding: 0 12px; border-radius: 999px; font: 500 15px var(--sans); color: var(--ink-3); background: none; }
+.skin-launchlab .lab-nav a .lab-ico { display: none; }
+.skin-launchlab .lab-nav a:hover { background: var(--panel-2); color: var(--ink); }
+.skin-launchlab .lab-nav a.on { background: none; color: var(--ink); }
+.skin-launchlab .lab-pin { gap: 4px; margin-left: 4px; padding-left: 0; border-left: 0; }
+.skin-launchlab .lab-pin button { height: 40px; padding: 0 12px; border-radius: 999px; font: 500 15px var(--sans); }
+.skin-launchlab .lab-pin button:hover { background: var(--panel-2); }
+.skin-launchlab .lab-pin button.on::after { display: none; }
+.skin-launchlab .lab-search { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: min(440px, 31vw); max-width: none; flex: none; margin: 0; height: 40px; padding: 0 10px 0 14px; border-radius: 999px; border-color: transparent; background: var(--panel-2); }
+.skin-launchlab .lab-search:focus-within { background: var(--panel); border-color: var(--accent); }
+.skin-launchlab .lab-search input { font: 500 15px var(--sans); }
+.skin-launchlab .lab-search kbd { width: 20px; height: 20px; border-radius: 6px; font-size: 11.5px; background: var(--panel); }
+.skin-launchlab .lab-cta { margin-left: auto; height: 40px; padding: 0 16px; border-radius: 999px; font: 600 15px var(--sans); }
+.skin-launchlab .lab-wallet { height: 40px; padding: 0 16px; border-radius: 999px; font: 600 15px var(--sans); }
+.skin-launchlab .lab-net { height: 40px; border-radius: 999px; padding: 0 13px; border-color: transparent; background: var(--panel-2); }
+.skin-launchlab .lab-me { width: 40px; height: 40px; border-radius: 50%; border-color: transparent; background: var(--panel-2); }
+.skin-launchlab .lab-pin-view { border-radius: 999px; }
+.skin-launchlab .lab-pin-view button { border-radius: 999px; }
+.skin-launchlab .lab-glow { position: absolute; left: 0; bottom: 0; width: var(--gw, 0); height: 26px; transform: translateX(var(--gx, 0)); opacity: var(--go, 0); pointer-events: none; z-index: 0; background: radial-gradient(58% 100% at 50% 100%, rgba(113, 50, 245, 0.34), rgba(113, 50, 245, 0.1) 52%, transparent 74%); transition: transform 0.55s var(--ease), width 0.55s var(--ease), opacity 0.35s ease; }
+.skin-launchlab .lab-glow::after { content: ""; position: absolute; left: 14%; right: 14%; bottom: 0; height: 2.5px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, transparent, #7132f5 22%, #b79bff 50%, #7132f5 78%, transparent); filter: drop-shadow(0 -1px 4px rgba(113, 50, 245, 0.8)); }
+.skin-launchlab .lab-top-in > *:not(.lab-glow) { z-index: 1; }
+.skin-launchlab .lab-menu { max-width: 1392px; border-radius: 26px; }
+.skin-launchlab .demo-bar { margin-top: 8px; }
+/* the pages line up with the bar */
+.skin-launchlab .page, .skin-launchlab .lab-hero-in, .skin-launchlab .lab-foot-in, .skin-launchlab .lab-foot-end { max-width: 1440px; padding-left: 24px; padding-right: 24px; }
+.skin-launchlab .lab-launch { max-width: 1040px; }
+@media (max-width: 1280px) { .skin-launchlab .lab-net { display: none; } }
+@media (max-width: 1100px) { .skin-launchlab .lab-me { display: none; } .skin-launchlab .lab-search { width: min(380px, 30vw); } }
+@media (max-width: 980px) {
+  .skin-launchlab .lab-top { padding: 8px 16px 0; }
+  .skin-launchlab .lab-top-in { height: 48px; padding: 0 4px 0 8px; gap: 4px; border-radius: 24px; }
+  .skin-launchlab .lab-brand { height: 40px; }
+  .skin-launchlab .lab-top .lab-mark { width: 28px; height: 28px; }
+  .skin-launchlab .lab-search { position: static; transform: none; width: auto; }
+  .skin-launchlab .lab-find, .skin-launchlab .lab-burger { width: 40px; height: 40px; border-radius: 50%; border-color: transparent; background: none; }
+  .skin-launchlab .lab-burger.on { background: var(--ink); }
+  .skin-launchlab .lab-wallet { height: 40px; padding: 0 16px; }
+  .skin-launchlab .lab-pin { margin-left: 2px; gap: 0; }
+  .skin-launchlab .lab-pin button { padding: 0 9px; font-size: 14.5px; }
+  .skin-launchlab .lab-menu { margin-top: 6px; }
+  .skin-launchlab .page, .skin-launchlab .lab-hero-in, .skin-launchlab .lab-foot-in, .skin-launchlab .lab-foot-end { padding-left: 16px; padding-right: 16px; }
+}
+
+/* =====================================================================
+   The bar is dark, and on the board it is the top of a dark lead: one block, not a bar over a page
+   ===================================================================== */
+.skin-launchlab { --night: #130d28; --night-2: #1e1643; --lilac: #b79bff; }
+.skin-launchlab .lab-top-in { background: var(--night); border-color: transparent; color: #fff; box-shadow: none; backdrop-filter: none; transition: background-color 0.42s var(--ease), box-shadow 0.42s var(--ease); }
+.skin-launchlab .lab-top-in.scrolled { background: var(--night-2); box-shadow: 0 18px 40px -20px rgba(19, 13, 40, 0.75); }
+.skin-launchlab .lab-top .lab-brand { color: #fff; }
+.skin-launchlab .lab-top .lab-word b { color: var(--lilac); }
+.skin-launchlab .lab-top .lab-mark { filter: none; }
+.skin-launchlab .lab-nav a, .skin-launchlab .lab-pin button { color: rgba(255, 255, 255, 0.62); }
+.skin-launchlab .lab-nav a:hover, .skin-launchlab .lab-pin button:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.skin-launchlab .lab-nav a.on, .skin-launchlab .lab-pin button.on { color: #fff; }
+.skin-launchlab .lab-search { background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.6); }
+.skin-launchlab .lab-search input { color: #fff; }
+.skin-launchlab .lab-search input::placeholder { color: rgba(255, 255, 255, 0.5); }
+.skin-launchlab .lab-search:focus-within { background: rgba(255, 255, 255, 0.11); border-color: rgba(183, 155, 255, 0.6); box-shadow: 0 0 0 4px rgba(183, 155, 255, 0.14); }
+.skin-launchlab .lab-search kbd { background: transparent; border-color: rgba(255, 255, 255, 0.22); color: rgba(255, 255, 255, 0.5); }
+.skin-launchlab .lab-cta { background: #fff; color: var(--night); box-shadow: none; }
+.skin-launchlab .lab-cta:hover { background: #efe8ff; transform: none; box-shadow: none; }
+.skin-launchlab .lab-cta.on { background: var(--lilac); color: var(--night); }
+.skin-launchlab .lab-wallet { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.skin-launchlab .lab-wallet:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+.skin-launchlab .lab-wallet.on { background: rgba(255, 255, 255, 0.08); color: #fff; border: 0; }
+.skin-launchlab .lab-net, .skin-launchlab .lab-me { background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.72); }
+.skin-launchlab .lab-me:hover { color: #fff; border-color: transparent; background: rgba(255, 255, 255, 0.13); }
+.skin-launchlab .lab-me.on { background: rgba(183, 155, 255, 0.22); color: var(--lilac); }
+.skin-launchlab .lab-pin-view { background: rgba(255, 255, 255, 0.07); }
+.skin-launchlab .lab-pin-view button { color: rgba(255, 255, 255, 0.55); }
+.skin-launchlab .lab-pin-view button.on { background: rgba(255, 255, 255, 0.16); color: #fff; box-shadow: none; }
+.skin-launchlab .lab-find, .skin-launchlab .lab-burger { color: rgba(255, 255, 255, 0.78); border-color: transparent; background: none; }
+.skin-launchlab .lab-burger.on { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.skin-launchlab .lab-glow { background: radial-gradient(58% 100% at 50% 100%, rgba(183, 155, 255, 0.42), rgba(183, 155, 255, 0.12) 52%, transparent 74%); }
+.skin-launchlab .lab-glow::after { background: linear-gradient(90deg, transparent, #b79bff 22%, #efe6ff 50%, #b79bff 78%, transparent); filter: drop-shadow(0 -1px 5px rgba(183, 155, 255, 0.95)); }
+
+/* the notice of a preview build steps out of the way: a small tag in a corner */
+.skin-launchlab .demo-bar { position: fixed; left: 16px; bottom: 16px; z-index: 25; width: auto; max-width: none; margin: 0; padding: 6px 12px; font-size: 11.5px; box-shadow: 0 10px 24px -12px rgba(34, 14, 92, 0.5); }
+/* on a phone a coin has its buy and sell bar down there: the tag sits just above it */
+@media (max-width: 980px) { .skin-launchlab .app.lab:has(.tradebar) .demo-bar { bottom: calc(88px + env(safe-area-inset-bottom)) !important; } }
+
+/* the lead of the board: a dark block the bar sits in */
+.skin-launchlab .lab-hero { margin: -64px 24px 0; padding-top: 64px; border: 0; border-radius: 28px; color: #fff; background:
+  radial-gradient(760px 420px at 86% 8%, rgba(113, 50, 245, 0.55), transparent 62%),
+  radial-gradient(620px 360px at 6% 108%, rgba(113, 50, 245, 0.34), transparent 60%),
+  linear-gradient(180deg, var(--night) 0%, #170f33 100%); }
+.skin-launchlab .lab-hero-in { max-width: 1392px; padding: 44px 32px 44px; }
+.skin-launchlab .lab-hero h1 em { color: var(--lilac); }
+.skin-launchlab .lab-hero-sub { color: rgba(255, 255, 255, 0.72); }
+.skin-launchlab .lab-hero .lab-eyebrow { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); color: #d9ccff; }
+.skin-launchlab .lab-hero .lab-eyebrow i { background: var(--lilac); box-shadow: 0 0 0 3px rgba(183, 155, 255, 0.25); }
+.skin-launchlab .lab-hero-cta .btn:not(.primary) { background: rgba(255, 255, 255, 0.08) !important; border-color: transparent; color: #fff; }
+.skin-launchlab .lab-hero-cta .btn:not(.primary):hover { background: rgba(255, 255, 255, 0.15) !important; border-color: transparent; }
+.skin-launchlab .lab-hero-cta .btn { border-radius: 999px; }
+.skin-launchlab .lab-hero-cta .btn.primary { background: #fff; color: var(--night); box-shadow: none; }
+.skin-launchlab .lab-hero-cta .btn.primary:hover { background: #efe8ff; box-shadow: none; }
+.skin-launchlab .lab-hero-stats div { border-left-color: rgba(255, 255, 255, 0.16); }
+.skin-launchlab .lab-hero-stats dt { color: rgba(255, 255, 255, 0.55); }
+.skin-launchlab .lab-star { border-color: transparent; box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.8); }
+.skin-launchlab .lab-tape { margin-top: 16px; border-top: 1px solid var(--line); }
+@media (max-width: 980px) {
+  .skin-launchlab .lab-hero { margin: -56px 16px 0; padding-top: 56px; border-radius: 24px; }
+  .skin-launchlab .lab-hero-in { padding: 26px 18px 22px; }
+  .skin-launchlab .demo-bar { left: 12px; bottom: 12px; }
+}
