@@ -36,5 +36,13 @@
     "MemoryHook": "0xC0e7Eea6f71B13f5EF3eaA7F72a51d4D7Bf0900A",
     "BuilderCode": "0x48d3574cbE33135944bB9F091B36d17a1F4863af",
     "VelocityFee": "0x62A3c750a20D1f869a7b35e6146bD9ea93F91611"
-  }
+  },
+  "officialCoin": {
+    "name": "bluepad.fun",
+    "symbol": "BLUE",
+    "address": "0x5cb6473f53224Bfe3bfB1ADF333844490d4819C7",
+    "creatorProxy": "0xc576F00F68f1cE393F422CDcff15bcDDF658DE14",
+    "tx": "0x9e648784bcc31d25320deb04d8739f57cbe8b48945fe6c56cd2766249add2a76"
+  },
+  "testCoin": "0x9000077a59B4ba54DcA73BA4142eB5B368147c7f"
 }

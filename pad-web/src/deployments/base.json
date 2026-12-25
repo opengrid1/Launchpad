@@ -9,7 +9,7 @@
   "startBlock": 75022724,
   "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
   "cronWallet": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
-  "officialCoin": "0x0000000000000000000000000000000000000000",
+  "officialCoin": "0x5cb6473f53224Bfe3bfB1ADF333844490d4819C7",
   "contracts": {
     "hookDeployer": "0x1Eb38DF9563fd893E443755f79D1dFaF77080d1E",
     "hook": "0xdffE2bA488E5B893C89F5ebd890E3A4c28D920cc",
@@ -40,5 +40,8 @@
     "BuilderCode": "0x48d3574cbE33135944bB9F091B36d17a1F4863af",
     "VelocityFee": "0x62A3c750a20D1f869a7b35e6146bD9ea93F91611"
   },
-  "routes": {}
+  "routes": {},
+  "hidden": [
+    "0x9000077a59B4ba54DcA73BA4142eB5B368147c7f"
+  ]
 }
