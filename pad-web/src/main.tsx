@@ -8,6 +8,7 @@ import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/sora";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./styles.css";
 import "./skins/bluepad.css";
 import "./skins/launchlab.css";

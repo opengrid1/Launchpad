@@ -1,4 +1,5 @@
-import { say } from "../lib/skin";
+import { LAB, say } from "../lib/skin";
+import { LabCoinView } from "../components/lab/CoinView";
 import { liftUsdOf } from "../lib/launch";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -85,6 +86,17 @@ export function CoinPage() {
   const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
   const feeText = market.dynMaxBps > 0 ? `${pct(100 + market.hookTaxBps)}–${pct(100 + market.dynMaxBps)}` : pct(100 + market.hookTaxBps);
   const changeEl = change != null && <i className={change >= 0 ? "up" : "down"}>{change >= 0 ? "▲" : "▼"} {Math.abs(change * 100).toFixed(1)}%</i>;
+
+  if (LAB) {
+    return (
+      <LabCoinView
+        d={d} market={market} account={account} trades={hist?.trades} loaded={!!hist} chartData={chartData} vol={vol} change={change}
+        liquidityUsd={liquidityUsd} burned={burned} meta={meta} mi={mi} setMi={setMi} frame={frame} setFrame={setFrame} mode={mode} setMode={setMode}
+        unit={unit} setUnit={setUnit} view={view} resetView={() => setView((n) => n + 1)} advanced={advanced} noAdvanced={() => setAdvanced(false)} show={show}
+        sheet={sheet} setSheet={setSheet}
+      />
+    );
+  }
 
   return (
     <main className="page coinpage has-tradebar">

@@ -3,6 +3,7 @@ import { DEMO, FEES } from "../../config";
 import { amount, usd } from "../../lib/format";
 import { LIMITS, toBps, type LaunchCtx, type LaunchForm } from "../../lib/launch";
 import { Button, Field, Input, Notice, Seg } from "../ui";
+import { LabBars, LabBolt, LabCoin, LabFlask, LabLoop, LabPercent, LabPen, LabUsers } from "../lab/icons";
 import type { Facts } from "./steps";
 
 /** What the short form starts from: the snipe tax is always on, everything else is off. */
@@ -14,9 +15,10 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const pct = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
 
 /** One row of the economics card: what it is on the left, its control on the right. */
-function Row(p: { title: ReactNode; note: ReactNode; children: ReactNode; off?: boolean }) {
+function Row(p: { icon: ReactNode; title: ReactNode; note: ReactNode; children: ReactNode; off?: boolean }) {
   return (
     <div className={`lab-row ${p.off ? "off" : ""}`}>
+      <span className="lab-row-ico">{p.icon}</span>
       <div><b>{p.title}</b><span>{p.note}</span></div>
       <div className="lab-row-ctl">{p.children}</div>
     </div>
@@ -83,9 +85,12 @@ export function LabForm(p: {
             <Field label="Description" note={`${form.description.length} / ${LIMITS.description}`}>
               <textarea className="input" value={form.description} maxLength={LIMITS.description} placeholder="What is this coin about? One or two sentences." onChange={(e) => set({ description: e.target.value })} />
             </Field>
-            <Field label="Picture" note="a link to a square image">
-              <Input value={form.image} onChange={(v) => set({ image: v.trim() })} placeholder="https://… or ipfs://…" maxLength={LIMITS.url} />
-            </Field>
+            <div className="lab-pic">
+              <div className="lab-pic-box">{image ? <img src={image} alt="" /> : <LabPen size={24} />}</div>
+              <Field label="Picture" note="a link to a square image">
+                <Input value={form.image} onChange={(v) => set({ image: v.trim() })} placeholder="https://… or ipfs://…" maxLength={LIMITS.url} />
+              </Field>
+            </div>
             <div className="lab-links">
               <Field label="X"><Input value={form.x} onChange={(v) => set({ x: v.trim() })} placeholder="https://x.com/…" maxLength={LIMITS.url} /></Field>
               <Field label="Telegram"><Input value={form.telegram} onChange={(v) => set({ telegram: v.trim() })} placeholder="https://t.me/…" maxLength={LIMITS.url} /></Field>
@@ -96,25 +101,25 @@ export function LabForm(p: {
           <section className="lab-card">
             <header><i>02</i><h2>Economics</h2><span>Fixed once you sign, except where noted.</span></header>
             {ctx.quotes.length > 1 && (
-              <Row title="Paired with" note="What the coin is priced in. Buyers spend it and you are paid in it.">
+              <Row icon={<LabCoin size={20} />} title="Paired with" note="What the coin is priced in. Buyers spend it and you are paid in it.">
                 <select className="select" value={f.primaryAddr} onChange={(e) => set({ quote: same(e.target.value, ctx.weth) ? "" : e.target.value, multi: false })} aria-label="Paired with">
                   {ctx.quotes.map((q) => <option key={q.address} value={q.address}>{f.pairSymbol(q)}</option>)}
                 </select>
               </Row>
             )}
-            <Row title="Creator fee" note={`An extra fee on every trade, on top of the ${pct(FEES.baseBps)} trade fee. Up to ${pct(LIMITS.totalBps - FEES.baseBps)}.`}>
+            <Row icon={<LabPercent size={20} />} title="Creator fee" note={`An extra fee on every trade, on top of the ${pct(FEES.baseBps)} trade fee. Up to ${pct(LIMITS.totalBps - FEES.baseBps)}.`}>
               <Input numeric value={form.feeMode === "fixed" ? form.fixedPct : ""} onChange={(v) => put(v, share)} placeholder="0" suffix="%" />
             </Row>
-            <Row title="Opening buy" note="Buy your own coin in the launch transaction, before anyone else can.">
+            <Row icon={<LabBolt size={20} />} title="Opening buy" note="Buy your own coin in the launch transaction, before anyone else can.">
               <Input numeric value={form.devBuy} onChange={(v) => set({ devBuy: v })} placeholder="0" suffix={f.symbol} />
             </Row>
-            <Row title="Buyback & vest" note="Your fee share buys the coin back. What it buys is locked and released to you over time." off={share}>
+            <Row icon={<LabLoop size={20} />} title="Buyback & vest" note="Your fee share buys the coin back. What it buys is locked and released to you over time." off={share}>
               <Switch label="Buyback and vest" on={form.vesting} disabled={share} onChange={(on) => set({ vesting: on, vestMode: "time", vestDays: form.vestDays || "365" })} />
             </Row>
             {form.vesting && !share && (
               <div className="lab-sub"><span>Released over</span><Seg options={VESTS} value={VESTS.some((v) => v.value === form.vestDays) ? form.vestDays : "365"} onChange={(v) => set({ vestDays: v })} /></div>
             )}
-            <Row title="Share fees with holders" note="Everything on your side goes to the people holding the coin instead: your fee share and the creator fee.">
+            <Row icon={<LabUsers size={20} />} title="Share fees with holders" note="Everything on your side goes to the people holding the coin instead: your fee share and the creator fee.">
               <Switch label="Share fees with holders" on={share} onChange={(on) => put(form.feeMode === "fixed" ? form.fixedPct : "", on)} />
             </Row>
             {share && <p className="lab-note">With sharing on you keep none of the fees, and buyback is off: there is no creator share left to spend.</p>}
@@ -123,17 +128,17 @@ export function LabForm(p: {
           <section className="lab-card">
             <header><i>03</i><h2>Built in</h2><span>The same for every coin. Nothing to choose.</span></header>
             <ul className="lab-facts">
-              <li><b>Supply</b><span>1,000,000,000 coins, all of it in the pool at launch. Nothing is set aside for anyone.</span></li>
-              <li><b>Opening price</b><span>{p.startMcapUsd ? `A market cap of ${usd(p.startMcapUsd)}.` : "Set by the protocol."} The same for every coin.</span></li>
-              <li><b>Trade fee</b><span>{pct(FEES.baseBps)} on buys and sells: {FEES.creatorPct}% to the creator, {FEES.platformPct}% to the platform. The pool itself charges nothing.</span></li>
-              <li><b>Snipe tax</b><span>Buys right after launch pay a tax that starts at {LAB_SNIPE.pct}% and falls to zero within {LAB_SNIPE.seconds} seconds. Selling never pays it.</span></li>
+              <li><i><LabCoin size={19} /></i><div><b>Supply</b><span>1,000,000,000 coins, all of it in the pool at launch. Nothing is set aside for anyone.</span></div></li>
+              <li><i><LabFlask size={19} /></i><div><b>Opening price</b><span>{p.startMcapUsd ? `A market cap of ${usd(p.startMcapUsd)}.` : "Set by the protocol."} The same for every coin.</span></div></li>
+              <li><i><LabPercent size={19} /></i><div><b>Trade fee</b><span>{pct(FEES.baseBps)} on buys and sells: {FEES.creatorPct}% to the creator, {FEES.platformPct}% to the platform. The pool itself charges nothing.</span></div></li>
+              <li><i><LabBars size={19} /></i><div><b>Snipe tax</b><span>Buys right after launch pay a tax that starts at {LAB_SNIPE.pct}% and falls to zero within {LAB_SNIPE.seconds} seconds. Selling never pays it.</span></div></li>
             </ul>
           </section>
         </div>
 
         <aside className="lab-side">
           <div className="lab-specimen">
-            <p className="lab-kicker">Specimen</p>
+            <p className="lab-kicker">Preview<b>{DEMO ? "sample" : "not launched"}</b></p>
             <div className="lab-spec-top">
               {image ? <img src={image} alt="" /> : <span className="lab-spec-art">{letter}</span>}
               <div><b>{form.name.trim() || "Your coin"}</b><small>${form.symbol || "TICKER"}</small></div>

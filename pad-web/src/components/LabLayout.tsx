@@ -1,36 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { A, BRAND, DEMO, FEES, LIVE, chain, dep, explorer } from "../config";
+import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
+import { IconTelegram, IconXLogo } from "./icons";
+import { LabAdmin, LabArrowOut, LabBoard, LabFlame, LabFlask, LabMark, LabSearch, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
-// Line icons on a 20 grid, drawn for this shell.
-const I = ({ children }: { children: ReactNode }) => (
-  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{children}</svg>
-);
-const icons = {
-  board: <I><rect x="3" y="3.500" width="14" height="13" rx="2.500" /><path d="M3 8h14M8 8v8.500" /></I>,
-  launch: <I><path d="M8 3h4M8.700 3v4.600L4.600 15a1.300 1.300 0 0 0 1.100 2h8.600a1.300 1.300 0 0 0 1.100-2l-4.100-7.400V3" /><path d="M6.700 12.500h6.600" /></I>,
-  burn: <I><path d="M10 2.500c.4 2.700 4 4.200 4 8.300a4 4 0 0 1-8 0c0-1.500.6-2.600 1.400-3.400.3 1 .8 1.700 1.500 2C8.800 7.300 9.800 5.300 10 2.500Z" /></I>,
-  wallet: <I><rect x="2.500" y="5" width="15" height="11" rx="2.500" /><path d="M13 10.500h1.500M5 5V4.300a1.800 1.800 0 0 1 1.800-1.800h7.700" /></I>,
-  guide: <I><path d="M4 3.500h9a3 3 0 0 1 3 3v10H7a3 3 0 0 1-3-3v-10Z" /><path d="M7.500 7.500h5M7.500 10.500h3.500" /></I>,
-  admin: <I><path d="M10 2.500 4 5v4.500c0 3.700 2.500 6.600 6 8 3.500-1.400 6-4.300 6-8V5l-6-2.500Z" /><path d="m7.500 10 1.800 1.800 3.200-3.300" /></I>,
-  search: <I><circle cx="9" cy="9" r="5.300" /><path d="m13 13 4 4" /></I>,
-};
-
-/** The Launchlab mark: a flask on a violet tile, with one bubble on its way up. */
-export function LabMark({ size = 32 }: { size?: number }) {
-  return (
-    <svg className="lab-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <rect width="64" height="64" rx="16" fill="var(--accent)" />
-      <path d="M26 14h12M28 14v13L16.500 46.500A3.600 3.600 0 0 0 19.600 52h24.800a3.600 3.600 0 0 0 3.100-5.500L36 27V14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M22.500 40h19l4 7H18.500l4-7Z" fill="#fff" />
-      <circle cx="33" cy="33" r="2.400" fill="#fff" />
-    </svg>
-  );
-}
+export { LabMark } from "./lab/icons";
 
 const Wordmark = () => {
   const n = BRAND.name.toLowerCase();
@@ -39,91 +17,107 @@ const Wordmark = () => {
 };
 
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
-  { to: "/", label: "Board", end: true, icon: icons.board },
-  { to: "/launch", label: "Launch", icon: icons.launch },
-  { to: "/flywheel", label: "Burn", icon: icons.burn },
-  { to: "/portfolio", label: "Portfolio", icon: icons.wallet },
-  { to: "/how", label: "Guide", icon: icons.guide },
+  { to: "/", label: "Board", end: true, icon: <LabBoard size={20} /> },
+  { to: "/launch", label: "Launch", icon: <LabFlask size={20} /> },
+  { to: "/flywheel", label: "Burn", icon: <LabFlame size={20} /> },
+  { to: "/portfolio", label: "Portfolio", icon: <LabWallet size={20} /> },
 ];
 
-/** Launchlab's frame: one light bar with the links in a capsule, a lead on the board, tabs under a narrow screen. */
+/** Launchlab's frame: one light bar with the links in a capsule, and floating tabs under a narrow screen. */
 export function LabLayout({ children }: { children: ReactNode }) {
   const w = useWallet();
   const nav = useNavigate();
   const loc = useLocation();
   const isAdmin = sameAddr(w.address, dep.admin);
   const [text, setText] = useState("");
-  const home = loc.pathname === "/" && !loc.search;
+  const [finding, setFinding] = useState(false);
+  // the box follows the address: leaving a search empties it
+  useEffect(() => { if (loc.pathname !== "/") { setText(""); setFinding(false); } }, [loc.pathname]);
+  // a slash anywhere outside a field jumps to the search box
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      e.preventDefault(); setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   // typing searches the board as you go; a whole address opens that coin
-  const type = (v: string) => { setText(v); nav(`/?q=${encodeURIComponent(v)}`, { replace: loc.pathname === "/" }); };
+  const type = (v: string) => { setText(v); nav(v ? `/?q=${encodeURIComponent(v)}` : "/", { replace: loc.pathname === "/" }); };
+  const on = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
+  const network = DEMO ? "Ink" : chain.name;
   const walletButton = w.address ? (
     <button className="lab-wallet on" onClick={disconnect} title="Disconnect">
       <span className={w.chainId === chain.id ? "dot ok" : "dot"} /><span className="mono">{short(w.address)}</span>
     </button>
   ) : (
-    <button className="lab-wallet" disabled={w.connecting} onClick={() => void connect()}>{w.connecting ? "Connecting…" : "Connect"}</button>
+    <button className="lab-wallet" disabled={w.connecting} onClick={() => void connect()}><LabWallet size={17} />{w.connecting ? "Connecting…" : "Connect"}</button>
   );
   return (
     <div className="app lab">
       <header className="lab-top">
-        <div className="lab-top-in">
+        <div className={`lab-top-in ${finding ? "finding" : ""}`}>
           <Link to="/" className="lab-brand" aria-label={BRAND.name}><LabMark size={34} /><Wordmark /></Link>
           <nav className="lab-nav" aria-label="Main">
-            {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? "on" : "")}>{l.label}</NavLink>)}
-            {isAdmin && <NavLink to="/admin" className={({ isActive }) => (isActive ? "on" : "")}>Admin</NavLink>}
+            {LINKS.filter((l) => l.to !== "/launch").map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
+            {isAdmin && <NavLink to="/admin" className={on}>Admin</NavLink>}
           </nav>
           <form className="lab-search" onSubmit={(e) => { e.preventDefault(); if (isAddress(text.trim())) nav(`/coin/${text.trim()}`); }}>
-            {icons.search}
-            <input value={text} onChange={(e) => type(e.target.value)} placeholder="Name, ticker or address" aria-label="Search coins" />
+            <LabSearch size={17} />
+            <input id="find" value={text} onChange={(e) => type(e.target.value)} onBlur={() => !text && setFinding(false)} placeholder="Search by name, ticker or address" aria-label="Search coins" />
+            <kbd>/</kbd>
           </form>
+          <button className="lab-find" aria-label="Search coins" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
+          <Link to="/launch" className="lab-cta"><LabFlask size={17} />Launch a coin</Link>
+          <span className="lab-net" title={LIVE && !DEMO ? "Live" : "Sample data"}><i className={LIVE && !DEMO ? "ok" : ""} />{network}</span>
           {walletButton}
         </div>
       </header>
       {DEMO && <div className="demo-bar">Preview · sample data · wallets and trading are off</div>}
 
-      {home && (
-        <section className="lab-lead">
-          <div className="lab-lead-in">
-            <div>
-              <p className="lab-tag">{DEMO ? "Ink" : chain.name} · Uniswap v4</p>
-              <h1>Launch a coin<br />in <em>one step</em>.</h1>
-              <p className="lab-lead-sub">Name it, sign once, and it trades in its own pool from the same block. No curve to sell out, nothing to graduate.</p>
-              <div className="lab-lead-cta">
-                <Link to="/launch" className="btn primary">Launch a coin</Link>
-                <Link to="/how" className="btn">How it works</Link>
-              </div>
-            </div>
-            <ol className="lab-steps">
-              <li><b>01</b><div><strong>Name it</strong><span>Name, ticker, picture and links. That is the whole form.</span></div></li>
-              <li><b>02</b><div><strong>Sign once</strong><span>One transaction makes the coin and its pool, with the whole supply in it.</span></div></li>
-              <li><b>03</b><div><strong>Earn on every trade</strong><span>Each trade pays {FEES.baseBps / 100}%. The creator keeps {FEES.creatorPct}% of it.</span></div></li>
-            </ol>
-          </div>
-        </section>
-      )}
-
       {children}
 
       <footer className="lab-foot">
         <div className="lab-foot-in">
-          <div>
-            <Link to="/how">Guide</Link>
+          <div className="lab-foot-brand">
+            <Link to="/" className="lab-brand"><LabMark size={30} /><Wordmark /></Link>
+            <p>Launch a coin on {network} in one step. It trades in its own Uniswap v4 pool from the same block.</p>
+            <div className="lab-foot-soc">
+              {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" aria-label="X"><IconXLogo size={16} /></a>}
+              {dep.explorerUrl && LIVE && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer" aria-label="Explorer"><LabArrowOut size={17} /></a>}
+              <a href="https://t.me/" target="_blank" rel="noreferrer" aria-label="Telegram" hidden><IconTelegram size={16} /></a>
+            </div>
+          </div>
+          <nav aria-label="Product">
+            <b>Product</b>
+            <Link to="/">Board</Link>
+            <Link to="/launch">Launch a coin</Link>
+            <Link to="/flywheel">Buyback and burn</Link>
+            <Link to="/portfolio">Portfolio</Link>
+          </nav>
+          <nav aria-label="Learn">
+            <b>Learn</b>
+            <Link to="/how">Docs</Link>
             <a href="/how#fees">Fees</a>
+            <a href="/how#fixed">What is fixed</a>
             <a href="/how#risks">Risks</a>
-            <a href="/how#contracts">Contracts</a>
-            {LIVE && explorer.address(A.factory) && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">Explorer</a>}
-            {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer">X</a>}
+          </nav>
+          <nav aria-label="Legal">
+            <b>Legal</b>
             <Link to="/terms">Terms</Link>
             <Link to="/privacy">Privacy</Link>
-          </div>
-          <span>© {new Date().getFullYear()} {BRAND.name} · <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a></span>
+            {isAdmin && <Link to="/admin"><LabAdmin size={15} />Admin</Link>}
+          </nav>
+        </div>
+        <div className="lab-foot-end">
+          <span>© {new Date().getFullYear()} {BRAND.name}</span>
+          <span>Coins are volatile and can lose all of their value. <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a></span>
         </div>
       </footer>
 
       <nav className="dock lab-tabs" aria-label="Main">
-        {LINKS.map((l) => (
-          <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive ? "on" : "")}>{l.icon}<span>{l.label}</span></NavLink>
-        ))}
+        {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}<span>{l.label}</span></NavLink>)}
       </nav>
       <ModuleSheet />
       <WalletPicker />
