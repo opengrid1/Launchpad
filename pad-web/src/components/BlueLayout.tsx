@@ -23,12 +23,13 @@ const icons = {
   search: <I><circle cx="9" cy="9" r="5.300" /><path d="m13 13 4 4" /></I>,
 };
 
-/** The Bluepad mark: a lily pad seen from above, and the coin lifting off it. The shape comes from brand/bluepad.cjs. */
+/** The Bluepad mark: a board of pads with a face, looking up at the one that is lit. The shape comes from brand/bluepad.cjs. */
 export function BlueMark({ size = 30 }: { size?: number }) {
   return (
     <svg className="bp-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <path d={PAD.pad} fill="#2f6bff" />
-      <circle cx={PAD.coin.cx} cy={PAD.coin.cy} r={PAD.coin.r} fill="#74a3ff" />
+      {PAD.pads.map((p) => <rect key={`${p.x}-${p.y}`} x={p.x} y={p.y} width={PAD.size} height={PAD.size} rx={PAD.radius} fill={p.fill} />)}
+      {PAD.pupils.map((p) => <rect key={p.x} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.w / 2} fill={PAD.ink} />)}
+      <path d={PAD.smile} fill="none" stroke={PAD.ink} strokeWidth={2.4} strokeLinecap="round" />
     </svg>
   );
 }
