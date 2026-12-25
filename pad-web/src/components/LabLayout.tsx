@@ -4,7 +4,7 @@ import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
 import { IconTelegram, IconXLogo } from "./icons";
-import { LabAdmin, LabArrowOut, LabBoard, LabFlame, LabFlask, LabMark, LabSearch, LabWallet } from "./lab/icons";
+import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabFlask, LabMark, LabSearch, LabUsers, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -19,8 +19,8 @@ const Wordmark = () => {
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
   { to: "/", label: "Board", end: true, icon: <LabBoard size={20} /> },
   { to: "/launch", label: "Launch", icon: <LabFlask size={20} /> },
-  { to: "/flywheel", label: "Burn", icon: <LabFlame size={20} /> },
-  { to: "/portfolio", label: "Portfolio", icon: <LabWallet size={20} /> },
+  { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
+  { to: "/portfolio", label: "Portfolio", icon: <LabUsers size={20} /> },
 ];
 
 /** Launchlab's frame: one light bar with the links in a capsule, and floating tabs under a narrow screen. */
@@ -60,7 +60,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
         <div className={`lab-top-in ${finding ? "finding" : ""}`}>
           <Link to="/" className="lab-brand" aria-label={BRAND.name}><LabMark size={34} /><Wordmark /></Link>
           <nav className="lab-nav" aria-label="Main">
-            {LINKS.filter((l) => l.to !== "/launch").map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
+            {LINKS.filter((l) => l.to === "/" || l.to === "/stats").map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
             {isAdmin && <NavLink to="/admin" className={on}>Admin</NavLink>}
           </nav>
           <form className="lab-search" onSubmit={(e) => { e.preventDefault(); if (isAddress(text.trim())) nav(`/coin/${text.trim()}`); }}>
@@ -71,6 +71,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
           <button className="lab-find" aria-label="Search coins" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
           <NavLink to="/launch" className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}><LabFlask size={17} />Launch a coin</NavLink>
           <span className="lab-net" title={LIVE && !DEMO ? "Live" : "Sample data"}><i className={LIVE && !DEMO ? "ok" : ""} />{network}</span>
+          <NavLink to="/portfolio" className={({ isActive }) => `lab-me ${isActive ? "on" : ""}`} aria-label="Portfolio" title="Portfolio"><LabUsers size={19} /></NavLink>
           {walletButton}
         </div>
       </header>
@@ -93,8 +94,9 @@ export function LabLayout({ children }: { children: ReactNode }) {
             <b>Product</b>
             <Link to="/">Board</Link>
             <Link to="/launch">Launch a coin</Link>
-            <Link to="/flywheel">Buyback and burn</Link>
+            <Link to="/stats">Stats</Link>
             <Link to="/portfolio">Portfolio</Link>
+            <Link to="/flywheel">Buyback and burn</Link>
           </nav>
           <nav aria-label="Learn">
             <b>Learn</b>

@@ -7,6 +7,7 @@ import { Layout } from "./components/Layout";
 import { Empty, Skeleton } from "./components/ui";
 import { Explore } from "./pages/Explore";
 import { LabBoard } from "./pages/LabBoard";
+import { LabStats } from "./pages/LabStats";
 import { LAB } from "./lib/skin";
 
 const CoinPage = lazy(() => import("./pages/CoinPage").then((m) => ({ default: m.CoinPage })));
@@ -48,7 +49,8 @@ export default function App() {
             <Route path="/hooks" element={LAB ? <Navigate to="/" replace /> : <Modules />} />
             <Route path="/modules" element={LAB ? <Navigate to="/" replace /> : <Modules />} />
             <Route path="/flywheel" element={<FlywheelPage />} />
-            <Route path="/analytics" element={LAB ? <Navigate to="/" replace /> : <Analytics />} />
+            <Route path="/analytics" element={LAB ? <Navigate to="/stats" replace /> : <Analytics />} />
+            {LAB && <Route path="/stats" element={<LabStats />} />}
             <Route path="/admin" element={<Admin />} />
             <Route path="/build" element={LAB ? <Navigate to="/" replace /> : <Build />} />
             <Route path="/terms" element={<Terms />} />
