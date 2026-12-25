@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
@@ -23,20 +23,18 @@ const icons = {
   search: <I><circle cx="9" cy="9" r="5.300" /><path d="m13 13 4 4" /></I>,
 };
 
-/** The Bluepad mark: a launch stack, three slabs seen at an angle with a spark above. The shape comes from brand/bluepad.cjs. */
+/** The Bluepad mark: a b drawn as one tube, on a tile of pool blue. The shape comes from brand/bluepad.cjs. */
 export function BlueMark({ size = 30 }: { size?: number }) {
-  const face = (cy: number, side: number, r: number, fill: string) =>
-    <rect x={-side / 2} y={-side / 2} width={side} height={side} rx={r} fill={fill} transform={`translate(32 ${cy}) scale(1 ${PAD.squash}) rotate(45)`} />;
+  // each copy carries its own gradient: one hidden with its rail would take a shared one with it
+  const tile = `bp-tile-${useId().replace(/:/g, "")}`;
   return (
     <svg className="bp-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      {PAD.slabs.map((s) => (
-        <g key={s.cy}>
-          {face(s.cy + s.thick, s.size, s.r, s.side)}
-          <rect x={32 - (s.size * 0.7071 - s.r * PAD.tip)} y={s.cy} width={2 * (s.size * 0.7071 - s.r * PAD.tip)} height={s.thick} fill={s.side} />
-          {face(s.cy, s.size, s.r, s.top)}
-        </g>
-      ))}
-      {face(PAD.spark.cy, PAD.spark.size, PAD.spark.r, PAD.spark.fill)}
+      <defs><linearGradient id={tile} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={PAD.tile[0]} /><stop offset="1" stopColor={PAD.tile[1]} /></linearGradient></defs>
+      <rect width="64" height="64" rx="15" fill={`url(#${tile})`} />
+      <g fill="none" stroke="#fff" strokeWidth={PAD.stroke} strokeLinecap="round">
+        <path d={`M${PAD.stem.x} ${PAD.stem.y1}V${PAD.stem.y2}`} />
+        <circle cx={PAD.bowl.cx} cy={PAD.bowl.cy} r={PAD.bowl.r} />
+      </g>
     </svg>
   );
 }
