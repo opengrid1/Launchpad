@@ -1103,3 +1103,78 @@
   .skin-launchlab .lab-list { padding-top: 18px; }
   .skin-launchlab .lab-list-head > div:first-child { display: none; }
 }
+
+/* =====================================================================
+   The lead of the launches page, measured: where the title, the row's heading and the coins sit,
+   how large each line is, and how the row travels.
+   ===================================================================== */
+.skin-launchlab .lab-hero { background: linear-gradient(to top, #ece4ff 0, #c2aaff 10px, #8257ee 24px, #4a26ad 40px, #24155c 50px, #130e2c 56px, var(--night) min(480px, 100% - 64px)); }
+.skin-launchlab .lab-hero-in { padding: 16px 32px 56px; }
+.skin-launchlab .lab-hero-top { min-height: 56px; }
+.skin-launchlab .lab-hero h1 { font: 700 56px/56px var(--display); letter-spacing: -0.04em; }
+.skin-launchlab .lab-trending { margin-top: 24px; }
+.skin-launchlab .lab-trend-head { margin-top: 0; height: 32px; gap: 8px; }
+.skin-launchlab .lab-trend-head h2 { font: 700 22px/26.4px var(--display); letter-spacing: -0.04em; }
+.skin-launchlab .lab-trend-head span { margin-right: 8px; font: 500 13px/15.6px var(--sans); color: rgba(255, 255, 255, 0.5); }
+.skin-launchlab .lab-trend-head button { width: 32px; height: 32px; border: 1px solid rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.62); transition: color 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.18s var(--ease); }
+.skin-launchlab .lab-trend-head button:hover { background: none; border-color: rgba(255, 255, 255, 0.24); color: #fff; }
+.skin-launchlab .lab-trend-head button:active { transform: scale(0.94); }
+.skin-launchlab .lab-trend-head button:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+.skin-launchlab .lab-trend-head button .lab-ico { stroke-width: 1.75; }
+.skin-launchlab .lab-trend-head button:first-of-type .lab-ico { transform: rotate(180deg); }
+.skin-launchlab .lab-trend { margin: 16px 0 0; padding: 0; display: block; overflow: hidden; scroll-snap-type: none; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.skin-launchlab .lab-trend.loop { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+.skin-launchlab .lab-trend:active { cursor: grabbing; }
+.skin-launchlab .lab-trend-track { display: flex; width: max-content; will-change: transform; }
+.skin-launchlab .lab-trend-lap { display: flex; gap: 16px; margin: 0; padding: 0 16px 0 0; list-style: none; }
+.skin-launchlab .lab-trend-item { flex: none; width: 128px; display: block; animation: lab-arrive 0.42s var(--ease) both; }
+.skin-launchlab .lab-trend-item > a { display: block; color: #fff; -webkit-user-drag: none; }
+.skin-launchlab .lab-trend-item > a:focus-visible { outline: none; }
+.skin-launchlab .lab-trend-item > a:focus-visible .lab-trend-art { box-shadow: 0 0 0 2px var(--lilac); }
+@keyframes lab-arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.skin-launchlab .lab-trend-art { width: 128px; height: 128px; box-shadow: none; transition: transform 0.42s var(--ease); }
+.skin-launchlab .lab-trend-art img { pointer-events: none; }
+.skin-launchlab .lab-trend-item:hover .lab-trend-art { transform: scale(1.04); }
+.skin-launchlab .lab-trend-name { margin-top: 12px; height: 18px; align-items: center; gap: 8px; }
+.skin-launchlab .lab-trend-name i, .skin-launchlab .lab-trend-name b { font: 500 15px/18px var(--sans); }
+.skin-launchlab .lab-trend-name i { color: rgba(255, 255, 255, 0.5); }
+.skin-launchlab .lab-trend-cap { margin-top: 4px; height: 20px; align-items: center; gap: 6px; white-space: nowrap; }
+.skin-launchlab .lab-trend-cap strong { font: 700 15px/20px var(--sans); letter-spacing: -0.04em; }
+.skin-launchlab .lab-move { display: inline-flex; align-items: center; gap: 4px; font: 500 13px/15.6px var(--sans); font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.5); }
+.skin-launchlab .lab-move i { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; }
+.skin-launchlab .lab-move.up { color: #3ddc97; }
+.skin-launchlab .lab-move.up i { background: rgba(61, 220, 151, 0.16); }
+.skin-launchlab .lab-move.down { color: #ff6b6b; }
+.skin-launchlab .lab-move.down i { background: rgba(255, 107, 107, 0.16); }
+.skin-launchlab .lab-move.down i .lab-ico { transform: rotate(90deg); }
+.skin-launchlab .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skin-launchlab .lab-trend-item.wait { animation: none; }
+.skin-launchlab .lab-trend-item.wait b { margin-top: 15px; }
+.skin-launchlab .lab-trend-item.wait i { margin-top: 10px; }
+@media (max-width: 980px) {
+  .skin-launchlab .lab-hero-in { padding: 8px 20px 56px; }
+  .skin-launchlab .lab-hero-top { min-height: 44px; }
+  .skin-launchlab .lab-hero h1 { font: 700 32px/32px var(--display); }
+  .skin-launchlab .lab-trending { margin-top: 24px; }
+  .skin-launchlab .lab-trend-head h2 { font: 700 18px/21.6px var(--display); }
+  .skin-launchlab .lab-trend { margin: 16px 0 0; padding: 0; gap: 0; mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+  .skin-launchlab .lab-trend.loop { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+  .skin-launchlab .lab-trend-item, .skin-launchlab .lab-trend-art { width: 104px; }
+  .skin-launchlab .lab-trend-art { height: 104px; }
+}
+@media (prefers-reduced-motion: reduce) { .skin-launchlab .lab-trend-item { animation: none; } }
+
+.skin-launchlab .lab-move i .lab-ico { stroke-width: 2.4; }
+
+/* the dark block starts level with the bar, 8px from the top of the page */
+.skin-launchlab .lab-hero { margin-top: -56px; }
+@media (max-width: 980px) { .skin-launchlab .lab-hero { margin-top: -48px; } }
+
+.skin-launchlab .lab-hero-cta { margin: 0; }
+
+@media (max-width: 980px) {
+  /* a narrow disc has no room for the round chip: the arrow stands alone */
+  .skin-launchlab .lab-trend-cap { gap: 5px; }
+  .skin-launchlab .lab-move { gap: 2px; }
+  .skin-launchlab .lab-move i, .skin-launchlab .lab-move.up i, .skin-launchlab .lab-move.down i { width: 12px; height: 12px; background: none; }
+}

@@ -4,6 +4,7 @@ import { BRAND, FEES, LIVE, chain } from "../config";
 import { LabArrow, LabBars, LabCoin, LabFlask, LabGrid, LabList, LabLoop, LabPen, LabUsers } from "../components/lab/icons";
 import { AssetDot, CoinArt, CoinLogo, Empty } from "../components/ui";
 import { LabFace, LabSpark } from "../components/lab/Spark";
+import { LabTrending } from "../components/lab/Trending";
 import { chainNow } from "../lib/clock";
 import { loadCoins, type Coin } from "../lib/coins";
 import { ago, num, pct, short, usd } from "../lib/format";
@@ -43,7 +44,6 @@ export function LabBoard() {
   const setView = (v: "grid" | "list") => setBoard({ view: v });
   // once the sorting row has scrolled under the top bar, the bar carries it
   const tools = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const see = () => { const el = tools.current; setBoard({ pinned: !!el && el.getBoundingClientRect().bottom < 70 }); };
     see();
@@ -107,21 +107,7 @@ export function LabBoard() {
                 <h1>Launches</h1>
                 <Link to="/launch" className="lab-hero-cta">Launch a coin</Link>
               </div>
-              <div className="lab-trend-head">
-                <h2>Trending</h2>
-                <span>Last 24 hours</span>
-                <button type="button" aria-label="Earlier" onClick={() => strip.current?.scrollBy({ left: -460, behavior: "smooth" })}><LabArrow size={17} /></button>
-                <button type="button" aria-label="More" onClick={() => strip.current?.scrollBy({ left: 460, behavior: "smooth" })}><LabArrow size={17} /></button>
-              </div>
-              <div className="lab-trend" ref={strip}>
-                {!coins ? [0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="lab-trend-item wait"><span /><b /><i /></div>) : busiest.slice(0, 12).map((c, i) => (
-                  <Link key={c.address} to={`/coin/${c.address}`} className="lab-trend-item">
-                    <span className="lab-trend-art"><CoinArt address={c.address} uri={c.metadataURI} symbol={c.symbol} /></span>
-                    <span className="lab-trend-name"><i>{i + 1}</i><b>{c.name}</b></span>
-                    <span className="lab-trend-cap"><strong>{usd(c.fdvUsd)}</strong><Change v={of(c)?.change} /></span>
-                  </Link>
-                ))}
-              </div>
+              <LabTrending coins={coins ? busiest.slice(0, 12) : undefined} change={(c) => of(c)?.change} span="Last 24 hours" />
             </div>
           </section>
         </>
