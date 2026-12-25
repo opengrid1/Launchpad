@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
+import { PAD } from "../lib/pad";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -22,13 +23,12 @@ const icons = {
   search: <I><circle cx="9" cy="9" r="5.300" /><path d="m13 13 4 4" /></I>,
 };
 
-/** The Bluepad mark: a blue tile with a coin lifting off its pad. */
+/** The Bluepad mark: a lily pad seen from above, and the coin lifting off it. The shape comes from brand/bluepad.cjs. */
 export function BlueMark({ size = 30 }: { size?: number }) {
   return (
-    <svg className="bp-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#2f6bff" />
-      <path d="M16 7.500 23 15h-4.200v5.500h-5.600V15H9l7-7.500Z" fill="#fff" />
-      <rect x="9" y="23" width="14" height="2.600" rx="1.300" fill="#fff" fillOpacity="0.55" />
+    <svg className="bp-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+      <path d={PAD.pad} fill="#2f6bff" />
+      <circle cx={PAD.coin.cx} cy={PAD.coin.cy} r={PAD.coin.r} fill="#74a3ff" />
     </svg>
   );
 }
@@ -70,7 +70,7 @@ export function BlueLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app bp">
       <aside className="bp-side">
-        <Link to="/" className="bp-brand" aria-label={BRAND.name}><BlueMark /><Wordmark /></Link>
+        <Link to="/" className="bp-brand" aria-label={BRAND.name}><BlueMark size={32} /><Wordmark /></Link>
         <nav aria-label="Main">
           {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={cls}>{l.icon}<span>{l.label}</span></NavLink>)}
           {isAdmin && <NavLink to="/admin" className={cls}>{icons.admin}<span>Admin</span></NavLink>}
@@ -82,7 +82,7 @@ export function BlueLayout({ children }: { children: ReactNode }) {
       </aside>
 
       <header className="bp-top">
-        <Link to="/" className="bp-brand m" aria-label={BRAND.name}><BlueMark size={28} /><Wordmark /></Link>
+        <Link to="/" className="bp-brand m" aria-label={BRAND.name}><BlueMark size={30} /><Wordmark /></Link>
         <form className="bp-search" onSubmit={(e) => { e.preventDefault(); if (isAddress(text.trim())) nav(`/coin/${text.trim()}`); }}>
           {icons.search}
           <input value={text} onChange={(e) => type(e.target.value)} placeholder="Search by name, ticker or address" aria-label="Search coins" />
