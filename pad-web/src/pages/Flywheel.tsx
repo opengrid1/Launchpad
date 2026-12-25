@@ -24,7 +24,7 @@ export function FlywheelPage() {
   const last = all?.burns[0]?.time ?? fly?.lastBurn ?? 0;
   return (
     <main className="page">
-      <h1 className="title">{say("Flywheel", "Buyback and burn")}</h1>
+      <h1 className="title">{say("Flywheel", "Buyback and burn", "Buyback and burn")}</h1>
       <p className="sub" style={{ margin: "10px 0 22px", maxWidth: "62ch" }}>
         The platform's {FEES.platformPct}% of the base fee goes to a contract that buys {fly?.coinSymbol ? `$${fly.coinSymbol}` : `the ${BRAND.name} coin`} and burns it. Nobody can withdraw from it.
       </p>

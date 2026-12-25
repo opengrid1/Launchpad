@@ -88,7 +88,7 @@ export function CoinPage() {
 
   return (
     <main className="page coinpage has-tradebar">
-      <Link to="/" className="backlink"><IconBack size={18} />{say("Explore", "Markets")}</Link>
+      <Link to="/" className="backlink"><IconBack size={18} />{say("Explore", "Markets", "Board")}</Link>
 
       <section className="card coinhero">
         <div className="coinhead">

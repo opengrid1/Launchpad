@@ -137,7 +137,7 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
       if (gone || !box.current) return;
       widget = new window.TradingView!.widget({
         container: box.current, library_path: LIB, datafeed: datafeed(coin, market, unit),
-        symbol: `${coin.symbol}/${market.quoteSymbol.replace(/^WETH$/, "ETH")}`, interval: FRAME_RESOLUTION[want.current.frame] ?? "5", locale: "en", theme: "dark", autosize: true,
+        symbol: `${coin.symbol}/${market.quoteSymbol.replace(/^WETH$/, "ETH")}`, interval: FRAME_RESOLUTION[want.current.frame] ?? "5", locale: "en", theme: CHART.mode, autosize: true,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         custom_css_url: CHART.css,
         // the chart alone: no header, no drawing rail, no bottom bar, no legend, no menus
@@ -154,15 +154,15 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
         },
         overrides: {
           "paneProperties.background": CHART.pane, "paneProperties.backgroundType": "solid",
-          "paneProperties.vertGridProperties.color": "rgba(255,255,255,0)", "paneProperties.horzGridProperties.color": "rgba(255,255,255,0.05)",
-          "scalesProperties.textColor": "#71717a", "scalesProperties.lineColor": "rgba(255,255,255,0)", "scalesProperties.fontSize": 11,
+          "paneProperties.vertGridProperties.color": "rgba(255,255,255,0)", "paneProperties.horzGridProperties.color": CHART.grid,
+          "scalesProperties.textColor": CHART.text, "scalesProperties.lineColor": "rgba(255,255,255,0)", "scalesProperties.fontSize": 11,
           "mainSeriesProperties.candleStyle.upColor": UP, "mainSeriesProperties.candleStyle.downColor": DOWN,
           "mainSeriesProperties.candleStyle.borderUpColor": UP, "mainSeriesProperties.candleStyle.borderDownColor": DOWN,
           "mainSeriesProperties.candleStyle.wickUpColor": UP, "mainSeriesProperties.candleStyle.wickDownColor": DOWN,
           "mainSeriesProperties.lineStyle.color": CHART.line, "mainSeriesProperties.lineStyle.linewidth": 2,
           "mainSeriesProperties.style": want.current.mode === "line" ? 2 : 1,
         },
-        studies_overrides: { "volume.volume.color.0": "rgba(239,68,68,0.42)", "volume.volume.color.1": "rgba(34,197,94,0.42)" },
+        studies_overrides: { "volume.volume.color.0": CHART.volDown, "volume.volume.color.1": CHART.volUp },
       });
       widget.onChartReady(() => {
         if (gone || !widget) return;

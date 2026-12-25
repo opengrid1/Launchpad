@@ -1,4 +1,5 @@
-import { BLUE, say } from "../lib/skin";
+import { BLUE, LAB, say } from "../lib/skin";
+import { LabForm, labDefaults } from "../components/launch/LabForm";
 import { BASE_PAIRS } from "../lib/pairs";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -71,7 +72,9 @@ function preset(key: string, form: LaunchForm): { patch: Partial<LaunchForm>; st
   }
 }
 const PLUGIN_BITS = [M.GATED_BUY, M.AGENT_ONLY, M.NFT_STRATEGY, M.FEE_FORWARD, M.BOSS_RAID, M.KING_OF_HILL, M.ATH_BREAKER, M.MEMORY, M.BUILDER_CODE, M.VELOCITY_FEE];
-const DRAFT = "pad.launch.draft.v1";
+const DRAFT = LAB ? "lab.launch.draft.v1" : "pad.launch.draft.v1";
+/** An empty form. Launchlab's starts with its fixed protection switched on. */
+const fresh = () => (LAB ? labDefaults(defaultForm()) : defaultForm());
 const p100 = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
 
 // ---------------------------------------------------------------------------
@@ -124,7 +127,7 @@ async function loadMe(who: Address, pair: Address) {
 }
 
 function loadDraft(): LaunchForm {
-  const d = defaultForm();
+  const d = fresh();
   try {
     const raw = sessionStorage.getItem(DRAFT);
     if (!raw) return d;
@@ -247,6 +250,15 @@ export function Launch() {
     navigate(launched ? `/coin/${launched.args.token}` : "/");
   };
 
+  if (LAB) {
+    return (
+      <LabForm
+        form={form} set={set} ctx={ctx} f={f} problems={problems} value={built.value} onLaunch={launch} connected={!!w.address}
+        paused={chain.data.paused} startMcapUsd={chain.data.startMcapUsd} reset={() => setForm(fresh())}
+      />
+    );
+  }
+
   return (
     <main className="page">
       <div className="spread wrap lhead">
@@ -257,7 +269,7 @@ export function Launch() {
         <button
           type="button" className="btn sm ghost"
           onClick={() => {
-            setForm(defaultForm());
+            setForm(fresh());
             setShown([]);
             go("coin");
           }}

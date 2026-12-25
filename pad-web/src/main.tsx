@@ -7,8 +7,10 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/sora";
 import "./styles.css";
 import "./skins/bluepad.css";
+import "./skins/launchlab.css";
 import { SKIN } from "./lib/skin";
 
 document.title = BRAND.name;
