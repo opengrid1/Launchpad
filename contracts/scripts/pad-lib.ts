@@ -78,6 +78,34 @@ export const INK_ROUTES: Record<string, { asset: string; hops: RouteHop[] }> = {
   ])),
 };
 
+/** Base mainnet: the same Uniswap v4 design, another PoolManager and feed. Checked on chain. */
+export const BASE = {
+  chainId: 8453,
+  poolManager: "0x498581ff718922c3f8e6a244956af099b2652b2b",
+  weth: "0x4200000000000000000000000000000000000006",
+  ethUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
+  admin: INK.admin,
+  keeper: INK.keeper,
+};
+
+/**
+ * What the deploy script and the website need to know about each chain. `blockTime` is in seconds
+ * and `logsRange` is how many blocks one event query may cover on `logsRpcUrl`.
+ */
+export const NETS: Record<number, typeof INK & {
+  name: string; rpcUrl: string; logsRpcUrl: string; explorerUrl: string; blockTime: number; logsRange: number;
+  pairs: typeof INK_PAIRS; routes: typeof INK_ROUTES;
+}> = {
+  57073: {
+    ...INK, name: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", logsRpcUrl: "https://rpc-qnd.inkonchain.com",
+    explorerUrl: "https://explorer.inkonchain.com", blockTime: 1, logsRange: 9_000, pairs: INK_PAIRS, routes: INK_ROUTES,
+  },
+  8453: {
+    ...BASE, name: "Base", rpcUrl: "https://mainnet.base.org", logsRpcUrl: "https://base-rpc.publicnode.com",
+    explorerUrl: "https://basescan.org", blockTime: 0.2, logsRange: 45_000, pairs: [], routes: {},
+  },
+};
+
 /** A route as the router and the flywheel take it; null when the asset has none. */
 export function routeFor(symbol: string): string | null {
   const r = INK_ROUTES[symbol];

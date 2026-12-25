@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { getAddress, type Address, type Hex } from "viem";
-import { A, PLUGINS, dep } from "../../config";
+import { A, PLUGINS, blocksIn, dep } from "../../config";
 import { pc, ranged } from "../../lib/chain";
 import type { Account, Coin, CoinDetail, Market } from "../../lib/coins";
 import { amount, duration, num, sameAddr, short } from "../../lib/format";
@@ -183,7 +183,7 @@ const seen = new Map<string, { upTo: bigint; logs: unknown[] }>();
  * Collects event logs from the deployment's start block (at most `maxBlocks`
  * back on the first call), in chunks an RPC accepts, and remembers them.
  */
-export async function eventsSince<T>(key: string, fetch: (from: bigint, to: bigint) => Promise<T[]>, maxBlocks = 400_000): Promise<T[]> {
+export async function eventsSince<T>(key: string, fetch: (from: bigint, to: bigint) => Promise<T[]>, maxBlocks = blocksIn(400_000)): Promise<T[]> {
   // no cache: right after a transaction the new block must be seen
   const latest = await pc.getBlockNumber({ cacheTime: 0 });
   const prev = seen.get(key);

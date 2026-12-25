@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { ethers, network } from "hardhat";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { INK, HOOK_FLAGS, BIT, deployStack, readFeedUsd8 } from "../../scripts/pad-lib";
+import { INK as INK_NET, BASE, HOOK_FLAGS, BIT, deployStack, readFeedUsd8 } from "../../scripts/pad-lib";
 import { M, SINK, E, coder, expectInnerRevert } from "./fixture";
 
 /**
@@ -14,6 +14,8 @@ import { M, SINK, E, coder, expectInnerRevert } from "./fixture";
  */
 const run = process.env.FORK === "1" ? describe : describe.skip;
 const enc = (types: string[], values: any[]) => coder.encode(types, values);
+// the same rehearsal runs against Base with FORK_CHAIN=base: only the addresses differ
+const INK = process.env.FORK_CHAIN === "base" ? BASE : INK_NET;
 const INK_BLOCK_GAS_LIMIT = 30_000_000n;
 
 run("Pad on a fork of Ink mainnet", function () {

@@ -6,7 +6,7 @@ import { openModule } from "../components/ModuleSheet";
 import { CoinLogo, Empty } from "../components/ui";
 import { loadCoins } from "../lib/coins";
 import { num, usd } from "../lib/format";
-import { loadActivity, type Mark } from "../lib/history";
+import { DAY_BLOCKS, loadActivity, type Mark } from "../lib/history";
 import { has, MODULES } from "../lib/modules";
 import { useLoad, useNow } from "../lib/query";
 
@@ -76,7 +76,7 @@ export function Analytics() {
     () => {
       const pools = new Map<string, { coin: `0x${string}`; quoteUsd: number; quoteDecimals: number }>();
       for (const c of coins!) for (const m of c.markets) pools.set(m.poolId.toLowerCase(), { coin: c.address, quoteUsd: m.quoteUsd, quoteDecimals: m.quoteDecimals });
-      return loadActivity(pools, 90_000, true);
+      return loadActivity(pools, DAY_BLOCKS, true);
     },
     { every: 60_000 },
   );

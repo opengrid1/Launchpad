@@ -58,7 +58,7 @@ const tooWide = (e: unknown) => /range|limit|max|too many|exceed/i.test(String((
  * Event logs from block `from` to block `to`, asked for in chunks of `step` blocks, a few at a time and kept in
  * order. A chunk the RPC calls too wide is halved and asked again, so a tighter cap slows a read but does not break it.
  */
-export async function ranged<T>(from: bigint, to: bigint, fetch: (a: bigint, b: bigint) => Promise<T[]>, step = 9_000n): Promise<T[]> {
+export async function ranged<T>(from: bigint, to: bigint, fetch: (a: bigint, b: bigint) => Promise<T[]>, step = BigInt(dep.logsRange ?? 9_000)): Promise<T[]> {
   const chunks: [bigint, bigint][] = [];
   for (let a = from; a <= to; a += step) chunks.push([a, a + step - 1n > to ? to : a + step - 1n]);
   const one = async (a: bigint, b: bigint): Promise<T[]> => {

@@ -9,6 +9,10 @@ export type Deployment = {
   rpcUrl: string;
   /** An RPC that answers event history over wider block ranges than `rpcUrl` does. Optional. */
   logsRpcUrl?: string;
+  /** Seconds between blocks (1 when left out). Ink makes a block a second, Base five. */
+  blockTime?: number;
+  /** How many blocks one event query may cover on the history RPC (9,000 when left out). */
+  logsRange?: number;
   explorerUrl: string;
   startBlock: number;
   admin: Address;
@@ -37,6 +41,8 @@ const pick = String(
   import.meta.env.VITE_DEPLOYMENT ?? (import.meta.env.DEV && files["./deployments/local.json"] ? "local" : "ink"),
 );
 export const dep: Deployment = files[`./deployments/${pick}.json`] ?? files["./deployments/ink.json"];
+/** How many blocks cover `seconds` on this chain, rounded up. */
+export const blocksIn = (seconds: number) => Math.ceil(seconds / (dep.blockTime ?? 1));
 export const A = dep.contracts;
 export const PLUGINS = dep.plugins;
 

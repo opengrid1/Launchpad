@@ -10,6 +10,9 @@ dotenv.config();
 dotenv.config({ path: ".env.deployer" });
 
 const INK_RPC_URL = process.env.INK_RPC_URL ?? "https://rpc-gel.inkonchain.com";
+const BASE_RPC_URL = process.env.BASE_RPC_URL ?? "https://base-rpc.publicnode.com";
+// FORK=1 forks Ink; FORK=1 FORK_CHAIN=base forks Base
+const FORK_BASE = process.env.FORK_CHAIN === "base";
 const PRIVATE_KEY = process.env.PRIVATE_KEY;
 
 const config: HardhatUserConfig = {
@@ -26,16 +29,17 @@ const config: HardhatUserConfig = {
       // with INK_FORK_BLOCK so runs repeat and state is cached.
       ...(process.env.FORK === "1"
         ? {
-            chainId: 57073,
-            chains: { 57073: { hardforkHistory: { cancun: 0 } } },
+            chainId: FORK_BASE ? 8453 : 57073,
+            chains: { 57073: { hardforkHistory: { cancun: 0 } }, 8453: { hardforkHistory: { cancun: 0 } } },
             forking: {
-              url: INK_RPC_URL,
+              url: FORK_BASE ? BASE_RPC_URL : INK_RPC_URL,
               ...(process.env.INK_FORK_BLOCK ? { blockNumber: Number(process.env.INK_FORK_BLOCK) } : {}),
             },
           }
         : {}),
     },
     ink: { url: INK_RPC_URL, chainId: 57073, accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [] },
+    base: { url: BASE_RPC_URL, chainId: 8453, accounts: PRIVATE_KEY ? [PRIVATE_KEY] : [] },
     // a local `hardhat node` started with FORK=1 on another port, for rehearsals
     inkfork: { url: process.env.INK_FORK_NODE ?? "http://127.0.0.1:8546", chainId: 57073 },
   },

@@ -1,7 +1,7 @@
 import { ethers, network } from "hardhat";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
-import { INK, BIT, addr, deployStack, readFeedUsd8, INK_PAIRS, INK_ROUTES } from "./pad-lib";
+import { NETS, BIT, addr, deployStack, readFeedUsd8 } from "./pad-lib";
 
 // Deploys the pad launchpad: one Uniswap v4 hook, the fee bank, the vaults,
 // Evolve + DAO, the 10 plugin modules, the factory, the router and the Furnace.
@@ -30,9 +30,10 @@ async function main() {
   const [signer] = await ethers.getSigners();
   const chainId = Number((await ethers.provider.getNetwork()).chainId);
   const local = chainId === 31337;
-  if (!local && chainId !== INK.chainId) throw new Error(`unexpected chain ${chainId}: this script targets Ink (57073)`);
+  const net = NETS[chainId] ?? NETS[57073];
+  if (!local && !NETS[chainId]) throw new Error(`unexpected chain ${chainId}: this script knows ${Object.keys(NETS).join(" and ")}`);
 
-  let PM = INK.poolManager, WETH = INK.weth, feed = INK.ethUsdFeed;
+  let PM = net.poolManager, WETH = net.weth, feed = net.ethUsdFeed;
   if (local) {
     const weth = await (await ethers.getContractFactory("MockWETH")).deploy();
     await weth.waitForDeployment();
@@ -45,8 +46,8 @@ async function main() {
     PM = await pm.getAddress();
     feed = ethers.ZeroAddress;
   }
-  const admin = addr(process.env.ADMIN ?? (local ? signer.address : INK.admin));
-  const keeper = addr(process.env.KEEPER ?? (local ? signer.address : INK.keeper));
+  const admin = addr(process.env.ADMIN ?? (local ? signer.address : net.admin));
+  const keeper = addr(process.env.KEEPER ?? (local ? signer.address : net.keeper));
   const startMcapUsd8 = BigInt(process.env.START_MCAP_USD ?? "5000") * 10n ** 8n;
   const launchFee = ethers.parseEther(process.env.LAUNCH_FEE_ETH ?? "0");
   const platformBps = Number(process.env.PLATFORM_BPS ?? "2000");
@@ -96,14 +97,14 @@ async function main() {
   console.log("written", file);
 
   // the website reads its addresses from this file
-  if (network.name === "ink") {
+  if (NETS[chainId] && network.name !== "hardhat" && network.name !== "localhost") {
     const site = {
-      chainId, chainName: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", logsRpcUrl: "https://rpc-qnd.inkonchain.com", explorerUrl: "https://explorer.inkonchain.com",
+      chainId, chainName: net.name, rpcUrl: net.rpcUrl, logsRpcUrl: net.logsRpcUrl, explorerUrl: net.explorerUrl, blockTime: net.blockTime, logsRange: net.logsRange,
       startBlock: out.startBlock, admin, cronWallet: keeper, officialCoin: ethers.ZeroAddress,
       contracts: s.addresses, plugins: s.plugins,
-      routes: Object.fromEntries(Object.values(INK_ROUTES).map((r) => [r.asset.toLowerCase(), r.hops])),
+      routes: Object.fromEntries(Object.values(net.routes).map((r) => [r.asset.toLowerCase(), r.hops])),
     };
-    const siteFile = join(__dirname, "../../pad-web/src/deployments/ink.json");
+    const siteFile = join(__dirname, `../../pad-web/src/deployments/${network.name}.json`);
     writeFileSync(siteFile, JSON.stringify(site, null, 2) + "\n");
     console.log("written", siteFile, "(set officialCoin after launching it)");
   }
@@ -115,7 +116,7 @@ Next, from the admin wallet (${admin}):
   4. BuilderCode.setVenue(<venue>), if Builder Code is used
   5. PadFactory.setQuoteAsset(<asset>, true, <usd8>, <feed>) for each extra pair asset
      (the Admin page of the website lists the known Ink assets and fills these in):`);
-  for (const q of INK_PAIRS) {
+  for (const q of net.pairs) {
     const usd8 = q.usd > 0 ? BigInt(Math.round(q.usd * 1e8)) : 0n;
     console.log(`       ${q.symbol.padEnd(7)} ${q.address}  usd8 ${usd8 === 0n && !q.feed ? "<current price * 1e8>" : usd8}  feed ${q.feed || ethers.ZeroAddress}`);
   }

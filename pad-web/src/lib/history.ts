@@ -1,5 +1,5 @@
 import type { Address, Hex } from "viem";
-import { A, dep } from "../config";
+import { A, blocksIn, dep } from "../config";
 import { hookAbi, poolManagerAbi } from "../abi";
 import { lc, pc, ranged } from "./chain";
 import { chainNow } from "./clock";
@@ -34,7 +34,12 @@ const memory = new Map<string, Cached>();
  * only fetches blocks it has not seen; `maxBlocks` bounds how far back the
  * first call looks.
  */
-export async function loadHistory(m: Market, maxBlocks = 400_000): Promise<{ trades: Trade[]; prices: PricePoint[] }> {
+/** How far back a coin's chart and trade list reach on first load: about four and a half days. */
+const HISTORY_BLOCKS = blocksIn(400_000);
+/** A day of blocks, with a little slack so the edge of the window is not cut. */
+export const DAY_BLOCKS = blocksIn(90_000);
+
+export async function loadHistory(m: Market, maxBlocks = HISTORY_BLOCKS): Promise<{ trades: Trade[]; prices: PricePoint[] }> {
   const latest = await pc.getBlockNumber();
   const key = m.poolId;
   const prev = memory.get(key);
@@ -136,7 +141,7 @@ export type CoinActivity = { usd: number; trades: number; spark: number[]; chang
  * USD, trade count, a price series for the card sparkline and the change over
  * the window. `pools` maps a pool id to its coin and its pair asset's price.
  */
-export async function loadVolumes(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = 90_000) {
+export async function loadVolumes(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = DAY_BLOCKS) {
   return (await loadActivity(pools, blocks)).byCoin;
 }
 
@@ -163,7 +168,7 @@ async function timesFor(blocks: bigint[]): Promise<(b: bigint) => number> {
 }
 
 /** Recent trades on every pool: totals per coin, and each trade with its time when `timed` is set. */
-export async function loadActivity(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = 90_000, timed = false) {
+export async function loadActivity(pools: Map<string, { coin: Address; quoteUsd: number; quoteDecimals: number }>, blocks = DAY_BLOCKS, timed = false) {
   const latest = await pc.getBlockNumber();
   const floor = latest > BigInt(blocks) ? latest - BigInt(blocks) : 0n;
   const from = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
