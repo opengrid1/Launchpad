@@ -1,4 +1,4 @@
-import { ethers } from "hardhat";
+import { ethers, network } from "hardhat";
 import { BASE_PAIRS } from "./base-pairs";
 
 // The deployment of the pad launchpad, shared by scripts/deploy-pad.ts and the
@@ -161,6 +161,11 @@ export const addr = (v: string) => ethers.getAddress(v.toLowerCase());
 /** Deploys and wires every contract, then renounces the factory's ownership. */
 export async function deployStack(cfg: StackConfig) {
   const [signer] = await ethers.getSigners();
+  // On a live chain the transactions go out through a signer that counts its own nonces. A public RPC
+  // is several nodes behind one address, and the one that answers next may not have seen the last
+  // transaction yet: asked for the nonce, it gives a stale one and the send is refused.
+  const live = network.name !== "hardhat" && network.name !== "localhost";
+  const sender: any = live ? new ethers.NonceManager(signer) : signer;
   const log = cfg.log ?? (() => {});
   let gasUsed = 0n;
   const count = async (tx: any) => {
@@ -169,7 +174,7 @@ export async function deployStack(cfg: StackConfig) {
     return rc;
   };
   const d = async (name: string, ...args: any[]) => {
-    const c = await (await ethers.getContractFactory(name)).deploy(...args);
+    const c = await (await ethers.getContractFactory(name, sender)).deploy(...args);
     await c.waitForDeployment();
     await count(c.deploymentTransaction());
     log(`${name.padEnd(16)} ${await c.getAddress()}`);
@@ -195,7 +200,7 @@ export async function deployStack(cfg: StackConfig) {
   if (!HOOK) throw new Error("no hook salt found");
   await count(await c2.deploy(salt, initCode));
   log(`${"PadHook".padEnd(16)} ${HOOK}`);
-  const hook: any = await ethers.getContractAt("PadHook", HOOK);
+  const hook: any = await ethers.getContractAt("PadHook", HOOK, sender);
 
   // 2. bank, vaults, governance
   const bank = await d("PadBank", PM, HOOK, cfg.platformBps);
