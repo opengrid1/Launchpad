@@ -1,3 +1,5 @@
+import { LAB } from "../lib/skin";
+import { getSettings } from "../lib/labSettings";
 import { formatUnits } from "viem";
 import { useEffect, useMemo, useState } from "react";
 import { A } from "../config";
@@ -19,7 +21,7 @@ export function TradePanel({ coin, market, account, initialSide = "buy" }: { coi
   const w = useWallet();
   const [side, setSide] = useState<"buy" | "sell">(initialSide);
   const [text, setText] = useState("");
-  const [slip, setSlip] = useState(100); // bps
+  const [slip, setSlip] = useState(LAB ? getSettings().slippage : 100); // bps
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteErr, setQuoteErr] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);

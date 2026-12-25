@@ -1,5 +1,6 @@
 import { LAB, say } from "../lib/skin";
 import { LabCoinView } from "../components/lab/CoinView";
+import { getSettings } from "../lib/labSettings";
 import { liftUsdOf } from "../lib/launch";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -39,11 +40,11 @@ export function CoinPage() {
   const { data: account } = useLoad(ok && w.address ? ["account", address, w.address] : null, () => loadAccount(address as `0x${string}`, w.address!), { every: 12_000 });
   const [mi, setMi] = useState(0);
   const [frame, setFrame] = useState("5m");
-  const [mode, setMode] = useState<"candles" | "line">("candles");
+  const [mode, setMode] = useState<"candles" | "line">(LAB ? getSettings().chartMode : "candles");
   const [view, setView] = useState(0);
   // the licensed TradingView chart when this build has it, our own chart otherwise
   const [advanced, setAdvanced] = useState(ADVANCED);
-  const [unit, setUnit] = useState<"mcap" | "price">("mcap");
+  const [unit, setUnit] = useState<"mcap" | "price">(LAB ? getSettings().chartUnit : "mcap");
   const [sheet, setSheet] = useState<"buy" | "sell" | null>(null);
   useEscape(sheet !== null, () => setSheet(null));
   const [copied, setCopied] = useState(false);

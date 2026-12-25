@@ -4,8 +4,8 @@ import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
 import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
-import { IconTelegram, IconXLogo } from "./icons";
-import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabBook, LabClose, LabFlame, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabSearch, LabUsers, LabWallet } from "./lab/icons";
+import { IconXLogo } from "./icons";
+import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabClose, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabSearch, LabUsers, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -21,13 +21,13 @@ const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
   { to: "/", label: "Board", end: true, icon: <LabBoard size={20} /> },
   { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
 ];
-/** Everything the menu of a narrow screen lists: the two places of the bar, then the rest. */
-const MENU: { to: string; label: string; note: string; end?: boolean; icon: ReactNode }[] = [
-  { to: "/", label: "Board", note: "Every coin", end: true, icon: <LabBoard size={20} /> },
-  { to: "/stats", label: "Stats", note: "The last 24 hours", icon: <LabBars size={20} /> },
-  { to: "/portfolio", label: "Portfolio", note: "What you hold and what you earned", icon: <LabUsers size={20} /> },
-  { to: "/flywheel", label: "Buyback and burn", note: "Where the platform fee goes", icon: <LabFlame size={20} /> },
-  { to: "/how", label: "Docs", note: "How a launch works", icon: <LabBook size={20} /> },
+/** What the menu of a narrow screen lists: one line each. */
+const MENU: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
+  { to: "/", label: "Board", end: true, icon: <LabBoard size={20} /> },
+  { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
+  { to: "/launch", label: "Launch a coin", icon: <LabFlask size={20} /> },
+  { to: "/portfolio", label: "Portfolio", icon: <LabUsers size={20} /> },
+  { to: "/settings", label: "Settings", icon: <LabAdmin size={20} /> },
 ];
 
 /** Launchlab's frame: one light bar with the links in a capsule, and floating tabs under a narrow screen. */
@@ -140,9 +140,8 @@ export function LabLayout({ children }: { children: ReactNode }) {
           <>
             <div className="lab-menu-back" onClick={() => setMenu(false)} />
             <nav className="lab-menu" aria-label="Menu">
-              {MENU.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}><span>{l.icon}</span><div><b>{l.label}</b><small>{l.note}</small></div></NavLink>)}
-              {isAdmin && <NavLink to="/admin" className={on}><span><LabAdmin size={20} /></span><div><b>Admin</b><small>Platform settings</small></div></NavLink>}
-              <Link to="/launch" className="btn primary lg"><LabFlask size={19} />Launch a coin</Link>
+              {MENU.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
+              {isAdmin && <NavLink to="/admin" className={on}><LabAdmin size={20} />Admin</NavLink>}
             </nav>
           </>
         )}
@@ -153,40 +152,29 @@ export function LabLayout({ children }: { children: ReactNode }) {
 
       <footer className="lab-foot">
         <div className="lab-foot-in">
-          <div className="lab-foot-brand">
-            <Link to="/" className="lab-brand"><LabMark size={30} /><Wordmark /></Link>
-            <p>Launch a coin on {network} in one step. It trades in its own Uniswap v4 pool from the same block.</p>
-            <div className="lab-foot-soc">
-              {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" aria-label="X"><IconXLogo size={16} /></a>}
-              {dep.explorerUrl && LIVE && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer" aria-label="Explorer"><LabArrowOut size={17} /></a>}
-              <a href="https://t.me/" target="_blank" rel="noreferrer" aria-label="Telegram" hidden><IconTelegram size={16} /></a>
-            </div>
-          </div>
-          <nav aria-label="Product">
-            <b>Product</b>
-            <Link to="/">Board</Link>
-            <Link to="/launch">Launch a coin</Link>
+          <nav aria-label="Site">
+            <Link to="/how">Docs</Link>
             <Link to="/stats">Stats</Link>
             <Link to="/portfolio">Portfolio</Link>
             <Link to="/flywheel">Buyback and burn</Link>
-          </nav>
-          <nav aria-label="Learn">
-            <b>Learn</b>
-            <Link to="/how">Docs</Link>
-            <a href="/how#fees">Fees</a>
-            <a href="/how#fixed">What is fixed</a>
-            <a href="/how#risks">Risks</a>
+            <Link to="/settings">Settings</Link>
+            {dep.explorerUrl && LIVE && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">Explorer<LabArrowOut size={13} /></a>}
+            {isAdmin && <Link to="/admin">Admin</Link>}
           </nav>
           <nav aria-label="Legal">
-            <b>Legal</b>
             <Link to="/terms">Terms</Link>
             <Link to="/privacy">Privacy</Link>
-            {isAdmin && <Link to="/admin"><LabAdmin size={15} />Admin</Link>}
+            <a href="/how#fees">Fees</a>
+            <a href="/how#risks">Risks</a>
           </nav>
-        </div>
-        <div className="lab-foot-end">
-          <span>© {new Date().getFullYear()} {BRAND.name}</span>
-          <span>Coins are volatile and can lose all of their value. <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a></span>
+          <p>
+            © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is software for launching and trading coins on {network}. It does not hold your coins or your keys, and it cannot reverse a transaction.
+            Coins are made by their creators, not by {BRAND.name}. They are volatile, can lose all of their value, and may have no liquidity. Nothing on this site is financial advice.
+            {" "}<a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>.
+          </p>
+          <div className="lab-foot-soc">
+            {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" aria-label="X"><IconXLogo size={17} /></a>}
+          </div>
         </div>
       </footer>
 
