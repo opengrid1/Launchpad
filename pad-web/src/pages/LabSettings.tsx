@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { LabGrid, LabList } from "../components/lab/icons";
+import { LabGrid, LabList, LabMark } from "../components/lab/icons";
 import { setBoard } from "../lib/labStore";
-import { SLIPPAGES, resetSettings, setSettings, useSettings } from "../lib/labSettings";
+import { SLIPPAGES, resetSettings, setSettings, useSettings, type LabTheme } from "../lib/labSettings";
 
 /** A row of choices where one is in use. */
 function Pick<T extends string | number>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
@@ -12,6 +12,8 @@ function Pick<T extends string | number>({ value, onChange, options }: { value: 
   );
 }
 
+const THEMES: { value: LabTheme; label: string }[] = [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "auto", label: "Auto" }];
+
 /** Launchlab's settings: a visitor's own choices, kept in this browser. */
 export function LabSettingsPage() {
   const s = useSettings();
@@ -20,9 +22,17 @@ export function LabSettingsPage() {
       <h1>Settings</h1>
       <section className="lab-set">
         <div className="lab-set-group">
-          <h2>Board</h2>
+          <h2>Appearance</h2>
+          <div className="lab-themes" role="radiogroup" aria-label="Theme">
+            {THEMES.map((t) => (
+              <button key={t.value} type="button" role="radio" aria-checked={s.theme === t.value} className={`lab-theme is-${t.value} ${s.theme === t.value ? "on" : ""}`} onClick={() => setSettings({ theme: t.value })}>
+                <span className="lab-theme-stage"><LabMark size={22} /></span>
+                <span className="lab-theme-name">{t.label}</span>
+              </button>
+            ))}
+          </div>
           <div className="lab-set-row">
-            <span>Coins are shown as</span>
+            <span>Launches</span>
             <Pick
               value={s.view} onChange={(v) => { setSettings({ view: v }); setBoard({ view: v }); }}
               options={[{ value: "list", label: <><LabList size={16} />Table</> }, { value: "grid", label: <><LabGrid size={16} />Cards</> }]}
@@ -30,7 +40,7 @@ export function LabSettingsPage() {
           </div>
         </div>
         <div className="lab-set-group">
-          <h2>Coin chart</h2>
+          <h2>Token chart</h2>
           <div className="lab-set-row">
             <span>Show</span>
             <Pick value={s.chartUnit} onChange={(v) => setSettings({ chartUnit: v })} options={[{ value: "mcap", label: "Market cap" }, { value: "price", label: "Price" }]} />

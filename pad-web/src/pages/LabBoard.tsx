@@ -92,8 +92,8 @@ export function LabBoard() {
   const tags = (c: Coin) => (
     <>
       {(c.modules & M.HOLDER_AIRDROP) !== 0 && <span className="lab-tagchip" title="The creator's fees are paid to holders"><LabUsers size={13} />Holders earn</span>}
-      {(c.modules & M.BUYBACK_VESTING) !== 0 && <span className="lab-tagchip" title="The creator's fees buy the coin back"><LabLoop size={13} />Buyback</span>}
-      {feeOf(c) > 100 && <span className="lab-tagchip plain" title="The trade fee plus this coin's creator fee">Fee {pct(feeOf(c))}</span>}
+      {(c.modules & M.BUYBACK_VESTING) !== 0 && <span className="lab-tagchip" title="The creator's fees buy the token back"><LabLoop size={13} />Buyback</span>}
+      {feeOf(c) > 100 && <span className="lab-tagchip plain" title="The trade fee plus this token's creator fee">Fee {pct(feeOf(c))}</span>}
     </>
   );
 
@@ -105,7 +105,7 @@ export function LabBoard() {
             <div className="lab-hero-in">
               <div className="lab-hero-top">
                 <h1>Launches</h1>
-                <Link to="/launch" className="lab-hero-cta">Launch a coin</Link>
+                <Link to="/launch" className="lab-hero-cta">Create a token</Link>
               </div>
               <LabTrending coins={coins ? busiest.slice(0, 12) : undefined} change={(c) => of(c)?.change} span="Last 24 hours" />
             </div>
@@ -116,7 +116,7 @@ export function LabBoard() {
       <section className="page lab-list">
         <div className="lab-list-head">
           <div>
-            <h2>{q ? `Results for “${q}”` : "All coins"}</h2>
+            <h2>{q ? `Results for “${q}”` : "All tokens"}</h2>
             <p>{q ? `${list.length} found` : BOARD_TABS.find((t) => t.key === tab)!.lead}</p>
           </div>
           <div className="lab-list-tools" ref={tools}>
@@ -135,7 +135,7 @@ export function LabBoard() {
         ) : loading && !coins ? (
           <div className="lab-grid">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton" style={{ height: 236, borderRadius: 22 }} />)}</div>
         ) : list.length === 0 ? (
-          <div className="lab-panel"><Empty title={q ? `No coin matches “${q}”` : "No coins here yet"}>{q ? "Try a ticker, or paste a coin address." : "Be the first to launch one."}</Empty></div>
+          <div className="lab-panel"><Empty title={q ? `No token matches “${q}”` : "No tokens here yet"}>{q ? "Try a ticker, or paste a token address." : "Be the first to launch one."}</Empty></div>
         ) : view === "grid" ? (
           <div className="lab-grid">
             {list.map((c) => {
@@ -162,7 +162,7 @@ export function LabBoard() {
           <div className="lab-panel flush">
             <div className="lab-table">
               <table>
-                <thead><tr><th className="c">#</th><th>Coin</th><th className="r hide-m">Price</th><th className="r">Market cap</th><th className="r">24h</th><th className="r hide-m">Volume 24h</th><th className="r hide-m">Trades</th><th className="r hide-m">Age</th></tr></thead>
+                <thead><tr><th className="c">#</th><th>Token</th><th className="r hide-m">Price</th><th className="r">Market cap</th><th className="r">24h</th><th className="r hide-m">Volume 24h</th><th className="r hide-m">Trades</th><th className="r hide-m">Age</th></tr></thead>
                 <tbody>
                   {list.map((c, i) => {
                     const a = of(c);
@@ -190,7 +190,7 @@ export function LabBoard() {
             <div className="lab-how-head"><h2>How a launch works</h2><Link to="/how">Read the docs<LabArrow size={16} /></Link></div>
             <ol>
               <li><span><LabPen size={22} /></span><b>Name it</b><p>Name, ticker, picture and links. That is the whole form.</p></li>
-              <li><span><LabFlask size={22} /></span><b>Sign once</b><p>One transaction makes the coin and its pool, with the whole supply in it.</p></li>
+              <li><span><LabFlask size={22} /></span><b>Sign once</b><p>One transaction makes the token and its pool, with the whole supply in it.</p></li>
               <li><span><LabBars size={22} /></span><b>It trades</b><p>Anyone can buy and sell from the same block. A snipe tax covers the first seconds.</p></li>
               <li><span><LabCoin size={22} /></span><b>You earn</b><p>Each trade pays {pct(FEES.baseBps)}. The creator keeps {FEES.creatorPct}% of it, for the life of the coin.</p></li>
             </ol>

@@ -25,7 +25,7 @@ const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
 const MENU: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
   { to: "/", label: "Launches", end: true, icon: <LabBoard size={20} /> },
   { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
-  { to: "/launch", label: "Launch a coin", icon: <LabFlask size={20} /> },
+  { to: "/launch", label: "Create a token", icon: <LabFlask size={20} /> },
   { to: "/portfolio", label: "Portfolio", icon: <LabUsers size={20} /> },
   { to: "/settings", label: "Settings", icon: <LabAdmin size={20} /> },
 ];
@@ -126,11 +126,11 @@ export function LabLayout({ children }: { children: ReactNode }) {
           )}
           <form className="lab-search" onSubmit={(e) => { e.preventDefault(); if (isAddress(text.trim())) nav(`/coin/${text.trim()}`); }}>
             <LabSearch size={17} />
-            <input id="find" value={text} onChange={(e) => type(e.target.value)} onBlur={() => !text && setFinding(false)} placeholder="Search by name, ticker or address" aria-label="Search coins" />
+            <input id="find" value={text} onChange={(e) => type(e.target.value)} onBlur={() => !text && setFinding(false)} placeholder="Search by name, ticker or address" aria-label="Search tokens" />
             <kbd>/</kbd>
           </form>
-          <button className="lab-find" aria-label="Search coins" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
-          <NavLink to="/launch" className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}><LabFlask size={17} />Launch a coin</NavLink>
+          <button className="lab-find" aria-label="Search tokens" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
+          <NavLink to="/launch" className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}><LabFlask size={17} />Create a token</NavLink>
           <span className="lab-net" title={LIVE && !DEMO ? "Live" : "Sample data"}><i className={LIVE && !DEMO ? "ok" : ""} />{network}</span>
           <NavLink to="/portfolio" className={({ isActive }) => `lab-me ${isActive ? "on" : ""}`} aria-label="Portfolio" title="Portfolio"><LabUsers size={19} /></NavLink>
           {walletButton}
@@ -168,7 +168,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
             <a href="/how#risks">Risks</a>
           </nav>
           <p>
-            © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is software for launching and trading coins on {network}. It does not hold your coins or your keys, and it cannot reverse a transaction.
+            © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is software for launching and trading tokens on {network}. It does not hold your coins or your keys, and it cannot reverse a transaction.
             Coins are made by their creators, not by {BRAND.name}. They are volatile, can lose all of their value, and may have no liquidity. Nothing on this site is financial advice.
             {" "}<a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>.
           </p>

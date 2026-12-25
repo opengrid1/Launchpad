@@ -60,7 +60,7 @@ export const DEMO = String(import.meta.env.VITE_DEMO ?? "") === "1";
 export const BRAND = LAB
   ? {
     name: String(import.meta.env.VITE_BRAND_NAME ?? "Launchlab"),
-    tagline: "Launch a coin on Ink in one step. Straight into Uniswap v4.",
+    tagline: "Launch a token on Ink in one step. Straight into Uniswap v4.",
     x: String(import.meta.env.VITE_BRAND_X ?? ""),
   }
   : BLUE

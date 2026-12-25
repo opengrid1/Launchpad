@@ -72,8 +72,8 @@ export function LabStats() {
     ["Volume 24h", wait(usd(s.vol)), "bought and sold"],
     ["Trades 24h", wait(num(s.trades, 0)), "buys and sells"],
     ["Fees 24h", wait(usd(s.fees)), `${FEES.creatorPct}% of the trade fee to creators`],
-    ["Coins", coins ? num(coins.length, 0) : "…", coins ? `${s.today} in the last day` : ""],
-    ["Market cap", coins ? usd(s.mcap) : "…", "all coins together"],
+    ["Tokens", coins ? num(coins.length, 0) : "…", coins ? `${s.today} in the last day` : ""],
+    ["Market cap", coins ? usd(s.mcap) : "…", "all tokens together"],
   ];
 
   return (
@@ -121,7 +121,7 @@ export function LabStats() {
             {s.makers.map(([a, m]) => (
               <li key={a} className="still">
                 <LabFace address={a} size={34} />
-                <div className="who"><b className="mono">{short(a)}</b><small>{m.n} {m.n === 1 ? "coin" : "coins"}</small></div>
+                <div className="who"><b className="mono">{short(a)}</b><small>{m.n} {m.n === 1 ? "token" : "tokens"}</small></div>
                 <span className="when">market cap</span>
                 <strong>{usd(m.cap)}</strong>
               </li>
@@ -132,7 +132,7 @@ export function LabStats() {
 
       <Link to="/flywheel" className="lab-burnlink">
         <span><LabFlame size={22} /></span>
-        <div><b>Buyback and burn</b><p>The platform's {FEES.platformPct}% of the trade fee buys the platform coin and burns it. See every burn.</p></div>
+        <div><b>Buyback and burn</b><p>The platform's {FEES.platformPct}% of the trade fee buys the platform token and burns it. See every burn.</p></div>
         <LabArrow size={20} />
       </Link>
     </main>

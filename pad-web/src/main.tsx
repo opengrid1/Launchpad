@@ -1,4 +1,5 @@
 import { StrictMode } from "react";
+import { startTheme } from "./lib/labSettings";
 import { createRoot } from "react-dom/client";
 import { BRAND } from "./config";
 import { reconnect } from "./lib/wallet";
@@ -16,6 +17,7 @@ import { SKIN } from "./lib/skin";
 
 document.title = BRAND.name;
 document.documentElement.classList.add(`skin-${SKIN}`);
+if (SKIN === "launchlab") startTheme();
 void reconnect();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

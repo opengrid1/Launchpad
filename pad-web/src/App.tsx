@@ -27,7 +27,7 @@ function LabMissing() {
       <b>404</b>
       <h1>There is nothing at this address</h1>
       <p>The link may be old, or the address mistyped. Coins are found by name, ticker or address from the search box.</p>
-      <div><Link to="/" className="btn primary lg">Back to launches</Link><Link to="/launch" className="btn lg">Launch a coin</Link></div>
+      <div><Link to="/" className="btn primary lg">Back to launches</Link><Link to="/launch" className="btn lg">Create a token</Link></div>
     </main>
   );
 }

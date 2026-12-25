@@ -105,7 +105,7 @@ export function LabForm(p: {
           {pictureError && <p className="lab-wiz-err" role="alert">{pictureError}</p>}
           {(form.name.trim() || form.symbol) && (
             <div className="lab-wiz-id">
-              <b>{form.name.trim() || "Your coin"}</b><small>${form.symbol || "TICKER"}</small>
+              <b>{form.name.trim() || "Your token"}</b><small>${form.symbol || "TICKER"}</small>
               {pair && <span title={`Priced in ${f.symbol}`}><AssetDot symbol={pair.symbol} /></span>}
             </div>
           )}
@@ -125,7 +125,7 @@ export function LabForm(p: {
 
         <div className="lab-wiz-body">
           <header className="lab-wiz-head">
-            <h1>{step === 1 ? "Launch a coin" : "Fees and options"}</h1>
+            <h1>{step === 1 ? "Launch a token" : "Fees and options"}</h1>
             <span>Step {step} of 2</span>
           </header>
 
@@ -159,7 +159,7 @@ export function LabForm(p: {
           ) : (
             <div className="lab-wiz-fields" key="two">
               {ctx.quotes.length > 1 && (
-                <Row icon={<LabCoin size={20} />} title="Paired with" note="What the coin is priced in. Buyers spend it and you are paid in it.">
+                <Row icon={<LabCoin size={20} />} title="Paired with" note="What the token is priced in. Buyers spend it and you are paid in it.">
                   <select className="select" value={f.primaryAddr} onChange={(e) => set({ quote: same(e.target.value, ctx.weth) ? "" : e.target.value, multi: false })} aria-label="Paired with">
                     {ctx.quotes.map((q) => <option key={q.address} value={q.address}>{f.pairSymbol(q)}</option>)}
                   </select>
@@ -168,16 +168,16 @@ export function LabForm(p: {
               <Row icon={<LabPercent size={20} />} title="Creator fee" note={`An extra fee on every trade, on top of the ${pct(FEES.baseBps)} trade fee. Up to ${pct(LIMITS.totalBps - FEES.baseBps)}.`}>
                 <Input numeric value={form.feeMode === "fixed" ? form.fixedPct : ""} onChange={(v) => put(v, share)} placeholder="0" suffix="%" />
               </Row>
-              <Row icon={<LabBolt size={20} />} title="Opening buy" note="Buy your own coin in the launch transaction, before anyone else can.">
+              <Row icon={<LabBolt size={20} />} title="Opening buy" note="Buy your own token in the launch transaction, before anyone else can.">
                 <Input numeric value={form.devBuy} onChange={(v) => set({ devBuy: v })} placeholder="0" suffix={f.symbol} />
               </Row>
-              <Row icon={<LabLoop size={20} />} title="Buyback & vest" note="Your fee share buys the coin back. What it buys is locked and released to you over time." off={share}>
+              <Row icon={<LabLoop size={20} />} title="Buyback & vest" note="Your fee share buys the token back. What it buys is locked and released to you over time." off={share}>
                 <Switch label="Buyback and vest" on={form.vesting} disabled={share} onChange={(on) => set({ vesting: on, vestMode: "time", vestDays: form.vestDays || "365" })} />
               </Row>
               {form.vesting && !share && (
                 <div className="lab-sub"><span>Released over</span><Seg options={VESTS} value={VESTS.some((v) => v.value === form.vestDays) ? form.vestDays : "365"} onChange={(v) => set({ vestDays: v })} /></div>
               )}
-              <Row icon={<LabUsers size={20} />} title="Share fees with holders" note="Everything on your side goes to the people holding the coin instead: your fee share and the creator fee.">
+              <Row icon={<LabUsers size={20} />} title="Share fees with holders" note="Everything on your side goes to the people holding the token instead: your fee share and the creator fee.">
                 <Switch label="Share fees with holders" on={share} onChange={(on) => put(form.feeMode === "fixed" ? form.fixedPct : "", on)} />
               </Row>
               {share && <p className="lab-note">With sharing on you keep none of the fees, and buyback is off: there is no creator share left to spend.</p>}
@@ -186,7 +186,7 @@ export function LabForm(p: {
               <div className="lab-wiz-foot two">
                 <button type="button" className="btn lg" onClick={() => setStep(1)}>Back</button>
                 <Button kind="primary" large block disabled={DEMO || !!p.paused || (p.connected && problems.length > 0)} onClick={p.onLaunch}>
-                  {DEMO ? "Preview only" : p.connected ? "Launch coin" : "Connect to launch"}
+                  {DEMO ? "Preview only" : p.connected ? "Launch token" : "Connect to launch"}
                 </Button>
               </div>
               <p className="lab-fine">Nothing is sent until you sign. A launch cannot be undone.</p>
@@ -196,7 +196,7 @@ export function LabForm(p: {
       </section>
 
       <p className="lab-builtin">
-        Every coin: <b>1,000,000,000</b> supply, all of it in the pool · <b>{pct(FEES.baseBps)}</b> trade fee, {FEES.creatorPct}% of it to the creator · a snipe tax of <b>{LAB_SNIPE.pct}%</b> on buys at launch, gone after {LAB_SNIPE.seconds} seconds.
+        Every token: <b>1,000,000,000</b> supply, all of it in the pool · <b>{pct(FEES.baseBps)}</b> trade fee, {FEES.creatorPct}% of it to the creator · a snipe tax of <b>{LAB_SNIPE.pct}%</b> on buys at launch, gone after {LAB_SNIPE.seconds} seconds.
       </p>
     </main>
   );

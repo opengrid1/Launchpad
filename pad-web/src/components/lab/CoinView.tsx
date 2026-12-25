@@ -72,7 +72,7 @@ export function LabCoinView(p: {
           <div>
             <h1>{coin.name}<span>${coin.symbol}</span></h1>
             <div className="lab-ch-meta">
-              <Copy value={coin.address} label="Copy the coin's address"><span className="mono">{short(coin.address)}</span></Copy>
+              <Copy value={coin.address} label="Copy the token's address"><span className="mono">{short(coin.address)}</span></Copy>
               <span>{coin.symbol}/{quoteSym}</span>
               <span>{ago(coin.createdAt)} old</span>
               <span>by <Who a={coin.creator} /></span>
@@ -168,7 +168,7 @@ export function LabCoinView(p: {
             )}
             {tab === "details" && (
               <dl className="lab-details">
-                <div><dt>Coin address</dt><dd><Copy value={coin.address} label="Copy the coin's address"><span className="mono">{short(coin.address, 6)}</span></Copy></dd></div>
+                <div><dt>Token address</dt><dd><Copy value={coin.address} label="Copy the token's address"><span className="mono">{short(coin.address, 6)}</span></Copy></dd></div>
                 <div><dt>Creator</dt><dd><Who a={coin.creator} /></dd></div>
                 <div><dt>Launched</dt><dd>{new Date(coin.createdAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</dd></div>
                 <div><dt>Supply</dt><dd>{amount(coin.totalSupply, 18, 2)}</dd></div>
@@ -197,7 +197,7 @@ export function LabCoinView(p: {
             {(toHolders || buyback) && (
               <div className="lab-fees-tags">
                 {toHolders && <span><LabUsers size={14} />Fees are shared with holders</span>}
-                {buyback && <span><LabLoop size={14} />The creator's fees buy the coin back</span>}
+                {buyback && <span><LabLoop size={14} />The creator's fees buy the token back</span>}
               </div>
             )}
             <p>Fees are taken in {quoteSym}, never in {coin.symbol}.</p>

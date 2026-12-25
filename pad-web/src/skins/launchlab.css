@@ -1178,3 +1178,84 @@
   .skin-launchlab .lab-move { gap: 2px; }
   .skin-launchlab .lab-move i, .skin-launchlab .lab-move.up i, .skin-launchlab .lab-move.down i { width: 12px; height: 12px; background: none; }
 }
+
+/* =====================================================================
+   The launch form's colours: a white card with a hairline and a soft three-part shadow, fields in a faint
+   wash of the text colour, a plain dark edge on the field in use, and a quiet ringed panel for the picture.
+   ===================================================================== */
+.skin-launchlab .lab-wiz { border: 1px solid var(--line-2); box-shadow: 0 1px 2px rgba(12, 14, 22, 0.06), 0 8px 24px rgba(12, 14, 22, 0.09), 0 24px 48px rgba(12, 14, 22, 0.06); }
+.skin-launchlab .lab-wiz-fields .input, .skin-launchlab .lab-wiz-fields .select, .skin-launchlab .lab-wiz-fields textarea.input { background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid transparent; }
+.skin-launchlab .lab-wiz-fields .input:focus, .skin-launchlab .lab-wiz-fields .select:focus { background: color-mix(in srgb, var(--ink) 6%, transparent); border-color: var(--ink); box-shadow: none; }
+.skin-launchlab .lab-wiz-fields .input::placeholder { color: color-mix(in srgb, var(--ink) 50%, transparent); }
+.skin-launchlab .lab-wiz-fields .field > label, .skin-launchlab .lab-wiz-fields .lab-f-top, .skin-launchlab .lab-wiz-step, .skin-launchlab .lab-wiz-sum dt { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+.skin-launchlab .lab-tick span { color: color-mix(in srgb, var(--ink) 60%, transparent); }
+.skin-launchlab .lab-wiz-art { background:
+  repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0.9) 10px, rgba(255, 255, 255, 0) 52px, rgba(255, 255, 255, 0.9) 96px),
+  linear-gradient(160deg, #d9d6e6, #bfb9db 55%, #a99fd6); }
+.skin-launchlab .lab-wiz-art small { color: var(--ink); }
+
+/* =====================================================================
+   Settings: the theme, chosen from three small pictures of the site
+   ===================================================================== */
+.skin-launchlab .lab-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.skin-launchlab .lab-theme { all: unset; box-sizing: border-box; cursor: pointer; display: grid; border-radius: 16px; overflow: hidden; background: var(--panel-2); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 0.2s var(--ease), transform 0.3s var(--ease); }
+.skin-launchlab .lab-theme:hover { transform: translateY(-1px); }
+.skin-launchlab .lab-theme.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ink); }
+.skin-launchlab .lab-theme:focus-visible { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.skin-launchlab .lab-theme-stage { height: 78px; display: grid; place-items: center; background: linear-gradient(to top, #c2aaff 0, #8257ee 3px, #4a26ad 7px, #1b1242 12px, #0a0c13 22px); }
+.skin-launchlab .lab-theme-stage .lab-mark, .skin-launchlab .lab-theme-stage svg { border-radius: 7px; }
+.skin-launchlab .lab-theme-name { height: 34px; display: grid; place-items: center; font: 600 13px var(--sans); background: #ffffff; color: #0b0c11; }
+.skin-launchlab .lab-theme.is-dark .lab-theme-name { background: #0c0d12; color: #f3f3f5; }
+.skin-launchlab .lab-theme.is-auto .lab-theme-name { background: linear-gradient(115deg, #ffffff 0 50%, #0c0d12 50% 100%); color: #0b0c11; text-shadow: 0 0 6px #fff, 0 0 2px #fff; }
+.skin-launchlab .lab-theme.is-dark .lab-theme-stage { background: linear-gradient(to top, #8257ee 0, #4a26ad 3px, #24155c 7px, #15171e 14px, #15171e 100%); }
+.skin-launchlab .lab-theme.is-auto .lab-theme-stage { background: linear-gradient(115deg, rgba(21, 23, 30, 0) 0 50%, #15171e 50% 100%), linear-gradient(to top, #c2aaff 0, #8257ee 3px, #4a26ad 7px, #1b1242 12px, #0a0c13 22px); }
+@media (max-width: 560px) { .skin-launchlab .lab-themes { gap: 10px; } .skin-launchlab .lab-theme-stage { height: 64px; } }
+
+/* =====================================================================
+   The dark theme. The same parts, on charcoal: only the colours change.
+   ===================================================================== */
+.skin-launchlab[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0d12;
+  --panel: #15171e;
+  --panel-2: #1c1f28;
+  --panel-3: #272b36;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --ink: #f3f3f5;
+  --ink-2: #a6a9b4;
+  --ink-3: #72757f;
+  --accent: #8a5cf7;
+  --accent-soft: rgba(138, 92, 247, 0.18);
+  --up: #2fbf8a;
+  --up-soft: rgba(47, 191, 138, 0.14);
+  --down: #f0616a;
+  --down-soft: rgba(240, 97, 106, 0.14);
+  --warn: #f1c26b;
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -14px rgba(0, 0, 0, 0.7);
+  --sh-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+}
+.skin-launchlab[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+.skin-launchlab[data-theme="dark"] .lab-top-in { background: #1a1d27; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.skin-launchlab[data-theme="dark"] .lab-top-in.scrolled { background: #20242f; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 40px -20px rgba(0, 0, 0, 0.9); }
+.skin-launchlab[data-theme="dark"] .lab-hero { background: linear-gradient(to top, #8257ee 0, #5a2fc9 8px, #2f1a75 22px, #1a1340 38px, #15161f 56px, #12131a min(480px, 100% - 64px)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
+.skin-launchlab[data-theme="dark"] .lab-foot { background: #12131a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+.skin-launchlab[data-theme="dark"] .lab-burnlink, .skin-launchlab[data-theme="dark"] .lab-how li:last-child { background: #20242f; border-color: #20242f; }
+.skin-launchlab[data-theme="dark"] .skeleton { background: linear-gradient(90deg, var(--panel-2) 0%, #272b36 50%, var(--panel-2) 100%); background-size: 200% 100%; }
+.skin-launchlab[data-theme="dark"] .demo-bar, .skin-launchlab[data-theme="dark"] .notice.warn, .skin-launchlab[data-theme="dark"] .lab-problems { background: #2a2316; border-color: #4a3b1c; color: #f1c26b; }
+.skin-launchlab[data-theme="dark"] .lab-wiz { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35), 0 24px 48px rgba(0, 0, 0, 0.3); }
+.skin-launchlab[data-theme="dark"] .lab-wiz-art { background:
+  repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.09) 0, rgba(255, 255, 255, 0.09) 10px, rgba(255, 255, 255, 0) 52px, rgba(255, 255, 255, 0.09) 96px),
+  linear-gradient(160deg, #23263a, #2a2550 55%, #35297a); }
+.skin-launchlab[data-theme="dark"] .lab-wiz-art button { background: #f3f3f5; color: #0b0c11; }
+.skin-launchlab[data-theme="dark"] .lab-theme.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ink); }
+.skin-launchlab[data-theme="dark"] .lab-tabs2 button.on::after { background: var(--ink); }
+
+.skin-launchlab .lab-wiz-head span { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+
+/* dark theme: the phone's trade bar, and the tile for "follow the device" */
+.skin-launchlab[data-theme="dark"] .tradebar { background: rgba(28, 31, 40, 0.92) !important; border-color: rgba(255, 255, 255, 0.08) !important; }
+.skin-launchlab .lab-theme.is-auto .lab-theme-name { background: var(--panel-3); color: var(--ink); text-shadow: none; }
+.skin-launchlab .lab-theme.is-auto .lab-theme-stage { background: linear-gradient(to top, #c2aaff 0, #8257ee 3px, #4a26ad 7px, #1b1242 12px, #0a0c13 22px); position: relative; }
+.skin-launchlab .lab-theme.is-auto .lab-theme-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #8257ee 0, #4a26ad 3px, #24155c 7px, #15171e 14px, #15171e 100%); clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+.skin-launchlab .lab-theme.is-auto .lab-theme-stage svg { position: relative; z-index: 1; }

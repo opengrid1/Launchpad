@@ -1,0 +1,21 @@
+/* Launchlab's dark colours for the TradingView chart: charcoal panes, violet for what is active. */
+.theme-dark:root {
+  --tv-color-platform-background: #15171e;
+  --tv-color-pane-background: #15171e;
+  --tv-color-toolbar-button-background-hover: #1c1f28;
+  --tv-color-toolbar-button-background-expanded: #1c1f28;
+  --tv-color-toolbar-button-background-active: #1c1f28;
+  --tv-color-toolbar-button-background-active-hover: #272b36;
+  --tv-color-toolbar-button-text: #a6a9b4;
+  --tv-color-toolbar-button-text-hover: #f3f3f5;
+  --tv-color-toolbar-button-text-active: #b79bff;
+  --tv-color-toolbar-button-text-active-hover: #cbb8ff;
+  --tv-color-item-active-text: #b79bff;
+  --tv-color-toolbar-toggle-button-background-active: #7132f5;
+  --tv-color-toolbar-toggle-button-background-active-hover: #8a55f7;
+  --tv-color-toolbar-divider-background: #272b36;
+  --tv-color-popup-background: #1c1f28;
+  --tv-color-popup-element-text: #f3f3f5;
+  --tv-color-popup-element-background-hover: #272b36;
+  --tv-color-popup-element-background-active: #7132f5;
+}
