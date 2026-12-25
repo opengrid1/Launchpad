@@ -85,6 +85,8 @@ struct PoolCfg {
     int24 tickUpper;
     int24 launchTick; // price tick at launch, higher = dearer coin
     uint128 liquidity; // launch position liquidity as seeded; the live figure is read from the PoolManager
+    address lpOwner; // who the PoolManager records as the launch position's owner: the factory, or the v4 position manager
+    bytes32 lpSalt; // and its salt: zero for the factory's own, the NFT id for one held as a position NFT
 }
 
 /// @notice What a plugin is told when it is attached to a pool.

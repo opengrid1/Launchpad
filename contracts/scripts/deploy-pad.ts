@@ -1,7 +1,7 @@
 import { ethers, network } from "hardhat";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
-import { NETS, BASE, BIT, addr, deployStack, readFeedUsd8, seedable } from "./pad-lib";
+import { NETS, BASE, BASE_LP, BIT, addr, deployStack, readFeedUsd8, seedable } from "./pad-lib";
 
 // Deploys the pad launchpad: one Uniswap v4 hook, the fee bank, the vaults,
 // Evolve + DAO, the 10 plugin modules, the factory, the router and the Furnace.
@@ -60,6 +60,9 @@ async function main() {
     startMcapUsd8, launchFee, platformBps, swapRouter: process.env.SWAP_ROUTER ?? ethers.ZeroAddress,
     // on Base the deploy lists the pair assets itself; on Ink the admin lists them afterwards, as before
     pairs: !local && process.env.SEED_PAIRS !== "0" && chainId === BASE.chainId ? seedable(net.pairs) : [],
+    // on Base, launch liquidity is a position NFT in a locker; the shortest lock is 30 days unless a trial sets PAD_MIN_LOCK (seconds)
+    lp: !local && chainId === BASE.chainId && process.env.PAD_LP !== "0" ? BASE_LP : undefined,
+    minLpLock: process.env.PAD_MIN_LOCK ? Number(process.env.PAD_MIN_LOCK) : local ? 180 : 30 * 86400,
     log: console.log,
   });
   const { factory, router, bank } = s.contracts;

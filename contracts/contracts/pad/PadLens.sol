@@ -246,7 +246,7 @@ contract PadLens is IUnlockCallback {
         uint256 fdv = PadMath.fdvUsd8(sqrtP, c.coinIs0, m.quoteUsd8, m.quoteDecimals);
         m.fdvUsd8 = (fdv / 1e9) * supply / 1e18;
         // what the factory's launch position holds now, read from the PoolManager
-        (uint128 seeded,,) = poolManager.getPositionInfo(id, address(factory), c.tickLower, c.tickUpper, bytes32(0));
+        (uint128 seeded,,) = poolManager.getPositionInfo(id, c.lpOwner, c.tickLower, c.tickUpper, c.lpSalt);
         m.quoteReserve = PadMath.quoteReserve(sqrtP, c.tickLower, c.tickUpper, seeded, c.coinIs0);
         m.launchLiquidity = seeded;
         m.hookTaxBps = c.hookTaxBps;

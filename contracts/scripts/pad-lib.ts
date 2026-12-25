@@ -90,6 +90,17 @@ export const BASE = {
 };
 
 /**
+ * Where a Base launch keeps its liquidity: as a standard Uniswap v4 position NFT in a third-party locker
+ * (GoPlus's UniV4LiquidityLocker, source verified on Basescan), under the locker's fee plan with no flat fee.
+ */
+export const BASE_LP = {
+  positionManager: "0x7C5f5A4bBd8fD63184577525326123B519429bDc",
+  permit2: "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+  locker: "0xf5CDAdD3cB89A69Ab72da3CFD93c505c1B9Fcca1",
+  feePlan: "LLP",
+};
+
+/**
  * Pair assets on Base, in ./base-pairs.ts: USDC, cbBTC, cbZEC and the Coinbase tokenized stocks that
  * either have a Chainlink feed or a pool of at least $10,000 against USDC, WETH or cbBTC. The stocks
  * and cbZEC are B20 tokens, native to Base: their addresses hold a one-byte stub, not a contract, and
@@ -151,6 +162,10 @@ export type StackConfig = {
   launchFee: bigint;
   platformBps: number;
   swapRouter: string;
+  /** Keep launch liquidity as position NFTs in a locker (Base). Left out, the factory holds it itself. */
+  lp?: { positionManager: string; permit2: string; locker: string; feePlan: string };
+  /** The shortest liquidity lock the admin may set, in seconds. 30 days unless a trial says otherwise. */
+  minLpLock?: number;
   /** Pair assets to list during wiring, while the deployer still owns the factory. */
   pairs?: { address: string; usd8: bigint; feed: string }[];
   log?: (line: string) => void;
@@ -238,7 +253,9 @@ export async function deployStack(cfg: StackConfig) {
   // 4. Furnace (the fee recipient) and the factory
   const furnace = await d("Furnace", admin, WETH, addr(cfg.swapRouter), ethers.ZeroAddress, ethers.ZeroAddress);
   const FURNACE = await furnace.getAddress();
+  const lp = cfg.lp ? await d("PadLp", addr(cfg.lp.positionManager), addr(cfg.lp.permit2), addr(cfg.lp.locker), cfg.lp.feePlan) : null;
   const deps = {
+    lp: lp ? await lp.getAddress() : ethers.ZeroAddress, minLpLock: cfg.minLpLock ?? 30 * 86400,
     poolManager: PM, hook: HOOK, bank: BANK, weth: WETH, coinDeployer: await coinDeployer.getAddress(),
     floorVault: await floor.getAddress(), holderVault: await holders.getAddress(), buybackVault: await vest.getAddress(),
     evolve: await evolve.getAddress(), dao: await dao.getAddress(),
@@ -253,7 +270,7 @@ export async function deployStack(cfg: StackConfig) {
   // 5. one-time wiring, then the deployer keeps no power
   await count(await hook.init(FACTORY, BANK, deps.evolve));
   await count(await bank.init(FACTORY, deps.floorVault, deps.holderVault, deps.buybackVault));
-  for (const c of [floor, holders, vest, evolve, dao, coinDeployer]) await count(await c.init(FACTORY));
+  for (const c of [floor, holders, vest, evolve, dao, coinDeployer, ...(lp ? [lp] : [])]) await count(await c.init(FACTORY));
   const router = await d("PadRouter", PM, FACTORY, WETH);
   const ROUTER = await router.getAddress();
   await count(await factory.setConverter(ROUTER));
@@ -270,7 +287,7 @@ export async function deployStack(cfg: StackConfig) {
 
   return {
     gasUsed,
-    contracts: { hook, bank, floor, holders, vest, evolve, dao, coinDeployer, agentPass, furnace, factory, router, lens, ...pl },
+    contracts: { hook, bank, floor, holders, vest, evolve, dao, coinDeployer, agentPass, furnace, factory, router, lens, lp, ...pl },
     addresses: {
       hookDeployer: c2Addr, hook: HOOK, bank: BANK, factory: FACTORY, router: ROUTER, furnace: FURNACE,
       floorVault: deps.floorVault, holderVault: deps.holderVault, buybackVault: deps.buybackVault,

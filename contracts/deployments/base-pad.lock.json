@@ -1,0 +1,40 @@
+{
+  "chainId": 8453,
+  "model": "pad: one v4 hook, 25 modules + pool-only + multi-pair, 1% base split creator/platform, admin-managed liquidity",
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "keeper": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "startBlock": 75104423,
+  "platformBps": 2000,
+  "startMcapUsd8": "500000000000",
+  "launchFee": "0",
+  "contracts": {
+    "hookDeployer": "0x19564C200ee655951e4032715497AC6eB2a6D8c0",
+    "hook": "0x5f939e383d24483818948c71F27EE3aB9101a0Cc",
+    "bank": "0x12995207eaaAa36BE288a2080e2E36601A390516",
+    "factory": "0xa62d283BF894219B29041f05687BAa5b215D0C00",
+    "router": "0xF9fA2716bE7AfA9d3C063B7d9B4d5d4C8788ca05",
+    "furnace": "0xb14E139547B6f4344Dc4C840044B55aF0F7b5041",
+    "floorVault": "0x28B8717AC5590F5CA5c8E9E882e05f0EbA63951d",
+    "holderVault": "0x42eb4899ab5794eA4a07CABD017DBeD1B5Bc09Df",
+    "buybackVault": "0x5048561C28AedcEDf03D6cF76d7F886659C09DC5",
+    "evolve": "0x0021F9Ed99CC3ba3D7160CCdfBD4F5E4f6964B17",
+    "dao": "0x3e4A3d8Af9701Bd2baadf5f9B7e3FdCbCFE63ff1",
+    "coinDeployer": "0xfe622711e00EA9B11FdBB6eF5b7f915e4AA1fdfD",
+    "agentPass": "0x7a4A67f2641f545504F4b7d1Bc705A7d03658aD1",
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "lens": "0x2f9714CB0EE3A4034160CB429fe308a2e6B54DC1"
+  },
+  "plugins": {
+    "GatedBuy": "0xFbe073897FaCd197F7B3cd5Fae7221Eb27247986",
+    "AgentGate": "0x237c89172f57DD5831Df95c66228B4F16bD29CE8",
+    "NftStrategy": "0x30f3F3cAeb3619554a5590b50492bd3cF2A2eaB8",
+    "FeeForward": "0x5a502029cD60B1bDA9f64938f3f55EF0B37Dbfc4",
+    "BossRaid": "0x65C239009f83A2351dFf66637D987E89E4014612",
+    "KingOfHill": "0xF1E8cC2C95e9F1D9405de9fC007bdc2a822445F9",
+    "AthBreaker": "0x599ACcF90D51ee44e47bA5D15E53B6111c82243d",
+    "MemoryHook": "0x228552ffC340b2402a6499b5A2F54B58eCe42572",
+    "BuilderCode": "0x227C7D28559D4Bf7Ba07fb327c36084727DC4236",
+    "VelocityFee": "0xd41a5fd73C8Ce2B63780dcC4aAEb845Dfc7d3DEF"
+  }
+}

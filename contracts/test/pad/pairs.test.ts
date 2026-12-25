@@ -63,6 +63,7 @@ describe("pad: pair assets listed at deploy", () => {
     const weth = await d("MockWETH");
     const a = await d("MockToken", "Dollar", "USD", 6), b = await d("MockToken", "Stock", "STK", 8), c = await d("MockToken", "Late", "LATE", 18);
     const x = await pm.getAddress(), deps = {
+      lp: ethers.ZeroAddress, minLpLock: 180,
       poolManager: x, hook: x, bank: x, weth: await weth.getAddress(), wethFeed: ethers.ZeroAddress, wethUsd8: 3000n * 10n ** 8n,
       coinDeployer: x, floorVault: x, holderVault: x, buybackVault: x, evolve: x, dao: x,
     };

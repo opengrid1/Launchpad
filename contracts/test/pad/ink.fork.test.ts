@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { ethers, network } from "hardhat";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { INK as INK_NET, BASE, BASE_PAIRS, HOOK_FLAGS, BIT, deployStack, readFeedUsd8, seedable } from "../../scripts/pad-lib";
+import { INK as INK_NET, BASE, BASE_LP, BASE_PAIRS, HOOK_FLAGS, BIT, deployStack, readFeedUsd8, seedable } from "../../scripts/pad-lib";
 import { M, SINK, E, coder, expectInnerRevert } from "./fixture";
 
 /**
@@ -69,6 +69,7 @@ run("Pad on a fork of Ink mainnet", function () {
       poolManager: INK.poolManager, weth: INK.weth, wethFeed: INK.ethUsdFeed, wethUsd8: feedUsd8, admin: INK.admin,
       attester: INK.admin, startMcapUsd8: 5_000n * 10n ** 8n, launchFee: 0n, platformBps: 2000, swapRouter: ethers.ZeroAddress,
       pairs: ON_BASE ? seedable(BASE_PAIRS) : [], // on Base the deploy lists the pair assets itself
+      lp: ON_BASE ? BASE_LP : undefined, minLpLock: 180, // and keeps launch liquidity as a position NFT in the real locker
     });
     c = s.contracts;
     weth = await ethers.getContractAt("MockWETH", INK.weth); // same deposit / withdraw / ERC-20 surface as WETH9
@@ -110,6 +111,50 @@ run("Pad on a fork of Ink mainnet", function () {
       expect(usd / q.usd, `${q.symbol} is priced near $${q.usd}`).to.be.within(0.85, 1.15);
     }
     await expect(c.factory.connect(deployer).seedQuoteAssets([INK.weth], [1n], [ethers.ZeroAddress])).to.be.reverted;
+  });
+
+  it("on Base, a launch's liquidity is a position NFT in the locker until its time, then the admin can recover it", async function () {
+    if (!ON_BASE) return this.skip();
+    const erc721 = new ethers.Contract(BASE_LP.positionManager, ["function ownerOf(uint256) view returns (address)", "function getPositionLiquidity(uint256) view returns (uint128)"], deployer);
+    const locker = new ethers.Contract(BASE_LP.locker, ["function isLocked(uint256) view returns (bool)", "function getLockInfo(uint256) view returns (tuple(uint256 lockId,address pendingOwner,address owner,address collector,uint256 collectFee,uint256 lpFee,uint256 tokenId,tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) poolKey,uint256 amount,uint256 unlockTime))"], deployer);
+    const lp = s.contracts.lp, LP = await lp.getAddress();
+    const { addr, coin } = await launch({ name: "Locked", symbol: "LOCKD" });
+    const tokenId = await c.factory.lpTokenId(addr, INK.weth);
+    expect(tokenId, "the market has a position NFT").to.be.gt(0n);
+    expect((await erc721.ownerOf(tokenId)).toLowerCase(), "the locker holds the NFT").to.equal(BASE_LP.locker.toLowerCase());
+    const lockId = (await lp.lockOf(tokenId)) - 1n;
+    expect(await locker.isLocked(lockId)).to.equal(true);
+    expect(await lp.locked(tokenId)).to.equal(true);
+    const info = await locker.getLockInfo(lockId);
+    expect(info.owner, "only the keeper can take it back").to.equal(LP);
+    expect(info.unlockTime, "the locker's time is the factory's time").to.equal(await c.factory.lpUnlockAt(addr));
+    // the locker kept its fee in liquidity; what is left is what the factory has on record and what the pool reads
+    const left = await erc721.getPositionLiquidity(tokenId);
+    expect((await c.factory.positions(addr)).liquidity).to.equal(left);
+    expect(left).to.be.gt(0n);
+
+    // it trades like any coin, and the hook reads the NFT's position for its depth
+    await buy(alice, addr, ethers.parseEther("0.01"));
+    await ethers.provider.send("evm_mine", []);
+    const half = (await coin.balanceOf(alice.address)) / 2n;
+    await coin.connect(alice).approve(await c.router.getAddress(), half);
+    await c.router.connect(alice).sell(addr, half, 0, alice.address);
+
+    // locked: neither the admin through the factory, nor anyone at the locker or the keeper, can move it
+    await expect(c.factory.connect(admin).collect(addr, 5000, carol.address)).to.be.revertedWithCustomError(c.factory, "LiquidityLocked");
+    const k = await c.factory.poolKeyFor(addr, INK.weth);
+    await expect(lp.connect(admin).remove([k.currency0, k.currency1, k.fee, k.tickSpacing, k.hooks], tokenId, 1n)).to.be.revertedWithCustomError(lp, "NotFactory");
+
+    await ethers.provider.send("evm_increaseTime", [601]); await ethers.provider.send("evm_mine", []);
+    expect(await locker.isLocked(lockId)).to.equal(false);
+    const before = await weth.balanceOf(carol.address);
+    await c.factory.connect(admin).collect(addr, 5000, carol.address);
+    expect(await weth.balanceOf(carol.address), "the pair side reached the recipient").to.be.gt(before);
+    expect(await coin.balanceOf(carol.address)).to.be.gt(0n);
+    expect((await erc721.ownerOf(tokenId)), "the NFT is back with the keeper, out of the locker").to.equal(LP);
+    expect(await lp.lockOf(tokenId)).to.equal(0n);
+    await c.factory.connect(admin).collect(addr, 10000, carol.address); // and the rest
+    expect(await erc721.getPositionLiquidity(tokenId)).to.equal(0n);
   });
 
   it("launches and trades on the real PoolManager, with fees in real WETH", async () => {

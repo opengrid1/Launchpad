@@ -484,7 +484,7 @@ contract PadHook is IHooks, IPadHook, IPadVenue {
     function _taxBps(PoolCfg storage p, PoolId id, uint256 notional, uint160 sqrtBefore) private view returns (uint16) {
         if (p.modules & Mods.DYNAMIC_FEES == 0) return p.hookTaxBps;
         // the launch position as it stands in the PoolManager now: read, never told
-        (uint128 seeded,,) = poolManager.getPositionInfo(id, factory, p.tickLower, p.tickUpper, bytes32(0));
+        (uint128 seeded,,) = poolManager.getPositionInfo(id, p.lpOwner, p.tickLower, p.tickUpper, p.lpSalt);
         uint256 depth = PadMath.quoteReserve(sqrtBefore, p.tickLower, p.tickUpper, seeded, p.coinIs0) + bank.deepened(id);
         if (depth == 0) return p.hookTaxBps; // empty book stays at the minimum
         uint256 r = (notional * BPS) / depth; // share of the depth, in bps

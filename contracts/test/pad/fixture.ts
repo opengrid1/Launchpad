@@ -94,6 +94,7 @@ export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigi
 
   const furnace = await d("Furnace", admin.address, WETH, ethers.ZeroAddress, ethers.ZeroAddress, ethers.ZeroAddress);
   const deps = {
+    lp: ethers.ZeroAddress, minLpLock: 180, // the local chain has no position manager or locker: the factory holds the liquidity
     poolManager: PM, hook: hookAddr, bank: BANK, weth: WETH, coinDeployer: await coinDeployer.getAddress(),
     floorVault: await floor.getAddress(), holderVault: await holders.getAddress(), buybackVault: await vest.getAddress(),
     evolve: await evolve.getAddress(), dao: await dao.getAddress(),
