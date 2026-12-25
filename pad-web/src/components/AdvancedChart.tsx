@@ -1,3 +1,4 @@
+import { CHART } from "../lib/skin";
 import { useEffect, useRef, useState } from "react";
 import { BRAND, DEMO } from "../config";
 import { chainNow } from "../lib/clock";
@@ -18,7 +19,7 @@ import { candles, drawable, loadHistory } from "../lib/history";
 
 export const ADVANCED = String(import.meta.env.VITE_TV_ADVANCED ?? "") === "1";
 const LIB = "/charting_library/";
-const UP = "#22c55e", DOWN = "#ef4444";
+const UP = CHART.up, DOWN = CHART.down;
 const RESOLUTIONS: Record<string, number> = { "1": 60, "5": 300, "15": 900, "60": 3600, "240": 14400, "1D": 86400 };
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume: number };
@@ -138,27 +139,27 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
         container: box.current, library_path: LIB, datafeed: datafeed(coin, market, unit),
         symbol: `${coin.symbol}/${market.quoteSymbol.replace(/^WETH$/, "ETH")}`, interval: FRAME_RESOLUTION[want.current.frame] ?? "5", locale: "en", theme: "dark", autosize: true,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        custom_css_url: "/tv-theme.css",
+        custom_css_url: CHART.css,
         // the chart alone: no header, no drawing rail, no bottom bar, no legend, no menus
         disabled_features: [
           "header_widget", "left_toolbar", "timeframes_toolbar", "legend_widget", "control_bar", "context_menus", "edit_buttons_in_legend",
           "border_around_the_chart", "main_series_scale_menu", "display_market_status", "popup_hints", "go_to_date",
           "symbol_search_hot_key", "use_localstorage_for_settings",
         ],
-        loading_screen: { backgroundColor: "#0a0a0a", foregroundColor: "#7c4dff" },
+        loading_screen: { backgroundColor: CHART.pane, foregroundColor: CHART.load },
         custom_formatters: {
           priceFormatterFactory: () => ({ format: (price: number) => usd(price) }),
           tickMarkFormatter: (date: Date, type: string) =>
             type === "Year" ? String(date.getUTCFullYear()) : type === "Month" ? MONTHS[date.getUTCMonth()] : type === "DayOfMonth" ? `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}` : clock(date),
         },
         overrides: {
-          "paneProperties.background": "#0a0a0a", "paneProperties.backgroundType": "solid",
+          "paneProperties.background": CHART.pane, "paneProperties.backgroundType": "solid",
           "paneProperties.vertGridProperties.color": "rgba(255,255,255,0)", "paneProperties.horzGridProperties.color": "rgba(255,255,255,0.05)",
           "scalesProperties.textColor": "#71717a", "scalesProperties.lineColor": "rgba(255,255,255,0)", "scalesProperties.fontSize": 11,
           "mainSeriesProperties.candleStyle.upColor": UP, "mainSeriesProperties.candleStyle.downColor": DOWN,
           "mainSeriesProperties.candleStyle.borderUpColor": UP, "mainSeriesProperties.candleStyle.borderDownColor": DOWN,
           "mainSeriesProperties.candleStyle.wickUpColor": UP, "mainSeriesProperties.candleStyle.wickDownColor": DOWN,
-          "mainSeriesProperties.lineStyle.color": "#a98bff", "mainSeriesProperties.lineStyle.linewidth": 2,
+          "mainSeriesProperties.lineStyle.color": CHART.line, "mainSeriesProperties.lineStyle.linewidth": 2,
           "mainSeriesProperties.style": want.current.mode === "line" ? 2 : 1,
         },
         studies_overrides: { "volume.volume.color.0": "rgba(239,68,68,0.42)", "volume.volume.color.1": "rgba(34,197,94,0.42)" },
@@ -179,7 +180,7 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
     if (!chart.current) return;
     chart.current.setChartType(mode === "line" ? 2 : 1);
     // a line in one colour: the library otherwise tints it by direction
-    tv.current?.applyOverrides({ "mainSeriesProperties.lineStyle.color": "#a98bff", "mainSeriesProperties.lineStyle.colorType": 1, "mainSeriesProperties.lineStyle.linewidth": 2 });
+    tv.current?.applyOverrides({ "mainSeriesProperties.lineStyle.color": CHART.line, "mainSeriesProperties.lineStyle.colorType": 1, "mainSeriesProperties.lineStyle.linewidth": 2 });
   }, [mode, ready]);
 
   return <div ref={box} style={{ height, width: "100%", opacity: ready ? 1 : 0.4 }} />;

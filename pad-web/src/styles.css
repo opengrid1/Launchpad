@@ -680,7 +680,7 @@ button.chip.tap:hover { border-color: var(--line-2); color: var(--ink); }
   .coinpage .backlink { font-size: 13px; font-weight: 400; color: var(--ink-3); margin-bottom: 18px; }
   .coinhero { background: none; border: 0; padding: 0; margin-bottom: 14px !important; border-radius: 0; }
   .coinhero .coinhead { gap: 14px; align-items: flex-start; }
-  .coinhead .logo { width: 64px !important; height: 64px !important; border-radius: 16px; font-size: 24px !important; }
+  .coinhead .logo:not(.assetdot) { width: 64px !important; height: 64px !important; border-radius: 16px; font-size: 24px !important; }
   .coinhead h1 { font: 700 28px/32.2px var(--sans); letter-spacing: -0.02em; }
   .coinhead h1 + span { font: 400 16.8px/25.2px var(--mono) !important; color: var(--ink-3); }
   .coinhead .grow { gap: 6px !important; }

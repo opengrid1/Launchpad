@@ -1,9 +1,10 @@
+import { CHART } from "../lib/skin";
 import { useEffect, useRef } from "react";
 import { ColorType, LineStyle, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import type { Candle } from "../lib/history";
 import { usd } from "../lib/format";
 
-const UP = "#22c55e", DOWN = "#ef4444";
+const UP = CHART.up, DOWN = CHART.down;
 const pad = (n: number) => String(n).padStart(2, "0");
 /** A clock time the way the axis shows it: 04:00 AM. */
 const clock = (t: number) => { const d = new Date(t * 1000), h = d.getHours(); return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? "AM" : "PM"}`; };
@@ -43,7 +44,7 @@ export function Chart({ data, mode = "candles", show, view = 0, height = 340 }: 
       priceLineStyle: LineStyle.Dashed, priceLineWidth: 1, priceFormat: { type: "price", precision: 2, minMove: 0.01 },
     });
     line.current = c.addAreaSeries({
-      lineColor: "#a98bff", lineWidth: 2, topColor: "rgba(124,77,255,0.28)", bottomColor: "rgba(124,77,255,0)",
+      lineColor: CHART.line, lineWidth: 2, topColor: `rgba(${CHART.area},0.28)`, bottomColor: `rgba(${CHART.area},0)`,
       priceLineStyle: LineStyle.Dashed, priceLineWidth: 1, priceFormat: { type: "price", precision: 2, minMove: 0.01 },
     });
     chart.current = c;

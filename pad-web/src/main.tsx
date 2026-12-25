@@ -5,9 +5,14 @@ import { reconnect } from "./lib/wallet";
 import App from "./App";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/jetbrains-mono";
 import "./styles.css";
+import "./skins/bluepad.css";
+import { SKIN } from "./lib/skin";
 
 document.title = BRAND.name;
+document.documentElement.classList.add(`skin-${SKIN}`);
 void reconnect();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

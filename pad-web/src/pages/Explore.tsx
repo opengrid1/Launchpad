@@ -1,3 +1,4 @@
+import { say } from "../lib/skin";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, FEES, LIVE, chain } from "../config";
@@ -37,10 +38,12 @@ export function Explore() {
     },
     { every: 60_000 },
   );
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(params.get("q") ?? "");
+  // a search typed in the frame around the page arrives in the address
+  useEffect(() => { const typed = params.get("q"); if (typed !== null) setQ(typed); }, [params]);
   const [sort, setSort] = useState<Sort>("top");
   const [filter, setFilter] = useState<Filter>("all");
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const [view, setView] = useState<"grid" | "list">(say("grid", "list"));
   const [, setTick] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
   const finding = params.get("find") === "1" || q !== "";
@@ -98,7 +101,7 @@ export function Explore() {
       {!q && (
         <>
           <div className="spread trend-head">
-            <h1 className="title">Trending</h1>
+            <h1 className="title">{say("Trending", "Markets")}</h1>
             <div className="row gap-s hide-m">
               <button className="iconbtn soft" aria-label="Earlier" onClick={() => strip.current?.scrollBy({ left: -500, behavior: "smooth" })}><IconBack size={18} /></button>
               <button className="iconbtn soft" aria-label="More" onClick={() => strip.current?.scrollBy({ left: 500, behavior: "smooth" })}><IconArrow size={18} /></button>

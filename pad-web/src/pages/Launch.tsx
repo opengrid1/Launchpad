@@ -1,3 +1,4 @@
+import { say } from "../lib/skin";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { parseEventLogs, type Address } from "viem";
@@ -244,7 +245,7 @@ export function Launch() {
     <main className="page">
       <div className="spread wrap lhead">
         <div>
-          <h1 className="title ltitle">Launch a coin</h1>
+          <h1 className="title ltitle">{say("Launch a coin", "Create a coin")}</h1>
           <p className="sub llead">{STEPS.find((s) => s.key === step)?.lead}</p>
         </div>
         <button

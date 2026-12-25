@@ -1,3 +1,4 @@
+import { say } from "../lib/skin";
 import { liftUsdOf } from "../lib/launch";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -87,7 +88,7 @@ export function CoinPage() {
 
   return (
     <main className="page coinpage has-tradebar">
-      <Link to="/" className="backlink"><IconBack size={18} />Explore</Link>
+      <Link to="/" className="backlink"><IconBack size={18} />{say("Explore", "Markets")}</Link>
 
       <section className="card coinhero">
         <div className="coinhead">

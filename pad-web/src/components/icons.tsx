@@ -115,7 +115,7 @@ const GLYPH: Record<number, { color: string; path: ReactNode }> = {
 export function ModuleIcon({ bit, size = 18 }: { bit: number; size?: number }) {
   const g = GLYPH[bit];
   if (!g) return null;
-  return <span style={{ color: g.color, display: "inline-flex" }}><Svg size={size}>{g.path}</Svg></span>;
+  return <span className="modico" style={{ color: g.color, display: "inline-flex" }}><Svg size={size}>{g.path}</Svg></span>;
 }
 
 export const moduleColor = (bit: number) => GLYPH[bit]?.color ?? "#a6adb8";

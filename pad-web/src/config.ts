@@ -1,4 +1,5 @@
 import { defineChain, type Address, type Chain } from "viem";
+import { BLUE } from "./lib/skin";
 
 /** Addresses and chain settings of one deployment (src/deployments/<name>.json). */
 export type Deployment = {
@@ -56,11 +57,17 @@ export const LIVE = A.factory !== ZERO && A.lens !== ZERO;
  */
 export const DEMO = String(import.meta.env.VITE_DEMO ?? "") === "1";
 
-export const BRAND = {
-  name: String(import.meta.env.VITE_BRAND_NAME ?? "Origink"),
-  tagline: "Launch a coin on Ink. Pick its hooks. Keep 80% of the base fee.",
-  x: String(import.meta.env.VITE_BRAND_X ?? "https://x.com/origink_fun"),
-};
+export const BRAND = BLUE
+  ? {
+    name: String(import.meta.env.VITE_BRAND_NAME ?? "Bluepad"),
+    tagline: "Launch a coin on Base. Pick its hooks. Keep 80% of the base fee.",
+    x: String(import.meta.env.VITE_BRAND_X ?? ""),
+  }
+  : {
+    name: String(import.meta.env.VITE_BRAND_NAME ?? "Origink"),
+    tagline: "Launch a coin on Ink. Pick its hooks. Keep 80% of the base fee.",
+    x: String(import.meta.env.VITE_BRAND_X ?? "https://x.com/origink_fun"),
+  };
 
 export const chain: Chain = defineChain({
   id: dep.chainId,

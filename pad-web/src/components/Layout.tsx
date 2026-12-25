@@ -7,6 +7,8 @@ import { IconSearch, IconUser, IconWallet, NavAdmin, NavAnalytics, NavExplore, N
 import { ORI } from "../lib/ori";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
+import { BLUE } from "../lib/skin";
+import { BlueLayout } from "./BlueLayout";
 
 /** Ori, a one-eyed blot of ink. The shape comes from brand/render.cjs. `turn` rotates the blot and leaves the eye. */
 function Ori({ className, turn = 0, drops = ORI.drops as readonly (readonly [number, number, number])[] }: { className?: string; turn?: number; drops?: readonly (readonly [number, number, number])[] }) {
@@ -55,7 +57,12 @@ const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode; cta?: 
   { to: "/analytics", label: "Analytics", icon: <NavAnalytics size={17} /> },
 ];
 
+/** The frame around every page. Each site has its own. */
 export function Layout({ children }: { children: ReactNode }) {
+  return BLUE ? <BlueLayout>{children}</BlueLayout> : <OriLayout>{children}</OriLayout>;
+}
+
+function OriLayout({ children }: { children: ReactNode }) {
   const w = useWallet();
   const nav = useNavigate();
   const isAdmin = sameAddr(w.address, dep.admin);

@@ -1,3 +1,4 @@
+import { say } from "../../lib/skin";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { FEES } from "../../config";
 import { num, usd } from "../../lib/format";
@@ -80,10 +81,10 @@ export function StepCoin({ form, set, ctx, startMcapUsd }: StepProps & { startMc
         <div className="col">
           <div className="grid2">
             <Field label="Name" note={`up to ${LIMITS.name} characters`}>
-              <Input value={form.name} onChange={(v) => set({ name: v })} placeholder="Ori" maxLength={LIMITS.name} />
+              <Input value={form.name} onChange={(v) => set({ name: v })} placeholder={say("Ori", "Blue Whale")} maxLength={LIMITS.name} />
             </Field>
             <Field label="Symbol" note={`up to ${LIMITS.symbol} letters or digits`}>
-              <Input value={form.symbol} onChange={(v) => set({ symbol: v.replace(/[^A-Za-z0-9]/g, "").toUpperCase() })} placeholder="ORI" maxLength={LIMITS.symbol} />
+              <Input value={form.symbol} onChange={(v) => set({ symbol: v.replace(/[^A-Za-z0-9]/g, "").toUpperCase() })} placeholder={say("ORI", "WHALE")} maxLength={LIMITS.symbol} />
             </Field>
           </div>
           <Field label="Description" note={`${form.description.length} / ${LIMITS.description}`}>

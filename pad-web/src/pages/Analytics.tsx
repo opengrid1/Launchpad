@@ -1,3 +1,4 @@
+import { say } from "../lib/skin";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LIVE } from "../config";
@@ -109,7 +110,7 @@ export function Analytics() {
 
   return (
     <main className="page an">
-      <h1 className="title">Analytics</h1>
+      <h1 className="title">{say("Analytics", "Stats")}</h1>
       {!LIVE ? <Empty title="Not live yet">Numbers start with the first launch.</Empty> : error && !coins ? <Empty title="Could not reach the chain">{error}</Empty> : (
         <>
           <section className="an-hero">

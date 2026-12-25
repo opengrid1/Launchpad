@@ -1,0 +1,175 @@
+/*
+ * Bluepad. The same pages in another frame: a navy theme with one blue, squarer corners, a rail of
+ * links on the left of a wide screen, flat tabs under a narrow one, line icons in one colour.
+ * Every rule sits under .skin-bluepad, so the other site never sees it. Where the shared stylesheet
+ * sets a shape inside a media query, the override here is marked important.
+ */
+.skin-bluepad {
+  --bg: #070b14;
+  --panel: #0c1220;
+  --panel-2: #131b2e;
+  --panel-3: #1b2640;
+  --line: rgba(140, 165, 215, 0.13);
+  --line-2: rgba(140, 165, 215, 0.22);
+  --ink: #f1f5ff;
+  --ink-2: #a3b3d1;
+  --ink-3: #6c7c9d;
+  --accent: #2f6bff;
+  --accent-ink: #fff;
+  --accent-text: #74a3ff;
+  --accent-fill: #2f6bff;
+  --up: #16c784;
+  --down: #ea3943;
+  --radius: 8px;
+  --display: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.skin-bluepad body { font-size: 14.5px; }
+
+/* ---- the frame ---- */
+.skin-bluepad .bp-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.skin-bluepad .bp-mark { flex: none; display: block; }
+.skin-bluepad .bp-word { font: 800 20px/1 var(--display); letter-spacing: -0.04em; }
+.skin-bluepad .bp-word b { font-weight: 800; color: var(--accent-text); }
+
+.skin-bluepad .bp-side { position: fixed; inset: 0 auto 0 0; width: 236px; z-index: 40; display: flex; flex-direction: column; gap: 22px; padding: 20px 14px 18px; background: var(--panel); border-right: 1px solid var(--line); }
+.skin-bluepad .bp-side .bp-brand { padding: 0 8px; }
+.skin-bluepad .bp-side nav { display: flex; flex-direction: column; gap: 2px; }
+.skin-bluepad .bp-side .item { display: flex; align-items: center; gap: 11px; height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink-2); font-weight: 600; font-size: 14px; }
+.skin-bluepad .bp-side .item svg { flex: none; opacity: 0.9; }
+.skin-bluepad .bp-side .item:hover { color: var(--ink); background: var(--panel-2); }
+.skin-bluepad .bp-side .item.on { color: #fff; background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
+.skin-bluepad .bp-side .item.on svg { color: var(--accent-text); }
+.skin-bluepad .bp-side-end { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+.skin-bluepad .bp-status { display: flex; align-items: center; gap: 8px; padding: 0 4px; font: 500 12px var(--mono); color: var(--ink-3); }
+.skin-bluepad .bp-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.skin-bluepad .bp-status i.ok { background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 22%, transparent); }
+
+.skin-bluepad .bp-wallet { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--ink); font-weight: 650; font-size: 13.5px; cursor: pointer; }
+.skin-bluepad .bp-wallet:hover:not(:disabled) { border-color: var(--accent); }
+.skin-bluepad .bp-wallet .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.skin-bluepad .bp-wallet .dot.ok { background: var(--up); }
+
+.skin-bluepad .bp-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 28px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); }
+.skin-bluepad .bp-top .bp-brand.m, .skin-bluepad .bp-top-wallet { display: none; }
+.skin-bluepad .bp-search { flex: 1; max-width: 460px; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink-3); }
+.skin-bluepad .bp-search:focus-within { border-color: var(--accent); }
+.skin-bluepad .bp-search input { all: unset; flex: 1; min-width: 0; font-size: 13.5px; color: var(--ink); }
+.skin-bluepad .bp-search input::placeholder { color: var(--ink-3); }
+.skin-bluepad .bp-find { all: unset; box-sizing: border-box; display: none; place-items: center; width: 38px; height: 38px; margin-left: auto; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink-2); cursor: pointer; }
+.skin-bluepad .bp-create { margin-left: auto; height: 38px; padding: 0 16px; font-size: 13.5px; }
+
+.skin-bluepad .bp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 18px 28px 26px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+.skin-bluepad .bp-foot div { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.skin-bluepad .bp-foot a:hover { color: var(--ink); }
+
+@media (min-width: 981px) {
+  .skin-bluepad .app.bp { padding-left: 236px; }
+  /* the search lives in the bar above the page */
+  .skin-bluepad .controls .search { display: none !important; }
+  .skin-bluepad .bp-tabs { display: none !important; }
+  .skin-bluepad .page { max-width: 1320px; padding: 24px 28px 64px; }
+}
+@media (max-width: 980px) {
+  .skin-bluepad .bp-side { display: none; }
+  .skin-bluepad .bp-top { padding: 0 14px; height: 56px; gap: 10px; }
+  .skin-bluepad .bp-top .bp-brand.m { display: flex; }
+  .skin-bluepad .bp-top .bp-search, .skin-bluepad .bp-create { display: none; }
+  .skin-bluepad .bp-find { display: grid; }
+  .skin-bluepad .bp-top-wallet { display: block; }
+  .skin-bluepad .bp-top-wallet .bp-wallet { width: auto; height: 38px; padding: 0 12px; font-size: 13px; background: var(--accent); border-color: var(--accent); color: #fff; }
+  .skin-bluepad .bp-top-wallet .bp-wallet.on { background: var(--panel-2); border-color: var(--line-2); }
+  .skin-bluepad .bp-foot { padding: 16px 14px 96px; }
+  /* tabs: five equal, flat, a line over the one that is open */
+  .skin-bluepad .dock.bp-tabs { display: grid !important; grid-template-columns: repeat(5, 1fr) !important; align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: 60px !important; padding: 0 !important; background: var(--panel) !important; border-top: 1px solid var(--line); backdrop-filter: none; }
+  .skin-bluepad .dock.bp-tabs a { all: unset; cursor: pointer; display: flex !important; flex-direction: column; align-items: center; justify-content: center !important; gap: 4px !important; padding: 0 !important; color: var(--ink-3) !important; font: 600 10.5px/1 var(--sans) !important; box-shadow: inset 0 2px 0 transparent; }
+  .skin-bluepad .dock.bp-tabs a.on { color: #fff !important; box-shadow: inset 0 2px 0 var(--accent); }
+  .skin-bluepad .dock.bp-tabs a.on svg { color: var(--accent-text); }
+  .skin-bluepad .tradebar { bottom: 60px !important; }
+  .skin-bluepad .toasts { bottom: 72px !important; }
+}
+
+/* ---- shapes: squarer, flatter ---- */
+.skin-bluepad .card, .skin-bluepad .coincard, .skin-bluepad .modcard, .skin-bluepad button.modcard, .skin-bluepad .an-hero, .skin-bluepad .an-strip, .skin-bluepad .an-card,
+.skin-bluepad .fig, .skin-bluepad .apilist, .skin-bluepad .msheet, .skin-bluepad .sheet, .skin-bluepad .ltile, .skin-bluepad .empty, .skin-bluepad .skeleton { border-radius: 8px !important; }
+.skin-bluepad .btn, .skin-bluepad .seg, .skin-bluepad .seg button, .skin-bluepad .pill, .skin-bluepad .chip, .skin-bluepad .iconbtn, .skin-bluepad input, .skin-bluepad textarea, .skin-bluepad .inwrap,
+.skin-bluepad .an-hooks button, .skin-bluepad .tradebar .btn { border-radius: 6px !important; }
+.skin-bluepad .card, .skin-bluepad .coincard, .skin-bluepad .modcard, .skin-bluepad button.modcard, .skin-bluepad .an-card, .skin-bluepad .an-strip, .skin-bluepad .fig { background: var(--panel) !important; }
+.skin-bluepad .btn.primary { background: var(--accent) !important; box-shadow: none !important; }
+.skin-bluepad .btn.primary:hover:not(:disabled) { background: #4179ff !important; filter: none; }
+.skin-bluepad .btn.buy { background: var(--up); border-color: var(--up); color: #03170f; }
+.skin-bluepad .btn.sell { background: var(--down); border-color: var(--down); color: #fff; }
+.skin-bluepad .seg { background: var(--panel); }
+.skin-bluepad .seg button.on { background: var(--accent); color: #fff; box-shadow: none; }
+.skin-bluepad .seg.trade button.on.buy { background: color-mix(in srgb, var(--up) 20%, transparent); color: var(--up); }
+.skin-bluepad .seg.trade button.on.sell { background: color-mix(in srgb, var(--down) 20%, transparent); color: var(--down); }
+.skin-bluepad .pill { height: 34px; padding: 0 12px; font-size: 13px; }
+.skin-bluepad .pill.on { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: #fff; }
+.skin-bluepad .title { font: 800 24px/1.15 var(--display); letter-spacing: -0.03em; }
+.skin-bluepad .card-h h3, .skin-bluepad .an-card h3 { font-weight: 750; }
+
+/* ---- hook icons: one blue, drawn in line, in a ring ---- */
+.skin-bluepad .modico { color: var(--accent-text) !important; }
+.skin-bluepad .modico [fill-opacity] { fill-opacity: 0; }
+.skin-bluepad .modcard .ico, .skin-bluepad .an-hooks .ico, .skin-bluepad .modlist .ico, .skin-bluepad .msheet .ico, .skin-bluepad .rank .ico {
+  background: none !important; box-shadow: none !important; border: 1px solid var(--line-2); border-radius: 50% !important;
+}
+.skin-bluepad .modcard h3, .skin-bluepad .msheet h2, .skin-bluepad .modlist b { color: var(--ink) !important; }
+.skin-bluepad .modcard .more, .skin-bluepad .an-hooks .share i { color: var(--accent-text); }
+.skin-bluepad .an-hooks .share i { background: var(--accent); }
+.skin-bluepad .an-hooks button:hover { border-color: var(--accent); }
+
+/* ---- Hooks page: rows, two across, instead of tall tiles ---- */
+.skin-bluepad .modgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+.skin-bluepad .modcard, .skin-bluepad button.modcard { display: grid !important; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: start; min-height: 0 !important; padding: 14px 16px !important; }
+.skin-bluepad .modcard .ico { grid-row: 1 / span 3; width: 44px !important; height: 44px !important; margin: 0 !important; }
+.skin-bluepad .modcard .ico svg { width: 22px !important; height: 22px !important; }
+.skin-bluepad .modcard .grp { font-size: 10px !important; }
+.skin-bluepad .modcard h3 { font: 750 15px/1.3 var(--display) !important; letter-spacing: -0.01em !important; margin: 2px 0 3px !important; }
+.skin-bluepad .modcard p { font-size: 13px !important; line-height: 1.45 !important; max-width: none; }
+.skin-bluepad .modcard .ghost, .skin-bluepad .modcard .more { display: none !important; }
+.skin-bluepad button.modcard:hover { transform: none; border-color: var(--accent); }
+
+/* ---- Markets: the leaders as a strip of small cards, the list first ---- */
+.skin-bluepad .trend-head { margin-bottom: 10px; }
+.skin-bluepad .trend { gap: 8px; margin: 0; padding: 0 0 4px; scroll-padding: 0; }
+.skin-bluepad .trend-card { width: 232px; display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.skin-bluepad .trend-card:hover { border-color: var(--accent); }
+.skin-bluepad .trend-card .art { grid-row: 1 / span 2; width: 40px !important; height: 40px !important; aspect-ratio: 1; border-radius: 8px !important; border: 0; transform: none !important; }
+.skin-bluepad .trend-card .art .letter { font-size: 18px !important; }
+.skin-bluepad .trend-meta { margin: 0; gap: 6px; }
+.skin-bluepad .trend-meta .rank { font: 600 11px var(--mono) !important; color: var(--ink-3); }
+.skin-bluepad .trend-meta b { font: 750 14px var(--display) !important; letter-spacing: -0.01em; }
+.skin-bluepad .trend-meta small { font-size: 11px !important; }
+.skin-bluepad .trend-val { margin: 2px 0 0; }
+.skin-bluepad .trend-val b { font: 600 13px var(--mono) !important; letter-spacing: 0; }
+.skin-bluepad .trend-val span { font-size: 12px !important; }
+.skin-bluepad .iconbtn.soft { width: 32px; height: 32px; }
+.skin-bluepad .coincard:hover { transform: none; border-color: var(--accent); }
+.skin-bluepad .table th { background: var(--panel-2); }
+.skin-bluepad .table tbody tr.link:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* ---- coin page on a wide screen: trade on the left, chart on the right, hooks under the chart ---- */
+@media (min-width: 1100px) {
+  .skin-bluepad .coin3 { grid-template-columns: 330px minmax(0, 1fr) !important; }
+  .skin-bluepad .c-right { grid-column: 1 !important; grid-row: 1 / span 2 !important; }
+  .skin-bluepad .c-mid { grid-column: 2 !important; grid-row: 1 !important; }
+  .skin-bluepad .c-left { grid-column: 2 !important; grid-row: 2 !important; }
+}
+
+/* ---- Stats ---- */
+.skin-bluepad .an-hero { background: var(--panel) !important; }
+.skin-bluepad .an-big { font-weight: 800; }
+.skin-bluepad .pulse-cols button > i { background: var(--accent); border-radius: 2px 2px 0 0; }
+.skin-bluepad .an-row .bar i { background: var(--accent); }
+.skin-bluepad .rank .track i { background: var(--accent); }
+
+/* ---- launch form ---- */
+.skin-bluepad .ltile.on { border-color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 10%, var(--panel)) !important; }
+.skin-bluepad .lsteps button.on { color: #fff; }
+.skin-bluepad .demo-bar { font-size: 12px; }
+
+@media (max-width: 720px) {
+  .skin-bluepad .modgrid { grid-template-columns: minmax(0, 1fr) !important; }
+}
