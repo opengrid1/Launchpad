@@ -597,3 +597,70 @@
   .skin-launchlab .lab-doc-sec h2 { font-size: 21px; }
   .skin-launchlab .lab-foot-in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* =====================================================================
+   Motion and finish
+   ===================================================================== */
+.skin-launchlab { --ease: cubic-bezier(0.22, 1, 0.36, 1); scroll-behavior: smooth; }
+.skin-launchlab .lab-face { flex: none; display: inline-block; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 0 1px var(--line); }
+.skin-launchlab .lab-who { display: inline-flex; align-items: center; gap: 7px; }
+.skin-launchlab .lc-stats dd.who { display: flex; align-items: center; gap: 6px; }
+.skin-launchlab .lab-spark { display: block; overflow: visible; }
+.skin-launchlab .lab-cta.on { background: var(--ink); box-shadow: none; }
+
+/* pages arrive, they do not pop */
+@keyframes lab-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes lab-fade { from { opacity: 0; } to { opacity: 1; } }
+.skin-launchlab main { animation: lab-in 0.5s var(--ease) both; }
+/* a moved page would carry its pinned trade bar along, so that one only fades */
+.skin-launchlab main.has-tradebar { animation-name: lab-fade; }
+.skin-launchlab .lab-hero-copy > * { animation: lab-in 0.6s var(--ease) both; }
+.skin-launchlab .lab-hero-copy > *:nth-child(2) { animation-delay: 0.05s; }
+.skin-launchlab .lab-hero-copy > *:nth-child(3) { animation-delay: 0.1s; }
+.skin-launchlab .lab-hero-copy > *:nth-child(4) { animation-delay: 0.15s; }
+.skin-launchlab .lab-hero-copy > *:nth-child(5) { animation-delay: 0.2s; }
+.skin-launchlab .lab-star { animation: lab-in 0.7s 0.12s var(--ease) both; }
+.skin-launchlab .lab-grid > *, .skin-launchlab .lab-how li { animation: lab-in 0.5s var(--ease) both; }
+.skin-launchlab .lab-grid > *:nth-child(2), .skin-launchlab .lab-how li:nth-child(2) { animation-delay: 0.04s; }
+.skin-launchlab .lab-grid > *:nth-child(3), .skin-launchlab .lab-how li:nth-child(3) { animation-delay: 0.08s; }
+.skin-launchlab .lab-grid > *:nth-child(4), .skin-launchlab .lab-how li:nth-child(4) { animation-delay: 0.12s; }
+.skin-launchlab .lab-grid > *:nth-child(5) { animation-delay: 0.16s; }
+.skin-launchlab .lab-grid > *:nth-child(6) { animation-delay: 0.2s; }
+.skin-launchlab .lab-grid > *:nth-child(7) { animation-delay: 0.24s; }
+.skin-launchlab .lab-grid > *:nth-child(n + 8) { animation-delay: 0.28s; }
+.skin-launchlab .lab-about, .skin-launchlab .lab-details, .skin-launchlab .lab-trades { animation: lab-fade 0.3s ease both; }
+.skin-launchlab .sheet { animation: lab-sheet 0.38s var(--ease) both !important; }
+.skin-launchlab .sheet-back { animation: lab-fade 0.25s ease both; }
+@keyframes lab-sheet { from { transform: translateY(100%); } to { transform: none; } }
+
+/* everything that answers a pointer moves on the same curve */
+.skin-launchlab .lab-coincard, .skin-launchlab .lab-star, .skin-launchlab .lab-how li { transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.25s ease; }
+.skin-launchlab .lab-how li:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
+.skin-launchlab .btn, .skin-launchlab .lab-cta, .skin-launchlab .lab-wallet { transition: transform 0.2s var(--ease), background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s var(--ease); }
+.skin-launchlab .btn.primary:hover:not(:disabled), .skin-launchlab .lab-cta:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 16px 28px -12px rgba(113, 50, 245, 0.9); }
+.skin-launchlab .lab-nav a, .skin-launchlab .lab-tabs2 button, .skin-launchlab .lab-view button, .skin-launchlab .lab-frames button, .skin-launchlab .lab-two button, .skin-launchlab .lab-ptabs button { transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease; }
+.skin-launchlab .lab-coincard .logo, .skin-launchlab .lab-star-art .art { transition: transform 0.5s var(--ease); }
+.skin-launchlab .lab-coincard:hover .logo { transform: scale(1.06) rotate(-2deg); }
+.skin-launchlab .lab-star:hover .lab-star-art .art { transform: scale(1.04); }
+.skin-launchlab .lab-ptabs button.on::after, .skin-launchlab .lab-nav a.on::after { animation: lab-grow 0.3s var(--ease) both; transform-origin: left; }
+@keyframes lab-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* the page that is not there */
+.skin-launchlab .lab-missing { min-height: 62vh; display: grid; place-content: center; justify-items: center; text-align: center; gap: 14px; }
+.skin-launchlab .lab-missing b { font: 700 96px/1 var(--display); letter-spacing: -0.07em; color: transparent; background: linear-gradient(135deg, #a47bff, #5a1fe0); -webkit-background-clip: text; background-clip: text; }
+.skin-launchlab .lab-missing h1 { font: 700 28px var(--display); letter-spacing: -0.05em; }
+.skin-launchlab .lab-missing p { max-width: 420px; color: var(--ink-2); line-height: 1.6; }
+.skin-launchlab .lab-missing div { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+/* burn and portfolio: the shared pages, with this site's tiles */
+.skin-launchlab .stat, .skin-launchlab .statgrid .stat { border-radius: 18px; }
+.skin-launchlab .kv dt { color: var(--ink-2); }
+.skin-launchlab .kv dd { font-family: var(--mono); font-size: 13px; }
+.skin-launchlab .caps { font-family: var(--mono); letter-spacing: 0.06em; color: var(--ink-3); }
+.skin-launchlab .card-h h3 { font: 650 16px var(--display); letter-spacing: -0.03em; }
+.skin-launchlab .phero h1, .skin-launchlab .phero .title { font-family: var(--display); letter-spacing: -0.05em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-launchlab *, .skin-launchlab *::before, .skin-launchlab *::after { animation: none !important; transition: none !important; }
+  .skin-launchlab { scroll-behavior: auto; }
+}

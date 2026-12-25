@@ -13,6 +13,7 @@ import { ago, amount, num, pct, price, short, units, usd } from "../../lib/forma
 import type { Trade } from "../../lib/history";
 import { sendTx } from "../../lib/wallet";
 import { LabArrowOut, LabCheck, LabCopy, LabLoop, LabUsers } from "./icons";
+import { LabFace } from "./Spark";
 import { M } from "../../lib/modules";
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
@@ -27,7 +28,9 @@ function Copy({ value, children, label }: { value: string; children: ReactNode; 
     </button>
   );
 }
-const Who = ({ a }: { a: string }) => (explorer.address(a) ? <a className="lab-who" href={explorer.address(a)} target="_blank" rel="noreferrer">{short(a)}</a> : <span className="lab-who">{short(a)}</span>);
+const Who = ({ a }: { a: string }) => (explorer.address(a)
+  ? <a className="lab-who" href={explorer.address(a)} target="_blank" rel="noreferrer"><LabFace address={a} size={16} />{short(a)}</a>
+  : <span className="lab-who"><LabFace address={a} size={16} />{short(a)}</span>);
 
 /**
  * A coin on Launchlab: its numbers in one bar, the chart with the trade ticket beside it, and the

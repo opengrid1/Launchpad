@@ -69,7 +69,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
             <kbd>/</kbd>
           </form>
           <button className="lab-find" aria-label="Search coins" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
-          <Link to="/launch" className="lab-cta"><LabFlask size={17} />Launch a coin</Link>
+          <NavLink to="/launch" className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}><LabFlask size={17} />Launch a coin</NavLink>
           <span className="lab-net" title={LIVE && !DEMO ? "Live" : "Sample data"}><i className={LIVE && !DEMO ? "ok" : ""} />{network}</span>
           {walletButton}
         </div>

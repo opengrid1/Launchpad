@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { Analytics } from "./pages/Analytics";
 import { FlywheelPage } from "./pages/Flywheel";
 import { Modules } from "./pages/Modules";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Empty, Skeleton } from "./components/ui";
 import { Explore } from "./pages/Explore";
@@ -17,6 +17,18 @@ const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin
 const Build = lazy(() => import("./pages/Build").then((m) => ({ default: m.Build })));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
+
+/** Launchlab's page for an address that leads nowhere. */
+function LabMissing() {
+  return (
+    <main className="page lab-missing">
+      <b>404</b>
+      <h1>This page is not on the board</h1>
+      <p>The link may be old, or the address mistyped. Coins are found by name, ticker or address from the search box.</p>
+      <div><Link to="/" className="btn primary lg">Back to the board</Link><Link to="/launch" className="btn lg">Launch a coin</Link></div>
+    </main>
+  );
+}
 
 function Loading() {
   return <main className="page"><div className="col"><Skeleton height={60} /><Skeleton height={320} /></div></main>;
@@ -33,15 +45,15 @@ export default function App() {
             <Route path="/launch" element={<Launch />} />
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/how" element={<How />} />
-            <Route path="/hooks" element={<Modules />} />
-            <Route path="/modules" element={<Modules />} />
+            <Route path="/hooks" element={LAB ? <Navigate to="/" replace /> : <Modules />} />
+            <Route path="/modules" element={LAB ? <Navigate to="/" replace /> : <Modules />} />
             <Route path="/flywheel" element={<FlywheelPage />} />
-            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/analytics" element={LAB ? <Navigate to="/" replace /> : <Analytics />} />
             <Route path="/admin" element={<Admin />} />
-            <Route path="/build" element={<Build />} />
+            <Route path="/build" element={LAB ? <Navigate to="/" replace /> : <Build />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
-            <Route path="*" element={<main className="page"><Empty title="Nothing here">That page does not exist.</Empty></main>} />
+            <Route path="*" element={LAB ? <LabMissing /> : <main className="page"><Empty title="Nothing here">That page does not exist.</Empty></main>} />
           </Routes>
         </Suspense>
       </Layout>

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, DEMO, FEES, LIVE, chain } from "../config";
 import { LabArrow, LabBars, LabBolt, LabClock, LabCoin, LabCrown, LabFlask, LabGrid, LabList, LabLoop, LabPen, LabTrend, LabUsers } from "../components/lab/icons";
-import { CoinArt, CoinLogo, Empty, Spark } from "../components/ui";
+import { CoinArt, CoinLogo, Empty } from "../components/ui";
+import { LabFace, LabSpark } from "../components/lab/Spark";
 import { chainNow } from "../lib/clock";
 import { loadCoins, type Coin } from "../lib/coins";
 import { ago, num, pct, short, usd } from "../lib/format";
@@ -126,7 +127,7 @@ export function LabBoard() {
                     <p className="lab-star-kicker"><LabBolt size={14} />Most traded today</p>
                     <div className="lab-star-name"><b>{star.name}</b><span>${star.symbol}</span></div>
                     <div className="lab-star-cap"><strong>{usd(star.fdvUsd)}</strong><Change v={starAct?.change} pill /></div>
-                    <div className="lab-star-spark"><Spark points={starAct?.spark ?? []} height={56} /></div>
+                    <div className="lab-star-spark"><LabSpark points={starAct?.spark ?? []} height={60} /></div>
                     <dl>
                       <div><dt>Volume 24h</dt><dd>{act ? usd(starAct?.usd ?? 0) : "…"}</dd></div>
                       <div><dt>Trades</dt><dd>{act ? num(starAct?.trades ?? 0, 0) : "…"}</dd></div>
@@ -195,11 +196,11 @@ export function LabBoard() {
                     {tab !== "new" && !q && i < 3 ? <span className={`lc-rank r${i + 1}`}>#{i + 1}</span> : null}
                   </div>
                   <div className="lc-price"><strong>{usd(c.fdvUsd)}</strong><Change v={a?.change} pill /></div>
-                  <div className="lc-spark"><Spark points={a?.spark ?? []} height={50} /></div>
+                  <div className="lc-spark"><LabSpark points={a?.spark ?? []} height={54} /></div>
                   <dl className="lc-stats">
                     <div><dt>Volume 24h</dt><dd>{act ? usd(a?.usd ?? 0) : "…"}</dd></div>
                     <div><dt>Trades</dt><dd>{act ? num(a?.trades ?? 0, 0) : "…"}</dd></div>
-                    <div><dt>Creator</dt><dd>{short(c.creator, 3)}</dd></div>
+                    <div><dt>Creator</dt><dd className="who"><LabFace address={c.creator} size={15} />{short(c.creator, 3)}</dd></div>
                   </dl>
                   <div className="lc-foot">{tags(c)}</div>
                 </article>
