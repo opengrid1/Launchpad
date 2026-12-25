@@ -66,6 +66,26 @@ export async function loadFly(): Promise<Fly> {
   };
 }
 
+/** One burn of a coin: coins sent to the zero address, which lowers the supply for good. */
+export type Burn = { tx: `0x${string}`; from: Address; amount: bigint; time: number };
+
+/** Every burn of `coin` since the deployment started, newest first, and its supply now. */
+export async function loadBurns(coin: Address): Promise<{ burns: Burn[]; burned: bigint; supply: bigint }> {
+  const latest = await pc.getBlockNumber();
+  const [logs, supply] = await Promise.all([
+    ranged(BigInt(dep.startBlock), latest, (from, to) => lc.getContractEvents({ address: coin, abi: coinAbi, eventName: "Transfer", args: { to: ZERO }, fromBlock: from, toBlock: to })),
+    pc.readContract({ address: coin, abi: coinAbi, functionName: "totalSupply" }),
+  ]);
+  const blocks = [...new Set(logs.map((l) => l.blockNumber))];
+  const times = new Map<bigint, number>();
+  await Promise.all(blocks.map(async (b) => times.set(b, Number((await pc.getBlock({ blockNumber: b })).timestamp))));
+  const burns = logs
+    .filter((l) => l.args.from && l.args.from !== ZERO && (l.args.value ?? 0n) > 0n)
+    .map((l) => ({ tx: l.transactionHash, from: l.args.from as Address, amount: l.args.value as bigint, time: times.get(l.blockNumber) ?? 0 }))
+    .reverse();
+  return { burns, burned: burns.reduce((sum, b) => sum + b.amount, 0n), supply };
+}
+
 /** A coin as the admin sees it: the lens view plus the platform share already collected. */
 export type AdminCoin = Coin & {
   /** Platform fees already sent to the fee recipient. A raw sum: only meaningful on a coin with one market. */

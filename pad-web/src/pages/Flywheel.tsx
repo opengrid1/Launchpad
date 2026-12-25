@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom";
-import { A, BRAND, FEES, LIVE, ZERO } from "../config";
-import { loadFly, loadInfo } from "../components/admin/data";
+import { A, BRAND, FEES, LIVE, ZERO, dep, explorer } from "../config";
+import { loadBurns, loadFly, loadInfo } from "../components/admin/data";
 import { Addr, Card, Empty, KV } from "../components/ui";
-import { ago, amount, num, sameAddr, units } from "../lib/format";
+import { ago, amount, isAddress, sameAddr, units } from "../lib/format";
 import { useLoad } from "../lib/query";
+
+/** A count of coins in full: every digit of a burn matters. */
+const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 
 /** The flywheel in public: what the platform's share of the fees has bought back and burned. */
 export function FlywheelPage() {
@@ -11,7 +14,13 @@ export function FlywheelPage() {
   const { data: info } = useLoad(LIVE ? ["admin-info"] : null, loadInfo, { every: 60_000 });
   const set = !!fly && !sameAddr(fly.coin, ZERO);
   const receiving = sameAddr(info?.feeRecipient, A.furnace);
-  const burnedPct = fly ? (units(fly.burned) / 1e9) * 100 : 0;
+  // every burn of the coin counts, whoever made it: the flywheel contract, or a wallet burning what it bought
+  const coin = set ? fly!.coin : isAddress(dep.officialCoin) && !sameAddr(dep.officialCoin, ZERO) ? dep.officialCoin : undefined;
+  const { data: all } = useLoad(coin ? ["burns", coin] : null, () => loadBurns(coin!), { every: 60_000 });
+  const burned = all ? units(all.burned) : fly ? units(fly.burned) : 0;
+  const before = all ? units(all.supply) + units(all.burned) : 1e9;
+  const burnedPct = before > 0 ? (burned / before) * 100 : 0;
+  const last = all?.burns[0]?.time ?? fly?.lastBurn ?? 0;
   return (
     <main className="page">
       <h1 className="title">Flywheel</h1>
@@ -21,10 +30,10 @@ export function FlywheelPage() {
       {!LIVE ? <Empty title="Not live yet">The flywheel starts with the contracts.</Empty> : error && !fly ? <Empty title="Could not load the flywheel">{error}</Empty> : (
         <>
           <div className="figs">
-            <div className="fig"><span>burned so far</span><b>{fly ? num(units(fly.burned), 2) : "…"}</b><small>{fly ? `${burnedPct.toFixed(burnedPct < 1 ? 3 : 2)}% of the supply` : ""}</small></div>
-            <div className="fig"><span>spent on buybacks</span><b>{fly ? `${amount(fly.spent, 18, 4)} ETH` : "…"}</b><small>{fly ? `${String(fly.burns)} buys` : ""}</small></div>
-            <div className="fig"><span>waiting to be spent</span><b>{fly ? `${amount(fly.pending, 18, 4)} ETH` : "…"}</b><small>{fly ? `up to ${amount(fly.maxPerBurn, 18, 4)} ETH a buy` : ""}</small></div>
-            <div className="fig"><span>last burn</span><b>{fly ? (fly.lastBurn ? `${ago(fly.lastBurn)} ago` : "never") : "…"}</b><small>{fly ? `at most one every ${Math.round(fly.minInterval / 60)} min` : ""}</small></div>
+            <div className="fig"><span>burned so far</span><b>{fly ? whole(burned) : "…"}</b><small>{fly ? `${burnedPct.toFixed(burnedPct < 1 ? 3 : 2)}% of the supply` : ""}</small></div>
+            <div className="fig"><span>supply now</span><b>{all ? whole(units(all.supply)) : "…"}</b><small>{all ? `${all.burns.length} ${all.burns.length === 1 ? "burn" : "burns"}` : ""}</small></div>
+            <div className="fig"><span>waiting in the contract</span><b>{fly ? `${amount(fly.pending, 18, 4)} ETH` : "…"}</b><small>{fly ? `up to ${amount(fly.maxPerBurn, 18, 4)} ETH a buy` : ""}</small></div>
+            <div className="fig"><span>last burn</span><b>{fly ? (last ? `${ago(last)} ago` : "never") : "…"}</b><small>{fly ? `the contract: at most one every ${Math.round(fly.minInterval / 60)} min` : ""}</small></div>
           </div>
 
           <Card title="The contract">
@@ -35,6 +44,21 @@ export function FlywheelPage() {
               ["Contract", <Addr value={A.furnace} />],
             ]} />
             <p className="hint mt">The pace limits are set on chain. The contract has no way to send its balance anywhere but into a buyback.</p>
+          </Card>
+
+          <Card className="burns" title="Burns" hint="Every burn of the coin, newest first. A burn destroys the coins: the supply goes down for good.">
+            {!all ? <p className="muted small">Loading…</p> : all.burns.length === 0 ? <p className="muted small">No burn yet.</p> : (
+              <div className="burnlist">
+                {all.burns.map((b) => (
+                  <a key={b.tx} href={explorer.tx(b.tx)} target="_blank" rel="noreferrer">
+                    <b className="num">{whole(units(b.amount))}</b>
+                    <span>{sameAddr(b.from, A.furnace) ? "the flywheel contract" : "a buyback from fees"}</span>
+                    <em>{b.time ? `${ago(b.time)} ago` : ""}</em>
+                  </a>
+                ))}
+              </div>
+            )}
+            {fly && all && <p className="hint mt">The flywheel contract itself has spent {amount(fly.spent, 18, 4)} ETH in {String(fly.burns)} {fly.burns === 1n ? "buy" : "buys"}.</p>}
           </Card>
         </>
       )}
