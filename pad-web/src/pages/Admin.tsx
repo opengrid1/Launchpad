@@ -15,6 +15,10 @@ import { connect, sendTx, useWallet } from "../lib/wallet";
 const factoryCall = (label: string, functionName: string, args: readonly unknown[] = []) =>
   sendTx(label, { address: A.factory, abi: factoryAbi, functionName, args });
 
+/** A length of time in the largest unit that reads well. */
+const span = (seconds: number) => (seconds % 86400 === 0 ? `${seconds / 86400} day${seconds === 86400 ? "" : "s"}` : seconds % 3600 === 0 ? `${seconds / 3600} hour${seconds === 3600 ? "" : "s"}` : `${Math.round(seconds / 60)} minutes`);
+const lockOk = (minutes: string) => /^\d+$/.test(minutes.trim()) && Number(minutes) >= 3 && Number(minutes) <= 525_600;
+
 /**
  * The platform admin console. Anyone can open it and read; the contracts check
  * the admin on every admin call, and the page switches those buttons off for
@@ -30,6 +34,7 @@ export function Admin() {
   const [feeTo, setFeeTo] = useState("");
   const [confirmFee, setConfirmFee] = useState<string | null>(null);
   const [confirmPause, setConfirmPause] = useState(false);
+  const [lockMin, setLockMin] = useState("");
 
   if (!LIVE) return <main className="page"><Empty title="Nothing to manage yet">The contracts are not deployed on {chain.name}.</Empty></main>;
 
@@ -47,7 +52,8 @@ export function Admin() {
             {info && <Badge kind={isAdmin ? "accent" : undefined}>{isAdmin ? "admin" : "read only"}</Badge>}
           </div>
           <p className="muted small mt-s">
-            {chain.name}. Liquidity is held by the launchpad contract. It is not locked: the admin can remove it.
+            {chain.name}. Liquidity is held by the launchpad contract.{" "}
+            {info?.lpLock ? `It is locked for the first ${span(info.lpLock)} after a launch. After that the admin can remove it.` : "It is not locked: the admin can remove it."}
           </p>
         </div>
         {!w.address && <Button kind="primary" disabled={w.connecting} onClick={() => connect()}>Connect wallet</Button>}
@@ -119,6 +125,25 @@ export function Admin() {
             {feeAddr !== "" && !isAddress(feeAddr) && <p className="hint mt-s down">That is not a valid address.</p>}
           </Card>
         </div>
+
+        {info?.lpLock != null && (
+          <Card
+            title="Liquidity lock"
+            right={<Badge kind="accent">{span(info.lpLock)}</Badge>}
+            hint="How long a new coin's launch liquidity stays where it is. During that time nobody can remove it, the admin included. A coin keeps the lock it launched with: changing this only affects coins launched afterwards."
+          >
+            <Line>
+              <Slot min={160}><Input value={lockMin} onChange={setLockMin} placeholder="Minutes" numeric suffix="min" /></Slot>
+              <Button
+                disabled={!isAdmin || !lockOk(lockMin) || Number(lockMin) * 60 === info.lpLock} title={why ?? "Applies to coins launched from now on"}
+                onClick={async () => { if (await factoryCall(`Set the liquidity lock to ${lockMin} minutes`, "setLpLock", [Math.round(Number(lockMin) * 60)])) setLockMin(""); }}
+              >
+                Set lock
+              </Button>
+            </Line>
+            <p className="hint mt-s">{lockMin !== "" && !lockOk(lockMin) ? <span className="down">Between 3 minutes and 525,600 minutes (365 days).</span> : "The contract accepts 3 minutes at the least and 365 days at the most."}</p>
+          </Card>
+        )}
 
         <Flywheel info={info} fly={fly} pairs={pairs} />
         <Coins coins={coins} isAdmin={isAdmin} error={coinsError} />

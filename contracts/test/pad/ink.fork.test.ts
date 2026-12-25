@@ -214,6 +214,7 @@ run("Pad on a fork of Ink mainnet", function () {
     // recover LP: half of the launch position to a wallet the admin chooses
     const pos = await c.factory.positions(addr);
     const w1 = await weth.balanceOf(carol.address);
+    await ethers.provider.send("evm_increaseTime", [601]); await ethers.provider.send("evm_mine", []); // past the 10 minute lock on launch liquidity
     await c.factory.connect(admin).collect(addr, 5000, carol.address);
     expect((await c.factory.positions(addr)).liquidity).to.equal(pos.liquidity - pos.liquidity / 2n);
     expect(await weth.balanceOf(carol.address)).to.be.gt(w1);

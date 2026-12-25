@@ -148,6 +148,7 @@ export function Coins({ coins, isAdmin, error }: { coins?: AdminCoin[]; isAdmin:
                 {list.slice(0, SHOWN).map((c) => {
                   const waiting = c.markets.filter((m) => m.platformFees > 0n);
                   const empty = c.markets.every((m) => m.launchLiquidity === 0n);
+                  const left = c.unlockAt - Math.floor(Date.now() / 1000); // seconds until its launch liquidity unlocks
                   return (
                     <tr key={c.address}>
                       <td>
@@ -182,7 +183,9 @@ export function Coins({ coins, isAdmin, error }: { coins?: AdminCoin[]; isAdmin:
                           {has(c.modules, M.HOLDER_AIRDROP) && (
                             <Button small title="Finds the holders from the coin's transfers and pays each one their unclaimed rewards" onClick={() => pushRewards(c)}>Push rewards</Button>
                           )}
-                          <Button small kind="danger" disabled={!isAdmin || empty} title={why ?? "Removes a share of this coin's launch liquidity"} onClick={() => setRecover(c)}>Recover LP</Button>
+                          {left > 0
+                            ? <Button small disabled title={`This coin's launch liquidity is locked until ${new Date(c.unlockAt * 1000).toLocaleTimeString()}`}>Locked {left >= 3600 ? `${Math.ceil(left / 3600)}h` : `${Math.ceil(left / 60)}m`}</Button>
+                            : <Button small kind="danger" disabled={!isAdmin || empty} title={why ?? "Removes a share of this coin's launch liquidity"} onClick={() => setRecover(c)}>Recover LP</Button>}
                           {c.poolOnly && (
                             <Button small kind="danger" disabled={!isAdmin} title={why ?? "Lets this coin trade outside its own pool, for good"} onClick={() => setPoolOnly(c)}>Pool-only off</Button>
                           )}

@@ -1,0 +1,40 @@
+{
+  "chainId": 8453,
+  "model": "pad: one v4 hook, 25 modules + pool-only + multi-pair, 1% base split creator/platform, admin-managed liquidity",
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "keeper": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "startBlock": 75089418,
+  "platformBps": 2000,
+  "startMcapUsd8": "500000000000",
+  "launchFee": "0",
+  "contracts": {
+    "hookDeployer": "0xDE21EFDEb2C78e75D76c6dDdC9F5aFc29Ff21602",
+    "hook": "0x2482006Ab47bF6BD4357e30F793b3bD12f5720CC",
+    "bank": "0x0B05713A0272Ea1A2d8Bd3b7C367435B2F85d3F2",
+    "factory": "0x42b5F229a8e69e6aC07A81429fc4f400172d0981",
+    "router": "0x45a0117d293D45B006C9C165FCe583B0f6b491F5",
+    "furnace": "0x05d707C25bCCf5bBa54CBbD815A6d59eE2FB7145",
+    "floorVault": "0x2DcF14Fc48aeb5543DFBF7a40dfFF4F0b15FC826",
+    "holderVault": "0x7e5Abf0Ffe00251731F96FBBbFC2703531091f29",
+    "buybackVault": "0x0C4dAd4E80022F983B782D80B3B19e8ac0f3d23b",
+    "evolve": "0x2235B9Cef5D277dC7b61A6A7a6C305a948E1bB9D",
+    "dao": "0x0837e93872194d827F9A420651aeb9820F89CA49",
+    "coinDeployer": "0xa4dE78Aaa8Da0925c6F79B5E9a89a1052d96a786",
+    "agentPass": "0x26E15844b7D02a817aC90252612d963Cb1df8Ff9",
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "lens": "0x285727661b6D475e897e929115c4780dC2B3D4D1"
+  },
+  "plugins": {
+    "GatedBuy": "0x9d0836a07FF9e16C62dc27875a035825D2602466",
+    "AgentGate": "0xBe44a02cdff960B9A5C9FcA2D8f7760182627f59",
+    "NftStrategy": "0xd43ccc979414B940024C83E4CE5d00D37AE3887E",
+    "FeeForward": "0xA20673EE43fF7f7bF11e015325FC86Dd5AF6B1B7",
+    "BossRaid": "0x05D69b84A29eF20701361525F2117473a5b2E5d6",
+    "KingOfHill": "0x09c7B6b17af8748Deb537B7fF395d0e1ad18EC05",
+    "AthBreaker": "0x2a3717894a829C2585ECcc119280b82f6DE3Add4",
+    "MemoryHook": "0xa8C486104E6AD3e8FA1A2701317a4078bAd88D43",
+    "BuilderCode": "0x4011fb22794C0ff5be002C0BD1f668A8ef1f0790",
+    "VelocityFee": "0x95AdA19b1b2C9aB736A9E8F0FB4F92ED8e946122"
+  }
+}

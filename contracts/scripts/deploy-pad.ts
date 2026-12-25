@@ -95,12 +95,14 @@ async function main() {
     contracts: s.addresses, plugins: s.plugins,
   };
   mkdirSync(join(__dirname, "../deployments"), { recursive: true });
-  const file = join(__dirname, `../deployments/${network.name}-pad.json`);
+  // PAD_TAG=test keeps a trial deployment apart: its record gets the tag, and the website's file is left alone
+  const tag = process.env.PAD_TAG ?? "";
+  const file = join(__dirname, `../deployments/${network.name}-pad${tag ? "." + tag : ""}.json`);
   writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
   console.log("written", file);
 
   // the website reads its addresses from this file
-  if (NETS[chainId] && network.name !== "hardhat" && network.name !== "localhost") {
+  if (!tag && NETS[chainId] && network.name !== "hardhat" && network.name !== "localhost") {
     const site = {
       chainId, chainName: net.name, rpcUrl: net.rpcUrl, logsRpcUrl: net.logsRpcUrl, explorerUrl: net.explorerUrl, blockTime: net.blockTime, logsRange: net.logsRange,
       startBlock: out.startBlock, admin, cronWallet: keeper, officialCoin: ethers.ZeroAddress,

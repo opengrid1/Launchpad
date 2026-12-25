@@ -68,6 +68,7 @@ describe("Pad pool-only coins and multi-pair launches", function () {
     it("the admin can still recover LP, and can switch the rule off once for good", async () => {
       const { coin, addr } = await poolOnly();
       await buy(p, p.alice, addr, E(1));
+      await ethers.provider.send("evm_increaseTime", [601]); await ethers.provider.send("evm_mine", []); // past the 10 minute lock on launch liquidity
       await p.factory.connect(p.admin).collect(addr, 5000, p.carol.address);
       expect(await coin.balanceOf(p.carol.address)).to.be.gt(0n);
 
@@ -188,6 +189,7 @@ describe("Pad pool-only coins and multi-pair launches", function () {
       await buy(p, p.alice, addr, E(1));
       await p.router.connect(p.bob).buyOn(addr, USDC, 1_000_000_000n, 0, p.bob.address);
       await expect(p.factory.connect(p.alice).collectMarket(addr, USDC, 10000, p.alice.address)).to.be.revertedWithCustomError(p.factory, "NotProtocolAdmin");
+      await ethers.provider.send("evm_increaseTime", [601]); await ethers.provider.send("evm_mine", []); // past the 10 minute lock on launch liquidity
       await p.factory.connect(p.admin).collectMarket(addr, USDC, 10000, p.carol.address);
       expect(await usdc.balanceOf(p.carol.address)).to.be.closeTo(970_000_000n, 1_000_000n);
       expect((await p.factory.marketPositions(addr, USDC)).liquidity).to.equal(0n);

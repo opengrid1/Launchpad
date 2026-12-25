@@ -412,10 +412,38 @@ describe("Pad core: fee engine, sinks and platform admin", function () {
       await expect(p.factory.connect(p.admin).setQuoteAsset(p.WETH, false, 0, ethers.ZeroAddress)).to.be.revertedWithCustomError(p.factory, "InvalidParams");
     });
 
+    it("launch liquidity is locked for the first minutes; the lock a coin launched with cannot be shortened", async () => {
+      expect(await p.factory.lpLock()).to.equal(600n);
+      const { addr } = await launch(p);
+      await buy(p, p.alice, addr, E(1));
+      const unlockAt = await p.factory.lpUnlockAt(addr);
+      const now = (await ethers.provider.getBlock("latest"))!.timestamp;
+      expect(Number(unlockAt) - now).to.be.within(590, 600);
+      await expect(p.factory.connect(p.admin).collect(addr, 5000, p.carol.address)).to.be.revertedWithCustomError(p.factory, "LiquidityLocked");
+
+      // the admin sets the lock for later launches, inside the contract's bounds, and nobody else can
+      await expect(p.factory.connect(p.alice).setLpLock(3600)).to.be.revertedWithCustomError(p.factory, "NotProtocolAdmin");
+      await expect(p.factory.connect(p.admin).setLpLock(179)).to.be.revertedWithCustomError(p.factory, "InvalidParams");
+      await expect(p.factory.connect(p.admin).setLpLock(366 * 86400)).to.be.revertedWithCustomError(p.factory, "InvalidParams");
+      await p.factory.connect(p.admin).setLpLock(180);
+      expect(await p.factory.lpUnlockAt(addr), "a coin already launched keeps its lock").to.equal(unlockAt);
+      const later = await launch(p, { name: "Later", symbol: "LATER" });
+      const t = (await ethers.provider.getBlock("latest"))!.timestamp;
+      expect(Number(await p.factory.lpUnlockAt(later.addr)) - t).to.be.within(170, 180);
+
+      await ethers.provider.send("evm_increaseTime", [300]); await ethers.provider.send("evm_mine", []);
+      await expect(p.factory.connect(p.admin).collect(addr, 5000, p.carol.address), "the first coin is still locked").to.be.revertedWithCustomError(p.factory, "LiquidityLocked");
+      await p.factory.connect(p.admin).collect(later.addr, 5000, p.carol.address); // the later coin's 3 minutes are over
+      await ethers.provider.send("evm_increaseTime", [300]); await ethers.provider.send("evm_mine", []);
+      await p.factory.connect(p.admin).collect(addr, 5000, p.carol.address);
+      await p.factory.connect(p.admin).setLpLock(600);
+    });
+
     it("recover LP: the admin pulls a share of a coin's launch liquidity to a wallet it chooses", async () => {
       const { coin, addr } = await launch(p);
       await buy(p, p.alice, addr, E(2));
       const pos0 = await p.factory.positions(addr);
+      await ethers.provider.send("evm_increaseTime", [601]); await ethers.provider.send("evm_mine", []); // past the 10 minute lock on launch liquidity
       await p.factory.connect(p.admin).collect(addr, 5000, p.carol.address);
       const pos1 = await p.factory.positions(addr);
       expect(pos1.liquidity).to.equal(pos0.liquidity - pos0.liquidity / 2n);

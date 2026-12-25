@@ -102,6 +102,14 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     int24 public constant TICK_SPACING = 60;
     uint24 public constant LP_FEE = 0;
     uint256 public constant FEED_MAX_AGE = 1 days;
+    /// @notice A coin's launch liquidity cannot be taken out before `lpUnlockAt[coin]`: the launch time plus
+    ///         the lock in force when it launched. Nobody can shorten it for a coin already launched. After
+    ///         that time the platform admin can recover it (`collect`).
+    uint32 public constant MIN_LP_LOCK = 3 minutes;
+    uint32 public constant MAX_LP_LOCK = 365 days;
+    /// @notice The lock new launches get, in seconds.
+    uint32 public lpLock = 10 minutes;
+    mapping(address => uint64) public lpUnlockAt;
     uint256 public constant MAX_MARKETS = 5;
 
     /// @notice Opening market cap in USD (8 decimals).
@@ -217,9 +225,11 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     event FeeRecipientSet(address indexed recipient);
     event LaunchesPausedSet(bool paused);
     event Collected(address indexed token, uint128 liquidityRemoved, uint256 tokenAmount, uint256 pairAmount, address indexed recipient);
+    event LpLockSet(uint32 lockSeconds);
 
     error LaunchesPaused();
     error InvalidParams();
+    error LiquidityLocked();
     error PairNotAllowed();
     error BadValue();
     error BadPlugin();
@@ -285,6 +295,14 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         if (recipient == address(0)) revert InvalidParams();
         feeRecipient = recipient;
         emit FeeRecipientSet(recipient);
+    }
+
+    /// @notice Set how long the launch liquidity of coins launched from now on stays locked.
+    ///         Coins already launched keep the lock they launched with.
+    function setLpLock(uint32 lockSeconds) external onlyProtocolAdmin {
+        if (lockSeconds < MIN_LP_LOCK || lockSeconds > MAX_LP_LOCK) revert InvalidParams();
+        lpLock = lockSeconds;
+        emit LpLockSet(lockSeconds);
     }
 
     /// @notice Approve, re-price or retire a pair asset. A Chainlink-style feed,
@@ -371,6 +389,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         returns (uint256 tokenAmount, uint256 pairAmount)
     {
         if (liquidityBps == 0 || liquidityBps > 10_000 || recipient == address(0)) revert InvalidParams();
+        if (block.timestamp < lpUnlockAt[token]) revert LiquidityLocked();
         Position storage pos = marketPositions[token][quote];
         uint128 held = pos.liquidity;
         uint128 removed = uint128((uint256(held) * liquidityBps) / 10_000);
@@ -446,6 +465,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             if (isDao) IDaoReg(dao).register(id, token, p.dao);
         }
 
+        lpUnlockAt[token] = uint64(block.timestamp) + lpLock;
         listings[token] =
             Listing({creator: msg.sender, pair: p.quote, modules: modules, createdAt: uint64(block.timestamp), poolId: poolId});
         allTokens.push(token);
