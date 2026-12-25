@@ -23,11 +23,20 @@ const icons = {
   search: <I><circle cx="9" cy="9" r="5.300" /><path d="m13 13 4 4" /></I>,
 };
 
-/** The Bluepad mark: a board of pads, lit from the lowest corner to the highest. The shape comes from brand/bluepad.cjs. */
+/** The Bluepad mark: a launch stack, three slabs seen at an angle with a spark above. The shape comes from brand/bluepad.cjs. */
 export function BlueMark({ size = 30 }: { size?: number }) {
+  const face = (cy: number, side: number, r: number, fill: string) =>
+    <rect x={-side / 2} y={-side / 2} width={side} height={side} rx={r} fill={fill} transform={`translate(32 ${cy}) scale(1 ${PAD.squash}) rotate(45)`} />;
   return (
     <svg className="bp-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      {PAD.pads.map((p) => <rect key={`${p.x}-${p.y}`} x={p.x} y={p.y} width={PAD.size} height={PAD.size} rx={PAD.radius} fill={p.fill} />)}
+      {PAD.slabs.map((s) => (
+        <g key={s.cy}>
+          {face(s.cy + s.thick, s.size, s.r, s.side)}
+          <rect x={32 - (s.size * 0.7071 - s.r * PAD.tip)} y={s.cy} width={2 * (s.size * 0.7071 - s.r * PAD.tip)} height={s.thick} fill={s.side} />
+          {face(s.cy, s.size, s.r, s.top)}
+        </g>
+      ))}
+      {face(PAD.spark.cy, PAD.spark.size, PAD.spark.r, PAD.spark.fill)}
     </svg>
   );
 }
