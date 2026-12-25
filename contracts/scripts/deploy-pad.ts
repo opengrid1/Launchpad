@@ -1,7 +1,7 @@
 import { ethers, network } from "hardhat";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
-import { NETS, BIT, addr, deployStack, readFeedUsd8 } from "./pad-lib";
+import { NETS, BASE, BIT, addr, deployStack, readFeedUsd8, seedable } from "./pad-lib";
 
 // Deploys the pad launchpad: one Uniswap v4 hook, the fee bank, the vaults,
 // Evolve + DAO, the 10 plugin modules, the factory, the router and the Furnace.
@@ -58,9 +58,12 @@ async function main() {
   const s = await deployStack({
     poolManager: PM, weth: WETH, wethFeed: feed, wethUsd8, admin, attester: process.env.ATTESTER ?? admin,
     startMcapUsd8, launchFee, platformBps, swapRouter: process.env.SWAP_ROUTER ?? ethers.ZeroAddress,
+    // on Base the deploy lists the pair assets itself; on Ink the admin lists them afterwards, as before
+    pairs: !local && process.env.SEED_PAIRS !== "0" && chainId === BASE.chainId ? seedable(net.pairs) : [],
     log: console.log,
   });
   const { factory, router, bank } = s.contracts;
+  const seeded = Number(await factory.quoteCount()) - 1;
   console.log(`wired; factory ownership renounced. Gas used: ${s.gasUsed}. ETH/USD now: ${await factory.ethUsd8()}`);
 
   if (local) {
@@ -114,9 +117,10 @@ Next, from the admin wallet (${admin}):
   2. Furnace.setKeeper(${keeper})          turns the automatic burns on
   3. NftStrategy.setKeeper / listCollection / setMarket, if NFT Strategy is used
   4. BuilderCode.setVenue(<venue>), if Builder Code is used
-  5. PadFactory.setQuoteAsset(<asset>, true, <usd8>, <feed>) for each extra pair asset
-     (the Admin page of the website lists the known Ink assets and fills these in):`);
-  for (const q of net.pairs) {
+  5. PadFactory.setQuoteAsset(<asset>, true, <usd8>, <feed>) for each extra pair asset${seeded ? `
+     (${seeded} were listed by this deploy; nothing to do unless you add one)` : `
+     (the Admin page of the website lists the known assets and fills these in):`}`);
+  for (const q of seeded ? [] : net.pairs) {
     const usd8 = q.usd > 0 ? BigInt(Math.round(q.usd * 1e8)) : 0n;
     console.log(`       ${q.symbol.padEnd(7)} ${q.address}  usd8 ${usd8 === 0n && !q.feed ? "<current price * 1e8>" : usd8}  feed ${q.feed || ethers.ZeroAddress}`);
   }

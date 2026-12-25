@@ -53,3 +53,37 @@ describe("pad: opening price on any pair asset", () => {
     });
   }
 });
+
+/** Pair assets a deployment starts with: listed by the deployer while wiring, and never after. */
+describe("pad: pair assets listed at deploy", () => {
+  it("the deployer lists them before giving up ownership, and cannot after; the admin still can", async () => {
+    const [deployer, admin, other] = await ethers.getSigners();
+    const d = async (name: string, ...args: any[]) => { const c: any = await (await ethers.getContractFactory(name)).deploy(...args); await c.waitForDeployment(); return c; };
+    const pm: any = await d("MockToken", "stand-in", "PM", 18); // any contract will do where an address must hold code
+    const weth = await d("MockWETH");
+    const a = await d("MockToken", "Dollar", "USD", 6), b = await d("MockToken", "Stock", "STK", 8), c = await d("MockToken", "Late", "LATE", 18);
+    const x = await pm.getAddress(), deps = {
+      poolManager: x, hook: x, bank: x, weth: await weth.getAddress(), wethFeed: ethers.ZeroAddress, wethUsd8: 3000n * 10n ** 8n,
+      coinDeployer: x, floorVault: x, holderVault: x, buybackVault: x, evolve: x, dao: x,
+    };
+    const f: any = await d("PadFactory", deployer.address, admin.address, deps, x, 5_000n * 10n ** 8n, 0n, [], []);
+    const A = await a.getAddress(), B = await b.getAddress(), C = await c.getAddress(), feed = await pm.getAddress();
+
+    await expect(f.connect(other).seedQuoteAssets([A], [10n ** 8n], [ethers.ZeroAddress])).to.be.reverted; // not the deployer
+    await expect(f.seedQuoteAssets([A, B], [10n ** 8n], [ethers.ZeroAddress, ethers.ZeroAddress])).to.be.reverted; // lists of different lengths
+    await expect(f.seedQuoteAssets([A], [0n], [ethers.ZeroAddress])).to.be.reverted; // no price and no feed
+    await expect(f.seedQuoteAssets([other.address], [10n ** 8n], [ethers.ZeroAddress])).to.be.reverted; // not a token
+    await f.seedQuoteAssets([A, B], [10n ** 8n, 0n], [ethers.ZeroAddress, feed]);
+    expect(await f.quoteCount()).to.equal(3n); // ETH, and the two
+    expect((await f.quoteAssets(A)).approved).to.equal(true);
+    expect(await f.quoteUsd8(A)).to.equal(10n ** 8n);
+    expect((await f.quoteAssets(B)).feed).to.equal(feed);
+
+    await f.renounceOwnership();
+    await expect(f.seedQuoteAssets([C], [10n ** 8n], [ethers.ZeroAddress])).to.be.reverted; // wiring is over
+    await f.connect(admin).setQuoteAsset(C, true, 2n * 10n ** 8n, ethers.ZeroAddress); // the admin's way is unchanged
+    await f.connect(admin).setQuoteAsset(A, false, 10n ** 8n, ethers.ZeroAddress);
+    expect(await f.quoteCount()).to.equal(4n);
+    expect((await f.quoteAssets(A)).approved).to.equal(false);
+  });
+});

@@ -128,6 +128,10 @@ export function StepPair({ form, set, ctx, f, why }: StepProps) {
     set({ multi: true, markets: form.markets.length >= 2 ? form.markets : [{ quote: f.primaryAddr, pct: "50" }, { quote: second?.address ?? "", pct: "50" }] });
   };
   const multiWhy = why.multi ?? (ctx.quotes.length < 2 ? "Needs at least 2 approved pair assets." : undefined);
+  // with many pair assets the list gets a search box; the one picked always stays in view
+  const [find, setFind] = useState("");
+  const many = ctx.quotes.length > 12, want = find.trim().toLowerCase();
+  const shown = !want ? ctx.quotes : ctx.quotes.filter((q) => same(q.address, f.primaryAddr) || `${label(q)} ${pairInfo(label(q)).label} ${pairInfo(label(q)).ticker}`.toLowerCase().includes(want));
 
   return (
     <div className="stack">
@@ -135,8 +139,10 @@ export function StepPair({ form, set, ctx, f, why }: StepProps) {
         {form.multi ? (
           <p className="muted small">This coin launches on several pairs. Set them below.</p>
         ) : (
-          <div className="lpairs">
-            {ctx.quotes.map((q) => (
+          <>
+          {many && <input className="lpairs-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder={`Search ${ctx.quotes.length} pair assets`} aria-label="Search pair assets" />}
+          <div className={many ? "lpairs many" : "lpairs"}>
+            {shown.map((q) => (
               <button key={q.address} type="button" className={same(q.address, f.primaryAddr) ? "on" : ""} onClick={() => set({ quote: q.address.toLowerCase() })}>
                 <AssetDot symbol={label(q)} wide />
                 <b>{label(q)}</b>
@@ -144,6 +150,7 @@ export function StepPair({ form, set, ctx, f, why }: StepProps) {
               </button>
             ))}
           </div>
+          </>
         )}
         {!form.multi && f.primary && (
           <p className="hint mt-s">

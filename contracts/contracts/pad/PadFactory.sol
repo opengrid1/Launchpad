@@ -292,6 +292,21 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     ///         new launches on the asset; existing coins keep trading. ETH cannot
     ///         be retired.
     function setQuoteAsset(address asset, bool approved, uint256 usd8, address feed) external onlyProtocolAdmin {
+        _setQuoteAsset(asset, approved, usd8, feed);
+    }
+
+    /// @notice List the pair assets a deployment starts with, in one call. Only the deployer can call
+    ///         it, and only while wiring: the deployer's ownership is renounced when wiring ends, and
+    ///         from then on pair assets are the admin's alone (setQuoteAsset).
+    function seedQuoteAssets(address[] calldata assets, uint256[] calldata usd8s, address[] calldata feeds)
+        external
+        onlyOwner
+    {
+        if (assets.length != usd8s.length || assets.length != feeds.length) revert InvalidParams();
+        for (uint256 i = 0; i < assets.length; i++) _setQuoteAsset(assets[i], true, usd8s[i], feeds[i]);
+    }
+
+    function _setQuoteAsset(address asset, bool approved, uint256 usd8, address feed) internal {
         if (asset == address(0) || asset.code.length == 0) revert InvalidParams();
         if (approved && usd8 == 0 && feed == address(0)) revert InvalidParams();
         if (!approved && asset == weth) revert InvalidParams();

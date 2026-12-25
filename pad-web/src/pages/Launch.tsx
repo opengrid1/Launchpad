@@ -1,4 +1,5 @@
-import { say } from "../lib/skin";
+import { BLUE, say } from "../lib/skin";
+import { BASE_PAIRS } from "../lib/pairs";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { parseEventLogs, type Address } from "viem";
@@ -6,7 +7,7 @@ import { agentPassAbi, erc20Abi, factoryAbi, nftStrategyAbi } from "../abi";
 import { FeeLines, Preview, StepCoin, StepFees, StepPair, StepPot, StepProtection, type Facts } from "../components/launch/steps";
 import { Badge, Bar, Button, Card, Empty, KV, Notice, Skeleton } from "../components/ui";
 import { Num } from "../components/launch/fields";
-import { A, FEES, LIVE, PLUGINS, ZERO } from "../config";
+import { A, DEMO, FEES, LIVE, PLUGINS, ZERO } from "../config";
 import { pc } from "../lib/chain";
 import { amount, isAddress, usd } from "../lib/format";
 import {
@@ -76,6 +77,11 @@ const p100 = (bps: number) => `${(bps / 100).toFixed(2).replace(/\.?0+$/, "")}%`
 // ---------------------------------------------------------------------------
 // Reads
 // ---------------------------------------------------------------------------
+
+/** In the Bluepad preview, which runs on sample data, the pair step shows the assets Base will list. */
+const PREVIEW_QUOTES: QuoteInfo[] = DEMO && BLUE
+  ? BASE_PAIRS.map((q) => ({ address: q.kind === "native" ? A.weth : q.address, symbol: q.symbol, decimals: q.decimals, usd8: BigInt(Math.round((q.kind === "native" ? 1584 : q.usd) * 1e8)) }))
+  : [];
 
 /** What the factory allows right now: pair assets, the launch fee, whether launches are open. */
 async function loadChain() {
@@ -172,7 +178,7 @@ export function Launch() {
 
   const ctx: LaunchCtx = useMemo(() => ({
     weth: A.weth,
-    quotes: chain.data?.quotes ?? [],
+    quotes: PREVIEW_QUOTES.length ? PREVIEW_QUOTES : chain.data?.quotes ?? [],
     launchFee: chain.data?.launchFee ?? 0n,
     startMcapUsd: chain.data?.startMcapUsd,
     paused: chain.data?.paused,

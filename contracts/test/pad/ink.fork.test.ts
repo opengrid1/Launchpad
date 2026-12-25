@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { ethers, network } from "hardhat";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { INK as INK_NET, BASE, HOOK_FLAGS, BIT, deployStack, readFeedUsd8 } from "../../scripts/pad-lib";
+import { INK as INK_NET, BASE, BASE_PAIRS, HOOK_FLAGS, BIT, deployStack, readFeedUsd8, seedable } from "../../scripts/pad-lib";
 import { M, SINK, E, coder, expectInnerRevert } from "./fixture";
 
 /**
@@ -15,7 +15,8 @@ import { M, SINK, E, coder, expectInnerRevert } from "./fixture";
 const run = process.env.FORK === "1" ? describe : describe.skip;
 const enc = (types: string[], values: any[]) => coder.encode(types, values);
 // the same rehearsal runs against Base with FORK_CHAIN=base: only the addresses differ
-const INK = process.env.FORK_CHAIN === "base" ? BASE : INK_NET;
+const ON_BASE = process.env.FORK_CHAIN === "base";
+const INK = ON_BASE ? BASE : INK_NET;
 const INK_BLOCK_GAS_LIMIT = 30_000_000n;
 
 run("Pad on a fork of Ink mainnet", function () {
@@ -67,6 +68,7 @@ run("Pad on a fork of Ink mainnet", function () {
     s = await deployStack({
       poolManager: INK.poolManager, weth: INK.weth, wethFeed: INK.ethUsdFeed, wethUsd8: feedUsd8, admin: INK.admin,
       attester: INK.admin, startMcapUsd8: 5_000n * 10n ** 8n, launchFee: 0n, platformBps: 2000, swapRouter: ethers.ZeroAddress,
+      pairs: ON_BASE ? seedable(BASE_PAIRS) : [], // on Base the deploy lists the pair assets itself
     });
     c = s.contracts;
     weth = await ethers.getContractAt("MockWETH", INK.weth); // same deposit / withdraw / ERC-20 surface as WETH9
@@ -95,6 +97,19 @@ run("Pad on a fork of Ink mainnet", function () {
     expect(await c.furnace.admin()).to.equal(ethers.getAddress(INK.admin));
     // every deployment transaction fits in one Ink block by a wide margin
     for (const a of Object.values(s.addresses)) expect((await ethers.provider.getCode(a as string)).length).to.be.gt(2);
+  });
+
+  it("on Base, the deploy lists every pair asset, each with a price", async function () {
+    if (!ON_BASE) return this.skip();
+    expect(await c.factory.quoteCount()).to.equal(BigInt(BASE_PAIRS.length + 1));
+    expect(await c.factory.owner(), "the deployer keeps no power").to.equal(ethers.ZeroAddress);
+    for (const q of BASE_PAIRS) {
+      const on = await c.factory.quoteAssets(q.address);
+      expect(on.approved, q.symbol).to.equal(true);
+      const usd = Number(await c.factory.quoteUsd8(q.address)) / 1e8;
+      expect(usd / q.usd, `${q.symbol} is priced near $${q.usd}`).to.be.within(0.85, 1.15);
+    }
+    await expect(c.factory.connect(deployer).seedQuoteAssets([INK.weth], [1n], [ethers.ZeroAddress])).to.be.reverted;
   });
 
   it("launches and trades on the real PoolManager, with fees in real WETH", async () => {

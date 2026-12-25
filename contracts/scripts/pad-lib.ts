@@ -1,4 +1,5 @@
 import { ethers } from "hardhat";
+import { BASE_PAIRS } from "./base-pairs";
 
 // The deployment of the pad launchpad, shared by scripts/deploy-pad.ts and the
 // Ink fork test, so the test rehearses exactly what the script sends.
@@ -89,6 +90,20 @@ export const BASE = {
 };
 
 /**
+ * Pair assets on Base, in ./base-pairs.ts: USDC, cbBTC, cbZEC and the Coinbase tokenized stocks that
+ * either have a Chainlink feed or a pool of at least $10,000 against USDC, WETH or cbBTC. The stocks
+ * and cbZEC are B20 tokens, native to Base: their addresses hold a one-byte stub, not a contract, and
+ * a local fork cannot run them, so they are checked on the live chain (symbol, decimals, feed, and a
+ * simulated transfer out of the Uniswap v4 PoolManager). Unlike Ink, these are listed by the deploy
+ * itself (PadFactory.seedQuoteAssets), before the deployer gives up ownership.
+ */
+export { BASE_PAIRS };
+
+/** The pair assets a deploy lists by itself: those with a price to list them at. */
+export const seedable = (pairs: { address: string; usd: number; feed: string }[]) =>
+  pairs.filter((q) => q.usd > 0 || q.feed).map((q) => ({ address: q.address, usd8: BigInt(Math.round(q.usd * 1e8)), feed: q.feed || ethers.ZeroAddress }));
+
+/**
  * What the deploy script and the website need to know about each chain. `blockTime` is in seconds
  * and `logsRange` is how many blocks one event query may cover on `logsRpcUrl`.
  */
@@ -102,7 +117,7 @@ export const NETS: Record<number, typeof INK & {
   },
   8453: {
     ...BASE, name: "Base", rpcUrl: "https://mainnet.base.org", logsRpcUrl: "https://base-rpc.publicnode.com",
-    explorerUrl: "https://basescan.org", blockTime: 0.2, logsRange: 45_000, pairs: [], routes: {},
+    explorerUrl: "https://basescan.org", blockTime: 0.2, logsRange: 45_000, pairs: BASE_PAIRS, routes: {},
   },
 };
 
@@ -136,6 +151,8 @@ export type StackConfig = {
   launchFee: bigint;
   platformBps: number;
   swapRouter: string;
+  /** Pair assets to list during wiring, while the deployer still owns the factory. */
+  pairs?: { address: string; usd8: bigint; feed: string }[];
   log?: (line: string) => void;
 };
 
@@ -235,6 +252,13 @@ export async function deployStack(cfg: StackConfig) {
   const router = await d("PadRouter", PM, FACTORY, WETH);
   const ROUTER = await router.getAddress();
   await count(await factory.setConverter(ROUTER));
+  // the pair assets the deployment starts with, a batch at a time
+  const pairs = cfg.pairs ?? [];
+  for (let i = 0; i < pairs.length; i += 25) {
+    const part = pairs.slice(i, i + 25);
+    await count(await factory.seedQuoteAssets(part.map((q) => addr(q.address)), part.map((q) => q.usd8), part.map((q) => addr(q.feed))));
+  }
+  if (pairs.length) log(`listed ${pairs.length} pair assets`);
   await count(await factory.renounceOwnership());
   // read-only views for the website
   const lens = await d("PadLens", FACTORY);

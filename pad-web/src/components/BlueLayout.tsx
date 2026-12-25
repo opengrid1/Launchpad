@@ -76,7 +76,7 @@ export function BlueLayout({ children }: { children: ReactNode }) {
         </nav>
         <div className="bp-side-end">
           {walletButton}
-          <p className="bp-status"><i className={LIVE && !DEMO ? "ok" : ""} />{chain.name} · {DEMO ? "sample data" : LIVE ? "live" : "soon"}</p>
+          <p className="bp-status"><i className={LIVE && !DEMO ? "ok" : ""} />{DEMO ? "Base" : chain.name} · {DEMO ? "sample data" : LIVE ? "live" : "soon"}</p>
         </div>
       </aside>
 

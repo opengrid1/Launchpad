@@ -4,7 +4,7 @@ import { factoryAbi } from "../../abi";
 import { Addr, Badge, Button, Empty, Input, Skeleton } from "../ui";
 import { isAddress, parseAmount, sameAddr, usd } from "../../lib/format";
 import { sendTx } from "../../lib/wallet";
-import { INK_CHAIN_ID, INK_PAIRS } from "../../lib/pairs";
+import { BASE_CHAIN_ID, BASE_PAIRS, INK_CHAIN_ID, INK_PAIRS } from "../../lib/pairs";
 import { hasPoolPrice, poolPriceUsd } from "../../lib/venue";
 import type { Pair } from "./data";
 import { ADMIN_ONLY, Confirm, Line, Slot } from "./parts";
@@ -89,7 +89,8 @@ export function Pairs({ pairs, isAdmin, error }: { pairs?: Pair[]; isAdmin: bool
   const newFeedOk = isAddress(feed.trim());
   const known = pairs?.some((p) => sameAddr(p.address, asset.trim()));
   // on Ink, the assets we know and the admin has not listed yet
-  const presets = chain.id === INK_CHAIN_ID && pairs ? INK_PAIRS.filter((k) => !pairs.some((q) => sameAddr(q.address, k.address))) : [];
+  const catalog = chain.id === INK_CHAIN_ID ? INK_PAIRS : chain.id === BASE_CHAIN_ID ? BASE_PAIRS : [];
+  const presets = pairs ? catalog.filter((k) => !pairs.some((q) => sameAddr(q.address, k.address))) : [];
   const canAdd = isAddress(asset.trim()) && !known && (newUsd8 > 0n || newFeedOk) && (feed.trim() === "" || newFeedOk);
 
   return (
