@@ -12,7 +12,7 @@ const SKINS = {
   bluepad: {
     name: "Bluepad", url: "https://bluepad.fun", icon: "/icon-blue.svg", touch: "/brand/bluepad-pfp.png", theme: "#070b14",
     desc: "Launch a coin on Base in one transaction. Pick its hooks, keep 80% of the base fee.",
-    image: "https://bluepad.fun/brand/bluepad-banner.png", card: "summary_large_image", x: "",
+    image: "https://bluepad.fun/brand/bluepad-banner.png", card: "summary_large_image", x: "@bluepad_fun",
   },
 } as const;
 const skin = SKINS[process.env.VITE_SKIN === "bluepad" ? "bluepad" : "origink"];

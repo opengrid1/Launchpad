@@ -61,7 +61,7 @@ export const BRAND = BLUE
   ? {
     name: String(import.meta.env.VITE_BRAND_NAME ?? "Bluepad"),
     tagline: "Launch a coin on Base. Pick its hooks. Keep 80% of the base fee.",
-    x: String(import.meta.env.VITE_BRAND_X ?? ""),
+    x: String(import.meta.env.VITE_BRAND_X ?? "https://x.com/bluepad_fun"),
   }
   : {
     name: String(import.meta.env.VITE_BRAND_NAME ?? "Origink"),
