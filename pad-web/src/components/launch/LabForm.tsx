@@ -2,8 +2,9 @@ import { useState, type ReactNode } from "react";
 import { DEMO, FEES } from "../../config";
 import { amount, usd } from "../../lib/format";
 import { LIMITS, toBps, type LaunchCtx, type LaunchForm } from "../../lib/launch";
-import { LabArrow, LabBars, LabBolt, LabCheck, LabCoin, LabFlask, LabLoop, LabPercent, LabPen, LabUsers } from "../lab/icons";
-import { Button, Field, Input, Notice, Seg } from "../ui";
+import { IconGlobe, IconTelegram, IconXLogo } from "../icons";
+import { LabArrow, LabBolt, LabCoin, LabLoop, LabPercent, LabPen, LabUsers } from "../lab/icons";
+import { AssetDot, Button, Field, Input, Notice, Seg } from "../ui";
 import type { Facts } from "./steps";
 
 /** What the short form starts from: the snipe tax is always on, everything else is off. */
@@ -27,6 +28,16 @@ function Row(p: { icon: ReactNode; title: ReactNode; note: ReactNode; children: 
 
 function Switch(p: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
   return <button type="button" role="switch" aria-checked={p.on} aria-label={p.label} disabled={p.disabled} className={`lab-switch ${p.on ? "on" : ""}`} onClick={() => p.onChange(!p.on)}><i /></button>;
+}
+
+/** A link of the coin: a mark, then the address, on a line of its own. */
+function LinkRow(p: { icon: ReactNode; label: string; value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <label className="lab-linkrow">
+      {p.icon}
+      <input value={p.value} onChange={(e) => p.onChange(e.target.value.trim())} placeholder={p.placeholder} maxLength={LIMITS.url} aria-label={p.label} spellCheck={false} autoComplete="off" />
+    </label>
+  );
 }
 
 /**
@@ -58,9 +69,11 @@ export function LabForm(p: {
   const totalBps = FEES.baseBps + taxBps;
   const sideBps = creatorBps + taxBps; // the creator's side of a trade: their share of the fee, plus the whole creator fee
   const problems = [...new Set(p.problems.map((x) => x.text))];
-  const letter = (form.symbol || form.name || "?").trim().charAt(0).toUpperCase() || "?";
   const image = /^https:\/\/\S+$/i.test(form.image.trim()) ? form.image.trim() : "";
   const named = form.name.trim() !== "" && form.symbol.trim() !== "";
+  const touched = !!(form.name || form.symbol || form.description || form.image);
+  const toPicture = () => { const el = document.getElementById("lab-picture"); el?.focus(); el?.scrollIntoView({ block: "center", behavior: "smooth" }); };
+  const pair = ctx.quotes.find((q) => same(q.address, f.primaryAddr));
 
   return (
     <main className="page lab-launch">
@@ -68,16 +81,27 @@ export function LabForm(p: {
 
       <section className="lab-wiz">
         <aside className="lab-wiz-side">
-          <div className="lab-wiz-art">
-            {image ? <img src={image} alt="" /> : <span>{named || form.symbol || form.name ? letter : <LabPen size={30} />}</span>}
-            <div><b>{form.name.trim() || "Your coin"}</b><small>${form.symbol || "TICKER"}</small></div>
+          <div className={`lab-wiz-art ${image ? "has" : ""}`}>
+            {image && <img src={image} alt="" />}
+            <button type="button" onClick={() => { setStep(1); setTimeout(toPicture, 60); }}><LabPen size={20} />{image ? "Change" : "Add image"}</button>
+            {!image && <small>A link to a square image</small>}
           </div>
+          {(form.name.trim() || form.symbol) && (
+            <div className="lab-wiz-id">
+              <b>{form.name.trim() || "Your coin"}</b><small>${form.symbol || "TICKER"}</small>
+              {pair && <span title={`Priced in ${f.symbol}`}><AssetDot symbol={pair.symbol} /></span>}
+            </div>
+          )}
           <dl className="lab-wiz-sum">
             <div><dt>Supply</dt><dd>1,000,000,000</dd></div>
-            <div><dt>Opens at</dt><dd>{p.startMcapUsd ? usd(p.startMcapUsd) : "—"}</dd></div>
-            <div><dt>A trade pays</dt><dd>{pct(totalBps)}</dd></div>
-            <div><dt>{share ? "To holders" : "To you"}</dt><dd>{pct(sideBps)}</dd></div>
-            <div><dt>To the platform</dt><dd>{pct(platformBps)}</dd></div>
+            <div><dt>Opening market cap</dt><dd>{p.startMcapUsd ? usd(p.startMcapUsd) : "—"}</dd></div>
+            {step === 2 && (
+              <>
+                <div><dt>A trade pays</dt><dd>{pct(totalBps)}</dd></div>
+                <div><dt>{share ? "To holders" : "To you"}</dt><dd>{pct(sideBps)}</dd></div>
+                <div><dt>To the platform</dt><dd>{pct(platformBps)}</dd></div>
+              </>
+            )}
             <div className="sum"><dt>You send</dt><dd>{amount(p.value, 18)} ETH</dd></div>
           </dl>
         </aside>
@@ -85,37 +109,37 @@ export function LabForm(p: {
         <div className="lab-wiz-body">
           <header className="lab-wiz-head">
             <h1>{step === 1 ? "Launch a coin" : "Fees and options"}</h1>
-            <span><i className={step === 1 ? "on" : "done"}>{step === 1 ? "1" : <LabCheck size={13} />}</i><i className={step === 2 ? "on" : ""}>2</i>Step {step} of 2</span>
+            <span>Step {step} of 2</span>
           </header>
 
           {step === 1 ? (
             <div className="lab-wiz-fields" key="one">
-              <div className="grid2">
-                <Field label="Name" note={`up to ${LIMITS.name}`}>
+              <div className="lab-nt">
+                <Field label="Name" note={`${form.name.length}/${LIMITS.name}`}>
                   <Input value={form.name} onChange={(v) => set({ name: v })} placeholder="Violet Hour" maxLength={LIMITS.name} />
                 </Field>
-                <Field label="Ticker" note={`up to ${LIMITS.symbol}`}>
-                  <Input value={form.symbol} onChange={(v) => set({ symbol: v.replace(/[^A-Za-z0-9]/g, "").toUpperCase() })} placeholder="VIOLET" maxLength={LIMITS.symbol} />
+                <Field label="Ticker" note={`${form.symbol.length}/${LIMITS.symbol}`}>
+                  <div className="lab-tick"><span>$</span><input className="input" value={form.symbol} onChange={(e) => set({ symbol: e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase() })} placeholder="VIOLET" maxLength={LIMITS.symbol} spellCheck={false} autoComplete="off" aria-label="Ticker" /></div>
                 </Field>
               </div>
-              <Field label="Description" note={`${form.description.length} / ${LIMITS.description}`}>
-                <textarea className="input" value={form.description} maxLength={LIMITS.description} placeholder="Optional. What is this coin about?" onChange={(e) => set({ description: e.target.value })} />
+              <Field label="Description" note={`${form.description.length}/${LIMITS.description}`}>
+                <textarea className="input" value={form.description} maxLength={LIMITS.description} placeholder="Optional" onChange={(e) => set({ description: e.target.value })} />
               </Field>
-              <Field label="Picture" note="a link to a square image">
-                <Input value={form.image} onChange={(v) => set({ image: v.trim() })} placeholder="https://… or ipfs://…" maxLength={LIMITS.url} />
+              <Field label="Picture link" note="square works best">
+                <input id="lab-picture" className="input" value={form.image} onChange={(e) => set({ image: e.target.value.trim() })} placeholder="https://… or ipfs://…" maxLength={LIMITS.url} spellCheck={false} autoComplete="off" />
               </Field>
-              <button type="button" className={`lab-more ${links ? "open" : ""}`} onClick={() => setLinks(!links)} aria-expanded={links}>Add links<LabArrow size={15} /></button>
+              <button type="button" className={`lab-more ${links ? "open" : ""}`} onClick={() => setLinks(!links)} aria-expanded={links}>{links ? "Links" : "Add links"}<LabArrow size={15} /></button>
               {links && (
-                <div className="lab-links">
-                  <Field label="X"><Input value={form.x} onChange={(v) => set({ x: v.trim() })} placeholder="https://x.com/…" maxLength={LIMITS.url} /></Field>
-                  <Field label="Telegram"><Input value={form.telegram} onChange={(v) => set({ telegram: v.trim() })} placeholder="https://t.me/…" maxLength={LIMITS.url} /></Field>
-                  <Field label="Website"><Input value={form.website} onChange={(v) => set({ website: v.trim() })} placeholder="https://…" maxLength={LIMITS.url} /></Field>
+                <div className="lab-linkrows">
+                  <LinkRow icon={<IconXLogo size={15} />} label="X" value={form.x} onChange={(v) => set({ x: v })} placeholder="X link" />
+                  <LinkRow icon={<IconTelegram size={17} />} label="Telegram" value={form.telegram} onChange={(v) => set({ telegram: v })} placeholder="Telegram link" />
+                  <LinkRow icon={<IconGlobe size={17} />} label="Website" value={form.website} onChange={(v) => set({ website: v })} placeholder="Website link" />
                 </div>
               )}
               <div className="lab-wiz-foot">
-                <button type="button" className="btn ghost" onClick={() => { p.reset(); setLinks(false); }}>Start over</button>
-                <Button kind="primary" large disabled={!named} onClick={() => { setStep(2); window.scrollTo({ top: 0 }); }}>Continue<LabArrow size={18} /></Button>
+                <Button kind="primary" large block disabled={!named} onClick={() => { setStep(2); window.scrollTo({ top: 0 }); }}>Continue</Button>
               </div>
+              {touched && <button type="button" className="lab-clear" onClick={() => { p.reset(); setLinks(false); }}>Start over</button>}
             </div>
           ) : (
             <div className="lab-wiz-fields" key="two">
@@ -144,9 +168,9 @@ export function LabForm(p: {
               {share && <p className="lab-note">With sharing on you keep none of the fees, and buyback is off: there is no creator share left to spend.</p>}
 
               {problems.length > 0 && <ul className="lab-problems">{problems.slice(0, 4).map((t) => <li key={t}>{t}</li>)}</ul>}
-              <div className="lab-wiz-foot">
-                <button type="button" className="btn ghost" onClick={() => setStep(1)}>Back</button>
-                <Button kind="primary" large disabled={DEMO || !!p.paused || (p.connected && problems.length > 0)} onClick={p.onLaunch}>
+              <div className="lab-wiz-foot two">
+                <button type="button" className="btn lg" onClick={() => setStep(1)}>Back</button>
+                <Button kind="primary" large block disabled={DEMO || !!p.paused || (p.connected && problems.length > 0)} onClick={p.onLaunch}>
                   {DEMO ? "Preview only" : p.connected ? "Launch coin" : "Connect to launch"}
                 </Button>
               </div>
@@ -156,12 +180,9 @@ export function LabForm(p: {
         </div>
       </section>
 
-      <ul className="lab-builtin">
-        <li><i><LabCoin size={18} /></i><div><b>Whole supply in the pool</b><span>Nothing is set aside for anyone.</span></div></li>
-        <li><i><LabFlask size={18} /></i><div><b>Same opening price</b><span>{p.startMcapUsd ? `A market cap of ${usd(p.startMcapUsd)}, for every coin.` : "Set by the protocol, for every coin."}</span></div></li>
-        <li><i><LabPercent size={18} /></i><div><b>{pct(FEES.baseBps)} trade fee</b><span>{FEES.creatorPct}% to the creator, {FEES.platformPct}% to the platform.</span></div></li>
-        <li><i><LabBars size={18} /></i><div><b>Snipe tax</b><span>{LAB_SNIPE.pct}% on buys at launch, zero after {LAB_SNIPE.seconds} seconds.</span></div></li>
-      </ul>
+      <p className="lab-builtin">
+        Every coin: <b>1,000,000,000</b> supply, all of it in the pool · <b>{pct(FEES.baseBps)}</b> trade fee, {FEES.creatorPct}% of it to the creator · a snipe tax of <b>{LAB_SNIPE.pct}%</b> on buys at launch, gone after {LAB_SNIPE.seconds} seconds.
+      </p>
     </main>
   );
 }
