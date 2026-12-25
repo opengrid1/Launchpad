@@ -3,8 +3,9 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
+import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
 import { IconTelegram, IconXLogo } from "./icons";
-import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabFlask, LabMark, LabSearch, LabUsers, LabWallet } from "./lab/icons";
+import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabBook, LabClose, LabFlame, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabSearch, LabUsers, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -18,9 +19,15 @@ const Wordmark = () => {
 
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
   { to: "/", label: "Board", end: true, icon: <LabBoard size={20} /> },
-  { to: "/launch", label: "Launch", icon: <LabFlask size={20} /> },
   { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
-  { to: "/portfolio", label: "Portfolio", icon: <LabUsers size={20} /> },
+];
+/** Everything the menu of a narrow screen lists: the two places of the bar, then the rest. */
+const MENU: { to: string; label: string; note: string; end?: boolean; icon: ReactNode }[] = [
+  { to: "/", label: "Board", note: "Every coin", end: true, icon: <LabBoard size={20} /> },
+  { to: "/stats", label: "Stats", note: "The last 24 hours", icon: <LabBars size={20} /> },
+  { to: "/portfolio", label: "Portfolio", note: "What you hold and what you earned", icon: <LabUsers size={20} /> },
+  { to: "/flywheel", label: "Buyback and burn", note: "Where the platform fee goes", icon: <LabFlame size={20} /> },
+  { to: "/how", label: "Docs", note: "How a launch works", icon: <LabBook size={20} /> },
 ];
 
 /** Launchlab's frame: one light bar with the links in a capsule, and floating tabs under a narrow screen. */
@@ -31,6 +38,30 @@ export function LabLayout({ children }: { children: ReactNode }) {
   const isAdmin = sameAddr(w.address, dep.admin);
   const [text, setText] = useState("");
   const [finding, setFinding] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const board = useBoard();
+  // on the board, past its own sorting row, the bar shows that row in place of the links
+  const pinned = board.pinned && loc.pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const see = () => setScrolled(window.scrollY > 6);
+    see();
+    window.addEventListener("scroll", see, { passive: true });
+    return () => window.removeEventListener("scroll", see);
+  }, []);
+  const sortBy = (t: BoardTab) => {
+    setBoard({ tab: t });
+    const top = document.querySelector(".lab-list");
+    if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.scrollY - 84, behavior: "smooth" });
+  };
+  // the menu closes when a page is chosen, and on Escape
+  useEffect(() => { setMenu(false); }, [loc.pathname, loc.search]);
+  useEffect(() => {
+    if (!menu) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [menu]);
   // the box follows the address: leaving a search empties it
   useEffect(() => { if (loc.pathname !== "/") { setText(""); setFinding(false); } }, [loc.pathname]);
   // a slash anywhere outside a field jumps to the search box
@@ -57,12 +88,24 @@ export function LabLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app lab">
       <header className="lab-top">
-        <div className={`lab-top-in ${finding ? "finding" : ""}`}>
+        <div className={`lab-top-in ${finding ? "finding" : ""} ${pinned ? "pinned" : ""} ${scrolled ? "scrolled" : ""}`}>
           <Link to="/" className="lab-brand" aria-label={BRAND.name}><LabMark size={34} /><Wordmark /></Link>
-          <nav className="lab-nav" aria-label="Main">
-            {LINKS.filter((l) => l.to === "/" || l.to === "/stats").map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
-            {isAdmin && <NavLink to="/admin" className={on}>Admin</NavLink>}
-          </nav>
+          {pinned ? (
+            <div className="lab-pin" key="pin" role="tablist" aria-label="Sort the board">
+              {BOARD_TABS.map((t) => <button key={t.key} role="tab" aria-selected={board.tab === t.key} className={board.tab === t.key ? "on" : ""} onClick={() => sortBy(t.key)}>{t.label}</button>)}
+            </div>
+          ) : (
+            <nav className="lab-nav" key="nav" aria-label="Main">
+              {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
+              {isAdmin && <NavLink to="/admin" className={on}>Admin</NavLink>}
+            </nav>
+          )}
+          {pinned && (
+            <div className="lab-pin-view" key="view">
+              <button className={board.view === "grid" ? "on" : ""} onClick={() => setBoard({ view: "grid" })} aria-label="Cards"><LabGrid size={17} /></button>
+              <button className={board.view === "list" ? "on" : ""} onClick={() => setBoard({ view: "list" })} aria-label="Table"><LabList size={17} /></button>
+            </div>
+          )}
           <form className="lab-search" onSubmit={(e) => { e.preventDefault(); if (isAddress(text.trim())) nav(`/coin/${text.trim()}`); }}>
             <LabSearch size={17} />
             <input id="find" value={text} onChange={(e) => type(e.target.value)} onBlur={() => !text && setFinding(false)} placeholder="Search by name, ticker or address" aria-label="Search coins" />
@@ -73,7 +116,18 @@ export function LabLayout({ children }: { children: ReactNode }) {
           <span className="lab-net" title={LIVE && !DEMO ? "Live" : "Sample data"}><i className={LIVE && !DEMO ? "ok" : ""} />{network}</span>
           <NavLink to="/portfolio" className={({ isActive }) => `lab-me ${isActive ? "on" : ""}`} aria-label="Portfolio" title="Portfolio"><LabUsers size={19} /></NavLink>
           {walletButton}
+          <button className={`lab-burger ${menu ? "on" : ""}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <LabClose size={20} /> : <LabMenu size={20} />}</button>
         </div>
+        {menu && (
+          <>
+            <div className="lab-menu-back" onClick={() => setMenu(false)} />
+            <nav className="lab-menu" aria-label="Menu">
+              {MENU.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}><span>{l.icon}</span><div><b>{l.label}</b><small>{l.note}</small></div></NavLink>)}
+              {isAdmin && <NavLink to="/admin" className={on}><span><LabAdmin size={20} /></span><div><b>Admin</b><small>Platform settings</small></div></NavLink>}
+              <Link to="/launch" className="btn primary lg"><LabFlask size={19} />Launch a coin</Link>
+            </nav>
+          </>
+        )}
       </header>
       {DEMO && <div className="demo-bar">Preview · sample data · wallets and trading are off</div>}
 
@@ -118,9 +172,6 @@ export function LabLayout({ children }: { children: ReactNode }) {
         </div>
       </footer>
 
-      <nav className="dock lab-tabs" aria-label="Main">
-        {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}<span>{l.label}</span></NavLink>)}
-      </nav>
       <ModuleSheet />
       <WalletPicker />
       <Toasts />

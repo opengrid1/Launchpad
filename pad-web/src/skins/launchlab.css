@@ -185,28 +185,31 @@
 .skin-launchlab .lab-list-head h2 { font: 700 26px/1.1 var(--display); letter-spacing: -0.05em; }
 .skin-launchlab .lab-list-head p { margin-top: 6px; font-size: 13.5px; color: var(--ink-3); }
 .skin-launchlab .lab-list-tools { display: flex; align-items: center; gap: 10px; }
-.skin-launchlab .lab-tabs2, .skin-launchlab .lab-view { display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line-2); }
-.skin-launchlab .lab-tabs2 button, .skin-launchlab .lab-view button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border-radius: 10px; font: 600 13.5px var(--sans); color: var(--ink-2); cursor: pointer; transition: background 0.15s, color 0.15s; }
-.skin-launchlab .lab-view button { padding: 0 9px; }
-.skin-launchlab .lab-tabs2 button:hover, .skin-launchlab .lab-view button:hover { color: var(--ink); }
-.skin-launchlab .lab-tabs2 button.on, .skin-launchlab .lab-view button.on { background: var(--ink); color: #fff; }
+.skin-launchlab .lab-tabs2 { display: flex; gap: 22px; }
+.skin-launchlab .lab-tabs2 button, .skin-launchlab .lab-pin button { all: unset; box-sizing: border-box; position: relative; height: 40px; display: grid; place-items: center; font: 650 15px var(--sans); color: var(--ink-3); cursor: pointer; white-space: nowrap; transition: color 0.2s ease; }
+.skin-launchlab .lab-tabs2 button:hover, .skin-launchlab .lab-pin button:hover { color: var(--ink); }
+.skin-launchlab .lab-tabs2 button.on, .skin-launchlab .lab-pin button.on { color: var(--ink); }
+.skin-launchlab .lab-tabs2 button.on::after, .skin-launchlab .lab-pin button.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; border-radius: 2px; background: var(--accent); transform-origin: left; animation: lab-grow 0.35s var(--ease) both; }
+.skin-launchlab .lab-view, .skin-launchlab .lab-pin-view { display: flex; gap: 2px; padding: 3px; border-radius: 13px; background: var(--panel-2); }
+.skin-launchlab .lab-view button, .skin-launchlab .lab-pin-view button { all: unset; box-sizing: border-box; width: 34px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--ink-3); cursor: pointer; transition: background 0.2s ease, color 0.2s ease; }
+.skin-launchlab .lab-view button.on, .skin-launchlab .lab-pin-view button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(34, 14, 92, 0.16); }
 
 .skin-launchlab .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(286px, 1fr)); gap: 16px; }
-.skin-launchlab .lab-coincard { display: flex; flex-direction: column; padding: 18px 18px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--sh-1); cursor: pointer; transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s; }
-.skin-launchlab .lab-coincard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: var(--sh-2); }
+.skin-launchlab .lab-coincard { display: flex; flex-direction: column; padding: 20px 20px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--sh-1); cursor: pointer; }
+.skin-launchlab .lab-coincard:hover { transform: translateY(-4px); border-color: transparent; box-shadow: var(--sh-2); }
 .skin-launchlab .lc-head { display: flex; align-items: center; gap: 12px; }
+.skin-launchlab .lc-head .logo { border-radius: 50%; }
 .skin-launchlab .lc-id { min-width: 0; flex: 1; }
 .skin-launchlab .lc-id b { display: block; font: 650 15.5px var(--display); letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skin-launchlab .lc-id span { display: block; margin-top: 2px; font: 500 12px var(--mono); color: var(--ink-3); }
-.skin-launchlab .lc-rank { flex: none; height: 24px; padding: 0 8px; display: grid; place-items: center; border-radius: 8px; background: var(--panel-2); font: 600 11.5px var(--mono); color: var(--ink-2); }
-.skin-launchlab .lc-rank.r1 { background: var(--accent); color: #fff; }
-.skin-launchlab .lc-price { margin-top: 16px; display: flex; align-items: center; gap: 9px; }
-.skin-launchlab .lc-price strong { font: 700 27px/1.1 var(--display); letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
-.skin-launchlab .lc-spark { margin: 8px -4px 10px; }
-.skin-launchlab .lc-stats { margin: 0; display: grid; grid-template-columns: 1fr auto auto; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
-.skin-launchlab .lc-stats dt { font-size: 11px; color: var(--ink-3); }
-.skin-launchlab .lc-stats dd { margin: 2px 0 0; font: 600 12.5px var(--mono); }
-.skin-launchlab .lc-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+.skin-launchlab .lc-id span { display: block; margin-top: 2px; font: 500 12.5px var(--sans); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.02em; }
+.skin-launchlab .lc-pair { flex: none; display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px var(--sans); color: var(--ink-2); }
+.skin-launchlab .lc-price { margin-top: 18px; display: flex; align-items: center; gap: 9px; }
+.skin-launchlab .lc-price strong { font: 700 30px/1.05 var(--display); letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+.skin-launchlab .lc-price small { font: 500 12.5px var(--sans); color: var(--ink-3); }
+.skin-launchlab .lc-spark { margin: 12px -2px 14px; }
+.skin-launchlab .lc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 24px; font: 500 12.5px var(--sans); color: var(--ink-3); }
+.skin-launchlab .lc-by { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.skin-launchlab .lc-age { margin-left: auto; }
 
 .skin-launchlab .lab-table { overflow-x: auto; }
 .skin-launchlab .lab-table table, .skin-launchlab .lab-trades table { width: 100%; border-collapse: collapse; }
@@ -264,7 +267,8 @@
 .skin-launchlab .lab-who { font: 500 12.5px var(--mono); color: var(--ink-2); }
 .skin-launchlab a.lab-who:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .skin-launchlab .lab-ch-price { grid-area: price; text-align: right; display: grid; justify-items: end; gap: 6px; }
-.skin-launchlab .lab-ch-price strong { font: 700 34px/1 var(--display); letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+.skin-launchlab .lab-ch-price small { font: 500 12.5px var(--sans); color: var(--ink-3); }
+.skin-launchlab .lab-ch-price strong { font: 700 44px/1 var(--display); letter-spacing: -0.065em; font-variant-numeric: tabular-nums; }
 .skin-launchlab .lab-ch-stats { grid-area: stats; margin: 0 -22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); background: var(--bg); }
 .skin-launchlab .lab-ch-stats div { padding: 14px 22px; border-left: 1px solid var(--line); }
 .skin-launchlab .lab-ch-stats div:first-child { border-left: 0; }
@@ -559,14 +563,15 @@
   .skin-launchlab .lab-nav, .skin-launchlab .lab-cta { display: none; }
   .skin-launchlab .lab-top { padding: 8px 10px 0; }
   .skin-launchlab .lab-top-in { height: 56px; padding: 0 8px 0 12px; gap: 8px; border-radius: 19px; }
-  .skin-launchlab .lab-find, .skin-launchlab .lab-wallet { height: 40px; }
+  .skin-launchlab .lab-find, .skin-launchlab .lab-wallet, .skin-launchlab .lab-burger { height: 40px; }
+  .skin-launchlab .lab-burger { display: grid; }
   .skin-launchlab .lab-find { width: 40px; border-radius: 13px; }
   .skin-launchlab .lab-search { display: none; }
   .skin-launchlab .lab-find { display: grid; }
-  .skin-launchlab .lab-top-in.finding .lab-brand, .skin-launchlab .lab-top-in.finding .lab-find, .skin-launchlab .lab-top-in.finding .lab-wallet { display: none; }
+  .skin-launchlab .lab-top-in.finding .lab-brand, .skin-launchlab .lab-top-in.finding .lab-find, .skin-launchlab .lab-top-in.finding .lab-wallet, .skin-launchlab .lab-top-in.finding .lab-burger { display: none; }
   .skin-launchlab .lab-top-in.finding .lab-search { display: flex; flex: 1; max-width: none; margin: 0; }
   .skin-launchlab .lab-search kbd { display: none; }
-  .skin-launchlab .page { padding: 20px 16px 110px; }
+  .skin-launchlab .page { padding: 20px 16px 56px; }
   .skin-launchlab .lab-hero-in { grid-template-columns: 1fr; padding: 34px 16px 32px; }
   .skin-launchlab .lab-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 0; margin-top: 28px; }
   .skin-launchlab .lab-hero-stats div:nth-child(odd) { padding-left: 0; border-left: 0; }
@@ -585,14 +590,11 @@
   .skin-launchlab .lab-docs-cols { gap: 18px; margin-top: 20px; }
   .skin-launchlab .lab-foot-in { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 30px 16px 22px; gap: 26px 16px; }
   .skin-launchlab .lab-foot-brand { grid-column: 1 / -1; }
-  .skin-launchlab .lab-foot-end { padding: 16px 16px 110px; }
-  .skin-launchlab .dock.lab-tabs { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; height: 66px !important; padding: 0 6px !important; left: 12px !important; right: 12px !important; bottom: 12px !important; border-radius: 22px; border: 1px solid var(--line-2) !important; background: rgba(255, 255, 255, 0.92) !important; backdrop-filter: blur(16px); box-shadow: 0 20px 44px -18px rgba(34, 14, 92, 0.55); align-items: center !important; }
-  .skin-launchlab .dock.lab-tabs a { color: var(--ink-3); gap: 4px; font: 600 11px var(--sans); padding: 6px 2px; position: relative; }
-  .skin-launchlab .dock.lab-tabs a.on { color: var(--accent); }
-  .skin-launchlab .dock.lab-tabs a.on svg { color: var(--accent); }
-  .skin-launchlab .tradebar { bottom: 86px !important; left: 12px !important; right: 12px !important; padding: 8px !important; gap: 8px !important; border-radius: 20px; background: rgba(255, 255, 255, 0.94) !important; border: 1px solid var(--line-2); backdrop-filter: blur(16px); box-shadow: 0 16px 36px -18px rgba(34, 14, 92, 0.5); }
+  .skin-launchlab .lab-foot-end { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .skin-launchlab .dock { display: none !important; }
+  .skin-launchlab .tradebar { bottom: calc(12px + env(safe-area-inset-bottom)) !important; left: 12px !important; right: 12px !important; padding: 8px !important; gap: 8px !important; border-radius: 20px; background: rgba(255, 255, 255, 0.94) !important; border: 1px solid var(--line-2); backdrop-filter: blur(16px); box-shadow: 0 16px 36px -18px rgba(34, 14, 92, 0.5); }
   .skin-launchlab .tradebar .btn { height: 48px !important; border-radius: 14px !important; font-size: 15.5px !important; }
-  .skin-launchlab .has-tradebar { padding-bottom: 190px !important; }
+  .skin-launchlab .has-tradebar { padding-bottom: 110px !important; }
 }
 @media (max-width: 640px) {
   .skin-launchlab .lab-word { font-size: 19px; }
@@ -607,8 +609,7 @@
   .skin-launchlab .lab-star-body { padding: 0 4px 4px; }
   .skin-launchlab .lab-list-head { align-items: stretch; }
   .skin-launchlab .lab-list-tools { width: 100%; }
-  .skin-launchlab .lab-tabs2 { flex: 1; }
-  .skin-launchlab .lab-tabs2 button { flex: 1; justify-content: center; padding: 0 8px; }
+  .skin-launchlab .lab-tabs2 { flex: 1; gap: 20px; }
   .skin-launchlab .lab-grid { grid-template-columns: 1fr; gap: 12px; }
   .skin-launchlab .lab-how ol { grid-template-columns: 1fr; gap: 12px; }
   .skin-launchlab .lab-how-head h2, .skin-launchlab .lab-list-head h2 { font-size: 22px; }
@@ -619,7 +620,8 @@
   .skin-launchlab .lab-ch-id .logo { width: 48px !important; height: 48px !important; }
   .skin-launchlab .lab-ch-id h1 { font-size: 22px; }
   .skin-launchlab .lab-ch-price { text-align: left; justify-items: start; grid-auto-flow: column; justify-content: start; align-items: center; gap: 12px; }
-  .skin-launchlab .lab-ch-price strong { font-size: 30px; }
+  .skin-launchlab .lab-ch-price { grid-auto-flow: row; gap: 4px; }
+  .skin-launchlab .lab-ch-price strong { font-size: 36px; }
   .skin-launchlab .lab-ch-stats { margin: 0 -16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skin-launchlab .lab-ch-stats div { padding: 12px 16px; }
   .skin-launchlab .lab-ch-stats div:nth-child(odd) { border-left: 0; }
@@ -733,4 +735,41 @@
 @media (prefers-reduced-motion: reduce) {
   .skin-launchlab *, .skin-launchlab *::before, .skin-launchlab *::after { animation: none !important; transition: none !important; }
   .skin-launchlab { scroll-behavior: auto; }
+}
+
+/* =====================================================================
+   The menu of a narrow screen: a button in the bar, a sheet under it
+   ===================================================================== */
+.skin-launchlab .lab-burger { all: unset; box-sizing: border-box; display: none; place-items: center; flex: none; width: 40px; border-radius: 13px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
+.skin-launchlab .lab-burger.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.skin-launchlab .lab-menu-back { pointer-events: auto; position: fixed; inset: 0; z-index: -1; background: rgba(26, 14, 60, 0.28); backdrop-filter: blur(2px); animation: lab-fade 0.25s ease both; }
+.skin-launchlab .lab-menu { pointer-events: auto; max-width: 1280px; margin: 8px auto 0; padding: 8px; display: grid; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 60px -28px rgba(34, 14, 92, 0.6); animation: lab-in 0.35s var(--ease) both; }
+.skin-launchlab .lab-menu a:not(.btn) { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 10px; border-radius: 15px; transition: background 0.2s ease; }
+.skin-launchlab .lab-menu a:not(.btn):active, .skin-launchlab .lab-menu a.on:not(.btn) { background: var(--panel-2); }
+.skin-launchlab .lab-menu a span { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: var(--bg); color: var(--ink-2); }
+.skin-launchlab .lab-menu a.on span { background: var(--accent-soft); color: var(--accent); }
+.skin-launchlab .lab-menu b { display: block; font: 650 15px var(--display); letter-spacing: -0.02em; }
+.skin-launchlab .lab-menu small { display: block; margin-top: 1px; font-size: 12.5px; color: var(--ink-3); }
+.skin-launchlab .lab-menu .btn { margin-top: 6px; width: 100%; }
+@media (min-width: 981px) { .skin-launchlab .lab-menu, .skin-launchlab .lab-menu-back { display: none; } }
+@media (max-width: 980px) { .skin-launchlab .lab-burger { display: grid; height: 40px; } }
+
+/* =====================================================================
+   The bar takes on the board's sorting once that row has scrolled away
+   ===================================================================== */
+.skin-launchlab .lab-top-in { transition: background 0.42s var(--ease), box-shadow 0.42s var(--ease), border-color 0.42s var(--ease); }
+.skin-launchlab .lab-top-in.scrolled { background: rgba(255, 255, 255, 0.94); box-shadow: 0 1px 2px rgba(34, 14, 92, 0.06), 0 22px 46px -22px rgba(52, 20, 140, 0.55); }
+.skin-launchlab .lab-word { display: inline-block; overflow: hidden; max-width: 140px; white-space: nowrap; transition: max-width 0.5s var(--ease), opacity 0.3s ease, margin 0.5s var(--ease); }
+.skin-launchlab .lab-top-in.pinned .lab-word { max-width: 0; opacity: 0; margin-left: -10px; }
+.skin-launchlab .lab-pin { display: flex; gap: 22px; margin-left: 12px; padding-left: 18px; border-left: 1px solid var(--line-2); animation: lab-rise 0.42s var(--ease) both; }
+.skin-launchlab .lab-pin-view { animation: lab-rise 0.42s 0.05s var(--ease) both; }
+.skin-launchlab .lab-nav { animation: lab-drop 0.42s var(--ease) both; }
+@keyframes lab-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes lab-drop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@media (max-width: 980px) {
+  .skin-launchlab .lab-pin { display: flex; gap: 16px; margin-left: 4px; padding-left: 12px; }
+  .skin-launchlab .lab-pin button { font-size: 14px; }
+  .skin-launchlab .lab-pin-view { display: none; }
+  .skin-launchlab .lab-top-in.pinned .lab-wallet { display: none; }
+  .skin-launchlab .lab-top-in.pinned .lab-find { margin-left: auto; }
 }

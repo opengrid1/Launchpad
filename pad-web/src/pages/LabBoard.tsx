@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, DEMO, FEES, LIVE, chain } from "../config";
-import { LabArrow, LabBars, LabBolt, LabClock, LabCoin, LabCrown, LabFlask, LabGrid, LabList, LabLoop, LabPen, LabTrend, LabUsers } from "../components/lab/icons";
-import { CoinArt, CoinLogo, Empty } from "../components/ui";
+import { LabArrow, LabBars, LabBolt, LabCoin, LabFlask, LabGrid, LabList, LabLoop, LabPen, LabUsers } from "../components/lab/icons";
+import { AssetDot, CoinArt, CoinLogo, Empty } from "../components/ui";
 import { LabFace, LabSpark } from "../components/lab/Spark";
 import { chainNow } from "../lib/clock";
 import { loadCoins, type Coin } from "../lib/coins";
@@ -11,13 +11,9 @@ import { loadVolumes, type CoinActivity } from "../lib/history";
 import { loadMeta } from "../lib/meta";
 import { M } from "../lib/modules";
 import { useLoad } from "../lib/query";
+import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
 
-type Tab = "trending" | "new" | "top";
-const TABS: { key: Tab; label: string; icon: JSX.Element; lead: string }[] = [
-  { key: "trending", label: "Trending", icon: <LabTrend size={17} />, lead: "Most traded in the last 24 hours" },
-  { key: "new", label: "New", icon: <LabClock size={17} />, lead: "Newest first" },
-  { key: "top", label: "Top", icon: <LabCrown size={17} />, lead: "Largest market cap" },
-];
+type Tab = BoardTab;
 const feeOf = (c: Coin) => 100 + c.main.hookTaxBps;
 
 function Change({ v, pill }: { v: number | null | undefined; pill?: boolean }) {
@@ -42,8 +38,18 @@ export function LabBoard() {
     { every: 60_000 },
   );
   const q = (params.get("q") ?? "").trim();
-  const [tab, setTab] = useState<Tab>("trending");
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const { tab, view } = useBoard();
+  const setTab = (t: Tab) => setBoard({ tab: t });
+  const setView = (v: "grid" | "list") => setBoard({ view: v });
+  // once the sorting row has scrolled under the top bar, the bar carries it
+  const tools = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const see = () => { const el = tools.current; setBoard({ pinned: !!el && el.getBoundingClientRect().bottom < 70 }); };
+    see();
+    window.addEventListener("scroll", see, { passive: true });
+    window.addEventListener("resize", see);
+    return () => { window.removeEventListener("scroll", see); window.removeEventListener("resize", see); setBoard({ pinned: false }); };
+  }, []);
   const [, setTick] = useState(0);
   const of = (c: Coin): CoinActivity | undefined => act?.get(c.address.toLowerCase());
 
@@ -94,7 +100,7 @@ export function LabBoard() {
     <>
       {(c.modules & M.HOLDER_AIRDROP) !== 0 && <span className="lab-tagchip" title="The creator's fees are paid to holders"><LabUsers size={13} />Holders earn</span>}
       {(c.modules & M.BUYBACK_VESTING) !== 0 && <span className="lab-tagchip" title="The creator's fees buy the coin back"><LabLoop size={13} />Buyback</span>}
-      <span className="lab-tagchip plain">Fee {pct(feeOf(c))}</span>
+      {feeOf(c) > 100 && <span className="lab-tagchip plain" title="The trade fee plus this coin's creator fee">Fee {pct(feeOf(c))}</span>}
     </>
   );
 
@@ -165,11 +171,11 @@ export function LabBoard() {
         <div className="lab-list-head">
           <div>
             <h2>{q ? `Results for “${q}”` : "All coins"}</h2>
-            <p>{q ? `${list.length} found` : TABS.find((t) => t.key === tab)!.lead}</p>
+            <p>{q ? `${list.length} found` : BOARD_TABS.find((t) => t.key === tab)!.lead}</p>
           </div>
-          <div className="lab-list-tools">
+          <div className="lab-list-tools" ref={tools}>
             <div className="lab-tabs2" role="tablist">
-              {TABS.map((t) => <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? "on" : ""} onClick={() => setTab(t.key)}>{t.icon}{t.label}</button>)}
+              {BOARD_TABS.map((t) => <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? "on" : ""} onClick={() => setTab(t.key)}>{t.label}</button>)}
             </div>
             <div className="lab-view">
               <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")} aria-label="Cards"><LabGrid size={18} /></button>
@@ -186,23 +192,22 @@ export function LabBoard() {
           <div className="lab-panel"><Empty title={q ? `No coin matches “${q}”` : "No coins here yet"}>{q ? "Try a ticker, or paste a coin address." : "Be the first to launch one."}</Empty></div>
         ) : view === "grid" ? (
           <div className="lab-grid">
-            {list.map((c, i) => {
+            {list.map((c) => {
               const a = of(c);
               return (
                 <article key={c.address} className="lab-coincard" onClick={() => nav(`/coin/${c.address}`)}>
                   <div className="lc-head">
-                    <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={48} />
-                    <div className="lc-id"><b>{c.name}</b><span>${c.symbol} · {ago(c.createdAt, chainNow())}</span></div>
-                    {tab !== "new" && !q && i < 3 ? <span className={`lc-rank r${i + 1}`}>#{i + 1}</span> : null}
+                    <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={46} />
+                    <div className="lc-id"><b>{c.name}</b><span>{c.symbol}</span></div>
+                    <span className="lc-pair"><AssetDot symbol={c.main.quoteSymbol} />{c.main.quoteSymbol.replace(/^WETH$/, "ETH")}</span>
                   </div>
-                  <div className="lc-price"><strong>{usd(c.fdvUsd)}</strong><Change v={a?.change} pill /></div>
-                  <div className="lc-spark"><LabSpark points={a?.spark ?? []} height={54} /></div>
-                  <dl className="lc-stats">
-                    <div><dt>Volume 24h</dt><dd>{act ? usd(a?.usd ?? 0) : "…"}</dd></div>
-                    <div><dt>Trades</dt><dd>{act ? num(a?.trades ?? 0, 0) : "…"}</dd></div>
-                    <div><dt>Creator</dt><dd className="who"><LabFace address={c.creator} size={15} />{short(c.creator, 3)}</dd></div>
-                  </dl>
-                  <div className="lc-foot">{tags(c)}</div>
+                  <div className="lc-price"><strong>{usd(c.fdvUsd)}</strong><Change v={a?.change} pill /><small>24h</small></div>
+                  <div className="lc-spark"><LabSpark points={a?.spark ?? []} height={58} /></div>
+                  <div className="lc-foot">
+                    <span className="lc-by"><LabFace address={c.creator} size={16} />{short(c.creator, 3)}</span>
+                    {tags(c)}
+                    <span className="lc-age">{ago(c.createdAt, chainNow())}</span>
+                  </div>
                 </article>
               );
             })}

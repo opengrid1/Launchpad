@@ -56,7 +56,7 @@ export function LabCoinView(p: {
   const owed = coin.markets.filter((m) => m.creatorFees > 0n);
   const up = (p.change ?? 0) >= 0;
   const stats: [string, ReactNode][] = [
-    ["Market cap", usd(market.fdvUsd)],
+    ["Price", price(market.priceUsd)],
     ["Volume 24h", p.vol ? usd(p.vol.quote * market.quoteUsd) : "…"],
     ["Liquidity", usd(p.liquidityUsd)],
     ["Trades 24h", p.vol ? num(p.vol.count, 0) : "…"],
@@ -86,7 +86,8 @@ export function LabCoinView(p: {
           </div>
         </div>
         <div className="lab-ch-price">
-          <strong>{price(market.priceUsd)}</strong>
+          <small>Market cap</small>
+          <strong>{usd(market.fdvUsd)}</strong>
           {p.change != null && <span className={`lab-chg pill ${up ? "up" : "down"}`}>{up ? "+" : "−"}{Math.abs(p.change * 100).toFixed(1)}% <small>24h</small></span>}
         </div>
         <dl className="lab-ch-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

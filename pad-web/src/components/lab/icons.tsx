@@ -101,6 +101,13 @@ export const LabAdmin = (p: P) => (
   <Svg {...p}><path d="M5 7.500h9M18 7.500h1M5 16.500h1M10 16.500h9" /><circle cx="16" cy="7.500" r="2" /><circle cx="8" cy="16.500" r="2" /></Svg>
 );
 
+export const LabMenu = (p: P) => (
+  <Svg {...p}><path d="M4.5 8.5h15M4.5 15.5h15" /></Svg>
+);
+export const LabClose = (p: P) => (
+  <Svg {...p}><path d="m6 6 12 12M18 6 6 18" /></Svg>
+);
+
 /** The Launchlab mark: a flask on a violet tile, a bubble rising in it. */
 export function LabMark({ size = 32 }: { size?: number }) {
   return (
