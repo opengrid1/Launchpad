@@ -122,16 +122,12 @@ export const LabClose = (p: P) => (
 
 /** The Launchlab mark: a flask on a violet tile, a bubble rising in it. */
 export function LabMark({ size = 32 }: { size?: number }) {
+  // the L of the name as the corner of a chart, and one point lifting off it
   return (
     <svg className="lab-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <defs>
-        <linearGradient id="lab-mark-g" x1="8" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse"><stop stopColor="#8b55ff" /><stop offset="1" stopColor="#5a1fe0" /></linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="17" fill="url(#lab-mark-g)" />
-      <path d="M25.500 14h13M28 14v12.500L16.800 45.700A4 4 0 0 0 20.200 52h23.600a4 4 0 0 0 3.400-6.300L36 26.500V14" fill="none" stroke="#fff" strokeWidth="4.200" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M23.400 39.500h17.200l4.200 7.300a1.400 1.400 0 0 1-1.200 2.200H20.400a1.400 1.400 0 0 1-1.200-2.200l4.200-7.300Z" fill="#fff" />
-      <circle cx="33.500" cy="32.500" r="2.500" fill="#fff" />
-      <circle cx="29.500" cy="26.500" r="1.500" fill="#fff" opacity="0.7" />
+      <rect width="64" height="64" rx="17" fill="#7132f5" />
+      <path d="M21 14v31h23" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="43.500" cy="22" r="6" fill="#fff" />
     </svg>
   );
 }
