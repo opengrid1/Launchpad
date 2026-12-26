@@ -15,14 +15,11 @@ import { Toasts, WalletPicker } from "./ui";
 
 export { LabMark } from "./lab/icons";
 
-const Wordmark = () => {
-  const n = BRAND.name.toLowerCase();
-  const cut = n.endsWith("lab") ? n.length - 3 : n.length;
-  return <span className="lab-word">{n.slice(0, cut)}<b>{n.slice(cut)}</b></span>;
-};
+/** The name in the bar, written as the name is: one word, one colour, a capital first. */
+const Wordmark = () => <span className="lab-word">{BRAND.name}</span>;
 
 /** The name as the footer draws it: one word to a line. */
-const FOOT_NAME = ["launch", "lab"];
+const FOOT_NAME = ["Launch", "lab"];
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
   { to: "/", label: "Launches", end: true, icon: <LabRocket size={19} /> },
   { to: "/analytics", label: "Analytics", icon: <LabBars size={19} /> },
