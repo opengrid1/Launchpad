@@ -18,12 +18,6 @@ export function LabHowRedirect() {
  * pages opens from a button above the page.
  */
 export function LabDocs() {
-  // ?next=1 keeps the reading copy of the docs in this browser, ?next=0 gives it up; either way the page reloads once
-  const asked = new URLSearchParams(location.search).get("next");
-  if (asked === "1" || asked === "0") {
-    if (asked === "1") localStorage.setItem("lab.docs", "next"); else localStorage.removeItem("lab.docs");
-    location.replace(location.pathname);
-  }
   const { slug } = useParams();
   const page = docBySlug(slug);
   const i = DOCS.indexOf(page), prev = DOCS[i - 1], next = DOCS[i + 1];
