@@ -834,7 +834,7 @@
 .skin-launchlab .lab-top-in { background: var(--night); border-color: transparent; color: #fff; box-shadow: none; backdrop-filter: none; transition: background-color 0.42s var(--ease), box-shadow 0.42s var(--ease); }
 .skin-launchlab .lab-top-in.scrolled { background: var(--night-2); box-shadow: 0 18px 40px -20px rgba(8, 10, 16, 0.75); }
 .skin-launchlab .lab-top .lab-brand { color: #fff; }
-.skin-launchlab .lab-top .lab-word b { color: var(--lilac); }
+.skin-launchlab .lab-top .lab-word b { color: inherit; }
 .skin-launchlab .lab-top .lab-mark { filter: none; }
 .skin-launchlab .lab-nav a, .skin-launchlab .lab-pin button { color: rgba(255, 255, 255, 0.62); }
 .skin-launchlab .lab-nav a:hover, .skin-launchlab .lab-pin button:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
