@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { A, FEES, explorer } from "../../config";
 import { bankAbi } from "../../abi";
@@ -6,18 +6,19 @@ import { AdvancedChart } from "../AdvancedChart";
 import { Chart } from "../Chart";
 import { IconGlobe, IconTelegram, IconXLogo } from "../icons";
 import { ModulePanels } from "../ModulePanels";
-import { TradePanel } from "../TradePanel";
-import { Button, CoinLogo, Empty, Skeleton } from "../ui";
+import { LabTradeDock } from "./TradeDock";
+import { AssetDot, Button, CoinLogo, Empty, Skeleton } from "../ui";
 import type { Account, CoinDetail, Market } from "../../lib/coins";
 import { ago, amount, num, pct, price, short, units, usd } from "../../lib/format";
 import type { Trade } from "../../lib/history";
 import { sendTx } from "../../lib/wallet";
-import { LabArrowOut, LabCheck, LabCopy, LabLoop, LabUsers } from "./icons";
+import { LabArrowOut, LabCheck, LabCopy, LabLoop, LabRise, LabUsers } from "./icons";
 import { LabFace } from "./Spark";
 import { M } from "../../lib/modules";
 
 type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
 const FRAMES = ["1m", "5m", "15m", "1h", "1D", "7D", "All"];
+const LAST = 50; // how many of the latest trades the bought-and-sold bar adds up
 
 /** Copies a value and shows a tick for a moment. */
 function Copy({ value, children, label }: { value: string; children: ReactNode; label: string }) {
@@ -32,9 +33,22 @@ const Who = ({ a }: { a: string }) => (explorer.address(a)
   ? <a className="lab-who" href={explorer.address(a)} target="_blank" rel="noreferrer"><LabFace address={a} size={16} />{short(a)}</a>
   : <span className="lab-who"><LabFace address={a} size={16} />{short(a)}</span>);
 
+/** Whether the screen is a narrow one, kept in step as it is turned or resized. */
+function useNarrow() {
+  const q = "(max-width: 980px)";
+  const [narrow, setNarrow] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q), on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
 /**
- * A coin on Launchlab: its numbers in one bar, the chart with the trade ticket beside it, and the
- * trades, the description and the fine print in tabs under the chart.
+ * A token on Launchlab, laid open: who it is and what it is worth, the chart across the page, four
+ * figures, then its trades beside what there is to know about it. Trading is one button that stays
+ * at the foot of the screen.
  */
 export function LabCoinView(p: {
   d: CoinDetail; market: Market; account?: Account; trades?: Trade[]; loaded: boolean; chartData: Candle[];
@@ -47,161 +61,162 @@ export function LabCoinView(p: {
 }) {
   const { d, market, account } = p;
   const coin = d.coin;
-  const [tab, setTab] = useState<"trades" | "about" | "details">("trades");
+  const [tab, setTab] = useState<"trades" | "fees">("trades");
+  const [rows, setRows] = useState(16);
+  const tall = useNarrow() ? 300 : 480;
   const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
   const taxBps = market.hookTaxBps;
   const totalBps = FEES.baseBps + taxBps;
   const creatorBps = (FEES.baseBps * FEES.creatorPct) / 100, platformBps = FEES.baseBps - creatorBps;
   const toHolders = (coin.modules & M.HOLDER_AIRDROP) !== 0, buyback = (coin.modules & M.BUYBACK_VESTING) !== 0;
   const owed = coin.markets.filter((m) => m.creatorFees > 0n);
-  const up = (p.change ?? 0) >= 0;
-  const stats: [string, ReactNode][] = [
-    ["Price", price(market.priceUsd)],
-    ["Volume 24h", p.vol ? usd(p.vol.quote * market.quoteUsd) : "…"],
-    ["Liquidity", usd(p.liquidityUsd)],
-    ["Trades 24h", p.vol ? num(p.vol.count, 0) : "…"],
-  ];
+  const flat = p.change != null && Math.abs(p.change) < 0.00005, up = (p.change ?? 0) > 0;
+  const latest = (p.trades ?? []).slice().reverse();
+  const recent = latest.slice(0, LAST);
+  const bought = recent.filter((t) => t.isBuy).reduce((n, t) => n + t.quote, 0) * market.quoteUsd;
+  const sold = recent.filter((t) => !t.isBuy).reduce((n, t) => n + t.quote, 0) * market.quoteUsd;
+  const hasChart = p.advanced || (p.loaded && p.chartData.length > 0);
 
   return (
-    <main className="page lab-coin has-tradebar">
-      <nav className="lab-crumb" aria-label="Breadcrumb"><Link to="/">Launches</Link><i>/</i><span>{coin.symbol}</span></nav>
-
-      <header className="lab-ch">
-        <div className="lab-ch-id">
-          <CoinLogo address={coin.address} uri={coin.metadataURI} symbol={coin.symbol} size={60} />
-          <div>
-            <h1>{coin.name}<span>${coin.symbol}</span></h1>
-            <div className="lab-ch-meta">
-              <Copy value={coin.address} label="Copy the token's address"><span className="mono">{short(coin.address)}</span></Copy>
-              <span>{coin.symbol}/{quoteSym}</span>
-              <span>{ago(coin.createdAt)} old</span>
-              <span>by <Who a={coin.creator} /></span>
-              <span className="lab-ch-soc">
-                {p.meta.x && <a href={p.meta.x} target="_blank" rel="noreferrer" aria-label="X"><IconXLogo size={14} /></a>}
-                {p.meta.telegram && <a href={p.meta.telegram} target="_blank" rel="noreferrer" aria-label="Telegram"><IconTelegram size={15} /></a>}
-                {p.meta.website && <a href={p.meta.website} target="_blank" rel="noreferrer" aria-label="Website"><IconGlobe size={15} /></a>}
-                {explorer.address(coin.address) && <a href={explorer.address(coin.address)} target="_blank" rel="noreferrer" aria-label="Explorer"><LabArrowOut size={15} /></a>}
-              </span>
-            </div>
+    <main className="page lab-token">
+      <header className="lt-top">
+        <div className="lt-id">
+          <CoinLogo address={coin.address} uri={coin.metadataURI} symbol={coin.symbol} size={112} />
+          <div className="lt-name">
+            <h1>{coin.name}</h1>
+            <p>
+              <b>{coin.symbol}</b>
+              {explorer.address(coin.creator)
+                ? <a href={explorer.address(coin.creator)} target="_blank" rel="noreferrer" title="Launched by"><LabFace address={coin.creator} size={14} />{short(coin.creator, 3)}</a>
+                : <span title="Launched by"><LabFace address={coin.creator} size={14} />{short(coin.creator, 3)}</span>}
+              <time>{ago(coin.createdAt)} ago</time>
+              <span className="lt-pairs" title={`Priced in ${coin.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(", ")}`}>{coin.markets.map((m) => <AssetDot key={m.poolId} symbol={m.quoteSymbol} />)}</span>
+            </p>
+          </div>
+          <div className="lt-links">
+            <Copy value={coin.address} label="Copy the token's address"><span>{short(coin.address)}</span></Copy>
+            {explorer.address(coin.address) && <a href={explorer.address(coin.address)} target="_blank" rel="noreferrer" aria-label="See it on the explorer" title="Explorer"><LabArrowOut size={18} /></a>}
+            {p.meta.x && <a href={p.meta.x} target="_blank" rel="noreferrer" aria-label="X" title="X"><IconXLogo size={17} /></a>}
+            {p.meta.telegram && <a href={p.meta.telegram} target="_blank" rel="noreferrer" aria-label="Telegram" title="Telegram"><IconTelegram size={18} /></a>}
+            {p.meta.website && <a href={p.meta.website} target="_blank" rel="noreferrer" aria-label="Website" title="Website"><IconGlobe size={18} /></a>}
           </div>
         </div>
-        <div className="lab-ch-price">
+        <div className="lt-cap">
           <small>Market cap</small>
           <strong>{usd(market.fdvUsd)}</strong>
-          {p.change != null && <span className={`lab-chg pill ${up ? "up" : "down"}`}>{up ? "+" : "−"}{Math.abs(p.change * 100).toFixed(1)}% <small>24h</small></span>}
+          {p.change != null && (
+            <span className={`lt-move ${flat ? "flat" : up ? "up" : "down"}`}>
+              {!flat && <i aria-hidden><LabRise size={14} /></i>}
+              <span className="sr-only">{flat ? "No change, " : up ? "Up " : "Down "}</span><b>{Math.abs(p.change * 100).toFixed(2)}%</b><small>24h</small>
+            </span>
+          )}
         </div>
-        <dl className="lab-ch-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </header>
 
-      <div className="lab-cgrid">
-        <div className="lab-cmain">
-          <section className="lab-chart">
-            <div className="lab-chart-bar">
-              <div className="lab-frames" role="tablist" aria-label="Candle size">
-                {FRAMES.map((f) => <button key={f} role="tab" aria-selected={p.frame === f} className={p.frame === f ? "on" : ""} onClick={() => p.setFrame(f)}>{f}</button>)}
-              </div>
-              {coin.markets.length > 1 && (
-                <select className="lab-pick" value={p.mi} onChange={(e) => p.setMi(Number(e.target.value))} aria-label="Market">
-                  {coin.markets.map((m, i) => <option key={m.poolId} value={i}>{coin.symbol}/{m.quoteSymbol.replace(/^WETH$/, "ETH")}</option>)}
-                </select>
-              )}
-              <span className="grow" />
-              <div className="lab-two">
-                <button className={p.unit === "mcap" ? "on" : ""} onClick={() => p.setUnit("mcap")}>MCap</button>
-                <button className={p.unit === "price" ? "on" : ""} onClick={() => p.setUnit("price")}>Price</button>
-              </div>
-              <div className="lab-two">
-                <button className={p.mode === "candles" ? "on" : ""} onClick={() => p.setMode("candles")} aria-label="Candles" title="Candles">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden><path d="M4.500 1.500v2M4.500 11v3.500M11.500 2.500v2.500M11.500 10v3" /><rect x="2.750" y="3.500" width="3.500" height="7.500" rx="1" fill="currentColor" /><rect x="9.750" y="5" width="3.500" height="5" rx="1" /></svg>
-                </button>
-                <button className={p.mode === "line" ? "on" : ""} onClick={() => p.setMode("line")} aria-label="Line" title="Line">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m1.500 11.500 3.500-4 3 2.500 3.500-6 3 3.500" /></svg>
-                </button>
-              </div>
-              <button type="button" className="lab-reset" aria-label="Reset the chart view" title="Reset view" onClick={p.resetView}><LabLoop size={16} /></button>
-            </div>
-            <div className="lab-chart-box">
-              {p.advanced ? <AdvancedChart coin={coin} market={market} unit={p.unit} frame={p.frame} mode={p.mode} view={p.view} height={470} onMissing={p.noAdvanced} />
-                : !p.loaded ? <Skeleton height={420} />
-                  : p.chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty>
-                    : <Chart data={p.chartData} mode={p.mode} show={p.show} view={p.view} height={470} />}
-            </div>
-          </section>
-
-          <section className="lab-panel flush">
-            <div className="lab-ptabs" role="tablist">
-              <button role="tab" aria-selected={tab === "trades"} className={tab === "trades" ? "on" : ""} onClick={() => setTab("trades")}>Trades{p.vol ? <i>{p.vol.count}</i> : null}</button>
-              <button role="tab" aria-selected={tab === "about"} className={tab === "about" ? "on" : ""} onClick={() => setTab("about")}>About</button>
-              <button role="tab" aria-selected={tab === "details"} className={tab === "details" ? "on" : ""} onClick={() => setTab("details")}>Details</button>
-            </div>
-            {tab === "trades" && (
-              !p.loaded ? <div style={{ padding: 18 }}><Skeleton height={140} /></div>
-                : !p.trades || p.trades.length === 0 ? <Empty title="No trades yet">Be the first to buy.</Empty> : (
-                  <div className="lab-trades">
-                    <table>
-                      <thead><tr><th>Time</th><th>Side</th><th className="r">{quoteSym}</th><th className="r hide-m">{coin.symbol}</th><th className="r hide-m">Fee</th><th className="r">Trader</th></tr></thead>
-                      <tbody>
-                        {p.trades.slice(-80).reverse().map((t, i) => (
-                          <tr key={`${t.tx}-${i}`} className={t.isBuy ? "buy" : "sell"}>
-                            <td className="dim">{ago(t.time)}</td>
-                            <td><b>{t.isBuy ? "Buy" : "Sell"}</b></td>
-                            <td className="r">{num(t.quote)}</td>
-                            <td className="r hide-m">{num(t.coins)}</td>
-                            <td className="r dim hide-m">{pct(100 + t.taxBps + t.surchargeBps + t.snipeBps)}</td>
-                            <td className="r"><Who a={t.trader} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )
-            )}
-            {tab === "about" && (
-              <div className="lab-about">
-                <p>{p.meta.description || "The creator did not add a description."}</p>
-                <div className="lab-about-links">
-                  {p.meta.x && <a href={p.meta.x} target="_blank" rel="noreferrer"><IconXLogo size={14} />X</a>}
-                  {p.meta.telegram && <a href={p.meta.telegram} target="_blank" rel="noreferrer"><IconTelegram size={15} />Telegram</a>}
-                  {p.meta.website && <a href={p.meta.website} target="_blank" rel="noreferrer"><IconGlobe size={15} />Website</a>}
-                </div>
-              </div>
-            )}
-            {tab === "details" && (
-              <dl className="lab-details">
-                <div><dt>Token address</dt><dd><Copy value={coin.address} label="Copy the token's address"><span className="mono">{short(coin.address, 6)}</span></Copy></dd></div>
-                <div><dt>Creator</dt><dd><Who a={coin.creator} /></dd></div>
-                <div><dt>Launched</dt><dd>{new Date(coin.createdAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</dd></div>
-                <div><dt>Supply</dt><dd>{amount(coin.totalSupply, 18, 2)}</dd></div>
-                {p.burned > 0n && <div><dt>Burned so far</dt><dd>{amount(p.burned, 18, 2)}</dd></div>}
-                <div><dt>In the pool</dt><dd>{num(units(market.quoteReserve, market.quoteDecimals))} {quoteSym}</dd></div>
-                <div><dt>Priced in</dt><dd>{coin.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(", ")}</dd></div>
-                <div><dt>Price</dt><dd>{price(market.priceUsd)}</dd></div>
-              </dl>
-            )}
-          </section>
+      <section className="lt-chart" aria-label="Chart">
+        <div className="lt-chart-box">
+          {p.advanced ? <AdvancedChart coin={coin} market={market} unit={p.unit} frame={p.frame} mode={p.mode} view={p.view} height={tall} onMissing={p.noAdvanced} />
+            : !p.loaded ? <Skeleton height={420} />
+              : p.chartData.length === 0 ? <Empty title="No trades yet">The chart starts with the first trade.</Empty>
+                : <Chart data={p.chartData} mode={p.mode} show={p.show} view={p.view} height={tall} />}
         </div>
+        <div className="lt-chart-bar">
+          <div className="lt-pills" role="tablist" aria-label="Candle size">
+            {FRAMES.map((f) => <button key={f} role="tab" aria-selected={p.frame === f} className={p.frame === f ? "on" : ""} onClick={() => p.setFrame(f)}>{f.toLowerCase() === "all" ? "All" : f.toLowerCase()}</button>)}
+          </div>
+          <span className="grow" />
+          {coin.markets.length > 1 && (
+            <select className="lt-pick" value={p.mi} onChange={(e) => p.setMi(Number(e.target.value))} aria-label="Market">
+              {coin.markets.map((m, i) => <option key={m.poolId} value={i}>{coin.symbol}/{m.quoteSymbol.replace(/^WETH$/, "ETH")}</option>)}
+            </select>
+          )}
+          <div className="lt-pills" role="radiogroup" aria-label="Show">
+            <button role="radio" aria-checked={p.unit === "mcap"} className={p.unit === "mcap" ? "on" : ""} onClick={() => p.setUnit("mcap")}>Market cap</button>
+            <button role="radio" aria-checked={p.unit === "price"} className={p.unit === "price" ? "on" : ""} onClick={() => p.setUnit("price")}>Price</button>
+          </div>
+          <div className="lt-pills" role="radiogroup" aria-label="Style">
+            <button role="radio" aria-checked={p.mode === "line"} className={p.mode === "line" ? "on" : ""} onClick={() => p.setMode("line")}>Line</button>
+            <button role="radio" aria-checked={p.mode === "candles"} className={p.mode === "candles" ? "on" : ""} onClick={() => p.setMode("candles")}>Candles</button>
+          </div>
+          {hasChart && <button type="button" className="lt-reset" aria-label="Reset the chart view" title="Reset view" onClick={p.resetView}><LabLoop size={16} /></button>}
+        </div>
+      </section>
 
-        <aside className="lab-cside">
-          <div className="lab-ticket"><TradePanel coin={coin} market={market} account={account} /></div>
+      <dl className="lt-figures">
+        <div><dt>Price</dt><dd>{price(market.priceUsd)}</dd></div>
+        <div><dt>24h volume</dt><dd>{p.vol ? usd(p.vol.quote * market.quoteUsd) : "…"}</dd></div>
+        <div><dt>Liquidity</dt><dd>{usd(p.liquidityUsd)}</dd></div>
+        <div className="lt-flow">
+          <dt>Last {Math.min(LAST, Math.max(recent.length, 1))} trades</dt>
+          <dd>
+            <span className="lt-flow-bar" aria-hidden><i className="in" style={{ flex: Math.max(bought, 0.0001) }} /><i className="out" style={{ flex: Math.max(sold, 0.0001) }} /></span>
+            <span className="lt-flow-key"><span className="in"><i aria-hidden><LabRise size={12} /></i>{usd(bought)} bought</span><span className="out"><i aria-hidden><LabRise size={12} /></i>{usd(sold)} sold</span></span>
+          </dd>
+        </div>
+      </dl>
 
-          <section className="lab-panel lab-fees">
-            <h3>What a trade pays<b>{pct(totalBps)}</b></h3>
-            <div className="lab-split" aria-hidden>
-              <i className="a" style={{ flex: creatorBps + taxBps }} /><i className="b" style={{ flex: platformBps }} />
-            </div>
-            <ul>
-              <li><i className="a" /><span>{toHolders ? "To holders" : "To the creator"}</span><b>{pct(creatorBps + taxBps)}</b></li>
-              <li><i className="b" /><span>To the platform</span><b>{pct(platformBps)}</b></li>
-              {market.snipeBpsNow > 0 && <li className="warn"><i /><span>Snipe tax on buys, right now</span><b>{pct(market.snipeBpsNow)}</b></li>}
-            </ul>
-            {(toHolders || buyback) && (
-              <div className="lab-fees-tags">
-                {toHolders && <span><LabUsers size={14} />Fees are shared with holders</span>}
-                {buyback && <span><LabLoop size={14} />The creator's fees buy the token back</span>}
+      <div className="lt-cols">
+        <section className="lt-main">
+          <div className="lt-tabs" role="tablist">
+            <button role="tab" aria-selected={tab === "trades"} className={tab === "trades" ? "on" : ""} onClick={() => setTab("trades")}>Trades</button>
+            <button role="tab" aria-selected={tab === "fees"} className={tab === "fees" ? "on" : ""} onClick={() => setTab("fees")}>Fees</button>
+          </div>
+          {tab === "trades" && (
+            !p.loaded ? <Skeleton height={220} />
+              : latest.length === 0 ? <Empty title="No trades yet">Be the first to buy.</Empty> : (
+                <>
+                  <ol className="lt-trades">
+                    {latest.slice(0, rows).map((t, i) => (
+                      <li key={`${t.tx}-${i}`} className={t.isBuy ? "buy" : "sell"}>
+                        <i aria-hidden><LabRise size={13} /></i><span className="sr-only">{t.isBuy ? "Bought" : "Sold"}</span>
+                        {explorer.address(t.trader)
+                          ? <a className="who" href={explorer.address(t.trader)} target="_blank" rel="noreferrer"><LabFace address={t.trader} size={14} />{short(t.trader, 3)}</a>
+                          : <span className="who"><LabFace address={t.trader} size={14} />{short(t.trader, 3)}</span>}
+                        <span className="amt">{num(t.coins)} {coin.symbol}</span>
+                        <b>{usd(t.quote * market.quoteUsd)}</b>
+                        <time>{ago(t.time)}</time>
+                      </li>
+                    ))}
+                  </ol>
+                  {latest.length > rows && <button type="button" className="lt-more" onClick={() => setRows((n) => n + 32)}>Earlier trades</button>}
+                </>
+              )
+          )}
+          {tab === "fees" && (
+            <div className="lt-fees lab-fees">
+              <h3>What a trade pays<b>{pct(totalBps)}</b></h3>
+              <div className="lab-split" aria-hidden>
+                <i className="a" style={{ flex: creatorBps + taxBps }} /><i className="b" style={{ flex: platformBps }} />
               </div>
-            )}
-            <p>Fees are taken in {quoteSym}, never in {coin.symbol}.</p>
-          </section>
+              <ul>
+                <li><i className="a" /><span>{toHolders ? "To holders" : "To the creator"}</span><b>{pct(creatorBps + taxBps)}</b></li>
+                <li><i className="b" /><span>To the platform</span><b>{pct(platformBps)}</b></li>
+                {market.snipeBpsNow > 0 && <li className="warn"><i /><span>Snipe tax on buys, right now</span><b>{pct(market.snipeBpsNow)}</b></li>}
+              </ul>
+              {(toHolders || buyback) && (
+                <div className="lab-fees-tags">
+                  {toHolders && <span><LabUsers size={14} />Fees are shared with holders</span>}
+                  {buyback && <span><LabLoop size={14} />The creator's fees buy the token back</span>}
+                </div>
+              )}
+              <p>Fees are taken in {quoteSym}, never in {coin.symbol}.</p>
+            </div>
+          )}
+        </section>
+
+        <aside className="lt-side">
+          <h2>About</h2>
+          <p className="lt-about">{p.meta.description || "The creator did not add a description."}</p>
+          <dl className="lt-facts">
+            <div><dt>24h volume</dt><dd>{p.vol ? usd(p.vol.quote * market.quoteUsd) : "…"}</dd></div>
+            <div><dt>24h trades</dt><dd>{p.vol ? num(p.vol.count, 0) : "…"}</dd></div>
+            <div><dt>In the pool</dt><dd>{num(units(market.quoteReserve, market.quoteDecimals))} {quoteSym}</dd></div>
+            <div><dt>Trade fee</dt><dd>{pct(totalBps)}</dd></div>
+            <div><dt>Creator</dt><dd><Who a={coin.creator} /></dd></div>
+            <div><dt>Supply</dt><dd>{Math.round(units(coin.totalSupply)).toLocaleString("en-US")}</dd></div>
+            {p.burned > 0n && <div><dt>Burned so far</dt><dd>{amount(p.burned, 18, 2)}</dd></div>}
+            <div><dt>Launched</dt><dd>{new Date(coin.createdAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+          </dl>
 
           <ModulePanels detail={d} account={account} />
 
@@ -217,19 +232,7 @@ export function LabCoinView(p: {
         </aside>
       </div>
 
-      {/* phones: trade from a bar pinned to the bottom */}
-      <div className="tradebar">
-        <button className="btn buy" onClick={() => p.setSheet("buy")}>Buy</button>
-        <button className="btn sell" onClick={() => p.setSheet("sell")}>Sell</button>
-      </div>
-      {p.sheet && (
-        <div className="sheet-back" onClick={() => p.setSheet(null)}>
-          <div className="sheet lab-ticket" onClick={(e) => e.stopPropagation()}>
-            <div className="grab" />
-            <TradePanel key={p.sheet} coin={coin} market={market} account={account} initialSide={p.sheet} />
-          </div>
-        </div>
-      )}
+      <LabTradeDock coin={coin} market={market} account={account} sheet={p.sheet} setSheet={p.setSheet} />
     </main>
   );
 }

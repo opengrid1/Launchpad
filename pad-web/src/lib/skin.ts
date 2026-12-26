@@ -16,7 +16,7 @@ const labDark = () => typeof document !== "undefined" && document.documentElemen
 const labChart = {
   get mode(): "light" | "dark" { return labDark() ? "dark" : "light"; },
   up: "#0aa672", down: "#e5484d", area: "113,50,245", load: "#7132f5", volUp: "rgba(10,166,114,0.32)", volDown: "rgba(229,72,77,0.32)",
-  get pane() { return labDark() ? "#15171e" : "#ffffff"; },
+  get pane() { return labDark() ? "#0c0d12" : "#f5f5f7"; },
   get line() { return labDark() ? "#a98bff" : "#6a2df0"; },
   get css() { return labDark() ? "/tv-theme-lab-dark.css" : "/tv-theme-lab.css"; },
   get grid() { return labDark() ? "rgba(255,255,255,0.06)" : "rgba(10,12,20,0.06)"; },

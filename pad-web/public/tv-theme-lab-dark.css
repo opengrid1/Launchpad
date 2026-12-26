@@ -1,7 +1,7 @@
 /* Launchlab's dark colours for the TradingView chart: charcoal panes, violet for what is active. */
 .theme-dark:root {
-  --tv-color-platform-background: #15171e;
-  --tv-color-pane-background: #15171e;
+  --tv-color-platform-background: #0c0d12;
+  --tv-color-pane-background: #0c0d12;
   --tv-color-toolbar-button-background-hover: #1c1f28;
   --tv-color-toolbar-button-background-expanded: #1c1f28;
   --tv-color-toolbar-button-background-active: #1c1f28;
