@@ -1,4 +1,5 @@
-import { say } from "../lib/skin";
+import { LAB, say } from "../lib/skin";
+import { PATHS } from "../lib/paths";
 import { Link } from "react-router-dom";
 import { A, BRAND, FEES, LIVE, ZERO, dep, explorer } from "../config";
 import { loadBurns, loadFly, loadInfo } from "../components/admin/data";
@@ -26,7 +27,9 @@ export function FlywheelPage() {
     <main className="page">
       <h1 className="title">{say("Flywheel", "Buyback and burn", "Buyback and burn")}</h1>
       <p className="sub" style={{ margin: "10px 0 22px", maxWidth: "62ch" }}>
-        The platform's {FEES.platformPct}% of the base fee goes to a contract that buys {fly?.coinSymbol ? `$${fly.coinSymbol}` : `the ${BRAND.name} coin`} and burns it. Nobody can withdraw from it.
+        {LAB && !set
+          ? `The platform's ${FEES.platformPct}% of the trade fee goes to a contract that can only buy the platform's token and burn it. That token is not set yet, so the fees wait in the contract. Nobody can withdraw from it.`
+          : <>The platform's {FEES.platformPct}% of the base fee goes to a contract that buys {fly?.coinSymbol ? `$${fly.coinSymbol}` : `the ${BRAND.name} ${LAB ? "token" : "coin"}`} and burns it. Nobody can withdraw from it.</>}
       </p>
       {!LIVE ? <Empty title="Not live yet">The flywheel starts with the contracts.</Empty> : error && !fly ? <Empty title="Could not load the flywheel">{error}</Empty> : (
         <>
@@ -39,7 +42,7 @@ export function FlywheelPage() {
 
           <Card title="The contract">
             <KV rows={[
-              ["Buys and burns", set ? <Link className="acc" to={`/coin/${fly!.coin}`}>${fly!.coinSymbol || "coin"}</Link> : "not set yet"],
+              ["Buys and burns", set ? <Link className="acc" to={PATHS.coin(fly!.coin)}>${fly!.coinSymbol || (LAB ? "token" : "coin")}</Link> : "not set yet"],
               ["Receiving the platform fees", info ? (receiving ? "yes" : "not right now") : "…"],
               ["Lowest price it accepts", fly ? `${fly.floorBps / 100}% of the pool price` : "…"],
               ["Contract", <Addr value={A.furnace} />],
@@ -47,7 +50,7 @@ export function FlywheelPage() {
             <p className="hint mt">The pace limits are set on chain. The contract has no way to send its balance anywhere but into a buyback.</p>
           </Card>
 
-          <Card className="burns" title="Burns" hint="Every burn of the coin, newest first. A burn destroys the coins: the supply goes down for good.">
+          <Card className="burns" title="Burns" hint={LAB ? "Every burn of the token, newest first. A burn destroys the tokens: the supply goes down for good." : "Every burn of the coin, newest first. A burn destroys the coins: the supply goes down for good."}>
             {!all ? <p className="muted small">Loading…</p> : all.burns.length === 0 ? <p className="muted small">No burn yet.</p> : (
               <div className="burnlist">
                 {all.burns.map((b) => (

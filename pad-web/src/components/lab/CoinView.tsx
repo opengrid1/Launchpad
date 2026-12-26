@@ -172,7 +172,7 @@ export function LabCoinView(p: {
         <div><dt>24h volume</dt><dd>{p.vol ? usd(p.vol.quote * market.quoteUsd) : "…"}</dd></div>
         <div><dt>Liquidity</dt><dd>{usd(p.liquidityUsd)}</dd></div>
         <div className="lt-flow">
-          <dt>Last {Math.min(LAST, Math.max(recent.length, 1))} trades</dt>
+          <dt>{recent.length === 0 ? "Trades" : recent.length === 1 ? "Last trade" : `Last ${Math.min(LAST, recent.length)} trades`}</dt>
           <dd>
             <span className="lt-flow-bar" aria-hidden><i className="in" style={{ flex: Math.max(bought, 0.0001) }} /><i className="out" style={{ flex: Math.max(sold, 0.0001) }} /></span>
             <span className="lt-flow-key"><span className="in"><i aria-hidden><LabRise size={12} /></i>{usd(bought)} bought</span><span className="out"><i aria-hidden><LabRise size={12} /></i>{usd(sold)} sold</span></span>

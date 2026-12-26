@@ -1,4 +1,5 @@
 import { IconUser } from "../components/icons";
+import { LAB } from "../lib/skin";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { A, LIVE, chain } from "../config";
@@ -24,6 +25,8 @@ function Amounts({ list, none = "—", digits = 6 }: { list: Owed[]; none?: stri
     </span>
   );
 }
+
+const NOUN = LAB ? "token" : "coin";
 
 /** True on a phone-width screen, where the tables become stacked cards so the claim buttons stay in view. */
 function useNarrow() {
@@ -117,7 +120,7 @@ function HoldingsTable({ rows }: { rows: Holding[] }) {
     <div className="table">
       <table>
         <thead>
-          <tr><th>Coin</th><th>Pair</th><th className="r">Balance</th><th className="r">Value</th><th className="r">Unclaimed holder rewards</th><th className="r" /></tr>
+          <tr><th>{LAB ? "Token" : "Coin"}</th><th>Pair</th><th className="r">Balance</th><th className="r">Value</th><th className="r">Unclaimed holder rewards</th><th className="r" /></tr>
         </thead>
         <tbody>
           {rows.map((h) => (
@@ -172,7 +175,7 @@ function LaunchedTable({ rows }: { rows: Launched[] }) {
     <div className="table">
       <table>
         <thead>
-          <tr><th>Coin</th><th className="r">Market cap</th><th className="r">Creator fees to claim</th><th className="r">Creator fees since launch</th><th className="r" /></tr>
+          <tr><th>{LAB ? "Token" : "Coin"}</th><th className="r">Market cap</th><th className="r">Creator fees to claim</th><th className="r">Creator fees since launch</th><th className="r" /></tr>
         </thead>
         <tbody>
           {rows.map((l) => {
@@ -215,7 +218,7 @@ export function Portfolio() {
     return (
       <main className="page pfolio">
         <div className="phead"><span className="pava"><IconUser size={22} /></span><h1>Portfolio</h1></div>
-        <p className="psub">The coins you hold, the coins you launched, and what you can claim.</p>
+        <p className="psub">{LAB ? "The tokens you hold, the tokens you launched, and what you can claim." : "The coins you hold, the coins you launched, and what you can claim."}</p>
         <section className="card phero idle">
           <span>Your wallet</span>
           <b>Not connected</b>
@@ -238,13 +241,13 @@ export function Portfolio() {
         <b>{data ? usd(data.valueUsd) : "…"}</b>
         <div className="pfigs">
           <div><span>Claimable now</span><b>{data ? usd(data.claimableUsd) : "…"}</b></div>
-          <div><span>Coins held</span><b>{data ? data.holdings.length : "…"}</b></div>
-          <div><span>Coins launched</span><b>{data ? data.launched.length : "…"}</b></div>
+          <div><span>{LAB ? "Tokens held" : "Coins held"}</span><b>{data ? data.holdings.length : "…"}</b></div>
+          <div><span>{LAB ? "Tokens launched" : "Coins launched"}</span><b>{data ? data.launched.length : "…"}</b></div>
         </div>
       </section>
 
       {!LIVE ? (
-        <section className="card"><Empty title={`Launching on ${chain.name} soon`}>Your coins will show here once the contracts are live.</Empty></section>
+        <section className="card"><Empty title={`Launching on ${chain.name} soon`}>{LAB ? "Your tokens will show here once the contracts are live." : "Your coins will show here once the contracts are live."}</Empty></section>
       ) : error && !data ? (
         <section className="card"><Empty title="Could not load your portfolio">{error}</Empty></section>
       ) : !data ? (
@@ -254,28 +257,28 @@ export function Portfolio() {
           <section className="card flush">
             <div className="card-h" style={{ padding: "14px 14px 0" }}>
               <h3>Holdings</h3>
-              <span className="faint small">{data.holdings.length} {data.holdings.length === 1 ? "coin" : "coins"}</span>
+              <span className="faint small">{data.holdings.length} {data.holdings.length === 1 ? NOUN : NOUN + "s"}</span>
             </div>
             {data.holdings.length === 0 ? (
-              <Empty title="You hold no coins yet">Buy one from the <Link className="acc" to={PATHS.home}>Explore</Link> page.</Empty>
+              <Empty title={LAB ? "You hold no tokens yet" : "You hold no coins yet"}>Buy one from the <Link className="acc" to={PATHS.home}>{LAB ? "Launches" : "Explore"}</Link> page.</Empty>
             ) : <HoldingsTable rows={data.holdings} />}
             <p className="hint" style={{ padding: "0 14px 14px" }}>
               Value uses the current pool price. Selling moves the price, so a large balance sells for less than shown.
-              Holder rewards are paid in the pair asset, only on coins launched with Holder Airdrop.
+              {LAB ? "Holder rewards are paid in the pair asset, only on tokens launched with fees shared with holders. They are released every few minutes." : "Holder rewards are paid in the pair asset, only on coins launched with Holder Airdrop."}
             </p>
           </section>
 
           <section className="card flush">
             <div className="card-h" style={{ padding: "14px 14px 0" }}>
               <h3>Launched by you</h3>
-              <span className="faint small">{data.launched.length} {data.launched.length === 1 ? "coin" : "coins"}</span>
+              <span className="faint small">{data.launched.length} {data.launched.length === 1 ? NOUN : NOUN + "s"}</span>
             </div>
             {data.launched.length === 0 ? (
-              <Empty title="You have not launched a coin">A launch is one transaction. <Link className="acc" to={PATHS.launch}>Launch a coin</Link></Empty>
+              <Empty title={LAB ? "You have not launched a token" : "You have not launched a coin"}>A launch is one transaction. <Link className="acc" to={PATHS.launch}>{LAB ? "Create a token" : "Launch a coin"}</Link></Empty>
             ) : <LaunchedTable rows={data.launched} />}
             <p className="hint" style={{ padding: "0 14px 14px" }}>
-              Creator fees are your share of the 1% base fee, plus any share of the pot the coin sends to its creator. They are paid in the pair asset.
-              On a coin with Buyback Vesting they unlock over time or at market cap targets before you can claim them.
+              {LAB ? "Creator fees are your share of the 1% trade fee, plus the creator fee if the token has one. They are paid in the pair asset." : "Creator fees are your share of the 1% base fee, plus any share of the pot the coin sends to its creator. They are paid in the pair asset."}
+              {LAB ? " On a token with buyback and vest on, they buy the token back and what is bought is released to you over time." : " On a coin with Buyback Vesting they unlock over time or at market cap targets before you can claim them."}
             </p>
           </section>
         </div>

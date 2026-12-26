@@ -9,7 +9,7 @@ import { parseAmount, sameAddr, units } from "./format";
 import { getSettings } from "./labSettings";
 import { routeTo } from "./routes";
 import { LAB } from "./skin";
-import { connect, sendTx, useWallet } from "./wallet";
+import { allowanceSeen, connect, sendTx, useWallet } from "./wallet";
 
 const MAX = 2n ** 256n - 1n;
 /** What a trade would return. A trade along an ETH route only knows what comes out at the end. */
@@ -98,6 +98,7 @@ export function useTrade({ coin, market, account, initialSide = "buy" }: { coin:
       }
       if ((account?.coinAllowanceRouter ?? 0n) < amountIn) {
         if (!(await sendTx(`Approve ${coin.symbol}`, { address: coin.address, abi: erc20Abi, functionName: "approve", args: [A.router, MAX] }))) return;
+        await allowanceSeen(coin.address, to, A.router, amountIn);
       }
       if (await sendTx(`Sell ${coin.symbol}`, { address: A.router, abi: routerAbi, functionName: "sellVia", args: [coin.address, market.quote, amountIn, route!, minOut, to] })) setText("");
       return;
@@ -109,12 +110,14 @@ export function useTrade({ coin, market, account, initialSide = "buy" }: { coin:
       }
       if ((account?.quoteAllowancesRouter[mi] ?? 0n) < amountIn) {
         if (!(await sendTx(`Approve ${market.quoteSymbol}`, { address: market.quote, abi: erc20Abi, functionName: "approve", args: [A.router, MAX] }))) return;
+        await allowanceSeen(market.quote, to, A.router, amountIn);
       }
       if (await sendTx(`Buy ${coin.symbol}`, { address: A.router, abi: routerAbi, functionName: "buyOn", args: [coin.address, market.quote, amountIn, minOut, to] })) setText("");
       return;
     }
     if ((account?.coinAllowanceRouter ?? 0n) < amountIn) {
       if (!(await sendTx(`Approve ${coin.symbol}`, { address: coin.address, abi: erc20Abi, functionName: "approve", args: [A.router, MAX] }))) return;
+      await allowanceSeen(coin.address, to, A.router, amountIn);
     }
     const req = isEth
       ? { address: A.router, abi: routerAbi, functionName: "sell", args: [coin.address, amountIn, minOut, to] }
@@ -125,7 +128,7 @@ export function useTrade({ coin, market, account, initialSide = "buy" }: { coin:
   const setShare = (share: number) => {
     if (balance == null) return;
     // leave a little ETH for gas when spending the whole native balance
-    const reserve = side === "buy" && inEth ? 2n * 10n ** 15n : 0n;
+    const reserve = side === "buy" && inEth ? 2n * 10n ** 14n : 0n;
     const v = (balance * BigInt(Math.round(share * 100))) / 100n;
     const use = share === 1 && v > reserve ? v - reserve : v;
     // the whole balance goes in exactly; a share of it is cut to a readable amount

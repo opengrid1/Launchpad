@@ -1,5 +1,5 @@
-// Writes the ABIs the website needs to pad-web/src/abi/index.ts as typed constants.
-// Run after compiling: node scripts/export-pad-abi.js
+// Writes the ABIs the website needs to pad-web/src/abi/<ABI_OUT>.ts as typed constants.
+// Run after compiling: ABI_OUT=v2 node scripts/export-pad-abi.js
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "../artifacts-pad/contracts/pad");
 const pick = {
@@ -37,7 +37,10 @@ out += `export const erc20Abi = ${JSON.stringify([
   { type: "function", name: "mint", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "a", type: "uint256" }], outputs: [] },
   { type: "event", name: "Transfer", anonymous: false, inputs: [{ name: "from", type: "address", indexed: true }, { name: "to", type: "address", indexed: true }, { name: "value", type: "uint256", indexed: false }] },
 ])} as const;\n`;
-const dest = path.join(__dirname, "../../pad-web/src/abi/index.ts");
+// Each deployment's website reads the ABI of the build it was deployed from. `v1` is the build Origink and
+// Bluepad run; `v2` is the one Launchlab runs. The site picks between them in src/abi/index.ts.
+// ABI_OUT names the file to write: node scripts/export-pad-abi.js with ABI_OUT=v2 after compiling.
+const dest = path.join(__dirname, `../../pad-web/src/abi/${process.env.ABI_OUT || "v2"}.ts`);
 fs.mkdirSync(path.dirname(dest), { recursive: true });
 fs.writeFileSync(dest, out);
 console.log("written", dest, (out.length / 1024).toFixed(0) + " KB");

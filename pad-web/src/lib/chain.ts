@@ -6,12 +6,14 @@ type Rpc = { method: string; params?: unknown };
 const keyOf = (r: Rpc) => JSON.stringify([r.method, r.params ?? []]);
 const url = chain.rpcUrls.default.http[0];
 
-// Preview builds answer every read from a recording (src/demo/snapshot.json, not committed).
-const recorded = import.meta.glob("../demo/snapshot.json", { eager: true, import: "default" }) as Record<string, Record<string, unknown>>;
-const snapshot = recorded["../demo/snapshot.json"] ?? {};
+// Preview builds answer every read from a recording (src/demo/snapshot.json, not committed). It is fetched
+// only when a preview asks for it, so a live build never carries it.
+const recordings = import.meta.glob("../demo/snapshot.json", { import: "default" }) as Record<string, () => Promise<Record<string, unknown>>>;
+let snapshot: Promise<Record<string, unknown>> | undefined;
+const recording = () => (snapshot ??= recordings["../demo/snapshot.json"]?.() ?? Promise.resolve({}));
 
 async function replay(r: Rpc): Promise<unknown> {
-  const hit = snapshot[keyOf(r)];
+  const hit = (await recording())[keyOf(r)];
   if (hit === undefined) throw new Error("This is a preview with sample data: quotes and trades are off.");
   return hit;
 }

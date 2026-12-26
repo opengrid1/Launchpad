@@ -183,6 +183,27 @@ async function ensureChain() {
   wallet.set((s) => ({ ...s, chainId: chain.id }));
 }
 
+const allowanceAbi = [{ type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "o", type: "address" }, { name: "s", type: "address" }], outputs: [{ type: "uint256" }] }] as const;
+
+/**
+ * An approval has confirmed, but the next step is checked against whichever node answers the read, and a public
+ * RPC has more than one: the one asked may not have the approval's block yet, and the step would be refused with
+ * "approve the token first". This waits until the allowance reads as given, twice in a row, or gives up after a
+ * few seconds and lets the step be tried anyway.
+ */
+export async function allowanceSeen(token: Address, owner: Address, spender: Address, need: bigint) {
+  let seen = 0;
+  for (let i = 0; i < 30 && seen < 2; i++) {
+    try {
+      const has = await pc.readContract({ address: token, abi: allowanceAbi, functionName: "allowance", args: [owner, spender] });
+      seen = has >= need ? seen + 1 : 0;
+    } catch {
+      seen = 0;
+    }
+    if (seen < 2) await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
 export type TxRequest = { address: Address; abi: Abi | readonly unknown[]; functionName: string; args?: readonly unknown[]; value?: bigint };
 
 /**

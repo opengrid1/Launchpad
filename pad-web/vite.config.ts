@@ -17,7 +17,7 @@ const SKINS = {
   launchlab: {
     name: "Launchlab", url: "https://launchlab.ink", icon: "/icon-lab.png", touch: "/icon-lab.png", theme: "#0b0c11",
     desc: "Launch a token on Ink in one step. It trades on Uniswap v4 from the same block.",
-    image: "https://launchlab.ink/brand/launchlab-og.png", card: "summary_large_image", x: "",
+    image: "https://launchlab.ink/brand/launchlab-og.png", card: "summary_large_image", x: "@launchlab_ink",
   },
 } as const;
 const asked = process.env.VITE_SKIN;

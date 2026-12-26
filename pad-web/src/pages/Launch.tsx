@@ -17,7 +17,7 @@ import {
 } from "../lib/launch";
 import { M, modulesOf } from "../lib/modules";
 import { useLoad } from "../lib/query";
-import { connect, sendTx, useWallet } from "../lib/wallet";
+import { allowanceSeen, connect, sendTx, useWallet } from "../lib/wallet";
 import "./launch.css";
 import { PATHS } from "../lib/paths";
 
@@ -241,6 +241,7 @@ export function Launch() {
       if (allowance < params.devBuy) {
         const ok = await sendTx(`Approve ${f.symbol}`, { address: params.quote, abi: erc20Abi, functionName: "approve", args: [A.factory, params.devBuy] });
         if (!ok) return;
+        await allowanceSeen(params.quote, w.address, A.factory, params.devBuy);
       }
     }
     const hash = await sendTx(`Launch ${params.symbol}`, { address: A.factory, abi: factoryAbi, functionName: "launch", args: [params], value });

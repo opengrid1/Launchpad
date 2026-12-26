@@ -1,6 +1,7 @@
 import type { Address, Hex } from "viem";
+import { chainNow } from "./clock";
 import { A, dep, LIVE } from "../config";
-import { factoryAbi, hookAbi, lensAbi } from "../abi";
+import { factoryAbi, hookAbi, lensAbi, holderAbi } from "../abi";
 import { pc } from "./chain";
 
 /** One pair a coin trades on, with its live pool state. */
@@ -168,14 +169,48 @@ function toAccount(a: any): Account {
   };
 }
 
+/**
+ * A holder's rewards as a claim would pay them. The vault releases what it has received once per window, and only
+ * when something touches it: a trade, or a claim. Between a quiet token's last trade and the next, the vault holds
+ * rewards it has not released yet, and its own count of what a holder is owed leaves them out, though claiming
+ * releases them first and pays them. This adds that part, so the page shows what pressing Claim sends.
+ */
+async function withUnreleased(coin: Address, a: Account): Promise<Account> {
+  if (a.holderShares === 0n) return a;
+  try {
+    const vault = { address: A.holderVault, abi: holderAbi } as const;
+    const [info, quotes, bps] = await Promise.all([
+      pc.readContract({ ...vault, functionName: "coinOf", args: [coin] }),
+      pc.readContract({ ...vault, functionName: "quotesOf", args: [coin] }),
+      pc.readContract({ ...vault, functionName: "unlockedBps", args: [coin] }),
+    ]);
+    const [mode, epoch, total] = info;
+    if (total === 0n) return a;
+    const pots = await Promise.all(quotes.map((q) => pc.readContract({ ...vault, functionName: "potOf", args: [coin, q] })));
+    const now = BigInt(Math.floor(chainNow()));
+    const holderRewards = a.holderRewards.map((owed, i) => {
+      const pot = pots[i];
+      if (!pot) return owed;
+      const [received, released, last] = pot;
+      const unlocked = (received * bps) / 10_000n;
+      if (unlocked <= released) return owed;
+      if (mode === 0 && now < BigInt(last) + BigInt(epoch)) return owed; // the window is still running
+      return owed + (a.holderShares * (unlocked - released)) / total;
+    });
+    return { ...a, holderRewards };
+  } catch {
+    return a;
+  }
+}
+
 export async function loadAccount(coin: Address, user: Address): Promise<Account> {
-  return toAccount(await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "account", args: [coin, user] }));
+  return withUnreleased(coin, toAccount(await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "account", args: [coin, user] })));
 }
 
 export async function loadAccounts(coins: Address[], user: Address): Promise<Account[]> {
   if (coins.length === 0) return [];
   const list = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "accounts", args: [coins, user] });
-  return list.map(toAccount);
+  return Promise.all(list.map((a, i) => withUnreleased(coins[i], toAccount(a))));
 }
 
 /** Every coin a wallet holds, with its balance. */
