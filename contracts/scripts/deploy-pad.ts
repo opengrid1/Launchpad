@@ -1,7 +1,8 @@
 import { ethers, network } from "hardhat";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join } from "path";
-import { NETS, BASE, BASE_LP, BIT, addr, deployStack, readFeedUsd8, seedable } from "./pad-lib";
+import { NETS, INK, BASE, BASE_LP, BIT, addr, deployStack, readFeedUsd8, seedable } from "./pad-lib";
+import { inkPairsPriced } from "./ink-pair-prices";
 
 // Deploys the pad launchpad: one Uniswap v4 hook, the fee bank, the vaults,
 // Evolve + DAO, the 10 plugin modules, the factory, the router and the Furnace.
@@ -33,6 +34,9 @@ async function main() {
   const net = NETS[chainId] ?? NETS[57073];
   if (!local && !NETS[chainId]) throw new Error(`unexpected chain ${chainId}: this script knows ${Object.keys(NETS).join(" and ")}`);
 
+  // a rehearsal on a fork: reads at the fork's own block fail until the local chain has a block of its own
+  if (!local && network.name === "hardhat") await network.provider.send("evm_mine");
+
   let PM = net.poolManager, WETH = net.weth, feed = net.ethUsdFeed;
   if (local) {
     const weth = await (await ethers.getContractFactory("MockWETH")).deploy();
@@ -58,8 +62,9 @@ async function main() {
   const s = await deployStack({
     poolManager: PM, weth: WETH, wethFeed: feed, wethUsd8, admin, attester: process.env.ATTESTER ?? admin,
     startMcapUsd8, launchFee, platformBps, swapRouter: process.env.SWAP_ROUTER ?? ethers.ZeroAddress,
-    // on Base the deploy lists the pair assets itself; on Ink the admin lists them afterwards, as before
-    pairs: !local && process.env.SEED_PAIRS !== "0" && chainId === BASE.chainId ? seedable(net.pairs) : [],
+    // the deploy lists the pair assets itself, so the admin has nothing to approve one by one. On Ink each stock
+    // goes in at what its pool trades at now. SEED_PAIRS=0 leaves the listing to the admin, as it used to be.
+    pairs: !local && process.env.SEED_PAIRS !== "0" ? seedable(chainId === INK.chainId ? await inkPairsPriced(ethers.provider as any) : net.pairs) : [],
     // on Base, launch liquidity is a position NFT in a locker; the shortest lock is 30 days unless a trial sets PAD_MIN_LOCK (seconds)
     lp: !local && chainId === BASE.chainId && process.env.PAD_LP !== "0" ? BASE_LP : undefined,
     minLpLock: process.env.PAD_MIN_LOCK ? Number(process.env.PAD_MIN_LOCK) : local ? 180 : 30 * 86400,
@@ -105,6 +110,7 @@ async function main() {
   console.log("written", file);
 
   // the website reads its addresses from this file
+  // PAD_SITE names the website's file when one chain carries more than one site (Launchlab beside Origink on Ink)
   if (!tag && NETS[chainId] && network.name !== "hardhat" && network.name !== "localhost") {
     const site = {
       chainId, chainName: net.name, rpcUrl: net.rpcUrl, logsRpcUrl: net.logsRpcUrl, explorerUrl: net.explorerUrl, blockTime: net.blockTime, logsRange: net.logsRange,
@@ -112,7 +118,7 @@ async function main() {
       contracts: s.addresses, plugins: s.plugins,
       routes: Object.fromEntries(Object.values(net.routes).map((r) => [r.asset.toLowerCase(), r.hops])),
     };
-    const siteFile = join(__dirname, `../../pad-web/src/deployments/${network.name}.json`);
+    const siteFile = join(__dirname, `../../pad-web/src/deployments/${process.env.PAD_SITE ?? network.name}.json`);
     writeFileSync(siteFile, JSON.stringify(site, null, 2) + "\n");
     console.log("written", siteFile, "(set officialCoin after launching it)");
   }

@@ -1,0 +1,40 @@
+{
+  "chainId": 57073,
+  "model": "pad: one v4 hook, 25 modules + pool-only + multi-pair, 1% base split creator/platform, admin-managed liquidity",
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "keeper": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "startBlock": 64779373,
+  "platformBps": 2000,
+  "startMcapUsd8": "500000000000",
+  "launchFee": "0",
+  "contracts": {
+    "hookDeployer": "0xa44016BC14301B242e1Bb68Af08B59a07AbF6941",
+    "hook": "0x3e58CFe2f0EbB640CD324725A98869057A9ea0cC",
+    "bank": "0xf321Df551D5DCBb6d63aE338CA9865ABd863e5e5",
+    "factory": "0x20C38BA9334592c4B05368218E3833125F10598C",
+    "router": "0x7cbb96B26b3A11c688986C07579d1fb41792026c",
+    "furnace": "0xD0f2Fd3958eCB9F86BA1dD7aB3E09B3f3A9905A3",
+    "floorVault": "0x9EDF3Fcf399F508ED8e72Fa1E76df1E9F2CF77B8",
+    "holderVault": "0x2E1950dCeF386Fe36f823f41ff9BD0448435a635",
+    "buybackVault": "0x5ed53461A330a2fa3bd3b51541228a6ebF050583",
+    "evolve": "0xAe90a34234De4aE9E3574b7A11F2ae5c931F5a08",
+    "dao": "0xe0B95e9AbB9234de1aC2Fd20e0f0c50b31C427a5",
+    "coinDeployer": "0x5576b31b67fe6d635fADd2FA8D0a3f80e86efA8A",
+    "agentPass": "0x8B6C505999689eFF37c1a223625a5E3FE50697f4",
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "lens": "0x770D18cACa04C57F6bE98C3a3091d5522Fc216A0"
+  },
+  "plugins": {
+    "GatedBuy": "0x552C6885a563f33B8e4C51A1864bc8Cbc29d76c2",
+    "AgentGate": "0x745C3616c904932588fFaFE8ED10E4a0c01846eE",
+    "NftStrategy": "0xe8D556E72a68e99003a1ec20218afc67F2918324",
+    "FeeForward": "0xE522CC220dFca212dC11b8d6A228b5f050D01F63",
+    "BossRaid": "0xF5E00e7425e4b4d84904d84d56C0180A091B9645",
+    "KingOfHill": "0x096bf8706024A438601De473E6E2E8e1191D81b7",
+    "AthBreaker": "0xd979287F00389305d3963F6CfC32AF8679b91189",
+    "MemoryHook": "0x7eDE838F435e1ECfF527a40765956A1693CF3401",
+    "BuilderCode": "0x0bBa870fbb6cc4f2A11C50c2C08dd35BC029C9CE",
+    "VelocityFee": "0x93Ee8e163C0282172E4CA0e347b068EC9FcA5f4d"
+  }
+}
