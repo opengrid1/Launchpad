@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { A, DEMO, FEES, LIVE, ZERO, dep, explorer } from "../config";
 import { loadBurns, loadFly } from "../components/admin/data";
@@ -122,6 +123,12 @@ export function LabStats() {
 
   const [, setTick] = useState(0);
   useEffect(() => { if (coins) void Promise.all(coins.map((c) => loadMeta(c.metadataURI))).then(() => setTick((n) => n + 1)); }, [coins]);
+  useEffect(() => {
+    if (!notes) return;
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = was; };
+  }, [notes]);
   const pick = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu && !notes) return;
@@ -383,7 +390,7 @@ export function LabStats() {
         <button type="button" onClick={() => setNotes(true)}>Data notes</button>
       </p>
 
-      {notes && (
+      {notes && createPortal(
         <div className="ls-notes-back" onClick={() => setNotes(false)}>
           <section className="ls-notes" role="dialog" aria-modal aria-label="Data notes" onClick={(ev) => ev.stopPropagation()}>
             <h2>Data notes</h2>
@@ -396,7 +403,7 @@ export function LabStats() {
             <button type="button" onClick={() => setNotes(false)}>Done</button>
           </section>
         </div>
-      )}
+      , document.body)}
     </main>
   );
 }

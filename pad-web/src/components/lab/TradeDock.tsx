@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatUnits } from "viem";
 import { AssetDot, Notice } from "../ui";
 import type { Account, Coin, Market } from "../../lib/coins";
@@ -133,7 +134,8 @@ export function LabTradeDock({ coin, market, account, sheet, setSheet }: { coin:
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = was; };
   }, [sheet]);
-  return (
+  // drawn on the page itself, outside the token's own layer, so nothing on the page can come over it
+  return createPortal(
     <>
       <div className={`lab-dock ${sheet ? "away" : ""}`}>
         <button type="button" className="buy" onClick={() => setSheet("buy")}>Buy</button>
@@ -146,6 +148,7 @@ export function LabTradeDock({ coin, market, account, sheet, setSheet }: { coin:
           </section>
         </div>
       )}
-    </>
+    </>,
+    document.body,
   );
 }

@@ -1550,8 +1550,8 @@
 .skin-launchlab .lab-trade .notice { margin-top: 12px; border-radius: 14px; }
 .skin-launchlab .lab-trade .lt-go { display: grid; width: calc(100% - 2px); margin: 16px 1px 0; flex: none; }
 .skin-launchlab .lt-note { margin-top: 10px; margin-bottom: 8px; font: 500 12px/1.5 var(--sans); text-align: center; color: color-mix(in srgb, var(--ink) 68%, transparent); }
-.skin-launchlab .app.lab:has(.lab-dock) .lab-foot { padding-bottom: 104px; }
-.skin-launchlab .app.lab:has(.lab-dock) .demo-bar { bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
+.skin-launchlab:has(.lab-dock) .lab-foot { padding-bottom: 104px; }
+.skin-launchlab:has(.lab-dock) .demo-bar { bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
 .skin-launchlab[data-theme="dark"] .lab-dock, .skin-launchlab[data-theme="dark"] .lab-trade { background: #1c1f28; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5), 0 32px 64px rgba(0, 0, 0, 0.4); }
 .skin-launchlab[data-theme="dark"] .lt-seg button.on { background: rgba(255, 255, 255, 0.16); box-shadow: none; }
 .skin-launchlab[data-theme="dark"] .lab-trade-back { background: rgba(0, 0, 0, 0.6); }
@@ -1605,8 +1605,8 @@
 
 /* the preview note keeps out of the way of the trade button, and under the trade form */
 .skin-launchlab .demo-bar { z-index: 50; }
-.skin-launchlab .app.lab:has(.lab-dock) .demo-bar { bottom: calc(34px + env(safe-area-inset-bottom)) !important; }
-@media (max-width: 1180px) { .skin-launchlab .app.lab:has(.lab-dock) .demo-bar { top: 64px; bottom: auto !important; left: 50%; transform: translateX(-50%); white-space: nowrap; } }
+.skin-launchlab:has(.lab-dock) .demo-bar { bottom: calc(34px + env(safe-area-inset-bottom)) !important; }
+@media (max-width: 1180px) { .skin-launchlab:has(.lab-dock) .demo-bar { top: 64px; bottom: auto !important; left: 50%; transform: translateX(-50%); white-space: nowrap; } }
 
 /* =====================================================================
    The light on the bar's lower edge. One strip the width of the bar, seen through a soft opening that
@@ -1932,3 +1932,8 @@
 
 /* a page that opens something fixed over itself must not be moved while it arrives */
 .skin-launchlab .lab-stats2 { animation-name: lab-fade; }
+
+/* what opens over the whole page sits above everything on it, the bar included */
+.skin-launchlab .lab-dock { z-index: 45; }
+.skin-launchlab .lab-trade-back, .skin-launchlab .ls-notes-back { z-index: 80; }
+.skin-launchlab .ls-notes-back { overscroll-behavior: contain; }
