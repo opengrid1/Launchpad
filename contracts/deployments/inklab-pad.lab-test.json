@@ -45,5 +45,12 @@
       "tx": "0x47e18d95bed7a1bf224f6b297c1d3ef953a52f5b3b763f23bf0cde0043111b4f",
       "block": 64779559
     }
-  ]
+  ],
+  "officialToken": {
+    "name": "launchlab.ink",
+    "symbol": "LAB",
+    "token": "0x299673b16BD5f5bAA5be0c0b81Bd5addd3c7A1F9",
+    "tx": "0x3ac29704e01d855736949c77c26e25250aa8f74ac00e92e4ec7929a1f11ff49f",
+    "block": 64805865
+  }
 }

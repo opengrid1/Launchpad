@@ -358,6 +358,7 @@ export const DOCS: DocPage[] = [
         id: "liquidity", title: "Who holds the liquidity", body: (
           <>
             <p>The launch puts the supply into the pool as one position, held by the launchpad's factory contract. The creator does not hold it and cannot withdraw it.</p>
+            <Note kind="warn">Launch liquidity is not locked. The platform can withdraw it at any time. If it is withdrawn, the token can no longer be sold into that pool. See <D to="risks">Risk disclosures</D>.</Note>
           </>
         ),
       },
@@ -412,6 +413,11 @@ export const DOCS: DocPage[] = [
           </ul>
         ),
       },
+      {
+        id: "not-fixed", title: "What is not fixed", body: (
+          <p>The token's launch liquidity is not locked: the platform can withdraw it at any time. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p>
+        ),
+      },
     ],
   },
   {
@@ -430,6 +436,7 @@ export const DOCS: DocPage[] = [
       {
         id: "protocol", title: "The protocol", body: (
           <ul>
+            <li>Launch liquidity is not locked. The platform can withdraw a token's launch liquidity at any time, and a token whose liquidity is withdrawn can no longer be sold into that pool. Only put in what you can afford to lose.</li>
             <li>Contracts can have faults that nobody has found yet.</li>
           </ul>
         ),
@@ -479,6 +486,7 @@ export const DOCS: DocPage[] = [
     lead: "Short answers to what is asked most.",
     sections: [
       { id: "curve", title: "Is there a bonding curve?", body: <p>No. A token goes straight into a Uniswap v4 pool and trades there from the first block.</p> },
+      { id: "locked", title: "Is liquidity locked?", body: <p>No. The platform can withdraw a token's launch liquidity at any time. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="risks">Risk disclosures</D>.</p> },
       { id: "cost", title: "What does a launch cost?", body: <p>Gas, and your opening buy if you choose to make one. The form shows the total before you sign.</p> },
       { id: "earn", title: "What does a creator earn?", body: <p>{FEES.creatorPct}% of the {base} trade fee, and all of the creator fee if the token has one. See <D to="fees">Fees</D>.</p> },
       { id: "change", title: "Can I change my token after launch?", body: <p>No. The name, the ticker, the fees and the options are fixed in the launch transaction. See <D to="what-is-fixed">What is fixed</D>.</p> },
