@@ -2070,3 +2070,11 @@
   .skin-launchlab .lp-top > a.btn { display: none; }
   .skin-launchlab .lp-figures { grid-template-columns: minmax(0, 1fr); margin-bottom: 28px; }
 }
+
+/* A token with no picture gets a letter on a disc, and that disc carries its own size. On a phone the token page
+   gives the logo a smaller place, so the letter disc has to be told as firmly as a picture is. */
+.skin-launchlab .lt-id > span.logo { font-size: 44px !important; color: #fff !important; }
+@media (max-width: 980px) {
+  .skin-launchlab .lt-id > .logo { width: 64px !important; height: 64px !important; }
+  .skin-launchlab .lt-id > span.logo { font-size: 26px !important; }
+}

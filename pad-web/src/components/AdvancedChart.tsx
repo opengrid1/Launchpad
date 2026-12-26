@@ -104,6 +104,21 @@ function datafeed(coin: Coin, market: Market, unit: Unit) {
  *   mode   candles or line
  *   view   bump it to put the view back
  */
+/**
+ * A dollar amount for the chart's scale. The scale needs one more digit than the rest of the page: a new token moves
+ * by a few dollars of market cap, and at two digits every line on the scale would read the same.
+ */
+function axisUsd(v: number): string {
+  const a = Math.abs(v);
+  if (!Number.isFinite(v)) return "";
+  if (a >= 1e9) return `$${(v / 1e9).toFixed(3)}B`;
+  if (a >= 1e6) return `$${(v / 1e6).toFixed(3)}M`;
+  if (a >= 1e5) return `$${(v / 1e3).toFixed(3)}K`;
+  // under a hundred thousand the whole amount is written out, to the cent: a new token's market cap moves by cents
+  if (a >= 1) return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return usd(v);
+}
+
 export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, height = 440, onMissing }: {
   coin: Coin; market: Market; unit: Unit; frame: string; mode: "candles" | "line"; view?: number; height?: number; onMissing: () => void;
 }) {
@@ -148,7 +163,7 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
         ],
         loading_screen: { backgroundColor: CHART.pane, foregroundColor: CHART.load },
         custom_formatters: {
-          priceFormatterFactory: () => ({ format: (price: number) => usd(price) }),
+          priceFormatterFactory: () => ({ format: axisUsd }),
           tickMarkFormatter: (date: Date, type: string) =>
             type === "Year" ? String(date.getUTCFullYear()) : type === "Month" ? MONTHS[date.getUTCMonth()] : type === "DayOfMonth" ? `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}` : clock(date),
         },
