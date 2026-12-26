@@ -30,8 +30,8 @@ export const useBoard = () => useSyncExternalStore((f) => { subs.add(f); return 
  * What a token's page and the top bar share. As the page scrolls, its name, its market cap and its tabs
  * pass under the bar one after another; the bar takes each of them on as it goes.
  */
-export type TokenTab = "trades" | "fees";
-export const TOKEN_TABS: { key: TokenTab; label: string }[] = [{ key: "trades", label: "Trades" }, { key: "fees", label: "Fees" }];
+export type TokenTab = "trades" | "holders";
+export const TOKEN_TABS: { key: TokenTab; label: string }[] = [{ key: "trades", label: "Trades" }, { key: "holders", label: "Holders" }];
 export type TokenBar = { address: `0x${string}`; name: string; symbol: string; uri: string; cap: string; change: number | null; tab: TokenTab; nameGone: boolean; capGone: boolean; tabsGone: boolean };
 let token: TokenBar | null = null;
 const tokenSubs = new Set<() => void>();

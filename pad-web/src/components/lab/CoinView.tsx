@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { A, FEES, explorer } from "../../config";
+import { A, DEMO, FEES, explorer } from "../../config";
 import { bankAbi } from "../../abi";
 import { AdvancedChart } from "../AdvancedChart";
 import { Chart } from "../Chart";
@@ -12,6 +12,8 @@ import { AssetDot, Button, CoinLogo, Empty, Skeleton } from "../ui";
 import type { Account, CoinDetail, Market } from "../../lib/coins";
 import { ago, amount, num, pct, price, short, units, usd } from "../../lib/format";
 import type { Trade } from "../../lib/history";
+import { holdersFromTrades, loadHolders, type Holder } from "../../lib/holders";
+import { useLoad } from "../../lib/query";
 import { sendTx } from "../../lib/wallet";
 import { LabArrowOut, LabCheck, LabCopy, LabLoop, LabRise, LabUsers } from "./icons";
 import { LabFace } from "./Spark";
@@ -90,6 +92,14 @@ export function LabCoinView(p: {
     window.addEventListener("resize", see);
     return () => { window.removeEventListener("scroll", see); window.removeEventListener("resize", see); setToken(null); };
   }, [coin.address]);
+  // who holds the token is read when its tab is opened, and again each minute while it stays open
+  const { data: holders, error: holdersError } = useLoad(
+    tab === "holders" ? ["holders", coin.address, DEMO ? (p.trades?.length ?? 0) : 0] : null,
+    async () => (DEMO ? holdersFromTrades(coin, p.trades ?? []) : loadHolders(coin)),
+    { every: 60_000 },
+  );
+  const [held, setHeld] = useState(20);
+  const label = (h: Holder) => (h.kind === "pool" ? "Liquidity pool" : h.kind === "creator" ? "Creator" : h.kind === "burned" ? "Burned" : null);
   const hasChart = p.advanced || (p.loaded && p.chartData.length > 0);
 
   return (
@@ -174,7 +184,7 @@ export function LabCoinView(p: {
         <section className="lt-main">
           <div className="lt-tabs" role="tablist">
             <button role="tab" aria-selected={tab === "trades"} className={tab === "trades" ? "on" : ""} onClick={() => setTab("trades")}>Trades</button>
-            <button role="tab" aria-selected={tab === "fees"} className={tab === "fees" ? "on" : ""} onClick={() => setTab("fees")}>Fees</button>
+            <button role="tab" aria-selected={tab === "holders"} className={tab === "holders" ? "on" : ""} onClick={() => setTab("holders")}>Holders</button>
           </div>
           {tab === "trades" && (
             !p.loaded ? <Skeleton height={220} />
@@ -197,8 +207,51 @@ export function LabCoinView(p: {
                 </>
               )
           )}
-          {tab === "fees" && (
-            <div className="lt-fees lab-fees">
+          {tab === "holders" && (
+            holdersError && !holders ? <Empty title="Could not read the holders">{holdersError}</Empty>
+              : !holders ? <Skeleton height={220} />
+                : holders.list.length === 0 ? <Empty title="No holders yet">Nobody holds this token yet.</Empty> : (
+                  <>
+                    <p className="lt-held"><b>{num(holders.count, 0)}</b> {holders.count === 1 ? "holder" : "holders"}<i>·</i>Top 10 wallets hold <b>{(holders.top10 * 100).toFixed(1)}%</b></p>
+                    <table className="lt-holders">
+                      <thead><tr><th>#</th><th>Holder</th><th>Share</th><th className="r">{coin.symbol}</th></tr></thead>
+                      <tbody>
+                        {holders.list.slice(0, held).map((h, i) => (
+                          <tr key={h.address}>
+                            <td>{i + 1}</td>
+                            <td>
+                              {explorer.address(h.address)
+                                ? <a className="who" href={explorer.address(h.address)} target="_blank" rel="noreferrer"><LabFace address={h.address} size={14} />{short(h.address, 3)}</a>
+                                : <span className="who"><LabFace address={h.address} size={14} />{short(h.address, 3)}</span>}
+                              {label(h) && <em>{label(h)}</em>}
+                            </td>
+                            <td><span className="bar" aria-hidden><i style={{ width: `${Math.max(2, Math.min(100, (h.share / (holders.list[0]?.share || 1)) * 100))}%` }} /></span>{h.share >= 0.0001 ? `${(h.share * 100).toFixed(2)}%` : "<0.01%"}</td>
+                            <td className="r">{num(h.balance)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {holders.list.length > held && <button type="button" className="lt-more" onClick={() => setHeld((n) => n + 40)}>More holders</button>}
+                  </>
+                )
+          )}
+        </section>
+
+        <aside className="lt-side">
+          <h2>About</h2>
+          <p className="lt-about">{p.meta.description || "The creator did not add a description."}</p>
+          <dl className="lt-facts">
+            <div><dt>24h volume</dt><dd>{p.vol ? usd(p.vol.quote * market.quoteUsd) : "…"}</dd></div>
+            <div><dt>24h trades</dt><dd>{p.vol ? num(p.vol.count, 0) : "…"}</dd></div>
+            <div><dt>In the pool</dt><dd>{num(units(market.quoteReserve, market.quoteDecimals))} {quoteSym}</dd></div>
+            <div><dt>Trade fee</dt><dd>{pct(totalBps)}</dd></div>
+            <div><dt>Creator</dt><dd><Who a={coin.creator} /></dd></div>
+            <div><dt>Supply</dt><dd>{Math.round(units(coin.totalSupply)).toLocaleString("en-US")}</dd></div>
+            {p.burned > 0n && <div><dt>Burned so far</dt><dd>{amount(p.burned, 18, 2)}</dd></div>}
+            <div><dt>Launched</dt><dd>{new Date(coin.createdAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+          </dl>
+
+          <div className="lt-fees lab-fees">
               <h3>What a trade pays<b>{pct(totalBps)}</b></h3>
               <div className="lab-split" aria-hidden>
                 <i className="a" style={{ flex: creatorBps + taxBps }} /><i className="b" style={{ flex: platformBps }} />
@@ -216,22 +269,6 @@ export function LabCoinView(p: {
               )}
               <p>Fees are taken in {quoteSym}, never in {coin.symbol}.</p>
             </div>
-          )}
-        </section>
-
-        <aside className="lt-side">
-          <h2>About</h2>
-          <p className="lt-about">{p.meta.description || "The creator did not add a description."}</p>
-          <dl className="lt-facts">
-            <div><dt>24h volume</dt><dd>{p.vol ? usd(p.vol.quote * market.quoteUsd) : "…"}</dd></div>
-            <div><dt>24h trades</dt><dd>{p.vol ? num(p.vol.count, 0) : "…"}</dd></div>
-            <div><dt>In the pool</dt><dd>{num(units(market.quoteReserve, market.quoteDecimals))} {quoteSym}</dd></div>
-            <div><dt>Trade fee</dt><dd>{pct(totalBps)}</dd></div>
-            <div><dt>Creator</dt><dd><Who a={coin.creator} /></dd></div>
-            <div><dt>Supply</dt><dd>{Math.round(units(coin.totalSupply)).toLocaleString("en-US")}</dd></div>
-            {p.burned > 0n && <div><dt>Burned so far</dt><dd>{amount(p.burned, 18, 2)}</dd></div>}
-            <div><dt>Launched</dt><dd>{new Date(coin.createdAt * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</dd></div>
-          </dl>
 
           <ModulePanels detail={d} account={account} />
 

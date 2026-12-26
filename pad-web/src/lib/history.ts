@@ -146,7 +146,7 @@ export async function loadVolumes(pools: Map<string, { coin: Address; quoteUsd: 
 }
 
 /** One trade anywhere on the launchpad, priced in dollars. */
-export type Mark = { time: number; coin: string; usd: number; feeUsd: number; isBuy: boolean };
+export type Mark = { time: number; coin: string; pool: string; usd: number; feeUsd: number; isBuy: boolean };
 
 /** Block times for many logs. A few hundred blocks are read exactly; past that, 60 are read and the rest fall between them. */
 async function timesFor(blocks: bigint[]): Promise<(b: bigint) => number> {
@@ -187,7 +187,7 @@ export async function loadActivity(pools: Map<string, { coin: Address; quoteUsd:
     cur.trades++;
     if (coins > 0) cur.spark.push((quote / coins) * p.quoteUsd);
     byCoin.set(key, cur);
-    if (timed) marks.push({ time: timeOf(l.blockNumber), coin: key, usd: quote * p.quoteUsd, feeUsd: (Number(l.args.fee!) / 10 ** p.quoteDecimals) * p.quoteUsd, isBuy: l.args.isBuy! });
+    if (timed) marks.push({ time: timeOf(l.blockNumber), coin: key, pool: String(l.args.id).toLowerCase(), usd: quote * p.quoteUsd, feeUsd: (Number(l.args.fee!) / 10 ** p.quoteDecimals) * p.quoteUsd, isBuy: l.args.isBuy! });
   }
   for (const a of byCoin.values()) {
     if (a.spark.length >= 2) a.change = a.spark[a.spark.length - 1] / a.spark[0] - 1;
