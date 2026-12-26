@@ -11,15 +11,17 @@ function ceil(v: number) {
 
 /**
  * One measure over time, across the page: a line over a dotted wash, or bars. The scale is on the right,
- * the times along the foot, the latest value is tagged, and the pointer reads any moment off it.
+ * the times along the foot, the latest value is tagged, and the pointer picks out any moment of it.
  */
-export function LabAreaChart({ points, mode, format, when, label, height = 300, whole }: {
-  points: Point[]; mode: "line" | "bars"; format: (v: number) => string; when: (t: number, long?: boolean) => string; label: string; height?: number; whole?: boolean;
+export function LabAreaChart({ points, mode, format, when, label, height = 300, whole, onRead }: {
+  points: Point[]; mode: "line" | "bars"; format: (v: number) => string; when: (t: number, long?: boolean) => string; label: string; height?: number; whole?: boolean; onRead?: (i: number | null) => void;
 }) {
   const id = useId().replace(/:/g, "");
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
-  const [at, setAt] = useState<number | null>(null);
+  const [at, setAtRaw] = useState<number | null>(null);
+  // the page shows what the pointer is on, in place of the total
+  const setAt = (i: number | null) => { setAtRaw(i); onRead?.(i); };
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -93,7 +95,6 @@ export function LabAreaChart({ points, mode, format, when, label, height = 300, 
         </svg>
       )}
       {last && !on && w > 0 && <span className="lab-area-tag" style={{ top: Math.max(0, Math.min(height - foot - 22, y(last.v) - 11)) }}>{format(last.v)}</span>}
-      {on && <span className="lab-area-tip" style={{ left: Math.max(4, Math.min(iw - 148, x(at!) + 12)), top: Math.max(4, Math.min(ih - 30, y(on.v) - 54)) }}><small>{when(on.t, true)}</small><b>{format(on.v)}</b></span>}
     </div>
   );
 }
