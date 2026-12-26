@@ -36,5 +36,14 @@
     "MemoryHook": "0x7eDE838F435e1ECfF527a40765956A1693CF3401",
     "BuilderCode": "0x0bBa870fbb6cc4f2A11C50c2C08dd35BC029C9CE",
     "VelocityFee": "0x93Ee8e163C0282172E4CA0e347b068EC9FcA5f4d"
-  }
+  },
+  "testTokens": [
+    {
+      "name": "Launchlab Test",
+      "symbol": "LTEST",
+      "token": "0x565dFd8679543E2Ede10b9aDE34d37C1Ab8346c8",
+      "tx": "0x47e18d95bed7a1bf224f6b297c1d3ef953a52f5b3b763f23bf0cde0043111b4f",
+      "block": 64779559
+    }
+  ]
 }
