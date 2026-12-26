@@ -32,14 +32,6 @@ function Address({ value }: { value: string }) {
 }
 const addr = (a: string) => <Address value={a} />;
 
-/**
- * The docs as they will read once the contracts are redeployed with no control over launch liquidity. A browser
- * asks for this copy once (the docs' address with ?next=1) and keeps it; ?next=0 gives it up. Every other visitor
- * reads what is true of the contracts the site runs on today, where launch liquidity can still be withdrawn.
- * When the new contracts are live this switch goes, and the docs say what those contracts do.
- */
-export const NEXT_DOCS = typeof localStorage !== "undefined" && localStorage.getItem("lab.docs") === "next";
-
 export const DOC_GROUPS = ["Get started", "How it works", "Protocol", "Developers", "More"];
 
 export const DOCS: DocPage[] = [
@@ -366,7 +358,6 @@ export const DOCS: DocPage[] = [
         id: "liquidity", title: "Who holds the liquidity", body: (
           <>
             <p>The launch puts the supply into the pool as one position, held by the launchpad's factory contract. The creator does not hold it and cannot withdraw it.</p>
-            {!NEXT_DOCS && <Note kind="warn">Launch liquidity is not locked. The platform can withdraw it at any time. If it is withdrawn, the token can no longer be sold into that pool. See <D to="risks">Risk disclosures</D>.</Note>}
           </>
         ),
       },
@@ -421,11 +412,6 @@ export const DOCS: DocPage[] = [
           </ul>
         ),
       },
-      ...(NEXT_DOCS ? [] : [{
-        id: "not-fixed", title: "What is not fixed", body: (
-          <p>The token's launch liquidity is not locked: the platform can withdraw it at any time. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p>
-        ),
-      }]),
     ],
   },
   {
@@ -444,7 +430,6 @@ export const DOCS: DocPage[] = [
       {
         id: "protocol", title: "The protocol", body: (
           <ul>
-            {!NEXT_DOCS && <li>Launch liquidity is not locked. The platform can withdraw a token's launch liquidity at any time, and a token whose liquidity is withdrawn can no longer be sold into that pool. Only put in what you can afford to lose.</li>}
             <li>Contracts can have faults that nobody has found yet.</li>
           </ul>
         ),
@@ -494,7 +479,6 @@ export const DOCS: DocPage[] = [
     lead: "Short answers to what is asked most.",
     sections: [
       { id: "curve", title: "Is there a bonding curve?", body: <p>No. A token goes straight into a Uniswap v4 pool and trades there from the first block.</p> },
-      ...(NEXT_DOCS ? [] : [{ id: "locked", title: "Is liquidity locked?", body: <p>No. The platform can withdraw a token's launch liquidity at any time. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="risks">Risk disclosures</D>.</p> }]),
       { id: "cost", title: "What does a launch cost?", body: <p>Gas, and your opening buy if you choose to make one. The form shows the total before you sign.</p> },
       { id: "earn", title: "What does a creator earn?", body: <p>{FEES.creatorPct}% of the {base} trade fee, and all of the creator fee if the token has one. See <D to="fees">Fees</D>.</p> },
       { id: "change", title: "Can I change my token after launch?", body: <p>No. The name, the ticker, the fees and the options are fixed in the launch transaction. See <D to="what-is-fixed">What is fixed</D>.</p> },
