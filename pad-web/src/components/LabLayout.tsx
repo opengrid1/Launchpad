@@ -5,6 +5,7 @@ import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
 import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
 import { LabBoardTools } from "./lab/BoardTools";
+import { LabFootMark } from "./lab/FootMark";
 import { IconXLogo } from "./icons";
 import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabClose, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabSearch, LabUsers, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
@@ -18,6 +19,8 @@ const Wordmark = () => {
   return <span className="lab-word">{n.slice(0, cut)}<b>{n.slice(cut)}</b></span>;
 };
 
+/** The name as the footer draws it: one word to a line. */
+const FOOT_NAME = ["launch", "lab"];
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
   { to: "/", label: "Launches", end: true, icon: <LabBoard size={20} /> },
   { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
@@ -149,29 +152,34 @@ export function LabLayout({ children }: { children: ReactNode }) {
       {children}
 
       <footer className="lab-foot">
-        <div className="lab-foot-in">
-          <nav aria-label="Site">
-            <Link to="/how">Docs</Link>
-            <Link to="/stats">Stats</Link>
-            <Link to="/portfolio">Portfolio</Link>
-            <Link to="/flywheel">Buyback and burn</Link>
-            <Link to="/settings">Settings</Link>
-            {dep.explorerUrl && LIVE && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">Explorer<LabArrowOut size={13} /></a>}
-            {isAdmin && <Link to="/admin">Admin</Link>}
-          </nav>
-          <nav aria-label="Legal">
-            <Link to="/terms">Terms</Link>
-            <Link to="/privacy">Privacy</Link>
-            <a href="/how#fees">Fees</a>
-            <a href="/how#risks">Risks</a>
-          </nav>
-          <p>
-            © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is software for launching and trading tokens on {network}. It does not hold your coins or your keys, and it cannot reverse a transaction.
-            Coins are made by their creators, not by {BRAND.name}. They are volatile, can lose all of their value, and may have no liquidity. Nothing on this site is financial advice.
-            {" "}<a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>.
-          </p>
-          <div className="lab-foot-soc">
-            {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" aria-label="X"><IconXLogo size={17} /></a>}
+        <div className="lab-foot-stage">
+          <LabFootMark lines={FOOT_NAME} />
+          <div className="lab-foot-col">
+            <div className="lab-foot-top">
+              <nav aria-label="Footer">
+                <Link to="/how">Docs</Link>
+                <Link to="/stats">Stats</Link>
+                <Link to="/portfolio">Portfolio</Link>
+                <Link to="/flywheel">Buyback and burn</Link>
+                {dep.explorerUrl && LIVE && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">Explorer<LabArrowOut size={12} /></a>}
+                <Link to="/settings">Settings</Link>
+                {isAdmin && <Link to="/admin">Admin</Link>}
+              </nav>
+              <div className="lab-foot-soc">
+                {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" aria-label={`${BRAND.name} on X`}><IconXLogo size={18} /></a>}
+              </div>
+            </div>
+            <nav aria-label="Legal" className="lab-foot-legal">
+              <Link to="/terms">Terms</Link>
+              <Link to="/privacy">Privacy</Link>
+              <a href="/how#fees">Fees</a>
+              <a href="/how#risks">Risks</a>
+            </nav>
+            <p>
+              © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is a noncustodial software interface for launching and trading tokens on {network}. It does not hold your tokens or your keys, and it cannot run or reverse a transaction for you.
+              Tokens are made by their creators, not by {BRAND.name}. They are highly volatile, can lose all of their value, and may have no liquidity. Listing or ranking a token is not an endorsement.
+              Nothing on this site is financial, legal or tax advice. <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>.
+            </p>
           </div>
         </div>
       </footer>

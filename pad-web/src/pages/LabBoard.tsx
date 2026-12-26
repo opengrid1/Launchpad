@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, FEES, LIVE, chain } from "../config";
-import { LabArrow, LabBars, LabCoin, LabFlask, LabLoop, LabPen, LabRise, LabUsers } from "../components/lab/icons";
+import { LabFlask, LabLoop, LabRise, LabUsers } from "../components/lab/icons";
 import { AssetDot, CoinArt, CoinLogo, Empty } from "../components/ui";
 import { LabFace, LabSpark } from "../components/lab/Spark";
 import { LabTrending } from "../components/lab/Trending";
@@ -210,17 +210,6 @@ export function LabBoard() {
           </div>
         )}
 
-        {!q && (
-          <div className="lab-how">
-            <div className="lab-how-head"><h2>How a launch works</h2><Link to="/how">Read the docs<LabArrow size={16} /></Link></div>
-            <ol>
-              <li><span><LabPen size={22} /></span><b>Name it</b><p>Name, ticker, picture and links. That is the whole form.</p></li>
-              <li><span><LabFlask size={22} /></span><b>Sign once</b><p>One transaction makes the token and its pool, with the whole supply in it.</p></li>
-              <li><span><LabBars size={22} /></span><b>It trades</b><p>Anyone can buy and sell from the same block. A snipe tax covers the first seconds.</p></li>
-              <li><span><LabCoin size={22} /></span><b>You earn</b><p>Each trade pays {pct(FEES.baseBps)}. The creator keeps {FEES.creatorPct}% of it, for the life of the coin.</p></li>
-            </ol>
-          </div>
-        )}
       </section>
     </main>
   );
