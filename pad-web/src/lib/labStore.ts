@@ -25,3 +25,25 @@ export function setBoard(patch: Partial<Board>) {
   subs.forEach((f) => f());
 }
 export const useBoard = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => state);
+
+/**
+ * What a token's page and the top bar share. As the page scrolls, its name, its market cap and its tabs
+ * pass under the bar one after another; the bar takes each of them on as it goes.
+ */
+export type TokenTab = "trades" | "fees";
+export const TOKEN_TABS: { key: TokenTab; label: string }[] = [{ key: "trades", label: "Trades" }, { key: "fees", label: "Fees" }];
+export type TokenBar = { address: `0x${string}`; name: string; symbol: string; uri: string; cap: string; change: number | null; tab: TokenTab; nameGone: boolean; capGone: boolean; tabsGone: boolean };
+let token: TokenBar | null = null;
+const tokenSubs = new Set<() => void>();
+/** Sets some of it, or clears it with null when the page is left. The first call must name the token. */
+export function setToken(patch: Partial<TokenBar> | null) {
+  if (patch === null) { if (token === null) return; token = null; tokenSubs.forEach((f) => f()); return; }
+  if (!token && !patch.address) return;
+  const fresh = !token || (patch.address && patch.address !== token.address);
+  const base: TokenBar = fresh ? { address: patch.address!, name: "", symbol: "", uri: "", cap: "", change: null, tab: "trades", nameGone: false, capGone: false, tabsGone: false } : token!;
+  const next = { ...base, ...patch };
+  if (!fresh && (Object.keys(next) as (keyof TokenBar)[]).every((k) => next[k] === token![k])) return;
+  token = next;
+  tokenSubs.forEach((f) => f());
+}
+export const useToken = () => useSyncExternalStore((f) => { tokenSubs.add(f); return () => { tokenSubs.delete(f); }; }, () => token);

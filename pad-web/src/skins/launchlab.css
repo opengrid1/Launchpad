@@ -1607,3 +1607,111 @@
 .skin-launchlab .demo-bar { z-index: 50; }
 .skin-launchlab .app.lab:has(.lab-dock) .demo-bar { bottom: calc(34px + env(safe-area-inset-bottom)) !important; }
 @media (max-width: 1180px) { .skin-launchlab .app.lab:has(.lab-dock) .demo-bar { top: 64px; bottom: auto !important; left: 50%; transform: translateX(-50%); white-space: nowrap; } }
+
+/* =====================================================================
+   The light on the bar's lower edge. One strip the width of the bar, seen through a soft opening that
+   sits under a link. It gathers under the link the pointer is on; a press spreads it across the bar.
+   ===================================================================== */
+@property --gx { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --gw { syntax: "<length>"; inherits: true; initial-value: 4000px; }
+.skin-launchlab .lab-glow { position: absolute; inset: 0; left: 0; bottom: 0; width: auto; height: auto; transform: none; border-radius: inherit; overflow: hidden; background: none; opacity: var(--go, 0); pointer-events: none; z-index: 0; transition: opacity 0.42s var(--ease), --gx 0.42s var(--ease), --gw 0.42s var(--ease); }
+.skin-launchlab .lab-glow::after { display: none; }
+.skin-launchlab .lab-glow::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+  background: linear-gradient(to top, #d9caff 0, #d9caff 2px, rgba(183, 155, 255, 0.55) 2px, rgba(113, 50, 245, 0.42) 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(var(--gw) 240% at var(--gx) 100%, #000 40%, transparent 100%); mask-image: radial-gradient(var(--gw) 240% at var(--gx) 100%, #000 40%, transparent 100%); }
+@media (prefers-reduced-motion: reduce) { .skin-launchlab .lab-glow { transition: opacity 0.2s ease; } }
+
+/* a token's page, scrolled: the bar holds the token, its tabs once they have passed, and its market cap */
+.skin-launchlab .lab-top-in.token .lab-search, .skin-launchlab .lab-top-in.token .lab-cta, .skin-launchlab .lab-top-in.token .lab-net, .skin-launchlab .lab-top-in.token .lab-me, .skin-launchlab .lab-top-in.token .lab-wallet, .skin-launchlab .lab-top-in.token .lab-burger { display: none; }
+.skin-launchlab .lab-top-in.token .lab-find { display: grid; margin-left: 4px; width: 40px; height: 40px; border-radius: 50%; border-color: transparent; background: none; color: rgba(255, 255, 255, 0.78); }
+.skin-launchlab .lab-top-in.token .lab-find:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.skin-launchlab .lab-tok { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; height: 40px; padding: 0 12px 0 8px; margin-left: 4px; display: flex; align-items: center; gap: 10px; border-radius: 999px; color: #fff; animation: lab-rise 0.42s var(--ease) both; transition: background 0.18s var(--ease); }
+.skin-launchlab .lab-tok:hover { background: rgba(255, 255, 255, 0.07); }
+.skin-launchlab .lab-tok:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+.skin-launchlab .lab-tok .logo { width: 24px; height: 24px; flex: none; border-radius: 50%; }
+.skin-launchlab .lab-tok b { font: 500 15px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.skin-launchlab .lab-tok-cap { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #fff; }
+.skin-launchlab .lab-tok-cap b { font: 500 15px var(--sans); font-variant-numeric: tabular-nums; animation: lab-rise 0.42s var(--ease) both; }
+.skin-launchlab .lab-tok-cap i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; animation: lab-rise 0.42s 0.04s var(--ease) both; }
+.skin-launchlab .lab-tok-cap i .lab-ico { stroke-width: 2.4; }
+.skin-launchlab .lab-tok-cap i.up { background: rgba(61, 220, 151, 0.18); color: #3ddc97; }
+.skin-launchlab .lab-tok-cap i.down { background: rgba(255, 107, 107, 0.18); color: #ff6b6b; }
+.skin-launchlab .lab-tok-cap i.down .lab-ico { transform: rotate(90deg); }
+.skin-launchlab .lab-top-in.token.finding .lab-tok, .skin-launchlab .lab-top-in.token.finding .lab-pin, .skin-launchlab .lab-top-in.token.finding .lab-tok-cap, .skin-launchlab .lab-top-in.token.finding .lab-find { display: none; }
+.skin-launchlab .lab-top-in.token.finding .lab-search { display: flex; flex: 1; max-width: none; margin: 0 0 0 8px; position: static; transform: none; }
+@media (max-width: 980px) {
+  .skin-launchlab .lab-tok { padding: 0 6px; margin-left: 0; }
+  .skin-launchlab .lab-tok b { display: none; }
+  .skin-launchlab .lab-top-in.token .lab-pin { margin-left: 0; }
+  .skin-launchlab .lab-tok-cap b { font-size: 14.5px; }
+  .skin-launchlab .lab-top-in.token.finding .lab-brand { display: none; }
+}
+
+/* =====================================================================
+   Search. The box in the bar opens a panel under it: the tokens trading most, or the ones that match
+   what is typed, and beside them the token the list is on. Dark in both themes, like the bar it hangs from.
+   ===================================================================== */
+.skin-launchlab .lab-search { border: 1px solid transparent; transition: background-color 0.18s var(--ease), border-color 0.18s var(--ease); }
+.skin-launchlab .lab-search:focus-within, .skin-launchlab .lab-search.open { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.62); box-shadow: none; color: #fff; }
+.skin-launchlab .lab-search input { color: #fff; }
+.skin-launchlab .lab-search-x { all: unset; box-sizing: border-box; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: rgba(255, 255, 255, 0.7); }
+.skin-launchlab .lab-search-x:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.skin-launchlab .lab-sp-back { position: fixed; inset: 0; z-index: -1; background: rgba(8, 10, 16, 0.4); animation: lab-fade 0.18s ease both; pointer-events: none; }
+.skin-launchlab .lab-sp { position: absolute; z-index: 5; left: 50%; top: calc(100% + 0px); width: min(762px, calc(100vw - 32px)); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: 386px; border-radius: 28px; overflow: hidden; background: #141826; border: 1px solid rgba(255, 255, 255, 0.1); color: #fdfef9; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.34), 0 12px 32px rgba(0, 0, 0, 0.32), 0 32px 64px rgba(0, 0, 0, 0.26); animation: lab-sp-in 0.22s var(--ease) both; }
+@keyframes lab-sp-in { from { opacity: 0; transform: translate(-50%, -6px) scale(0.985); } to { opacity: 1; transform: translate(-50%, 0); } }
+.skin-launchlab .ls-list { min-width: 0; padding: 8px 8px 10px; display: flex; flex-direction: column; }
+.skin-launchlab .ls-head { height: 33px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; font: 500 13px/16px var(--sans); color: rgba(253, 254, 249, 0.62); }
+.skin-launchlab .ls-list ul { list-style: none; margin: 0; padding: 0; }
+.skin-launchlab .ls-row { height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border-radius: 20px; cursor: pointer; transition: background 0.12s ease; }
+.skin-launchlab .ls-row.on { background: rgba(255, 255, 255, 0.08); }
+.skin-launchlab .ls-row .logo { width: 36px; height: 36px; flex: none; border-radius: 50%; }
+.skin-launchlab .ls-id { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.skin-launchlab .ls-id b { font: 500 15px/18px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-launchlab .ls-id em { font: 500 13px/16px var(--sans); font-style: normal; color: rgba(253, 254, 249, 0.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-launchlab .ls-row strong { font: 700 15px/18px var(--sans); font-variant-numeric: tabular-nums; }
+.skin-launchlab .ls-move { min-width: 66px; display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; font: 500 13px/16px var(--sans); font-variant-numeric: tabular-nums; color: rgba(253, 254, 249, 0.5); }
+.skin-launchlab .ls-move i { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; }
+.skin-launchlab .ls-move i .lab-ico { stroke-width: 2.4; }
+.skin-launchlab .ls-move.up { color: #3ddc97; }
+.skin-launchlab .ls-move.up i { background: rgba(61, 220, 151, 0.16); }
+.skin-launchlab .ls-move.down { color: #ff6b6b; }
+.skin-launchlab .ls-move.down i { background: rgba(255, 107, 107, 0.16); }
+.skin-launchlab .ls-move.down i .lab-ico { transform: rotate(90deg); }
+.skin-launchlab .ls-move.big { min-width: 0; }
+.skin-launchlab .ls-none { margin: 0; padding: 18px 12px; font: 500 15px/20px var(--sans); color: rgba(253, 254, 249, 0.62); overflow-wrap: anywhere; }
+.skin-launchlab .ls-all { all: unset; box-sizing: border-box; cursor: pointer; margin-top: auto; height: 48px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-radius: 20px; font: 500 15px var(--sans); color: rgba(253, 254, 249, 0.8); }
+.skin-launchlab .ls-all:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.skin-launchlab .ls-row.wait { cursor: default; }
+.skin-launchlab .ls-row.wait i { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.07); }
+.skin-launchlab .ls-row.wait span { flex: 1; display: grid; gap: 6px; }
+.skin-launchlab .ls-row.wait b, .skin-launchlab .ls-row.wait em { display: block; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); }
+.skin-launchlab .ls-row.wait b { width: 42%; }
+.skin-launchlab .ls-row.wait em { width: 24%; }
+.skin-launchlab .ls-peek { min-width: 0; padding: 20px; border-left: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; }
+.skin-launchlab .ls-peek-id { display: flex; align-items: center; gap: 12px; }
+.skin-launchlab .ls-peek-id .logo { width: 44px; height: 44px; flex: none; border-radius: 50%; }
+.skin-launchlab .ls-peek-id .ls-id b { font: 700 15px/18px var(--display); letter-spacing: -0.02em; }
+.skin-launchlab .ls-pair { flex: none; display: inline-flex; align-items: center; gap: 8px; font: 500 13px/16px var(--sans); color: rgba(253, 254, 249, 0.8); }
+.skin-launchlab .ls-pair .assetdot { width: 16px; height: 16px; }
+.skin-launchlab .ls-by { margin: 12px 0 0; display: flex; align-items: center; gap: 6px; font: 500 13px/16px var(--sans); color: rgba(253, 254, 249, 0.62); }
+.skin-launchlab .ls-by time { margin-left: 10px; }
+.skin-launchlab .ls-peek > small { margin-top: 20px; font: 500 13px/16px var(--sans); color: rgba(253, 254, 249, 0.62); }
+.skin-launchlab .ls-cap { margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+.skin-launchlab .ls-cap b { font: 700 22px/28px var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.skin-launchlab .ls-cap > i { font: 500 13px/16px var(--sans); font-style: normal; color: rgba(253, 254, 249, 0.5); }
+.skin-launchlab .ls-peek .lab-spark { margin-top: 14px; flex: none; height: 56px; --up: #3ddc97; --down: #ff6b6b; --line-2: rgba(255, 255, 255, 0.2); --panel: #141826; }
+.skin-launchlab .ls-peek dl { margin: 16px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.skin-launchlab .ls-peek dt { font: 500 13px/16px var(--sans); color: rgba(253, 254, 249, 0.62); }
+.skin-launchlab .ls-peek dd { margin: 6px 0 0; font: 700 15px/18px var(--sans); font-variant-numeric: tabular-nums; }
+.skin-launchlab .ls-keys { margin: auto 0 0; padding-top: 16px; display: flex; align-items: center; gap: 8px; font: 500 13px/16px var(--sans); color: rgba(253, 254, 249, 0.62); }
+.skin-launchlab .ls-keys kbd { height: 22px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.22); font: 500 12px var(--sans); color: rgba(253, 254, 249, 0.8); }
+.skin-launchlab .ls-keys kbd:not(:first-child) { margin-left: 10px; }
+@media (max-width: 980px) {
+  .skin-launchlab .lab-sp { grid-template-columns: minmax(0, 1fr); min-height: 0; top: calc(100% + 6px); max-height: calc(100dvh - 90px); overflow-y: auto; }
+  .skin-launchlab .ls-peek { display: none; }
+  .skin-launchlab .lab-top-in.finding .lab-search { border-color: rgba(255, 255, 255, 0.62); }
+}
+@media (max-width: 420px) { .skin-launchlab .ls-move { min-width: 58px; } }
+@media (prefers-reduced-motion: reduce) { .skin-launchlab .lab-sp { animation: none; } }
+
+.skin-launchlab .lab-sp { pointer-events: auto; }

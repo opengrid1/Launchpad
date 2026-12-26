@@ -3,11 +3,13 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
-import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
+import { BOARD_TABS, TOKEN_TABS, setBoard, setToken, useBoard, useToken, type BoardTab, type TokenTab } from "../lib/labStore";
 import { LabBoardTools } from "./lab/BoardTools";
 import { LabFootMark } from "./lab/FootMark";
+import { LabSearchPanel } from "./lab/SearchPanel";
 import { IconXLogo } from "./icons";
-import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabClose, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabSearch, LabUsers, LabWallet } from "./lab/icons";
+import { CoinLogo } from "./ui";
+import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabClose, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabRise, LabSearch, LabUsers, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -42,10 +44,20 @@ export function LabLayout({ children }: { children: ReactNode }) {
   const isAdmin = sameAddr(w.address, dep.admin);
   const [text, setText] = useState("");
   const [finding, setFinding] = useState(false);
+  // the search opens a panel under the bar; the arrow keys walk its list
+  const [seeking, setSeeking] = useState(false);
+  const [at, setAt] = useState(0);
+  const picked = useRef<string | null>(null);
+  const endSearch = () => { setSeeking(false); setFinding(false); setText(""); setAt(0); (document.getElementById("find") as HTMLInputElement | null)?.blur(); };
+  const openToken = (a: string) => { endSearch(); nav(`/coin/${a}`); };
+  const seeAll = () => { const v = text.trim(); endSearch(); nav(v ? `/?q=${encodeURIComponent(v)}` : "/"); };
   const [menu, setMenu] = useState(false);
   const board = useBoard();
   // on the board, past its own sorting row, the bar shows that row in place of the links
   const pinned = board.pinned && loc.pathname === "/";
+  // on a token's page, past its name, the bar shows the token in place of everything else
+  const token = useToken();
+  const tok = token && token.nameGone && loc.pathname.startsWith("/coin/") ? token : null;
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const see = () => setScrolled(window.scrollY > 6);
@@ -53,27 +65,57 @@ export function LabLayout({ children }: { children: ReactNode }) {
     window.addEventListener("scroll", see, { passive: true });
     return () => window.removeEventListener("scroll", see);
   }, []);
-  // a light on the lower edge of the bar sits under the current link, and slides to the next one
+  // A light on the lower edge of the bar. It rests under the current link, gathers under whichever link the
+  // pointer is on, and when a link is pressed it spreads across the whole bar and fades, to gather again
+  // under the link of the page that opens.
   const bar = useRef<HTMLDivElement>(null);
+  const glow = useRef<HTMLElement>(null);
+  const rest = useRef<HTMLElement | null>(null);
+  const LIT = ".lab-pin button, .lab-nav a, .lab-cta";
+  const light = (at: HTMLElement | null) => {
+    const el = bar.current, g = glow.current;
+    if (!el || !g) return;
+    const b = el.getBoundingClientRect();
+    if (!at || at.offsetParent === null) {
+      // nothing to light: spread over the bar, and out
+      g.style.setProperty("--gx", `${b.width / 2}px`); g.style.setProperty("--gw", `${b.width * 3}px`); g.style.setProperty("--go", "0");
+      return;
+    }
+    const a = at.getBoundingClientRect();
+    g.style.setProperty("--gx", `${a.left - b.left + a.width / 2}px`); g.style.setProperty("--gw", `${Math.max(36, a.width * 0.8)}px`); g.style.setProperty("--go", "1");
+  };
+  // over the lead of the launches page the bar stands on a dark block, and shows no light until it is touched
+  const dim = loc.pathname === "/" && !scrolled && !loc.search;
   useLayoutEffect(() => {
     const place = () => {
-      const el = bar.current; if (!el) return;
-      const at = el.querySelector<HTMLElement>(".lab-pin button.on, .lab-nav a.on, .lab-cta.on");
-      const shown = at && at.offsetParent !== null;
-      el.style.setProperty("--go", shown ? "1" : "0");
-      if (shown) { const a = at.getBoundingClientRect(), b = el.getBoundingClientRect(); el.style.setProperty("--gx", `${a.left - b.left - 14}px`); el.style.setProperty("--gw", `${a.width + 28}px`); }
+      rest.current = dim ? null : bar.current?.querySelector<HTMLElement>(".lab-pin button.on, .lab-nav a.on, .lab-cta.on") ?? null;
+      light(rest.current);
     };
     place();
     const late = setTimeout(place, 480); // once the links have finished arriving
     window.addEventListener("resize", place);
     void document.fonts?.ready.then(place);
     return () => { clearTimeout(late); window.removeEventListener("resize", place); };
-  }, [loc.pathname, pinned, board.tab, finding, isAdmin]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.pathname, pinned, board.tab, finding, isAdmin, dim, tok?.tabsGone, tok?.tab, !!tok]);
+  const lit = (e: { target: EventTarget | null }) => (e.target as HTMLElement | null)?.closest?.<HTMLElement>(LIT) ?? null;
+  const barLight = {
+    onPointerOver: (e: React.PointerEvent) => { if (e.pointerType === "mouse") { const at = lit(e); if (at) light(at); } },
+    onPointerOut: (e: React.PointerEvent) => { if (e.pointerType === "mouse" && lit(e) && !lit({ target: e.relatedTarget })) light(rest.current); },
+    onPointerDown: (e: React.PointerEvent) => { if (lit(e)) light(null); },
+    onPointerUp: (e: React.PointerEvent) => { const at = lit(e); if (at) window.setTimeout(() => light(rest.current), 420); },
+  };
   const sortBy = (t: BoardTab) => {
     setBoard({ tab: t });
     // back to the first row of coins, with the sorting row still tucked under the bar
     const row = document.querySelector(".lab-list-tools");
     if (row) window.scrollTo({ top: row.getBoundingClientRect().bottom + window.scrollY - 60, behavior: "smooth" });
+  };
+  const tokenTab = (t: TokenTab) => {
+    setToken({ tab: t });
+    // back to the top of the list, with the page's own tabs still tucked under the bar
+    const row = document.querySelector(".lt-tabs");
+    if (row) window.scrollTo({ top: row.getBoundingClientRect().bottom + window.scrollY - 62, behavior: "smooth" });
   };
   // the menu closes when a page is chosen, and on Escape
   useEffect(() => { setMenu(false); }, [loc.pathname, loc.search]);
@@ -84,7 +126,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", key);
   }, [menu]);
   // the box follows the address: leaving a search empties it
-  useEffect(() => { if (loc.pathname !== "/") { setText(""); setFinding(false); } }, [loc.pathname]);
+  useEffect(() => { setText(""); setFinding(false); setSeeking(false); }, [loc.pathname, loc.search]);
   // a slash anywhere outside a field jumps to the search box
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -95,8 +137,13 @@ export function LabLayout({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  // typing searches the board as you go; a whole address opens that coin
-  const type = (v: string) => { setText(v); nav(v ? `/?q=${encodeURIComponent(v)}` : "/", { replace: loc.pathname === "/" }); };
+  // typing narrows the panel's list; Enter opens the token the list is on
+  const type = (v: string) => { setText(v); setAt(0); setSeeking(true); };
+  const searchKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setSeeking(true); setAt((i) => i + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setAt((i) => Math.max(0, i - 1)); }
+    else if (e.key === "Escape") { e.preventDefault(); if (text) { setText(""); setAt(0); } else endSearch(); }
+  };
   const on = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
   const network = DEMO ? "Ink" : chain.name;
   const walletButton = w.address ? (
@@ -109,26 +156,40 @@ export function LabLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app lab">
       <header className="lab-top">
-        <div ref={bar} className={`lab-top-in ${finding ? "finding" : ""} ${pinned ? "pinned" : ""} ${scrolled ? "scrolled" : ""}`}>
-          <i className="lab-glow" aria-hidden />
+        <div ref={bar} className={`lab-top-in ${finding ? "finding" : ""} ${pinned || tok ? "pinned" : ""} ${tok ? "token" : ""} ${scrolled ? "scrolled" : ""}`} {...barLight}>
+          <i className="lab-glow" ref={glow} aria-hidden />
           <Link to="/" className="lab-brand" aria-label={BRAND.name}><LabMark size={34} /><Wordmark /></Link>
-          {pinned ? (
+          {tok ? (
+            <>
+              <button type="button" className="lab-tok" key="tok" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label={`${tok.name}: back to the top`}>
+                <CoinLogo address={tok.address} uri={tok.uri} symbol={tok.symbol} size={24} /><b>{tok.name}</b>
+              </button>
+              {tok.tabsGone && (
+                <div className="lab-pin" key="tabs" role="tablist" aria-label="Sections">
+                  {TOKEN_TABS.map((t) => <button key={t.key} role="tab" aria-selected={tok.tab === t.key} className={tok.tab === t.key ? "on" : ""} onClick={() => tokenTab(t.key)}>{t.label}</button>)}
+                </div>
+              )}
+              <span className="lab-tok-cap" key="cap" aria-hidden={!tok.capGone}>
+                {tok.capGone && <><b>{tok.cap}</b>{tok.change != null && Math.abs(tok.change) >= 0.00005 && <i className={tok.change > 0 ? "up" : "down"}><LabRise size={11} /></i>}</>}
+              </span>
+            </>
+          ) : pinned ? (
             <div className="lab-pin" key="pin" role="tablist" aria-label="Sort the board">
               {BOARD_TABS.map((t) => <button key={t.key} role="tab" aria-selected={board.tab === t.key} className={board.tab === t.key ? "on" : ""} onClick={() => sortBy(t.key)}>{t.label}</button>)}
             </div>
           ) : (
             <nav className="lab-nav" key="nav" aria-label="Main">
-              {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
+              {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => (isActive || (l.to === "/" && loc.pathname.startsWith("/coin/")) ? "on" : "")}>{l.icon}{l.label}</NavLink>)}
               {isAdmin && <NavLink to="/admin" className={on}>Admin</NavLink>}
             </nav>
           )}
           {pinned && (
             <div className="lab-pin-view" key="view"><LabBoardTools compact /></div>
           )}
-          <form className="lab-search" onSubmit={(e) => { e.preventDefault(); if (isAddress(text.trim())) nav(`/coin/${text.trim()}`); }}>
+          <form className={`lab-search ${seeking ? "open" : ""}`} role="search" onSubmit={(e) => { e.preventDefault(); if (picked.current) openToken(picked.current); else if (isAddress(text.trim())) openToken(text.trim()); }}>
             <LabSearch size={17} />
-            <input id="find" value={text} onChange={(e) => type(e.target.value)} onBlur={() => !text && setFinding(false)} placeholder="Search by name, ticker or address" aria-label="Search tokens" />
-            <kbd>/</kbd>
+            <input id="find" value={text} onChange={(e) => type(e.target.value)} onFocus={() => setSeeking(true)} onBlur={() => { setSeeking(false); if (!text) setFinding(false); }} onKeyDown={searchKey} placeholder="Search" aria-label="Search tokens" autoComplete="off" spellCheck={false} role="combobox" aria-expanded={seeking} aria-controls="find-panel" />
+            {text ? <button type="button" className="lab-search-x" aria-label="Clear" onMouseDown={(e) => e.preventDefault()} onClick={() => { setText(""); setAt(0); }}><LabClose size={15} /></button> : <kbd>/</kbd>}
           </form>
           <button className="lab-find" aria-label="Search tokens" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
           <NavLink to="/launch" className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}><LabFlask size={17} />Create a token</NavLink>
@@ -137,6 +198,12 @@ export function LabLayout({ children }: { children: ReactNode }) {
           {walletButton}
           <button className={`lab-burger ${menu ? "on" : ""}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <LabClose size={20} /> : <LabMenu size={20} />}</button>
         </div>
+        {seeking && (
+          <>
+            <div className="lab-sp-back" aria-hidden />
+            <div id="find-panel"><LabSearchPanel text={text} at={at} setAt={setAt} picked={picked} onOpen={openToken} onAll={seeAll} /></div>
+          </>
+        )}
         {menu && (
           <>
             <div className="lab-menu-back" onClick={() => setMenu(false)} />

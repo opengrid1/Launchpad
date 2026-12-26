@@ -7,6 +7,7 @@ import { Chart } from "../Chart";
 import { IconGlobe, IconTelegram, IconXLogo } from "../icons";
 import { ModulePanels } from "../ModulePanels";
 import { LabTradeDock } from "./TradeDock";
+import { setToken, useToken, type TokenTab } from "../../lib/labStore";
 import { AssetDot, Button, CoinLogo, Empty, Skeleton } from "../ui";
 import type { Account, CoinDetail, Market } from "../../lib/coins";
 import { ago, amount, num, pct, price, short, units, usd } from "../../lib/format";
@@ -61,7 +62,8 @@ export function LabCoinView(p: {
 }) {
   const { d, market, account } = p;
   const coin = d.coin;
-  const [tab, setTab] = useState<"trades" | "fees">("trades");
+  const tab = useToken()?.tab ?? "trades";
+  const setTab = (t: TokenTab) => setToken({ tab: t });
   const [rows, setRows] = useState(16);
   const tall = useNarrow() ? 300 : 480;
   const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
@@ -75,6 +77,19 @@ export function LabCoinView(p: {
   const recent = latest.slice(0, LAST);
   const bought = recent.filter((t) => t.isBuy).reduce((n, t) => n + t.quote, 0) * market.quoteUsd;
   const sold = recent.filter((t) => !t.isBuy).reduce((n, t) => n + t.quote, 0) * market.quoteUsd;
+  const capText = usd(market.fdvUsd);
+  // the bar carries the token once its name has scrolled under it, then its market cap, then its tabs
+  useEffect(() => {
+    setToken({ address: coin.address, name: coin.name, symbol: coin.symbol, uri: coin.metadataURI, cap: capText, change: p.change ?? null });
+  }, [coin.address, coin.name, coin.symbol, coin.metadataURI, capText, p.change]);
+  useEffect(() => {
+    const under = (q: string, line: number) => { const e = document.querySelector(q); return !!e && e.getBoundingClientRect().bottom < line; };
+    const see = () => setToken({ address: coin.address, nameGone: under(".lt-name h1", 60), capGone: under(".lt-cap strong", 60), tabsGone: under(".lt-tabs", 70) });
+    see();
+    window.addEventListener("scroll", see, { passive: true });
+    window.addEventListener("resize", see);
+    return () => { window.removeEventListener("scroll", see); window.removeEventListener("resize", see); setToken(null); };
+  }, [coin.address]);
   const hasChart = p.advanced || (p.loaded && p.chartData.length > 0);
 
   return (
