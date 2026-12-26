@@ -33,7 +33,7 @@ function hasArtifact(name: string) {
   return readdirSync(base).some((dir) => existsSync(join(base, dir, `${name}.json`)));
 }
 
-export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigint; ethUsd8?: bigint; minLpLock?: number; lp?: string } = {}) {
+export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigint; ethUsd8?: bigint; minLpLock?: number; lp?: string; factory?: string } = {}) {
   const [deployer, admin, creator, alice, bob, carol, keeper] = await ethers.getSigners();
   const d = async (name: string, ...args: any[]) => {
     const c = await (await ethers.getContractFactory(name)).deploy(...args);
@@ -101,7 +101,7 @@ export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigi
     wethUsd8: opts.ethUsd8 ?? 3_000n * 10n ** 8n, wethFeed: ethers.ZeroAddress,
   };
   const factory = await d(
-    "PadFactory", deployer.address, admin.address, deps, await furnace.getAddress(),
+    opts.factory ?? "PadFactory", deployer.address, admin.address, deps, await furnace.getAddress(),
     opts.startMcapUsd8 ?? 5_000n * 10n ** 8n, opts.launchFee ?? 0n, pluginBits, pluginAddrs,
   );
   const FACTORY = await factory.getAddress();

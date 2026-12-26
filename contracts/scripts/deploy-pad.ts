@@ -68,6 +68,8 @@ async function main() {
     // on Base, launch liquidity is a position NFT in a locker; the shortest lock is 30 days unless a trial sets PAD_MIN_LOCK (seconds)
     lp: !local && chainId === BASE.chainId && process.env.PAD_LP !== "0" ? BASE_LP : undefined,
     minLpLock: process.env.PAD_MIN_LOCK ? Number(process.env.PAD_MIN_LOCK) : local ? 180 : 30 * 86400,
+    // PAD_FACTORY=PadFactoryPermanent deploys the factory with no way to take launch liquidity out
+    factory: process.env.PAD_FACTORY === "PadFactoryPermanent" ? "PadFactoryPermanent" : "PadFactory",
     log: console.log,
   });
   const { factory, router, bank } = s.contracts;
@@ -97,7 +99,8 @@ async function main() {
   }
 
   const out = {
-    chainId, model: "pad: one v4 hook, 25 modules + pool-only + multi-pair, 1% base split creator/platform, admin-managed liquidity",
+    chainId, model: `pad: one v4 hook, 25 modules + pool-only + multi-pair, 1% base split creator/platform, ${process.env.PAD_FACTORY === "PadFactoryPermanent" ? "launch liquidity cannot be taken out" : "admin-managed liquidity"}`,
+    factory: process.env.PAD_FACTORY === "PadFactoryPermanent" ? "PadFactoryPermanent" : "PadFactory",
     admin, keeper, startBlock: await ethers.provider.getBlockNumber(), platformBps,
     startMcapUsd8: startMcapUsd8.toString(), launchFee: launchFee.toString(),
     contracts: s.addresses, plugins: s.plugins,

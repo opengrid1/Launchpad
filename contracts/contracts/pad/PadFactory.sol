@@ -85,8 +85,8 @@ interface IBankBps {
 ///         Uniswap v4 pool on the shared PadHook, the whole supply as
 ///         single-sided liquidity, the chosen modules, and an optional dev buy.
 ///
-///         Liquidity is held by this contract. It is NOT locked: the platform
-///         admin can remove a coin's launch liquidity with `collect`.
+///         Liquidity is held by the factory. This base has no function that takes
+///         it out again; `PadFactory` below adds a lock and the admin's recovery.
 ///
 ///         A coin can launch on one pair, or on 2 to 5 pairs at once: each pair
 ///         is its own pool with the same modules, and the supply is split
@@ -96,11 +96,10 @@ interface IBankBps {
 ///           pause / resume          new launches only; trading keeps running
 ///           setFeeRecipient         where every coin's platform share is pushed
 ///           setQuoteAsset           approve, price or retire a pair asset
-///           collect / collectMarket remove launch liquidity to a chosen wallet
 ///           setPluginHalted         switch a faulty plugin off; pools trade on
 ///           disablePoolOnly         switch a coin's pool-only rule off, for good
 ///         Anyone: pushPlatformFees, to the fee recipient only.
-contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
+abstract contract PadFactoryBase is Ownable, ReentrancyGuard, IUnlockCallback {
     using SafeERC20 for IERC20;
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
@@ -110,22 +109,6 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     int24 public constant TICK_SPACING = 60;
     uint24 public constant LP_FEE = 0;
     uint256 public constant FEED_MAX_AGE = 1 days;
-    /// @notice A coin's launch liquidity cannot be taken out before `lpUnlockAt[coin]`: the launch time plus
-    ///         the lock in force when it launched. Nobody can shorten it for a coin already launched. After
-    ///         that time the platform admin can recover it (`collect`).
-    ///         A deployment made with a lock of zero has no lock at all: `lpUnlockAt` is the launch time
-    ///         itself and the admin can recover launch liquidity at any moment. Such a deployment holds
-    ///         the liquidity itself and cannot use a locker, so nothing on chain reads as locked.
-    uint32 public immutable MIN_LP_LOCK;
-    uint32 public constant MAX_LP_LOCK = 365 days;
-    /// @notice The lock new launches get, in seconds.
-    uint32 public lpLock;
-    mapping(address => uint64) public lpUnlockAt;
-    /// @notice Keeps launch positions as Uniswap v4 position NFTs in a third-party locker; zero when the
-    ///         factory holds them itself. Pool-only coins are always held here.
-    address public immutable lp;
-    /// @notice The position NFT of a market whose liquidity `lp` keeps; zero when the factory holds it.
-    mapping(address => mapping(address => uint256)) public lpTokenId;
     uint256 public constant MAX_MARKETS = 5;
 
     /// @notice Opening market cap in USD (8 decimals).
@@ -242,12 +225,9 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     event QuoteAssetSet(address indexed asset, bool approved, uint256 usd8, address feed);
     event FeeRecipientSet(address indexed recipient);
     event LaunchesPausedSet(bool paused);
-    event Collected(address indexed token, uint128 liquidityRemoved, uint256 tokenAmount, uint256 pairAmount, address indexed recipient);
-    event LpLockSet(uint32 lockSeconds);
 
     error LaunchesPaused();
     error InvalidParams();
-    error LiquidityLocked();
     error PairNotAllowed();
     error BadValue();
     error BadPlugin();
@@ -272,11 +252,6 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         require(admin_ != address(0) && feeRecipient_ != address(0) && startMcapUsd8_ > 0, "params");
         require(pluginModules.length == pluginAddrs.length, "plugins");
         admin = admin_;
-        // zero is "no lock", and only without a locker; any other lock is at least three minutes
-        require(d.minLpLock == 0 ? d.lp == address(0) : (d.minLpLock >= 3 minutes && d.minLpLock <= MAX_LP_LOCK), "lock");
-        MIN_LP_LOCK = d.minLpLock;
-        lpLock = d.minLpLock == 0 ? 0 : (d.minLpLock > 10 minutes ? d.minLpLock : 10 minutes);
-        lp = d.lp;
         poolManager = d.poolManager;
         hook = d.hook;
         bank = d.bank;
@@ -320,13 +295,6 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         emit FeeRecipientSet(recipient);
     }
 
-    /// @notice Set how long the launch liquidity of coins launched from now on stays locked.
-    ///         Coins already launched keep the lock they launched with.
-    function setLpLock(uint32 lockSeconds) external onlyProtocolAdmin {
-        if (lockSeconds < MIN_LP_LOCK || lockSeconds > MAX_LP_LOCK) revert InvalidParams();
-        lpLock = lockSeconds;
-        emit LpLockSet(lockSeconds);
-    }
 
     /// @notice Approve, re-price or retire a pair asset. A Chainlink-style feed,
     ///         when set and fresh, overrides the USD price on file. Retiring stops
@@ -384,58 +352,6 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         IPoolOnlyCoin(token).disablePoolOnly();
     }
 
-    /// @notice Remove `liquidityBps` of a coin's launch liquidity and send the
-    ///         coins and the pair asset to `recipient`. Platform admin only.
-    ///         Not reversible; trading on an emptied pool stops working.
-    ///         On a multi-pair coin this is its first market: see `collectMarket`.
-    function collect(address token, uint16 liquidityBps, address recipient)
-        external
-        onlyProtocolAdmin
-        nonReentrant
-        returns (uint256 tokenAmount, uint256 pairAmount)
-    {
-        return _collect(token, listings[token].pair, liquidityBps, recipient);
-    }
-
-    /// @notice The same, for one market of a multi-pair coin.
-    function collectMarket(address token, address quote, uint16 liquidityBps, address recipient)
-        external
-        onlyProtocolAdmin
-        nonReentrant
-        returns (uint256 tokenAmount, uint256 pairAmount)
-    {
-        return _collect(token, quote, liquidityBps, recipient);
-    }
-
-    function _collect(address token, address quote, uint16 liquidityBps, address recipient)
-        private
-        returns (uint256 tokenAmount, uint256 pairAmount)
-    {
-        if (liquidityBps == 0 || liquidityBps > 10_000 || recipient == address(0)) revert InvalidParams();
-        if (block.timestamp < lpUnlockAt[token]) revert LiquidityLocked();
-        Position storage pos = marketPositions[token][quote];
-        uint128 held = pos.liquidity;
-        uint128 removed = uint128((uint256(held) * liquidityBps) / 10_000);
-        if (removed == 0) revert InvalidParams();
-        pos.liquidity = held - removed;
-
-        PoolKey memory key = poolKeyFor(token, quote);
-        bool tokenIs0 = Currency.unwrap(key.currency0) == token;
-        uint256 tokenId = lpTokenId[token][quote];
-        if (tokenId != 0) {
-            // `lp` takes the NFT back from the locker, which refuses before its time, and sends both sides here
-            (uint256 a0, uint256 a1) = IPadLp(lp).remove(key, tokenId, removed);
-            (tokenAmount, pairAmount) = tokenIs0 ? (a0, a1) : (a1, a0);
-            if (tokenAmount != 0) IERC20(token).safeTransfer(recipient, tokenAmount);
-            if (pairAmount != 0) IERC20(quote).safeTransfer(recipient, pairAmount);
-        } else {
-            bytes memory res = poolManager.unlock(
-                abi.encode(uint8(1), abi.encode(key, pos.tickLower, pos.tickUpper, removed, recipient, tokenIs0))
-            );
-            (tokenAmount, pairAmount) = abi.decode(res, (uint256, uint256));
-        }
-        emit Collected(token, removed, tokenAmount, pairAmount, recipient);
-    }
 
     // ---------------------------------------------------------------------
     // Launch
@@ -497,7 +413,7 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             if (isDao) IDaoReg(dao).register(id, token, p.dao);
         }
 
-        lpUnlockAt[token] = uint64(block.timestamp) + lpLock;
+        _afterListed(token);
         listings[token] =
             Listing({creator: msg.sender, pair: p.quote, modules: modules, createdAt: uint64(block.timestamp), poolId: poolId});
         allTokens.push(token);
@@ -600,20 +516,9 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         uint128 liquidity = tokenIs0
             ? LiquidityAmounts.getLiquidityForAmount0(a, b, amount)
             : LiquidityAmounts.getLiquidityForAmount1(a, b, amount);
-        address lpOwner = address(this);
+        address lpOwner;
         bytes32 lpSalt;
-        if (lp != address(0) && modules & Mods.POOL_ONLY == 0) {
-            // a standard position NFT, kept by `lp` in a locker until this coin's unlock time
-            IERC20(token).safeTransfer(lp, amount);
-            uint256 tokenId;
-            (tokenId, liquidity) =
-                IPadLp(lp).seed(key, tickLower, tickUpper, liquidity, token, amount, block.timestamp + lpLock);
-            lpTokenId[token][quote] = tokenId;
-            lpOwner = IPadLp(lp).positionOwner();
-            lpSalt = bytes32(tokenId);
-        } else {
-            poolManager.unlock(abi.encode(uint8(0), abi.encode(key, tickLower, tickUpper, liquidity)));
-        }
+        (liquidity, lpOwner, lpSalt) = _place(key, tickLower, tickUpper, liquidity, token, quote, amount, modules);
         marketPositions[token][quote] = Position({tickLower: tickLower, tickUpper: tickUpper, liquidity: liquidity});
 
         int24 tick = TickMath.getTickAtSqrtPrice(sqrtPriceX96);
@@ -708,21 +613,25 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             return abi.encode(out);
         }
 
-        (PoolKey memory key1, int24 lower, int24 upper, uint128 removed, address recipient, bool tokenIsCurrency0) =
-            abi.decode(payload, (PoolKey, int24, int24, uint128, address, bool));
-        (BalanceDelta delta1,) = poolManager.modifyLiquidity(
-            key1,
-            ModifyLiquidityParams({tickLower: lower, tickUpper: upper, liquidityDelta: -int256(uint256(removed)), salt: bytes32(0)}),
-            ""
-        );
-        // The coin side comes to the factory first and is passed on: a pool-only coin lets the
-        // PoolManager pay the factory, so the hook needs no switch for it.
-        Currency coinC = tokenIsCurrency0 ? key1.currency0 : key1.currency1;
-        Currency pairC = tokenIsCurrency0 ? key1.currency1 : key1.currency0;
-        uint256 coinAmt = _takePositive(coinC, tokenIsCurrency0 ? delta1.amount0() : delta1.amount1(), address(this));
-        if (coinAmt > 0) IERC20(Currency.unwrap(coinC)).safeTransfer(recipient, coinAmt);
-        uint256 pairAmt = _takePositive(pairC, tokenIsCurrency0 ? delta1.amount1() : delta1.amount0(), recipient);
-        return abi.encode(coinAmt, pairAmt);
+        return _unlockOther(action, payload);
+    }
+
+    /// @dev Puts a launch's liquidity into its pool and says who holds the position. Here the factory holds it.
+    function _place(PoolKey memory key, int24 tickLower, int24 tickUpper, uint128 liquidity, address, address, uint256, uint32)
+        internal
+        virtual
+        returns (uint128, address, bytes32)
+    {
+        poolManager.unlock(abi.encode(uint8(0), abi.encode(key, tickLower, tickUpper, liquidity)));
+        return (liquidity, address(this), bytes32(0));
+    }
+
+    /// @dev Called once a coin is listed, before its pools are made.
+    function _afterListed(address token) internal virtual {}
+
+    /// @dev A pool-manager callback that is neither adding launch liquidity nor the dev buy. There is none here.
+    function _unlockOther(uint8, bytes memory) internal virtual returns (bytes memory) {
+        revert InvalidParams();
     }
 
     function _settleNeg(Currency currency, int128 amount) internal {
@@ -841,5 +750,157 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
             tickSpacing: TICK_SPACING,
             hooks: IHooks(address(hook))
         });
+    }
+}
+
+/// @title PadFactory
+/// @notice The factory with a lock on launch liquidity and a way for the platform admin to recover it
+///         once the lock is over (`collect`, `collectMarket`). Everything else is PadFactoryBase.
+///         Liquidity is NOT locked for good here: after `lpUnlockAt[coin]` the admin can remove it.
+contract PadFactory is PadFactoryBase {
+    using SafeERC20 for IERC20;
+
+    /// @notice A coin's launch liquidity cannot be taken out before `lpUnlockAt[coin]`: the launch time plus
+    ///         the lock in force when it launched. Nobody can shorten it for a coin already launched. After
+    ///         that time the platform admin can recover it (`collect`).
+    ///         A deployment made with a lock of zero has no lock at all: `lpUnlockAt` is the launch time
+    ///         itself and the admin can recover launch liquidity at any moment. Such a deployment holds
+    ///         the liquidity itself and cannot use a locker, so nothing on chain reads as locked.
+    uint32 public immutable MIN_LP_LOCK;
+    uint32 public constant MAX_LP_LOCK = 365 days;
+    /// @notice The lock new launches get, in seconds.
+    uint32 public lpLock;
+    mapping(address => uint64) public lpUnlockAt;
+    /// @notice Keeps launch positions as Uniswap v4 position NFTs in a third-party locker; zero when the
+    ///         factory holds them itself. Pool-only coins are always held here.
+    address public immutable lp;
+    /// @notice The position NFT of a market whose liquidity `lp` keeps; zero when the factory holds it.
+    mapping(address => mapping(address => uint256)) public lpTokenId;
+    event Collected(address indexed token, uint128 liquidityRemoved, uint256 tokenAmount, uint256 pairAmount, address indexed recipient);
+    event LpLockSet(uint32 lockSeconds);
+
+    error LiquidityLocked();
+
+    constructor(
+        address owner_,
+        address admin_,
+        Deps memory d,
+        address feeRecipient_,
+        uint256 startMcapUsd8_,
+        uint256 launchFee_,
+        uint32[] memory pluginModules,
+        address[] memory pluginAddrs
+    ) PadFactoryBase(owner_, admin_, d, feeRecipient_, startMcapUsd8_, launchFee_, pluginModules, pluginAddrs) {
+        // zero is "no lock", and only without a locker; any other lock is at least three minutes
+        require(d.minLpLock == 0 ? d.lp == address(0) : (d.minLpLock >= 3 minutes && d.minLpLock <= MAX_LP_LOCK), "lock");
+        MIN_LP_LOCK = d.minLpLock;
+        lpLock = d.minLpLock == 0 ? 0 : (d.minLpLock > 10 minutes ? d.minLpLock : 10 minutes);
+        lp = d.lp;
+    }
+
+    /// @notice Set how long the launch liquidity of coins launched from now on stays locked.
+    ///         Coins already launched keep the lock they launched with.
+    function setLpLock(uint32 lockSeconds) external onlyProtocolAdmin {
+        if (lockSeconds < MIN_LP_LOCK || lockSeconds > MAX_LP_LOCK) revert InvalidParams();
+        lpLock = lockSeconds;
+        emit LpLockSet(lockSeconds);
+    }
+
+    /// @notice Remove `liquidityBps` of a coin's launch liquidity and send the
+    ///         coins and the pair asset to `recipient`. Platform admin only.
+    ///         Not reversible; trading on an emptied pool stops working.
+    ///         On a multi-pair coin this is its first market: see `collectMarket`.
+    function collect(address token, uint16 liquidityBps, address recipient)
+        external
+        onlyProtocolAdmin
+        nonReentrant
+        returns (uint256 tokenAmount, uint256 pairAmount)
+    {
+        return _collect(token, listings[token].pair, liquidityBps, recipient);
+    }
+
+    /// @notice The same, for one market of a multi-pair coin.
+    function collectMarket(address token, address quote, uint16 liquidityBps, address recipient)
+        external
+        onlyProtocolAdmin
+        nonReentrant
+        returns (uint256 tokenAmount, uint256 pairAmount)
+    {
+        return _collect(token, quote, liquidityBps, recipient);
+    }
+
+    function _collect(address token, address quote, uint16 liquidityBps, address recipient)
+        private
+        returns (uint256 tokenAmount, uint256 pairAmount)
+    {
+        if (liquidityBps == 0 || liquidityBps > 10_000 || recipient == address(0)) revert InvalidParams();
+        if (block.timestamp < lpUnlockAt[token]) revert LiquidityLocked();
+        Position storage pos = marketPositions[token][quote];
+        uint128 held = pos.liquidity;
+        uint128 removed = uint128((uint256(held) * liquidityBps) / 10_000);
+        if (removed == 0) revert InvalidParams();
+        pos.liquidity = held - removed;
+
+        PoolKey memory key = poolKeyFor(token, quote);
+        bool tokenIs0 = Currency.unwrap(key.currency0) == token;
+        uint256 tokenId = lpTokenId[token][quote];
+        if (tokenId != 0) {
+            // `lp` takes the NFT back from the locker, which refuses before its time, and sends both sides here
+            (uint256 a0, uint256 a1) = IPadLp(lp).remove(key, tokenId, removed);
+            (tokenAmount, pairAmount) = tokenIs0 ? (a0, a1) : (a1, a0);
+            if (tokenAmount != 0) IERC20(token).safeTransfer(recipient, tokenAmount);
+            if (pairAmount != 0) IERC20(quote).safeTransfer(recipient, pairAmount);
+        } else {
+            bytes memory res = poolManager.unlock(
+                abi.encode(uint8(1), abi.encode(key, pos.tickLower, pos.tickUpper, removed, recipient, tokenIs0))
+            );
+            (tokenAmount, pairAmount) = abi.decode(res, (uint256, uint256));
+        }
+        emit Collected(token, removed, tokenAmount, pairAmount, recipient);
+    }
+
+    function _afterListed(address token) internal override {
+        lpUnlockAt[token] = uint64(block.timestamp) + lpLock;
+    }
+
+    function _place(
+        PoolKey memory key,
+        int24 tickLower,
+        int24 tickUpper,
+        uint128 liquidity,
+        address token,
+        address quote,
+        uint256 amount,
+        uint32 modules
+    ) internal override returns (uint128, address, bytes32) {
+        if (lp == address(0) || modules & Mods.POOL_ONLY != 0) {
+            return super._place(key, tickLower, tickUpper, liquidity, token, quote, amount, modules);
+        }
+        // a standard position NFT, kept by `lp` in a locker until this coin's unlock time
+        IERC20(token).safeTransfer(lp, amount);
+        uint256 tokenId;
+        (tokenId, liquidity) =
+            IPadLp(lp).seed(key, tickLower, tickUpper, liquidity, token, amount, block.timestamp + lpLock);
+        lpTokenId[token][quote] = tokenId;
+        return (liquidity, IPadLp(lp).positionOwner(), bytes32(tokenId));
+    }
+
+    /// @dev Removing launch liquidity: the one other thing this factory asks the pool manager to do.
+    function _unlockOther(uint8, bytes memory payload) internal override returns (bytes memory) {
+        (PoolKey memory key1, int24 lower, int24 upper, uint128 removed, address recipient, bool tokenIsCurrency0) =
+            abi.decode(payload, (PoolKey, int24, int24, uint128, address, bool));
+        (BalanceDelta delta1,) = poolManager.modifyLiquidity(
+            key1,
+            ModifyLiquidityParams({tickLower: lower, tickUpper: upper, liquidityDelta: -int256(uint256(removed)), salt: bytes32(0)}),
+            ""
+        );
+        // The coin side comes to the factory first and is passed on: a pool-only coin lets the
+        // PoolManager pay the factory, so the hook needs no switch for it.
+        Currency coinC = tokenIsCurrency0 ? key1.currency0 : key1.currency1;
+        Currency pairC = tokenIsCurrency0 ? key1.currency1 : key1.currency0;
+        uint256 coinAmt = _takePositive(coinC, tokenIsCurrency0 ? delta1.amount0() : delta1.amount1(), address(this));
+        if (coinAmt > 0) IERC20(Currency.unwrap(coinC)).safeTransfer(recipient, coinAmt);
+        uint256 pairAmt = _takePositive(pairC, tokenIsCurrency0 ? delta1.amount1() : delta1.amount0(), recipient);
+        return abi.encode(coinAmt, pairAmt);
     }
 }

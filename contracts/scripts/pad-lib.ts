@@ -166,6 +166,8 @@ export type StackConfig = {
   lp?: { positionManager: string; permit2: string; locker: string; feePlan: string };
   /** The shortest liquidity lock the admin may set, in seconds. 30 days unless a trial says otherwise. */
   minLpLock?: number;
+  /** Which factory to deploy: "PadFactory" (a lock, then the admin can recover liquidity) or "PadFactoryPermanent" (no way to take liquidity out). */
+  factory?: "PadFactory" | "PadFactoryPermanent";
   /** Pair assets to list during wiring, while the deployer still owns the factory. */
   pairs?: { address: string; usd8: bigint; feed: string }[];
   log?: (line: string) => void;
@@ -255,14 +257,14 @@ export async function deployStack(cfg: StackConfig) {
   const FURNACE = await furnace.getAddress();
   const lp = cfg.lp ? await d("PadLp", addr(cfg.lp.positionManager), addr(cfg.lp.permit2), addr(cfg.lp.locker), cfg.lp.feePlan) : null;
   const deps = {
-    lp: lp ? await lp.getAddress() : ethers.ZeroAddress, minLpLock: cfg.minLpLock ?? 30 * 86400,
+    lp: lp ? await lp.getAddress() : ethers.ZeroAddress, minLpLock: cfg.factory === "PadFactoryPermanent" ? 0 : cfg.minLpLock ?? 30 * 86400,
     poolManager: PM, hook: HOOK, bank: BANK, weth: WETH, coinDeployer: await coinDeployer.getAddress(),
     floorVault: await floor.getAddress(), holderVault: await holders.getAddress(), buybackVault: await vest.getAddress(),
     evolve: await evolve.getAddress(), dao: await dao.getAddress(),
     wethUsd8: cfg.wethUsd8, wethFeed: addr(cfg.wethFeed),
   };
   const factory = await d(
-    "PadFactory", signer.address, admin, deps, FURNACE, cfg.startMcapUsd8, cfg.launchFee,
+    cfg.factory ?? "PadFactory", signer.address, admin, deps, FURNACE, cfg.startMcapUsd8, cfg.launchFee,
     order.map(([, bit]) => bit), order.map(([name]) => plugins[name]),
   );
   const FACTORY = await factory.getAddress();
