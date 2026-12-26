@@ -187,3 +187,15 @@ export async function holdersOwed(coin: Coin): Promise<Address[]> {
   }
   return owed;
 }
+
+/** One buyback: what the burn contract spent and what it burned. */
+export type Buyback = { time: number; eth: number; coins: number; tx: `0x${string}` };
+
+/** Every buyback the burn contract has made since the deployment started, oldest first. */
+export async function loadBuybacks(): Promise<Buyback[]> {
+  const latest = await pc.getBlockNumber();
+  const logs = await ranged(BigInt(dep.startBlock), latest, (from, to) => lc.getContractEvents({ ...furnace, eventName: "Burned", fromBlock: from, toBlock: to }));
+  const times = new Map<bigint, number>();
+  await Promise.all([...new Set(logs.map((l) => l.blockNumber))].map(async (b) => times.set(b, Number((await pc.getBlock({ blockNumber: b })).timestamp))));
+  return logs.map((l) => ({ time: times.get(l.blockNumber) ?? 0, eth: Number(l.args.ethSpent ?? 0n) / 1e18, coins: Number(l.args.coinsBurned ?? 0n) / 1e18, tx: l.transactionHash }));
+}

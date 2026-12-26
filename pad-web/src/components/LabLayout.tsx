@@ -224,7 +224,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
           <div className="lab-foot-col">
             <div className="lab-foot-top">
               <nav aria-label="Footer">
-                <Link to="/how">Docs</Link>
+                <Link to="/docs">Docs</Link>
                 <Link to="/stats">Stats</Link>
                 <Link to="/portfolio">Portfolio</Link>
                 <Link to="/flywheel">Buyback and burn</Link>
@@ -239,8 +239,8 @@ export function LabLayout({ children }: { children: ReactNode }) {
             <nav aria-label="Legal" className="lab-foot-legal">
               <Link to="/terms">Terms</Link>
               <Link to="/privacy">Privacy</Link>
-              <a href="/how#fees">Fees</a>
-              <a href="/how#risks">Risks</a>
+              <Link to="/docs/fees">Fees</Link>
+              <Link to="/docs/risks">Risks</Link>
             </nav>
             <p>
               © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is a noncustodial software interface for launching and trading tokens on {network}. It does not hold your tokens or your keys, and it cannot run or reverse a transaction for you.

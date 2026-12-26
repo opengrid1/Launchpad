@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { A, DEMO, FEES, LIVE, ZERO, dep, explorer } from "../config";
-import { loadBurns, loadFly } from "../components/admin/data";
+import { loadBurns, loadBuybacks, loadFly } from "../components/admin/data";
 import { LabAreaChart, type Point } from "../components/lab/AreaChart";
 import { LabArrow, LabArrowOut, LabCheck, LabChevron } from "../components/lab/icons";
 import { LabFace } from "../components/lab/Spark";
@@ -12,20 +12,25 @@ import { loadCoins, type Coin } from "../lib/coins";
 import { ago, amount, isAddress, num, sameAddr, short, units, usd } from "../lib/format";
 import { DAY_BLOCKS, loadActivity, type Mark } from "../lib/history";
 import { loadMeta } from "../lib/meta";
+import { pairInfo } from "../lib/pairs";
 import { useLoad } from "../lib/query";
 
-type Measure = "volume" | "traders" | "launches" | "fees" | "revenue" | "creators" | "trades";
+type Measure = "volume" | "traders" | "launches" | "fees" | "revenue" | "stockVolume" | "stockLaunches" | "buybacks" | "burned" | "creators" | "trades";
 const MEASURES: { key: Measure; label: string; money: boolean }[] = [
   { key: "volume", label: "Volume", money: true }, { key: "traders", label: "Traders", money: false }, { key: "launches", label: "Launches", money: false },
-  { key: "fees", label: "Fees", money: true }, { key: "revenue", label: "Revenue", money: true }, { key: "creators", label: "Creator fees", money: true }, { key: "trades", label: "Trades", money: false },
+  { key: "fees", label: "Fees", money: true }, { key: "revenue", label: "Revenue", money: true },
+  { key: "stockVolume", label: "Stock volume", money: true }, { key: "stockLaunches", label: "Stock launches", money: false },
+  { key: "buybacks", label: "Buybacks", money: true }, { key: "burned", label: "Burned", money: false },
+  { key: "creators", label: "Creator fees", money: true }, { key: "trades", label: "Trades", money: false },
 ];
+const isStock = (symbol: string) => pairInfo(symbol).kind === "stock";
 /** The stretches of time the page can show: how many days of trades to read, and how they are cut up. */
 const SPANS = [
   { key: "24h", days: 1, slots: 24, each: 3600 }, { key: "7d", days: 7, slots: 7, each: 86_400 },
   { key: "30d", days: 30, slots: 30, each: 86_400 }, { key: "All", days: 0, slots: 0, each: 86_400 },
 ] as const;
-type Tab = "trading" | "fees" | "buybacks" | "all";
-const TABS: { key: Tab; label: string }[] = [{ key: "trading", label: "Trading" }, { key: "fees", label: "Fees" }, { key: "buybacks", label: "Buybacks" }, { key: "all", label: "All time" }];
+type Tab = "trading" | "stocks" | "fees" | "buybacks" | "all";
+const TABS: { key: Tab; label: string }[] = [{ key: "trading", label: "Trading" }, { key: "stocks", label: "Stocks" }, { key: "fees", label: "Fees" }, { key: "buybacks", label: "Buybacks" }, { key: "all", label: "All time" }];
 const sym = (s: string) => s.replace(/^WETH$/, "ETH");
 const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const hour = (t: number) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -117,7 +122,9 @@ export function LabStats() {
     coins && tab === "all" ? ["activity-timed", coins.length, reach(0)] : null,
     () => loadActivity(pools, blocksFor(reach(0)), true), { every: 120_000 },
   );
-  const { data: fly } = useLoad(LIVE && tab === "buybacks" ? ["fly"] : null, loadFly, { every: 60_000 });
+  const wantsBurns = tab === "buybacks" || measure === "buybacks" || measure === "burned";
+  const { data: fly } = useLoad(LIVE && wantsBurns ? ["fly"] : null, loadFly, { every: 60_000 });
+  const { data: buys, error: buysError } = useLoad(LIVE && wantsBurns ? ["buybacks"] : null, loadBuybacks, { every: 120_000 });
   const burnCoin = fly && !sameAddr(fly.coin, ZERO) ? fly.coin : isAddress(dep.officialCoin) && !sameAddr(dep.officialCoin, ZERO) ? dep.officialCoin : undefined;
   const { data: burns, error: burnsError } = useLoad(tab === "buybacks" && burnCoin ? ["burns", burnCoin] : null, () => loadBurns(burnCoin!), { every: 60_000 });
 
@@ -150,19 +157,23 @@ export function LabStats() {
     const from = now - slots * each;
     const marks = marksAll.filter((m) => m.time >= from && m.time <= now + 60);
     const slot = (t: number) => Math.min(slots - 1, Math.max(0, Math.floor((t - from) / each)));
-    const sums = Array.from({ length: slots }, () => ({ volume: 0, fees: 0, revenue: 0, trades: 0, launches: 0, who: new Set<string>() }));
-    for (const m of marks) { const b = sums[slot(m.time)]; b.volume += m.usd; b.fees += m.feeUsd; b.revenue += platformOf(m); b.trades++; if (m.trader) b.who.add(m.trader); }
+    // which pair a pool trades against; a pair that is a tokenized stock counts for the stock measures
+    const poolPair = new Map<string, string>(), poolStock = new Set<string>();
+    for (const c of all) for (const k of c.markets) { poolPair.set(k.poolId.toLowerCase(), sym(k.quoteSymbol)); if (isStock(k.quoteSymbol)) poolStock.add(k.poolId.toLowerCase()); }
+    const ethUsd = all.flatMap((c) => c.markets).find((k) => /^W?ETH$/.test(k.quoteSymbol))?.quoteUsd ?? 0;
+    const sums = Array.from({ length: slots }, () => ({ volume: 0, fees: 0, revenue: 0, trades: 0, launches: 0, stockVolume: 0, stockLaunches: 0, buybacks: 0, burned: 0, who: new Set<string>() }));
+    for (const m of marks) { const b = sums[slot(m.time)]; b.volume += m.usd; b.fees += m.feeUsd; b.revenue += platformOf(m); b.trades++; if (m.trader) b.who.add(m.trader); if (poolStock.has(m.pool)) b.stockVolume += m.usd; }
     const born = all.filter((c) => c.createdAt >= from);
-    for (const c of born) sums[slot(c.createdAt)].launches++;
+    for (const c of born) { const b = sums[slot(c.createdAt)]; b.launches++; if (isStock(c.main.quoteSymbol)) b.stockLaunches++; }
+    const bought = (buys ?? []).filter((x) => x.time >= from && x.time <= now + 60);
+    for (const x of bought) { const b = sums[slot(x.time)]; b.buybacks += x.eth * ethUsd; b.burned += x.coins; }
     const val = (b: (typeof sums)[number], k: Measure) => (k === "traders" ? b.who.size : k === "creators" ? b.fees - b.revenue : b[k]);
     const points: Point[] = sums.map((b, i) => ({ t: Math.round(from + (i + 1) * each), v: val(b, measure) }));
-    const tot = { volume: 0, fees: 0, revenue: 0, trades: marks.length, launches: born.length, traders: new Set(marks.map((m) => m.trader).filter(Boolean)).size, creators: 0 };
-    for (const m of marks) { tot.volume += m.usd; tot.fees += m.feeUsd; tot.revenue += platformOf(m); }
+    const tot = { volume: 0, fees: 0, revenue: 0, trades: marks.length, launches: born.length, traders: new Set(marks.map((m) => m.trader).filter(Boolean)).size, creators: 0, stockVolume: 0, stockLaunches: born.filter((c) => isStock(c.main.quoteSymbol)).length, buybacks: bought.reduce((n, x) => n + x.eth * ethUsd, 0), burned: bought.reduce((n, x) => n + x.coins, 0) };
+    for (const m of marks) { tot.volume += m.usd; tot.fees += m.feeUsd; tot.revenue += platformOf(m); if (poolStock.has(m.pool)) tot.stockVolume += m.usd; }
     tot.creators = tot.fees - tot.revenue;
     const base = marks.reduce((n, m) => n + Math.min(m.feeUsd, m.usd * (FEES.baseBps / 10_000)), 0);
-    // which pair a pool trades against, and each token's activity in the stretch
-    const poolPair = new Map<string, string>();
-    for (const c of all) for (const m of c.markets) poolPair.set(m.poolId.toLowerCase(), sym(m.quoteSymbol));
+    // each token's activity in the stretch
     const per = new Map<string, { usd: number; trades: number }>(), byPair = new Map<string, number>();
     for (const m of marks) {
       const p = poolPair.get(m.pool) ?? "Other";
@@ -182,15 +193,19 @@ export function LabStats() {
       const rest = rows.slice(3).reduce((n, [, v]) => n + v, 0);
       return rest > 0 ? [...out, { name: "Other", asset: undefined, v: rest }] : out;
     };
+    const stockVol = new Map<string, number>(), stockTokens = new Map<string, number>();
+    for (const m of marks) if (poolStock.has(m.pool)) { const p = poolPair.get(m.pool)!; stockVol.set(p, (stockVol.get(p) ?? 0) + m.usd); }
+    for (const c of all) for (const k of c.markets) if (isStock(k.quoteSymbol)) stockTokens.set(sym(k.quoteSymbol), (stockTokens.get(sym(k.quoteSymbol)) ?? 0) + 1);
+    const stocks = [...new Set([...stockVol.keys(), ...stockTokens.keys()])].map((p) => ({ p, usd: stockVol.get(p) ?? 0, tokens: stockTokens.get(p) ?? 0 })).sort((a, b) => b.usd - a.usd || b.tokens - a.tokens);
     // fees by the day, newest first
     const byDay = new Map<number, { fees: number; revenue: number }>();
     for (const m of marks) { const d = Math.floor(m.time / 86_400) * 86_400; const cur = byDay.get(d) ?? { fees: 0, revenue: 0 }; cur.fees += m.feeUsd; cur.revenue += platformOf(m); byDay.set(d, cur); }
     return {
-      points, tot, base, extra: Math.max(0, tot.fees - base), top, hourly: each < 86_400, from, now,
+      points, tot, base, extra: Math.max(0, tot.fees - base), top, hourly: each < 86_400, from, now, stocks,
       pairs: [...byPair.keys()].filter((p) => p !== "Other").slice(0, 4), byPair: parts(byPair), launchedBy: parts(launched),
       feeDays: [...byDay].sort((a, b) => b[0] - a[0]).slice(0, 12),
     };
-  }, [coins, act, sp, measure, pair]);
+  }, [coins, act, sp, measure, pair, buys]);
 
   const e = useMemo(() => {
     const all = coins ?? [], marks = ever?.marks ?? [];
@@ -204,16 +219,27 @@ export function LabStats() {
   if (!LIVE) return <main className="page"><Empty title="No numbers yet">Stats start with the first launch.</Empty></main>;
   if (error && !coins) return <main className="page"><div className="lab-panel"><Empty title="Could not reach the chain">{error}</Empty></div></main>;
   const ready = !!coins && !!act;
-  const m = MEASURES.find((x) => x.key === measure)!;
+  const burnLabel = fly?.coinSymbol ? `${fly.coinSymbol} burned` : "Burned";
+  const named = (x: { key: Measure; label: string }) => (x.key === "burned" ? burnLabel : x.label);
+  const m = { ...MEASURES.find((x) => x.key === measure)! };
+  m.label = named(m);
+  const burnMeasure = measure === "buybacks" || measure === "burned";
+  const waits = burnMeasure && !buys && !(buysError && fly);
+  // when the list of buybacks cannot be read, the contract's own running totals still can
+  const fromContract = burnMeasure && !buys && !!buysError && !!fly;
+  const ethNow = (coins ?? []).flatMap((c) => c.markets).find((k) => /^W?ETH$/.test(k.quoteSymbol))?.quoteUsd ?? 0;
+  const contractTotal = fly ? (measure === "buybacks" ? units(fly.spent) * ethNow : units(fly.burned)) : 0;
   const show = (v: number, money = m.money) => (money ? usd(v) : num(v, 0));
   // "Dec 19 – 25" within a month, "Nov 27 – Dec 26" across two
   const sameMonth = new Date((s.from + 1) * 1000).getMonth() === new Date(s.now * 1000).getMonth();
   const stretch = sp.key === "24h" ? "Last 24 hours" : `${day(s.from + 1)} – ${sameMonth ? new Date(s.now * 1000).getDate() : day(s.now)}`;
   const on = read != null && read < s.points.length ? s.points[read] : null;
-  const figures: [string, string][] = [
-    ["Traders", ready ? num(s.tot.traders, 0) : "…"], ["Launches", coins ? num(s.tot.launches, 0) : "…"],
-    ["Fees", ready ? usd(s.tot.fees) : "…"], ["Revenue", ready ? usd(s.tot.revenue) : "…"],
-  ];
+  // four of the five main measures: the one in the large figure gives its place to volume
+  const volumeFig: [string, string] = ["Volume", ready ? usd(s.tot.volume) : "…"];
+  const figures = ([
+    ["traders", "Traders", ready ? num(s.tot.traders, 0) : "…"], ["launches", "Launches", coins ? num(s.tot.launches, 0) : "…"],
+    ["fees", "Fees", ready ? usd(s.tot.fees) : "…"], ["revenue", "Revenue", ready ? usd(s.tot.revenue) : "…"],
+  ] as [Measure, string, string][]).map(([k, label, v]): [string, string] => (k === measure ? volumeFig : [label, v]));
   const open = (c: Coin) => nav(`/coin/${c.address}`);
   const token = (c: Coin) => (
     <span className="ls-token"><CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={36} /><span><b>{c.symbol}</b><em>{c.name}</em></span></span>
@@ -231,12 +257,12 @@ export function LabStats() {
             <button type="button" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>{m.label}<LabChevron size={16} /></button>
             {menu && (
               <div role="listbox" aria-label="Measure">
-                {MEASURES.map((x) => <button key={x.key} type="button" role="option" aria-selected={x.key === measure} className={x.key === measure ? "on" : ""} onClick={() => { setMeasure(x.key); setMenu(false); }}><span>{x.label}</span>{x.key === measure && <LabCheck size={16} />}</button>)}
+                {MEASURES.map((x) => <button key={x.key} type="button" role="option" aria-selected={x.key === measure} className={x.key === measure ? "on" : ""} onClick={() => { setMeasure(x.key); setMenu(false); }}><span>{named(x)}</span>{x.key === measure && <LabCheck size={16} />}</button>)}
               </div>
             )}
           </div>
-          <strong>{ready ? show(on ? on.v : s.tot[measure]) : "…"}</strong>
-          <small>{on ? (s.hourly ? stamp(on.t) : day(on.t - 1)) : stretch}</small>
+          <strong>{ready && !waits ? show(fromContract ? contractTotal : on ? on.v : s.tot[measure]) : "…"}</strong>
+          <small>{fromContract ? "All time, from the contract" : on ? (s.hourly ? stamp(on.t) : day(on.t - 1)) : stretch}</small>
         </div>
       </header>
 
@@ -295,6 +321,38 @@ export function LabStats() {
             </dl>
             <Shares title="Volume by pair" parts={s.byPair} value={usd} />
             <Shares title="Launches by pair" parts={s.launchedBy} value={(v) => num(v, 0)} />
+          </aside>
+        </div>
+      )}
+
+      {tab === "stocks" && (
+        <div className="lt-cols ls-cols">
+          <section>
+            <div className="ls-sub"><h3>Tokenized stocks<small>{over}</small></h3></div>
+            {!ready ? <Skeleton height={240} /> : s.stocks.length === 0 ? <Empty title="No token is paired with a stock yet">A token can be priced in a tokenized stock in place of ETH. The first one shows here.</Empty> : (
+              <table className="ls-table">
+                <thead><tr><th>Stock</th><th className="r hide-m">Tokens</th><th className="r">Share of volume</th><th className="r">Volume</th></tr></thead>
+                <tbody>
+                  {s.stocks.map((r) => (
+                    <tr key={r.p} className="plain">
+                      <td><span className="ls-token"><AssetDot symbol={r.p} wide /><span><b>{pairInfo(r.p).ticker}</b><em>{pairInfo(r.p).label}</em></span></span></td>
+                      <td className="r hide-m">{num(r.tokens, 0)}</td>
+                      <td className="r"><span className="ls-mini" aria-hidden><i style={{ width: `${s.tot.volume > 0 ? Math.max(2, Math.min(100, (r.usd / s.tot.volume) * 100)) : 0}%` }} /></span>{s.tot.volume > 0 ? `${((r.usd / s.tot.volume) * 100).toFixed(1)}%` : "—"}</td>
+                      <td className="r"><b>{usd(r.usd)}</b></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+          <aside>
+            <div className="ls-sub"><h3>Stock pairs<small>{over}</small></h3></div>
+            <dl className="lt-facts">
+              <div><dt>Volume</dt><dd>{ready ? usd(s.tot.stockVolume) : "…"}</dd></div>
+              <div><dt>Of total volume</dt><dd>{ready ? (s.tot.volume > 0 ? `${((s.tot.stockVolume / s.tot.volume) * 100).toFixed(2)}%` : "—") : "…"}</dd></div>
+              <div><dt>Launches</dt><dd>{coins ? num(s.tot.stockLaunches, 0) : "…"}</dd></div>
+            </dl>
+            <Shares title="Paired tokens, all time" parts={s.stocks.filter((r) => r.tokens > 0).slice(0, 3).map((r) => ({ name: pairInfo(r.p).ticker, asset: r.p, v: r.tokens }))} value={(v) => num(v, 0)} />
           </aside>
         </div>
       )}

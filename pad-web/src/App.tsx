@@ -14,7 +14,8 @@ import { LAB } from "./lib/skin";
 const CoinPage = lazy(() => import("./pages/CoinPage").then((m) => ({ default: m.CoinPage })));
 const Launch = lazy(() => import("./pages/Launch").then((m) => ({ default: m.Launch })));
 const Portfolio = lazy(() => import("./pages/Portfolio").then((m) => ({ default: m.Portfolio })));
-const How = lazy(() => (LAB ? import("./pages/LabGuide").then((m) => ({ default: m.LabGuide })) : import("./pages/How").then((m) => ({ default: m.How }))));
+const How = lazy(() => (LAB ? import("./pages/LabDocs").then((m) => ({ default: m.LabHowRedirect })) : import("./pages/How").then((m) => ({ default: m.How }))));
+const Docs = lazy(() => import("./pages/LabDocs").then((m) => ({ default: m.LabDocs })));
 const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
 const Build = lazy(() => import("./pages/Build").then((m) => ({ default: m.Build })));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
@@ -52,6 +53,8 @@ export default function App() {
             <Route path="/flywheel" element={<FlywheelPage />} />
             <Route path="/analytics" element={LAB ? <Navigate to="/stats" replace /> : <Analytics />} />
             {LAB && <Route path="/stats" element={<LabStats />} />}
+            {LAB && <Route path="/docs" element={<Docs />} />}
+            {LAB && <Route path="/docs/:slug" element={<Docs />} />}
             {LAB && <Route path="/settings" element={<LabSettingsPage />} />}
             <Route path="/admin" element={<Admin />} />
             <Route path="/build" element={LAB ? <Navigate to="/" replace /> : <Build />} />

@@ -37,7 +37,7 @@ export function Terms() {
       </ul>
 
       <h2>Fees</h2>
-      <p>Every trade pays a base fee of {FEES.baseBps / 100}%: {FEES.creatorPct}% of it goes to the coin's creator and {FEES.platformPct}% to the platform. {LAB ? "A coin's creator can add a creator fee on top, fixed at launch." : "A coin's hooks can add their own tax on top."} Your wallet also pays the network's gas. The site shows what a trade pays before you confirm it. The details are under <Link className="acc" to="/how#fees">Fees</Link>.</p>
+      <p>Every trade pays a base fee of {FEES.baseBps / 100}%: {FEES.creatorPct}% of it goes to the coin's creator and {FEES.platformPct}% to the platform. {LAB ? "A coin's creator can add a creator fee on top, fixed at launch." : "A coin's hooks can add their own tax on top."} Your wallet also pays the network's gas. The site shows what a trade pays before you confirm it. The details are under <Link className="acc" to={LAB ? "/docs/fees" : "/how#fees"}>Fees</Link>.</p>
 
       <h2>No advice</h2>
       <p>Nothing on {name} is financial, legal or tax advice. Decide for yourself, and only use money you can afford to lose.</p>

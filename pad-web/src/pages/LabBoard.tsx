@@ -103,7 +103,7 @@ export function LabBoard() {
           <LabFlask size={30} />
           <h1>Opening on {chain.name} soon</h1>
           <p>{BRAND.name} opens as soon as its contracts are deployed.</p>
-          <Link to="/how" className="btn">How it works</Link>
+          <Link to="/docs" className="btn">How it works</Link>
         </div>
       </main>
     );
