@@ -9,7 +9,7 @@ import { LabFootMark } from "./lab/FootMark";
 import { LabSearchPanel } from "./lab/SearchPanel";
 import { IconXLogo } from "./icons";
 import { CoinLogo } from "./ui";
-import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabClose, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabRise, LabSearch, LabUsers, LabWallet } from "./lab/icons";
+import { LabAdmin, LabArrowOut, LabBars, LabClose, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabRise, LabRocket, LabSearch, LabSliders, LabUsers, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
 import { Toasts, WalletPicker } from "./ui";
 
@@ -24,16 +24,15 @@ const Wordmark = () => {
 /** The name as the footer draws it: one word to a line. */
 const FOOT_NAME = ["launch", "lab"];
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
-  { to: "/", label: "Launches", end: true, icon: <LabBoard size={20} /> },
-  { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
+  { to: "/", label: "Launches", end: true, icon: <LabRocket size={19} /> },
+  { to: "/analytics", label: "Analytics", icon: <LabBars size={19} /> },
 ];
-/** What the menu of a narrow screen lists: one line each. */
 const MENU: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
-  { to: "/", label: "Launches", end: true, icon: <LabBoard size={20} /> },
-  { to: "/stats", label: "Stats", icon: <LabBars size={20} /> },
-  { to: "/launch", label: "Create a token", icon: <LabFlask size={20} /> },
-  { to: "/portfolio", label: "Portfolio", icon: <LabUsers size={20} /> },
-  { to: "/settings", label: "Settings", icon: <LabAdmin size={20} /> },
+  { to: "/", label: "Launches", end: true, icon: <LabRocket size={19} /> },
+  { to: "/analytics", label: "Analytics", icon: <LabBars size={19} /> },
+  { to: "/launch", label: "Create a token", icon: <LabFlask size={19} /> },
+  { to: "/portfolio", label: "Portfolio", icon: <LabWallet size={19} /> },
+  { to: "/settings", label: "Settings", icon: <LabSliders size={19} /> },
 ];
 
 /** Launchlab's frame: one light bar with the links in a capsule, and floating tabs under a narrow screen. */
@@ -151,7 +150,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
       <span className={w.chainId === chain.id ? "dot ok" : "dot"} /><span className="mono">{short(w.address)}</span>
     </button>
   ) : (
-    <button className="lab-wallet" disabled={w.connecting} onClick={() => void connect()}><LabWallet size={17} />{w.connecting ? "Connecting…" : "Connect"}</button>
+    <button className="lab-wallet" disabled={w.connecting} onClick={() => void connect()}>{w.connecting ? "Connecting…" : "Connect"}</button>
   );
   return (
     <div className="app lab">
@@ -188,13 +187,13 @@ export function LabLayout({ children }: { children: ReactNode }) {
           )}
           <form className={`lab-search ${seeking ? "open" : ""}`} role="search" onSubmit={(e) => { e.preventDefault(); if (picked.current) openToken(picked.current); else if (isAddress(text.trim())) openToken(text.trim()); }}>
             <LabSearch size={17} />
-            <input id="find" value={text} onChange={(e) => type(e.target.value)} onFocus={() => setSeeking(true)} onBlur={() => { setSeeking(false); if (!text) setFinding(false); }} onKeyDown={searchKey} placeholder="Search" aria-label="Search tokens" autoComplete="off" spellCheck={false} role="combobox" aria-expanded={seeking} aria-controls="find-panel" />
+            <input id="find" value={text} onChange={(e) => type(e.target.value)} onFocus={() => setSeeking(true)} onBlur={() => { setSeeking(false); if (!text) setFinding(false); }} onKeyDown={searchKey} placeholder="Search tokens" aria-label="Search tokens" autoComplete="off" spellCheck={false} role="combobox" aria-expanded={seeking} aria-controls="find-panel" />
             {text ? <button type="button" className="lab-search-x" aria-label="Clear" onMouseDown={(e) => e.preventDefault()} onClick={() => { setText(""); setAt(0); }}><LabClose size={15} /></button> : <kbd>/</kbd>}
           </form>
           <button className="lab-find" aria-label="Search tokens" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
-          <NavLink to="/launch" className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}><LabFlask size={17} />Create a token</NavLink>
+          <NavLink to="/launch" className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}>Create a token</NavLink>
           <span className="lab-net" title={LIVE && !DEMO ? "Live" : "Sample data"}><i className={LIVE && !DEMO ? "ok" : ""} />{network}</span>
-          <NavLink to="/portfolio" className={({ isActive }) => `lab-me ${isActive ? "on" : ""}`} aria-label="Portfolio" title="Portfolio"><LabUsers size={19} /></NavLink>
+          <NavLink to="/portfolio" className={({ isActive }) => `lab-me ${isActive ? "on" : ""}`} aria-label="Portfolio" title="Portfolio"><LabWallet size={19} /></NavLink>
           {walletButton}
           <button className={`lab-burger ${menu ? "on" : ""}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <LabClose size={20} /> : <LabMenu size={20} />}</button>
         </div>
@@ -225,7 +224,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
             <div className="lab-foot-top">
               <nav aria-label="Footer">
                 <Link to="/docs">Docs</Link>
-                <Link to="/stats">Stats</Link>
+                <Link to="/analytics">Analytics</Link>
                 <Link to="/portfolio">Portfolio</Link>
                 <Link to="/flywheel">Buyback and burn</Link>
                 {dep.explorerUrl && LIVE && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">Explorer<LabArrowOut size={12} /></a>}

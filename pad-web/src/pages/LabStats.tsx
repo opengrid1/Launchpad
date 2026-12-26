@@ -24,6 +24,9 @@ const MEASURES: { key: Measure; label: string; money: boolean }[] = [
   { key: "creators", label: "Creator fees", money: true }, { key: "trades", label: "Trades", money: false },
 ];
 const isStock = (symbol: string) => pairInfo(symbol).kind === "stock";
+/** The group a pair asset counts under in the shares by pair. Each group keeps its own colour. */
+const GROUPS = [{ name: "ETH", tone: "c0" }, { name: "Stablecoins", tone: "c1" }, { name: "Stocks", tone: "c2" }, { name: "Other", tone: "cx" }];
+const groupOf = (symbol: string) => { const k = pairInfo(symbol).kind; return k === "native" ? "ETH" : k === "stable" ? "Stablecoins" : k === "stock" ? "Stocks" : "Other"; };
 /** The stretches of time the page can show: how many days of trades to read, and how they are cut up. */
 const SPANS = [
   { key: "24h", days: 1, slots: 24, each: 3600 }, { key: "7d", days: 7, slots: 7, each: 86_400 },
@@ -100,7 +103,8 @@ export function LabStats() {
   const [span, setSpan] = useState<(typeof SPANS)[number]["key"]>("24h");
   const [mode, setMode] = useState<"line" | "bars">("line");
   const [tab, setTab] = useState<Tab>("trading");
-  const [pair, setPair] = useState("");
+  // the list of top tokens shows every pair, or only tokens paired with a tokenized stock
+  const [pair, setPair] = useState<"" | "stocks">("");
   const [menu, setMenu] = useState(false);
   const [notes, setNotes] = useState(false);
   const [read, setRead] = useState<number | null>(null);
@@ -158,8 +162,8 @@ export function LabStats() {
     const marks = marksAll.filter((m) => m.time >= from && m.time <= now + 60);
     const slot = (t: number) => Math.min(slots - 1, Math.max(0, Math.floor((t - from) / each)));
     // which pair a pool trades against; a pair that is a tokenized stock counts for the stock measures
-    const poolPair = new Map<string, string>(), poolStock = new Set<string>();
-    for (const c of all) for (const k of c.markets) { poolPair.set(k.poolId.toLowerCase(), sym(k.quoteSymbol)); if (isStock(k.quoteSymbol)) poolStock.add(k.poolId.toLowerCase()); }
+    const poolPair = new Map<string, string>(), poolGroup = new Map<string, string>(), poolStock = new Set<string>();
+    for (const c of all) for (const k of c.markets) { poolPair.set(k.poolId.toLowerCase(), sym(k.quoteSymbol)); poolGroup.set(k.poolId.toLowerCase(), groupOf(k.quoteSymbol)); if (isStock(k.quoteSymbol)) poolStock.add(k.poolId.toLowerCase()); }
     const ethUsd = all.flatMap((c) => c.markets).find((k) => /^W?ETH$/.test(k.quoteSymbol))?.quoteUsd ?? 0;
     const sums = Array.from({ length: slots }, () => ({ volume: 0, fees: 0, revenue: 0, trades: 0, launches: 0, stockVolume: 0, stockLaunches: 0, buybacks: 0, burned: 0, who: new Set<string>() }));
     for (const m of marks) { const b = sums[slot(m.time)]; b.volume += m.usd; b.fees += m.feeUsd; b.revenue += platformOf(m); b.trades++; if (m.trader) b.who.add(m.trader); if (poolStock.has(m.pool)) b.stockVolume += m.usd; }
@@ -176,23 +180,18 @@ export function LabStats() {
     // each token's activity in the stretch
     const per = new Map<string, { usd: number; trades: number }>(), byPair = new Map<string, number>();
     for (const m of marks) {
-      const p = poolPair.get(m.pool) ?? "Other";
+      const p = poolGroup.get(m.pool) ?? "Other";
       byPair.set(p, (byPair.get(p) ?? 0) + m.usd);
-      if (pair && p !== pair) continue;
+      if (pair === "stocks" && !poolStock.has(m.pool)) continue;
       const cur = per.get(m.coin) ?? { usd: 0, trades: 0 };
       cur.usd += m.usd; cur.trades++;
       per.set(m.coin, cur);
     }
     const top = all.map((c) => ({ c, ...(per.get(c.address.toLowerCase()) ?? { usd: 0, trades: 0 }) })).filter((r) => r.trades > 0).sort((a, b) => b.usd - a.usd).slice(0, 10);
     const launched = new Map<string, number>();
-    for (const c of born) launched.set(sym(c.main.quoteSymbol), (launched.get(sym(c.main.quoteSymbol)) ?? 0) + 1);
-    // the three largest named, the rest as one
-    const parts = (m: Map<string, number>) => {
-      const rows = [...m].sort((a, b) => b[1] - a[1]);
-      const out = rows.slice(0, 3).map(([name, v]) => ({ name, asset: name === "Other" ? undefined : name, v }));
-      const rest = rows.slice(3).reduce((n, [, v]) => n + v, 0);
-      return rest > 0 ? [...out, { name: "Other", asset: undefined, v: rest }] : out;
-    };
+    for (const c of born) launched.set(groupOf(c.main.quoteSymbol), (launched.get(groupOf(c.main.quoteSymbol)) ?? 0) + 1);
+    // the groups in their fixed order, less the empty ones
+    const parts = (m: Map<string, number>) => GROUPS.map((g) => ({ name: g.name, tone: g.tone, v: m.get(g.name) ?? 0 })).filter((g) => g.v > 0);
     const stockVol = new Map<string, number>(), stockTokens = new Map<string, number>();
     for (const m of marks) if (poolStock.has(m.pool)) { const p = poolPair.get(m.pool)!; stockVol.set(p, (stockVol.get(p) ?? 0) + m.usd); }
     for (const c of all) for (const k of c.markets) if (isStock(k.quoteSymbol)) stockTokens.set(sym(k.quoteSymbol), (stockTokens.get(sym(k.quoteSymbol)) ?? 0) + 1);
@@ -202,7 +201,7 @@ export function LabStats() {
     for (const m of marks) { const d = Math.floor(m.time / 86_400) * 86_400; const cur = byDay.get(d) ?? { fees: 0, revenue: 0 }; cur.fees += m.feeUsd; cur.revenue += platformOf(m); byDay.set(d, cur); }
     return {
       points, tot, base, extra: Math.max(0, tot.fees - base), top, hourly: each < 86_400, from, now, stocks,
-      pairs: [...byPair.keys()].filter((p) => p !== "Other").slice(0, 4), byPair: parts(byPair), launchedBy: parts(launched),
+      byPair: parts(byPair), launchedBy: parts(launched),
       feeDays: [...byDay].sort((a, b) => b[0] - a[0]).slice(0, 12),
     };
   }, [coins, act, sp, measure, pair, buys]);
@@ -251,7 +250,7 @@ export function LabStats() {
   return (
     <main className="page lab-stats2">
       <header className="ls-top">
-        <h1>Stats</h1>
+        <h1>Analytics</h1>
         <div className="ls-total">
           <div className="ls-measure" ref={pick}>
             <button type="button" aria-haspopup="listbox" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>{m.label}<LabChevron size={16} /></button>
@@ -289,14 +288,12 @@ export function LabStats() {
           <section>
             <div className="ls-sub">
               <h3>Top tokens<small>{over}</small></h3>
-              {s.pairs.length > 1 && (
-                <div className="lt-pills" role="radiogroup" aria-label="Pair">
-                  <button role="radio" aria-checked={!pair} className={!pair ? "on" : ""} onClick={() => setPair("")}>All pairs</button>
-                  {s.pairs.map((p) => <button key={p} role="radio" aria-checked={pair === p} className={pair === p ? "on" : ""} onClick={() => setPair(p)}>{p}</button>)}
-                </div>
-              )}
+              <div className="lt-pills" role="radiogroup" aria-label="Pair">
+                <button role="radio" aria-checked={!pair} className={!pair ? "on" : ""} onClick={() => setPair("")}>All pairs</button>
+                <button role="radio" aria-checked={pair === "stocks"} className={pair === "stocks" ? "on" : ""} onClick={() => setPair("stocks")}>Stocks</button>
+              </div>
             </div>
-            {!ready ? <Skeleton height={300} /> : s.top.length === 0 ? <Empty title="No trades in this stretch">Nothing traded{pair ? ` against ${pair}` : ""} in this stretch.</Empty> : (
+            {!ready ? <Skeleton height={300} /> : s.top.length === 0 ? <Empty title="No trades in this stretch">Nothing traded{pair ? " against a tokenized stock" : ""} in this stretch.</Empty> : (
               <table className="ls-table">
                 <thead><tr><th className="n">#</th><th>Token</th><th>Pair</th><th className="r hide-m">Trades</th><th className="r">Volume</th></tr></thead>
                 <tbody>
@@ -455,7 +452,7 @@ export function LabStats() {
             <h3>Source</h3><p>Every number is read from the chain when the page opens: the launchpad's trade events and each token's markets. There is no separate database.</p>
             <h3>Periods</h3><p>24h is the last twenty-four hours, cut by the hour. 7d and 30d are cut by the day, counted back from now. Longer stretches take longer to read.</p>
             <h3>Traders</h3><p>Each wallet counts once in a stretch, however often it traded.</p>
-            <h3>Pairs</h3><p>A trade counts for the asset its pool is paired with. A launch counts for the token's first pair.</p>
+            <h3>Pairs</h3><p>A trade counts for the asset its pool is paired with. A launch counts for the token's first pair. The shares by pair group the assets: ETH, stablecoins, tokenized stocks, and every other asset.</p>
             <h3>Fees</h3><p>Fees are what trades paid. Revenue is the platform's {FEES.platformPct}% of the {FEES.baseBps / 100}% base fee. Everything else, a token's own taxes included, is on the creators' side.</p>
             <h3>Dollars</h3><p>Amounts are priced at each pair asset's price now, not its price at the time of the trade.</p>
             <button type="button" onClick={() => setNotes(false)}>Done</button>

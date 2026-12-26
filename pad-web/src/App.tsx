@@ -51,8 +51,8 @@ export default function App() {
             <Route path="/hooks" element={LAB ? <Navigate to="/" replace /> : <Modules />} />
             <Route path="/modules" element={LAB ? <Navigate to="/" replace /> : <Modules />} />
             <Route path="/flywheel" element={<FlywheelPage />} />
-            <Route path="/analytics" element={LAB ? <Navigate to="/stats" replace /> : <Analytics />} />
-            {LAB && <Route path="/stats" element={<LabStats />} />}
+            <Route path="/analytics" element={LAB ? <LabStats /> : <Analytics />} />
+            {LAB && <Route path="/stats" element={<Navigate to="/analytics" replace />} />}
             {LAB && <Route path="/docs" element={<Docs />} />}
             {LAB && <Route path="/docs/:slug" element={<Docs />} />}
             {LAB && <Route path="/settings" element={<LabSettingsPage />} />}

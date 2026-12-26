@@ -189,7 +189,7 @@ export const DOCS: DocPage[] = [
       },
       {
         id: "numbers", title: "Where the numbers come from", body: (
-          <p>The site has no database of its own. Prices, trades, holders and the figures on <Link to="/stats">Stats</Link> are read from the chain when a page opens. The chain is the source of truth; if the site and the chain disagree, the chain is right.</p>
+          <p>The site has no database of its own. Prices, trades, holders and the figures on <Link to="/analytics">Analytics</Link> are read from the chain when a page opens. The chain is the source of truth; if the site and the chain disagree, the chain is right.</p>
         ),
       },
     ],
@@ -369,7 +369,7 @@ export const DOCS: DocPage[] = [
       },
       {
         id: "see", title: "Seeing it", body: (
-          <p>The <Link to="/flywheel">Buyback and burn</Link> page shows what has been burned, what is waiting, and every burn. <Link to="/stats">Stats</Link> has the same under Buybacks.</p>
+          <p>The <Link to="/flywheel">Buyback and burn</Link> page shows what has been burned, what is waiting, and every burn. <Link to="/analytics">Analytics</Link> has the same under Buybacks.</p>
         ),
       },
       {
@@ -497,7 +497,7 @@ export const DOCS: DocPage[] = [
       },
       {
         id: "events", title: "Reading trades", body: (
-          <p>The hook emits one <code>Traded</code> event for every buy and sell, with the pool, the trader, the amounts and the fee. The site's chart, trade list and Stats are built from those events.</p>
+          <p>The hook emits one <code>Traded</code> event for every buy and sell, with the pool, the trader, the amounts and the fee. The site's chart, trade list and Analytics are built from those events.</p>
         ),
       },
     ],
