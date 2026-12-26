@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatUnits } from "viem";
 import { AssetDot, Notice } from "../ui";
 import type { Account, Coin, Market } from "../../lib/coins";
@@ -22,6 +22,18 @@ function TradeForm({ coin, market, account, side, onClose }: { coin: Coin; marke
   const t = useTrade({ coin, market, account, initialSide: side });
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
+  // a long amount is set smaller, so the whole of it stays in the row beside its unit
+  const row = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const see = () => setRoom(el.clientWidth - (el.querySelector("span")?.clientWidth ?? 50) - 16);
+    see();
+    const ro = new ResizeObserver(see);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // the dollar price of what is paid in: the pair's own, or ETH's from this token's ETH market
   const ethMarket = coin.markets.find((m) => /^W?ETH$/.test(m.quoteSymbol));
@@ -36,6 +48,9 @@ function TradeForm({ coin, market, account, side, onClose }: { coin: Coin; marke
     t.setText(formatUnits(t.balance > reserve ? t.balance - reserve : t.balance, t.payDecimals));
   };
 
+  const base = room > 380 ? 64 : 54;
+  const fit = room > 0 && t.text.length * base * 0.6 > room ? Math.max(16, Math.floor(room / (t.text.length * 0.6))) : undefined;
+
   return (
     <>
       <header className="lt-head">
@@ -43,10 +58,13 @@ function TradeForm({ coin, market, account, side, onClose }: { coin: Coin; marke
         <button type="button" className="lt-close" aria-label="Close" onClick={onClose}><LabClose size={20} /></button>
       </header>
 
-      <label className={`lt-amount ${t.text ? "" : "empty"}`}>
-        <input ref={input} value={t.text} placeholder="0" inputMode="decimal" spellCheck={false} autoComplete="off" aria-label={`Amount in ${t.paySymbol}`} size={Math.max(1, t.text.length)} style={{ fontSize: t.text.length > 16 ? 26 : t.text.length > 11 ? 36 : t.text.length > 7 ? 48 : undefined }} onChange={(e) => t.setText(e.target.value.replace(/[^0-9.]/g, ""))} />
+      <div className="lt-amount" ref={row} onClick={() => input.current?.focus()}>
+        {/* the field is as wide as what is typed: a hidden copy of the text sets the width, in every browser */}
+        <div className="lt-size" data-value={t.text || "0"} style={{ fontSize: fit }}>
+          <input ref={input} value={t.text} placeholder="0" inputMode="decimal" spellCheck={false} autoComplete="off" autoCorrect="off" aria-label={`Amount in ${t.paySymbol}`} onChange={(e) => t.setText(e.target.value.replace(/[^0-9.]/g, ""))} />
+        </div>
         <span>{t.paySymbol}</span>
-      </label>
+      </div>
       <p className="lt-get">
         {worth && <><b>{worth}</b><i>·</i></>}
         You get <b>{t.quoting ? "…" : t.out != null ? amount(t.out, t.outDecimals, 6) : "0"}</b> {t.outSymbol}
