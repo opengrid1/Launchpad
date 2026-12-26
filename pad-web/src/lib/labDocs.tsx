@@ -347,7 +347,7 @@ export const DOCS: DocPage[] = [
         id: "liquidity", title: "Who holds the liquidity", body: (
           <>
             <p>The launch puts the supply into the pool as one position, held by the launchpad's factory contract. The creator does not hold it and cannot withdraw it.</p>
-            <Note kind="warn">Launch liquidity is not permanently locked. The protocol's admin wallet can withdraw it, once any waiting period the contracts were deployed with has passed. See <D to="admin-powers">Admin powers</D>.</Note>
+            <Note kind="warn">Launch liquidity is not locked. The protocol's admin wallet can withdraw it at any time. See <D to="admin-powers">Admin powers</D>.</Note>
           </>
         ),
       },
@@ -409,7 +409,7 @@ export const DOCS: DocPage[] = [
       },
       {
         id: "not-fixed", title: "What is not fixed", body: (
-          <p>The token's launch liquidity is not permanently locked, and the protocol has an admin wallet. Both are described in <D to="admin-powers">Admin powers</D>.</p>
+          <p>The token's launch liquidity is not locked, and the protocol has an admin wallet that can withdraw it. Both are described in <D to="admin-powers">Admin powers</D>.</p>
         ),
       },
     ],
@@ -421,7 +421,7 @@ export const DOCS: DocPage[] = [
       {
         id: "can", title: "What the admin can do", body: (
           <ul>
-            <li><b>Launch liquidity.</b> Withdraw part or all of the liquidity a launch put into a token's pool, to an address it chooses, once any waiting period the contracts were deployed with has passed. This cannot be undone, and trading on an emptied pool stops working.</li>
+            <li><b>Launch liquidity.</b> Withdraw part or all of the liquidity a launch put into a token's pool, to an address it chooses, at any time. There is no lock and no waiting period. This cannot be undone, and trading on an emptied pool stops working.</li>
             <li><b>Pair assets.</b> Approve an asset new tokens can be priced in, set the price source used for it, or retire it. Retiring stops new launches on the asset; tokens already paired with it keep trading. ETH cannot be retired.</li>
             <li><b>New launches.</b> Pause and resume them. Tokens already launched keep trading while launches are paused.</li>
             <li><b>The platform's fee share.</b> Set where the platform's {FEES.platformPct}% of the trade fee is sent.</li>
@@ -463,7 +463,7 @@ export const DOCS: DocPage[] = [
       {
         id: "protocol", title: "The protocol", body: (
           <ul>
-            <li>The contracts have an admin wallet with powers over the platform, including withdrawing a token's launch liquidity. Liquidity is not permanently locked. See <D to="admin-powers">Admin powers</D>.</li>
+            <li>The contracts have an admin wallet with powers over the platform, including withdrawing a token's launch liquidity at any time. Liquidity is not locked. See <D to="admin-powers">Admin powers</D>.</li>
             <li>Contracts can have faults that nobody has found yet.</li>
           </ul>
         ),
@@ -513,7 +513,7 @@ export const DOCS: DocPage[] = [
     lead: "Short answers to what is asked most.",
     sections: [
       { id: "curve", title: "Is there a bonding curve?", body: <p>No. A token goes straight into a Uniswap v4 pool and trades there from the first block.</p> },
-      { id: "locked", title: "Is liquidity locked?", body: <p>Not permanently. The protocol's admin can withdraw a token's launch liquidity. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="admin-powers">Admin powers</D>.</p> },
+      { id: "locked", title: "Is liquidity locked?", body: <p>No. The protocol's admin can withdraw a token's launch liquidity at any time. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="admin-powers">Admin powers</D>.</p> },
       { id: "cost", title: "What does a launch cost?", body: <p>Gas, and your opening buy if you choose to make one. The form shows the total before you sign.</p> },
       { id: "earn", title: "What does a creator earn?", body: <p>{FEES.creatorPct}% of the {base} trade fee, and all of the creator fee if the token has one. See <D to="fees">Fees</D>.</p> },
       { id: "change", title: "Can I change my token after launch?", body: <p>No. The name, the ticker, the fees and the options are fixed in the launch transaction. See <D to="what-is-fixed">What is fixed</D>.</p> },

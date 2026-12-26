@@ -33,7 +33,7 @@ function hasArtifact(name: string) {
   return readdirSync(base).some((dir) => existsSync(join(base, dir, `${name}.json`)));
 }
 
-export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigint; ethUsd8?: bigint } = {}) {
+export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigint; ethUsd8?: bigint; minLpLock?: number; lp?: string } = {}) {
   const [deployer, admin, creator, alice, bob, carol, keeper] = await ethers.getSigners();
   const d = async (name: string, ...args: any[]) => {
     const c = await (await ethers.getContractFactory(name)).deploy(...args);
@@ -94,7 +94,7 @@ export async function deployPad(opts: { launchFee?: bigint; startMcapUsd8?: bigi
 
   const furnace = await d("Furnace", admin.address, WETH, ethers.ZeroAddress, ethers.ZeroAddress, ethers.ZeroAddress);
   const deps = {
-    lp: ethers.ZeroAddress, minLpLock: 180, // the local chain has no position manager or locker: the factory holds the liquidity
+    lp: opts.lp ?? ethers.ZeroAddress, minLpLock: opts.minLpLock ?? 180, // the local chain has no position manager or locker: the factory holds the liquidity
     poolManager: PM, hook: hookAddr, bank: BANK, weth: WETH, coinDeployer: await coinDeployer.getAddress(),
     floorVault: await floor.getAddress(), holderVault: await holders.getAddress(), buybackVault: await vest.getAddress(),
     evolve: await evolve.getAddress(), dao: await dao.getAddress(),

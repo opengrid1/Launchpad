@@ -113,6 +113,9 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
     /// @notice A coin's launch liquidity cannot be taken out before `lpUnlockAt[coin]`: the launch time plus
     ///         the lock in force when it launched. Nobody can shorten it for a coin already launched. After
     ///         that time the platform admin can recover it (`collect`).
+    ///         A deployment made with a lock of zero has no lock at all: `lpUnlockAt` is the launch time
+    ///         itself and the admin can recover launch liquidity at any moment. Such a deployment holds
+    ///         the liquidity itself and cannot use a locker, so nothing on chain reads as locked.
     uint32 public immutable MIN_LP_LOCK;
     uint32 public constant MAX_LP_LOCK = 365 days;
     /// @notice The lock new launches get, in seconds.
@@ -269,9 +272,10 @@ contract PadFactory is Ownable, ReentrancyGuard, IUnlockCallback {
         require(admin_ != address(0) && feeRecipient_ != address(0) && startMcapUsd8_ > 0, "params");
         require(pluginModules.length == pluginAddrs.length, "plugins");
         admin = admin_;
-        require(d.minLpLock >= 3 minutes && d.minLpLock <= MAX_LP_LOCK, "lock");
+        // zero is "no lock", and only without a locker; any other lock is at least three minutes
+        require(d.minLpLock == 0 ? d.lp == address(0) : (d.minLpLock >= 3 minutes && d.minLpLock <= MAX_LP_LOCK), "lock");
         MIN_LP_LOCK = d.minLpLock;
-        lpLock = d.minLpLock > 10 minutes ? d.minLpLock : 10 minutes;
+        lpLock = d.minLpLock == 0 ? 0 : (d.minLpLock > 10 minutes ? d.minLpLock : 10 minutes);
         lp = d.lp;
         poolManager = d.poolManager;
         hook = d.hook;
