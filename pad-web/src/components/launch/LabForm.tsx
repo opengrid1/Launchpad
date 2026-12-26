@@ -6,6 +6,7 @@ import { LIMITS, toBps, type LaunchCtx, type LaunchForm } from "../../lib/launch
 import { PICTURE_TYPES, uploadPicture } from "../../lib/upload";
 import { IconGlobe, IconTelegram, IconXLogo } from "../icons";
 import { LabArrow, LabBolt, LabCoin, LabLoop, LabPercent, LabPicture, LabUsers } from "../lab/icons";
+import { LabPairSelect } from "../lab/PairSelect";
 import { AssetDot, Button, Field, Input, Notice, Seg } from "../ui";
 import type { Facts } from "./steps";
 
@@ -167,9 +168,7 @@ export function LabForm(p: {
             <div className="lab-wiz-fields" key="two">
               {ctx.quotes.length > 1 && (
                 <Row icon={<LabCoin size={20} />} title="Paired with" note="What the token is priced in. Buyers spend it and you are paid in it.">
-                  <select className="select" value={f.primaryAddr} onChange={(e) => set({ quote: same(e.target.value, ctx.weth) ? "" : e.target.value, multi: false })} aria-label="Paired with">
-                    {ctx.quotes.map((q) => <option key={q.address} value={q.address}>{f.pairSymbol(q)}</option>)}
-                  </select>
+                  <LabPairSelect options={ctx.quotes.map((q) => ({ address: q.address, symbol: f.pairSymbol(q) }))} value={f.primaryAddr} onChange={(a) => set({ quote: same(a, ctx.weth) ? "" : a, multi: false })} />
                 </Row>
               )}
               <Row icon={<LabPercent size={20} />} title="Creator fee" note={`An extra fee on every trade, on top of the ${pct(FEES.baseBps)} trade fee. Up to ${pct(LIMITS.totalBps - FEES.baseBps)}.`}>

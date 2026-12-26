@@ -2083,3 +2083,48 @@
 .skin-launchlab .lab-need { margin: 10px 0 0; text-align: center; font: 500 13.5px/20px var(--sans); color: #b45309; }
 .skin-launchlab[data-theme="dark"] .lab-need { color: #f1c26b; }
 @media (max-width: 980px) { .skin-launchlab .lab-wiz-fields > .lab-need { order: 6; } }
+
+/* =====================================================================
+   The launch form's pair picker: a button, and a list of our own in place of the browser's.
+   Under the button on a wide screen; a sheet from the bottom of the screen on a phone.
+   ===================================================================== */
+.skin-launchlab .lab-ps-btn { all: unset; box-sizing: border-box; cursor: pointer; min-width: 190px; height: 48px; padding: 0 12px 0 10px; display: inline-flex; align-items: center; gap: 10px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid transparent; transition: background 0.18s var(--ease), border-color 0.18s var(--ease); }
+.skin-launchlab .lab-ps-btn:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.skin-launchlab .lab-ps-btn:focus-visible, .skin-launchlab .lab-ps-btn[aria-expanded="true"] { border-color: var(--ink); }
+.skin-launchlab .lab-ps-btn .assetdot, .skin-launchlab .lab-ps .assetdot { flex: none; width: 28px; height: 28px; }
+.skin-launchlab .lab-ps-btn > span, .skin-launchlab .lab-ps [role="option"] > span { flex: 1; min-width: 0; display: grid; text-align: left; }
+.skin-launchlab .lab-ps-btn b, .skin-launchlab .lab-ps [role="option"] b { font: 600 15px/20px var(--sans); color: var(--ink); }
+.skin-launchlab .lab-ps-btn em, .skin-launchlab .lab-ps [role="option"] em { font: 500 12.5px/16px var(--sans); font-style: normal; color: color-mix(in srgb, var(--ink) 62%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-launchlab .lab-ps-btn > .lab-ico { flex: none; transform: rotate(90deg); color: color-mix(in srgb, var(--ink) 62%, transparent); transition: transform 0.18s var(--ease); }
+.skin-launchlab .lab-ps-btn[aria-expanded="true"] > .lab-ico { transform: rotate(-90deg); }
+.skin-launchlab .lab-ps-back { position: fixed; inset: 0; z-index: 90; }
+.skin-launchlab .lab-ps { position: fixed; max-height: min(420px, calc(100dvh - 120px)); overflow-y: auto; padding: 8px; border-radius: 20px; background: var(--panel); box-shadow: 0 1px 2px rgba(12, 14, 22, 0.08), 0 16px 48px rgba(12, 14, 22, 0.2); animation: lab-pop 0.16s var(--ease) both; scrollbar-width: thin; }
+.skin-launchlab[data-theme="dark"] .lab-ps { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 48px rgba(0, 0, 0, 0.5); }
+.skin-launchlab .lab-ps h3 { margin: 8px 0 2px; padding: 0 10px; font: 600 12.5px/20px var(--sans); color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.skin-launchlab .lab-ps [role="option"] { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: 52px; padding: 6px 10px; display: flex; align-items: center; gap: 12px; border-radius: 12px; transition: background 0.14s var(--ease); }
+.skin-launchlab .lab-ps [role="option"]:hover, .skin-launchlab .lab-ps [role="option"]:focus-visible { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.skin-launchlab .lab-ps [role="option"].on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.skin-launchlab .lab-ps [role="option"] > .lab-ico { flex: none; color: var(--accent-text); }
+.skin-launchlab .lab-ps-back.lab-ps-low { background: rgba(8, 9, 14, 0.5); display: flex; align-items: flex-end; animation: lab-fade 0.16s ease both; }
+.skin-launchlab .lab-ps-back.lab-ps-low .lab-ps { position: static; width: 100%; max-height: 72dvh; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation: lab-rise 0.22s var(--ease) both; }
+.skin-launchlab .lab-ps header { position: sticky; top: -8px; z-index: 1; margin: -8px -12px 4px; padding: 16px 20px 10px; display: flex; align-items: center; justify-content: space-between; background: var(--panel); }
+.skin-launchlab .lab-ps header b { font: 700 18px/24px var(--display); letter-spacing: -0.02em; color: var(--ink); }
+.skin-launchlab .lab-ps header button { all: unset; cursor: pointer; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+@keyframes lab-rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 720px) { .skin-launchlab .lab-ps-btn { min-width: 0; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .skin-launchlab .lab-ps, .skin-launchlab .lab-ps-back.lab-ps-low .lab-ps { animation: none; } }
+
+/* A contract's address in the docs: whole, never cut, with a button that copies it. On a narrow screen the address
+   takes a line of its own under its name and breaks where it must. */
+.skin-launchlab .ld-addr > div { align-items: center; padding: 10px 0; }
+.skin-launchlab .ld-address { min-width: 0; display: inline-flex; align-items: center; gap: 10px; }
+.skin-launchlab .ld-address .mono { min-width: 0; font: 500 13.5px/20px var(--mono); color: var(--ink); overflow-wrap: anywhere; text-decoration: none; }
+.skin-launchlab .ld-address a.mono:hover { color: var(--accent-text); }
+.skin-launchlab .ld-address button { all: unset; flex: none; cursor: pointer; height: 28px; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 6%, transparent); font: 600 12.5px/28px var(--sans); color: var(--ink); transition: background 0.16s var(--ease); }
+.skin-launchlab .ld-address button:hover { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.skin-launchlab .ld-address button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 980px) {
+  .skin-launchlab .ld-addr > div { display: grid; gap: 4px; justify-content: stretch; }
+  .skin-launchlab .ld-address { display: flex; justify-content: space-between; align-items: flex-start; }
+  .skin-launchlab .ld-address .mono { font-size: 13px; }
+}

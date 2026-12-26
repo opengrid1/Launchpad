@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { A, BRAND, DEMO, FEES, LIVE, chain, explorer } from "../config";
 import { LAB_SNIPE } from "../components/launch/LabForm";
-import { pct, short } from "./format";
+import { pct } from "./format";
 import { LIMITS } from "./launch";
 import { PATHS } from "./paths";
 
@@ -19,7 +19,18 @@ const base = pct(FEES.baseBps), creatorCut = pct((FEES.baseBps * FEES.creatorPct
 const maxCreatorFee = pct(LIMITS.totalBps - FEES.baseBps);
 const D = ({ to, children }: { to: string; children: ReactNode }) => <Link to={`/docs/${to}`}>{children}</Link>;
 const Note = ({ kind = "note", children }: { kind?: "note" | "warn"; children: ReactNode }) => <p className={`ld-note ${kind}`}>{children}</p>;
-const addr = (a: string) => (explorer.address(a) ? <a href={explorer.address(a)} target="_blank" rel="noreferrer" className="mono">{short(a, 6)}</a> : <span className="mono">{short(a, 6)}</span>);
+/** A contract's address, written out whole, with a way to copy it; it opens in the explorer. */
+function Address({ value }: { value: string }) {
+  const [done, setDone] = useState(false);
+  const copy = () => { void navigator.clipboard?.writeText(value); setDone(true); setTimeout(() => setDone(false), 1400); };
+  return (
+    <span className="ld-address">
+      {explorer.address(value) ? <a href={explorer.address(value)} target="_blank" rel="noreferrer" className="mono">{value}</a> : <span className="mono">{value}</span>}
+      <button type="button" onClick={copy} aria-label="Copy the address">{done ? "Copied" : "Copy"}</button>
+    </span>
+  );
+}
+const addr = (a: string) => <Address value={a} />;
 
 /**
  * The docs as they will read once the contracts are redeployed with no control over launch liquidity. A browser
