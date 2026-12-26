@@ -42,7 +42,7 @@ export const DOCS: DocPage[] = [
       {
         id: "start", title: "Get started", body: (
           <div className="ld-cards">
-            <D to="wallet-setup"><b>Set up your wallet</b><span>What you need before you can trade or launch.</span></D>
+            <D to="wallet-setup"><b>Sign in</b><span>What you need before you can trade or launch.</span></D>
             <D to="first-trade"><b>Your first trade</b><span>Buying and selling a token, step by step.</span></D>
             <D to="launch-a-token"><b>Launch a token</b><span>The form, the options and what they cost.</span></D>
             <D to="fees"><b>Fees</b><span>What every trade pays, and who it goes to.</span></D>
@@ -59,14 +59,19 @@ export const DOCS: DocPage[] = [
     ],
   },
   {
-    slug: "wallet-setup", group: "Get started", title: "Set up your wallet",
-    lead: `You need a wallet that works on ${net}, and some ETH in it.`,
+    slug: "wallet-setup", group: "Get started", title: "Sign in",
+    lead: `You need a way to sign in, and some ETH on ${net}.`,
     sections: [
       {
-        id: "wallet", title: "A wallet", body: (
+        id: "wallet", title: "Signing in", body: (
           <>
-            <p>Any wallet that connects to websites on Ethereum-style networks will do, in a browser or on a phone. Press <b>Connect</b> in the bar. The site asks your wallet for its address; it cannot move anything until you sign a transaction.</p>
+            <p>Press <b>Sign in</b> in the bar. There are two ways in.</p>
+            <ul>
+              <li><b>With X or an email address.</b> You are given a wallet of your own, made for that sign-in, and you sign in the same way next time to use it. The sign-in and that wallet are run by Reown, not by {BRAND.name}.</li>
+              <li><b>With a wallet you already have,</b> in a browser or on a phone. The site asks it for its address; it cannot move anything until you sign a transaction.</li>
+            </ul>
             <p>If your wallet is on another network, the site asks it to switch to {net}. Approve the switch.</p>
+            <Note>A wallet made by signing in with X or email starts empty. Send ETH on {net} to its address before you trade.</Note>
           </>
         ),
       },

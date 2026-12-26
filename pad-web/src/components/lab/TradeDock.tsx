@@ -1,3 +1,4 @@
+import { SIGN_IN } from "../../lib/wallet";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatUnits } from "viem";
@@ -111,7 +112,7 @@ function TradeForm({ coin, market, account, side, onClose }: { coin: Coin; marke
       {t.side === "buy" && market.snipeBpsNow > 0 && <Notice kind="warn">Opening tax: buys pay an extra {pct(market.snipeBpsNow)} right now. It fades to zero shortly after launch.</Notice>}
 
       <button type="button" className={`lt-go ${t.side}`} onClick={() => void t.submit()} disabled={!!t.w.address && (!t.amountIn || !t.out || t.tooMuch || !!t.quoteErr)}>
-        {!t.w.address ? "Connect wallet" : t.tooMuch ? `Not enough ${t.paySymbol}` : t.side === "buy" ? `Buy ${coin.symbol}` : `Sell ${coin.symbol}`}
+        {!t.w.address ? (SIGN_IN ? "Sign in to trade" : "Connect wallet") : t.tooMuch ? `Not enough ${t.paySymbol}` : t.side === "buy" ? `Buy ${coin.symbol}` : `Sell ${coin.symbol}`}
       </button>
       <p className="lt-note">
         Fees are charged in {t.isEth ? "ETH" : t.quoteSym} only, never in {coin.symbol}. {num(units(market.quoteReserve, market.quoteDecimals))} {t.quoteSym} in the pool.

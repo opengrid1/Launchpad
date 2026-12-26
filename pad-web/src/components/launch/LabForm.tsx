@@ -1,3 +1,4 @@
+import { SIGN_IN } from "../../lib/wallet";
 import { useRef, useState, type ReactNode } from "react";
 import { DEMO, FEES } from "../../config";
 import { amount, usd } from "../../lib/format";
@@ -186,7 +187,7 @@ export function LabForm(p: {
               <div className="lab-wiz-foot two">
                 <button type="button" className="btn lg" onClick={() => setStep(1)}>Back</button>
                 <Button kind="primary" large block disabled={DEMO || !!p.paused || (p.connected && problems.length > 0)} onClick={p.onLaunch}>
-                  {DEMO ? "Preview only" : p.connected ? "Launch token" : "Connect to launch"}
+                  {DEMO ? "Preview only" : p.connected ? "Launch token" : SIGN_IN ? "Sign in to launch" : "Connect to launch"}
                 </Button>
               </div>
               <p className="lab-fine">Nothing is sent until you sign. A launch cannot be undone.</p>

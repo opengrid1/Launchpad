@@ -1,17 +1,28 @@
 import { createWalletClient, custom, type Abi, type Address, type Hash } from "viem";
 import { chain, DEMO } from "../config";
+import { LAB } from "./skin";
 import { pc } from "./chain";
 import { errorText } from "./errors";
 import { createStore, refreshData, toast, dismiss, useStore } from "./store";
 
 /** The EIP-1193 surface every browser wallet injects. */
-type Provider = {
+export type Provider = {
   request(args: { method: string; params?: unknown[] | object }): Promise<unknown>;
   on?(event: string, cb: (...args: any[]) => void): void;
 };
 export type WalletOption = { id: string; name: string; icon?: string; provider: Provider };
 
-type WalletState = { address?: Address; chainId?: number; name?: string; connecting: boolean; picking: boolean };
+/**
+ * `signed` and `label` are who is signed in, for showing: the address, and an X name or email when they signed in
+ * with one. In a preview build that is all a sign-in gives: `address` stays empty there, because the preview has
+ * no data of the person's own to read and sends no transactions.
+ */
+type WalletState = { address?: Address; chainId?: number; name?: string; signed?: Address; label?: string; connecting: boolean; picking: boolean };
+
+/** Launchlab signs people in through Reown when a project ID is set: with X, an email address, or a wallet. */
+export const REOWN_ID = LAB ? String(import.meta.env.VITE_REOWN_PROJECT_ID ?? "") : "";
+export const SIGN_IN = REOWN_ID !== "";
+const reown = () => import("./reown");
 export const wallet = createStore<WalletState>({ connecting: false, picking: false });
 export const useWallet = () => useStore(wallet);
 
@@ -60,8 +71,48 @@ async function attach(opt: WalletOption, ask: boolean) {
   return true;
 }
 
+/** The provider a sign-in gave: it becomes the site's wallet. In a preview build only who it is is kept. */
+export async function adopt(p: Provider, address: Address, name: string, label?: string) {
+  if (DEMO) {
+    wallet.set((s) => ({ ...s, signed: address, label, name, connecting: false, picking: false }));
+    return;
+  }
+  if (provider !== p) { provider = p; listen(p); }
+  const chainId = Number(await p.request({ method: "eth_chainId" }).catch(() => chain.id));
+  wallet.set({ address, signed: address, label, chainId, name, connecting: false, picking: false });
+  refreshData();
+}
+
+/** The sign-in ended. */
+export function release() {
+  const had = !!wallet.get().address;
+  provider = undefined;
+  wallet.set({ connecting: false, picking: false });
+  if (had) refreshData();
+}
+
+/** Opens the signed-in person's account: their address, their balance, and signing out. */
+export async function openAccount() {
+  if (SIGN_IN) await (await reown()).open("Account");
+}
+
 /** Opens the wallet picker, or connects straight away when there is only one wallet. */
 export async function connect() {
+  if (SIGN_IN) {
+    if (DEMO && wallet.get().signed) {
+      toast({ kind: "info", title: "This is a preview", body: "You are signed in. Trading and launching are switched off here: the preview shows sample data." });
+      return;
+    }
+    wallet.set((s) => ({ ...s, connecting: true }));
+    try {
+      await (await reown()).open(wallet.get().signed ? "Account" : "Connect");
+    } catch (err) {
+      toast({ kind: "err", title: "Could not open sign-in", body: errorText(err) });
+    } finally {
+      wallet.set((s) => ({ ...s, connecting: false }));
+    }
+    return;
+  }
   if (DEMO) {
     toast({ kind: "info", title: "This is a preview", body: "It shows sample data. Wallets and transactions are switched off here." });
     return;
@@ -91,6 +142,7 @@ export function closePicker() {
 }
 
 export function disconnect() {
+  if (SIGN_IN) { void reown().then((r) => r.signOut()); return; }
   provider = undefined;
   localStorage.removeItem(LAST);
   wallet.set({ connecting: false, picking: false });
@@ -99,6 +151,11 @@ export function disconnect() {
 
 /** Reconnects the wallet used last time, without a prompt. */
 export async function reconnect() {
+  if (SIGN_IN) {
+    // whoever signed in on this device last time is restored; nobody else pays for loading the sign-in code
+    if (localStorage.getItem("pad.signin")) void reown().then((r) => r.restore()).catch(() => {});
+    return;
+  }
   const last = localStorage.getItem(LAST);
   if (!last || DEMO) return;
   await new Promise((r) => setTimeout(r, 150)); // let wallets announce themselves

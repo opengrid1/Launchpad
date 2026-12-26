@@ -2049,3 +2049,7 @@
 .skin-launchlab .lab-brand { gap: 7px; }
 .skin-launchlab .lab-theme-stage .lab-mark { border-radius: 0; }
 @media (max-width: 980px) { .skin-launchlab .lab-top .lab-mark { width: 32px; height: 32px; } }
+
+/* Signed in with X or an email address: the name, kept to the bar's width. */
+.skin-launchlab .lab-wallet .lab-who { max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 980px) { .skin-launchlab .lab-wallet .lab-who { max-width: 96px; } }

@@ -8,7 +8,7 @@ import type { Coin } from "../lib/coins";
 import { amount, usd } from "../lib/format";
 import { loadPortfolio, type Holding, type Launched, type Owed } from "../lib/portfolio";
 import { useLoad } from "../lib/query";
-import { connect, sendTx, useWallet } from "../lib/wallet";
+import { connect, sendTx, useWallet, SIGN_IN } from "../lib/wallet";
 
 /** "0.0123 WETH" lines, one per pair asset. */
 function Amounts({ list, none = "—", digits = 6 }: { list: Owed[]; none?: string; digits?: number }) {
@@ -218,7 +218,7 @@ export function Portfolio() {
         <section className="card phero idle">
           <span>Your wallet</span>
           <b>Not connected</b>
-          <div style={{ marginTop: 16 }}><Button kind="primary" disabled={w.connecting} onClick={() => connect()}>Connect wallet</Button></div>
+          <div style={{ marginTop: 16 }}><Button kind="primary" disabled={w.connecting} onClick={() => connect()}>{SIGN_IN ? "Sign in" : "Connect wallet"}</Button></div>
         </section>
       </main>
     );

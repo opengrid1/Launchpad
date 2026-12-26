@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
-import { connect, disconnect, useWallet } from "../lib/wallet";
+import { connect, disconnect, useWallet, openAccount, SIGN_IN } from "../lib/wallet";
 import { BOARD_TABS, TOKEN_TABS, setBoard, setToken, useBoard, useToken, type BoardTab, type TokenTab } from "../lib/labStore";
 import { LabBoardTools } from "./lab/BoardTools";
 import { LabFootMark } from "./lab/FootMark";
@@ -142,13 +142,16 @@ export function LabLayout({ children }: { children: ReactNode }) {
   };
   const on = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
   const network = DEMO ? "Ink" : chain.name;
-  const walletButton = w.address ? (
-    <button className="lab-wallet on" onClick={disconnect} title="Disconnect">
-      <span className={w.chainId === chain.id ? "dot ok" : "dot"} /><span className="mono">{short(w.address)}</span>
+  // signed in: who it is, opening their account; otherwise the way in
+  const who = w.address ?? w.signed;
+  const walletButton = who ? (
+    <button className="lab-wallet on" onClick={() => (SIGN_IN ? void openAccount() : disconnect())} title={SIGN_IN ? "Account" : "Disconnect"}>
+      <span className={DEMO || w.chainId === chain.id ? "dot ok" : "dot"} /><span className={w.label ? "lab-who" : "mono"}>{w.label ?? short(who)}</span>
     </button>
   ) : (
-    <button className="lab-wallet" disabled={w.connecting} onClick={() => void connect()}>{w.connecting ? "Connecting…" : "Connect"}</button>
+    <button className="lab-wallet" disabled={w.connecting} onClick={() => void connect()}>{w.connecting ? (SIGN_IN ? "Opening…" : "Connecting…") : SIGN_IN ? "Sign in" : "Connect"}</button>
   );
+
   return (
     <div className="app lab">
       <header className="lab-top">
@@ -210,7 +213,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
           </>
         )}
       </header>
-      {DEMO && <div className="demo-bar">Preview · sample data · wallets and trading are off</div>}
+      {DEMO && <div className="demo-bar">{SIGN_IN ? "Preview · sample data · trading is off" : "Preview · sample data · wallets and trading are off"}</div>}
 
       {children}
 
