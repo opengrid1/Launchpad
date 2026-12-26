@@ -39,7 +39,9 @@ const RECORD = String(import.meta.env.VITE_RECORD ?? "") === "1";
 
 // A public RPC has bad minutes: every read may fall over to the deployment's second RPC, and comes back by itself.
 // With two, a failed request goes to the other at once and the pair is tried again; alone, one retries itself.
-const one = (u: string, retryCount: number) => http(u, { batch: true, retryCount, timeout: 12_000 });
+// Ink's public RPC refuses a batch of more than 100 calls, so a page that reads many things at once (every holder
+// of a token, say) sends them in batches of 50.
+const one = (u: string, retryCount: number) => http(u, { batch: { batchSize: 50 }, retryCount, timeout: 12_000 });
 const both = (first: string, second?: string) => (second && second !== first ? fallback([one(first, 0), one(second, 0)], { retryCount: 2 }) : one(first, 2));
 
 /** Reads go straight to the chain's RPC. */
