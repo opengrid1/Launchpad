@@ -15,16 +15,16 @@ const SKINS = {
     image: "https://bluepad.fun/brand/bluepad-banner.png", card: "summary_large_image", x: "@bluepad_fun",
   },
   launchlab: {
-    name: "Launchlab", url: "https://launchlab.ink", icon: "/icon-lab.svg", touch: "/icon-lab.svg", theme: "#f6f3fc",
+    name: "Launchlab", url: "https://launchlab.ink", icon: "/icon-lab.png", touch: "/icon-lab.png", theme: "#f6f3fc",
     desc: "Launch a coin on Ink in one step. It trades on Uniswap v4 from the same block.",
-    image: "https://launchlab.ink/icon-lab.svg", card: "summary", x: "",
+    image: "https://launchlab.ink/brand/launchlab-pfp.png", card: "summary", x: "",
   },
 } as const;
 const asked = process.env.VITE_SKIN;
 const skin = SKINS[asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : "origink"];
 const head = [
   `<meta name="theme-color" content="${skin.theme}" />`,
-  `<link rel="icon" href="${skin.icon}" type="image/svg+xml" />`,
+  `<link rel="icon" href="${skin.icon}" type="${skin.icon.endsWith(".png") ? "image/png" : "image/svg+xml"}" />`,
   `<link rel="apple-touch-icon" href="${skin.touch}" />`,
   `<title>${skin.name}</title>`,
   `<meta name="description" content="${skin.desc}" />`,

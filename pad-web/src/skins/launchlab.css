@@ -2042,3 +2042,10 @@
   .skin-launchlab .ld-page section h2 { font: 700 21px/27px var(--display); }
   .skin-launchlab .ld-cards, .skin-launchlab .ld-facts { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The mark is a picture of a glass flask: it carries its own light, so nothing is added around it. */
+.skin-launchlab .lab-mark { filter: none; object-fit: contain; -webkit-user-select: none; user-select: none; }
+.skin-launchlab .lab-top .lab-mark { width: 34px; height: 34px; }
+.skin-launchlab .lab-brand { gap: 7px; }
+.skin-launchlab .lab-theme-stage .lab-mark { border-radius: 0; }
+@media (max-width: 980px) { .skin-launchlab .lab-top .lab-mark { width: 32px; height: 32px; } }
