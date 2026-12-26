@@ -2078,3 +2078,8 @@
   .skin-launchlab .lt-id > .logo { width: 64px !important; height: 64px !important; }
   .skin-launchlab .lt-id > span.logo { font-size: 26px !important; }
 }
+
+/* What is still missing before the form can go on. */
+.skin-launchlab .lab-need { margin: 10px 0 0; text-align: center; font: 500 13.5px/20px var(--sans); color: #b45309; }
+.skin-launchlab[data-theme="dark"] .lab-need { color: #f1c26b; }
+@media (max-width: 980px) { .skin-launchlab .lab-wiz-fields > .lab-need { order: 6; } }

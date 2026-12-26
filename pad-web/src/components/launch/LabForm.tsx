@@ -1,5 +1,5 @@
 import { SIGN_IN } from "../../lib/wallet";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DEMO, FEES } from "../../config";
 import { amount, usd } from "../../lib/format";
 import { LIMITS, toBps, type LaunchCtx, type LaunchForm } from "../../lib/launch";
@@ -88,6 +88,11 @@ export function LabForm(p: {
   const saved = /^https:\/\/\S+$/i.test(form.image.trim()) ? form.image.trim() : "";
   const image = sending && local ? local : saved;
   const named = form.name.trim() !== "" && form.symbol.trim() !== "";
+  // A token cannot be launched from here without a picture: one that was uploaded, or a link that loads as one.
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [saved]);
+  const pictured = !!saved && !broken && !sending;
+  const need = !named ? "" : sending ? "The picture is still uploading." : broken ? "That link does not load as a picture. Upload one, or use another link." : !saved ? "Add a picture to continue. Every token needs one." : "";
   const touched = !!(form.name || form.symbol || form.description || form.image);
   const pair = ctx.quotes.find((q) => same(q.address, f.primaryAddr));
 
@@ -98,10 +103,10 @@ export function LabForm(p: {
       <section className="lab-wiz">
         <aside className="lab-wiz-side">
           <div className={`lab-wiz-art ${image ? "has" : ""} ${sending ? "busy" : ""}`}>
-            {image && <img src={image} alt="" />}
+            {image && <img src={image} alt="" onError={() => { if (image === saved) setBroken(true); }} />}
             <input ref={file} type="file" accept={PICTURE_TYPES} hidden onChange={(e) => void choose(e.target.files?.[0])} />
             <button type="button" disabled={sending} onClick={() => file.current?.click()}><LabPicture size={20} />{sending ? "Uploading…" : image ? "Change" : "Add image"}</button>
-            {!image && <small>Square, PNG, JPEG or WebP</small>}
+            {!image && <small>Required. Square, PNG, JPEG or WebP</small>}
           </div>
           {pictureError && <p className="lab-wiz-err" role="alert">{pictureError}</p>}
           {(form.name.trim() || form.symbol) && (
@@ -153,8 +158,9 @@ export function LabForm(p: {
                 </div>
               )}
               <div className="lab-wiz-foot">
-                <Button kind="primary" large block disabled={!named} onClick={() => { setStep(2); window.scrollTo({ top: 0 }); }}>Continue</Button>
+                <Button kind="primary" large block disabled={!named || !pictured} onClick={() => { setStep(2); window.scrollTo({ top: 0 }); }}>Continue</Button>
               </div>
+              {need && <p className="lab-need" role="status">{need}</p>}
               {touched && <button type="button" className="lab-clear" onClick={() => { p.reset(); setLinks(false); }}>Start over</button>}
             </div>
           ) : (
@@ -186,7 +192,7 @@ export function LabForm(p: {
               {problems.length > 0 && <ul className="lab-problems">{problems.slice(0, 4).map((t) => <li key={t}>{t}</li>)}</ul>}
               <div className="lab-wiz-foot two">
                 <button type="button" className="btn lg" onClick={() => setStep(1)}>Back</button>
-                <Button kind="primary" large block disabled={DEMO || !!p.paused || (p.connected && problems.length > 0)} onClick={p.onLaunch}>
+                <Button kind="primary" large block disabled={DEMO || !!p.paused || !pictured || (p.connected && problems.length > 0)} onClick={p.onLaunch}>
                   {DEMO ? "Preview only" : p.connected ? "Launch token" : SIGN_IN ? "Sign in to launch" : "Connect to launch"}
                 </Button>
               </div>

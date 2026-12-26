@@ -1,4 +1,5 @@
 import { BLUE, LAB, say } from "../lib/skin";
+import { toast } from "../lib/store";
 import { LabForm, labDefaults } from "../components/launch/LabForm";
 import { BASE_PAIRS } from "../lib/pairs";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -234,6 +235,11 @@ export function Launch() {
 
   const launch = async () => {
     if (!w.address) return connect();
+    // Launchlab does not launch a token without a picture, whichever way the button was reached
+    if (LAB && !/^https:\/\/\S+$/i.test(form.image.trim())) {
+      toast({ kind: "err", title: "Add a picture first", body: "Every token needs a picture. Upload one on the first step." });
+      return;
+    }
     const { params, value } = buildParams(form, ctx);
     // a dev buy in another asset than ETH is pulled from the wallet: the factory needs an allowance first
     if (!f.pairIsWeth && params.devBuy > 0n) {

@@ -4,7 +4,7 @@ import { LabArrow, LabChevron, LabClose, LabSearch } from "../components/lab/ico
 import { DOCS, DOC_GROUPS, docBySlug } from "../lib/labDocs";
 
 /** Where the old one-page guide's sections now live. */
-const OLD: Record<string, string> = { launch: "how-it-works", trading: "first-trade", fees: "fees", earning: "holder-fee-sharing", fixed: "what-is-fixed", control: "admin-powers", risks: "risks", contracts: "contracts" };
+const OLD: Record<string, string> = { launch: "how-it-works", trading: "first-trade", fees: "fees", earning: "holder-fee-sharing", fixed: "what-is-fixed", control: "risks", risks: "risks", contracts: "contracts" };
 
 /** The old address of the docs: it leads to the page that took over the section asked for. */
 export function LabHowRedirect() {
@@ -18,6 +18,12 @@ export function LabHowRedirect() {
  * pages opens from a button above the page.
  */
 export function LabDocs() {
+  // ?next=1 keeps the reading copy of the docs in this browser, ?next=0 gives it up; either way the page reloads once
+  const asked = new URLSearchParams(location.search).get("next");
+  if (asked === "1" || asked === "0") {
+    if (asked === "1") localStorage.setItem("lab.docs", "next"); else localStorage.removeItem("lab.docs");
+    location.replace(location.pathname);
+  }
   const { slug } = useParams();
   const page = docBySlug(slug);
   const i = DOCS.indexOf(page), prev = DOCS[i - 1], next = DOCS[i + 1];
@@ -43,7 +49,8 @@ export function LabDocs() {
   // the box above the list narrows it to pages whose title, summary or section names hold what is typed
   const q = find.trim().toLowerCase();
   const shown = useMemo(() => (q ? DOCS.filter((p) => `${p.title} ${p.lead} ${p.sections.map((s) => s.title).join(" ")}`.toLowerCase().includes(q)) : DOCS), [q]);
-  if (slug && page.slug !== slug) return <Navigate to="/docs/introduction" replace />;
+  // a page that was taken out leads to the one that now holds what it said
+  if (slug && page.slug !== slug) return <Navigate to={`/docs/${slug === "admin-powers" ? "risks" : "introduction"}`} replace />;
 
   const list = (
     <>

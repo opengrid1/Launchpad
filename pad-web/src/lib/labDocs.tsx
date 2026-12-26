@@ -21,6 +21,14 @@ const D = ({ to, children }: { to: string; children: ReactNode }) => <Link to={`
 const Note = ({ kind = "note", children }: { kind?: "note" | "warn"; children: ReactNode }) => <p className={`ld-note ${kind}`}>{children}</p>;
 const addr = (a: string) => (explorer.address(a) ? <a href={explorer.address(a)} target="_blank" rel="noreferrer" className="mono">{short(a, 6)}</a> : <span className="mono">{short(a, 6)}</span>);
 
+/**
+ * The docs as they will read once the contracts are redeployed with no control over launch liquidity. A browser
+ * asks for this copy once (the docs' address with ?next=1) and keeps it; ?next=0 gives it up. Every other visitor
+ * reads what is true of the contracts the site runs on today, where launch liquidity can still be withdrawn.
+ * When the new contracts are live this switch goes, and the docs say what those contracts do.
+ */
+export const NEXT_DOCS = typeof localStorage !== "undefined" && localStorage.getItem("lab.docs") === "next";
+
 export const DOC_GROUPS = ["Get started", "How it works", "Protocol", "Developers", "More"];
 
 export const DOCS: DocPage[] = [
@@ -256,7 +264,7 @@ export const DOCS: DocPage[] = [
       },
       {
         id: "approved", title: "Which assets", body: (
-          <p>Only assets the protocol's admin has approved can be chosen at launch. The launch form lists them. A token's pair asset cannot be changed afterwards.</p>
+          <p>Only approved assets can be chosen at launch. The launch form lists them. A token's pair asset cannot be changed afterwards.</p>
         ),
       },
     ],
@@ -347,7 +355,7 @@ export const DOCS: DocPage[] = [
         id: "liquidity", title: "Who holds the liquidity", body: (
           <>
             <p>The launch puts the supply into the pool as one position, held by the launchpad's factory contract. The creator does not hold it and cannot withdraw it.</p>
-            <Note kind="warn">Launch liquidity is not locked. The protocol's admin wallet can withdraw it at any time. See <D to="admin-powers">Admin powers</D>.</Note>
+            {!NEXT_DOCS && <Note kind="warn">Launch liquidity is not locked. The platform can withdraw it at any time. If it is withdrawn, the token can no longer be sold into that pool. See <D to="risks">Risk disclosures</D>.</Note>}
           </>
         ),
       },
@@ -378,11 +386,6 @@ export const DOCS: DocPage[] = [
           <p>The <Link to="/flywheel">Buyback and burn</Link> page shows what has been burned, what is waiting, and every burn. <Link to="/analytics">Analytics</Link> has the same under Buybacks.</p>
         ),
       },
-      {
-        id: "admin", title: "What the admin sets", body: (
-          <p>The admin sets which token is bought, the keeper, the limits above and the worst price a buy accepts. See <D to="admin-powers">Admin powers</D>.</p>
-        ),
-      },
     ],
   },
   {
@@ -407,44 +410,11 @@ export const DOCS: DocPage[] = [
           </ul>
         ),
       },
-      {
+      ...(NEXT_DOCS ? [] : [{
         id: "not-fixed", title: "What is not fixed", body: (
-          <p>The token's launch liquidity is not locked, and the protocol has an admin wallet that can withdraw it. Both are described in <D to="admin-powers">Admin powers</D>.</p>
+          <p>The token's launch liquidity is not locked: the platform can withdraw it at any time. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p>
         ),
-      },
-    ],
-  },
-  {
-    slug: "admin-powers", group: "Protocol", title: "Admin powers",
-    lead: "The contracts have one admin wallet. This is what it can and cannot do.",
-    sections: [
-      {
-        id: "can", title: "What the admin can do", body: (
-          <ul>
-            <li><b>Launch liquidity.</b> Withdraw part or all of the liquidity a launch put into a token's pool, to an address it chooses, at any time. There is no lock and no waiting period. This cannot be undone, and trading on an emptied pool stops working.</li>
-            <li><b>Pair assets.</b> Approve an asset new tokens can be priced in, set the price source used for it, or retire it. Retiring stops new launches on the asset; tokens already paired with it keep trading. ETH cannot be retired.</li>
-            <li><b>New launches.</b> Pause and resume them. Tokens already launched keep trading while launches are paused.</li>
-            <li><b>The platform's fee share.</b> Set where the platform's {FEES.platformPct}% of the trade fee is sent.</li>
-            <li><b>Add-on modules.</b> Halt one, which stops it from running on trades.</li>
-            <li><b>Buyback and burn.</b> Set the token that is bought, the keeper, how much one buy can spend, the wait between buys and the worst price a buy accepts.</li>
-          </ul>
-        ),
-      },
-      {
-        id: "cannot", title: "What the admin cannot do", body: (
-          <ul>
-            <li>Make more of a token, or freeze or take tokens from a wallet.</li>
-            <li>Raise a token's fees, or change its name, ticker or pair asset.</li>
-            <li>Take fees a creator or a holder has earned and not yet claimed.</li>
-            <li>Be replaced: the admin is fixed when the contracts are deployed.</li>
-          </ul>
-        ),
-      },
-      {
-        id: "meaning", title: "What that means for you", body: (
-          <Note kind="warn">If a token's launch liquidity is withdrawn, the token can no longer be sold into that pool at its former price. Treat every token here as one whose liquidity can be removed, and only put in what you can afford to lose.</Note>
-        ),
-      },
+      }]),
     ],
   },
   {
@@ -463,7 +433,7 @@ export const DOCS: DocPage[] = [
       {
         id: "protocol", title: "The protocol", body: (
           <ul>
-            <li>The contracts have an admin wallet with powers over the platform, including withdrawing a token's launch liquidity at any time. Liquidity is not locked. See <D to="admin-powers">Admin powers</D>.</li>
+            {!NEXT_DOCS && <li>Launch liquidity is not locked. The platform can withdraw a token's launch liquidity at any time, and a token whose liquidity is withdrawn can no longer be sold into that pool. Only put in what you can afford to lose.</li>}
             <li>Contracts can have faults that nobody has found yet.</li>
           </ul>
         ),
@@ -513,7 +483,7 @@ export const DOCS: DocPage[] = [
     lead: "Short answers to what is asked most.",
     sections: [
       { id: "curve", title: "Is there a bonding curve?", body: <p>No. A token goes straight into a Uniswap v4 pool and trades there from the first block.</p> },
-      { id: "locked", title: "Is liquidity locked?", body: <p>No. The protocol's admin can withdraw a token's launch liquidity at any time. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="admin-powers">Admin powers</D>.</p> },
+      ...(NEXT_DOCS ? [] : [{ id: "locked", title: "Is liquidity locked?", body: <p>No. The platform can withdraw a token's launch liquidity at any time. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="risks">Risk disclosures</D>.</p> }]),
       { id: "cost", title: "What does a launch cost?", body: <p>Gas, and your opening buy if you choose to make one. The form shows the total before you sign.</p> },
       { id: "earn", title: "What does a creator earn?", body: <p>{FEES.creatorPct}% of the {base} trade fee, and all of the creator fee if the token has one. See <D to="fees">Fees</D>.</p> },
       { id: "change", title: "Can I change my token after launch?", body: <p>No. The name, the ticker, the fees and the options are fixed in the launch transaction. See <D to="what-is-fixed">What is fixed</D>.</p> },
