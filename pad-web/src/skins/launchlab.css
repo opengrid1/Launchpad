@@ -2053,3 +2053,20 @@
 /* Signed in with X or an email address: the name, kept to the bar's width. */
 .skin-launchlab .lab-wallet .lab-who { max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 980px) { .skin-launchlab .lab-wallet .lab-who { max-width: 96px; } }
+
+/* A person's page: who they are, three figures, and what they launched. */
+.skin-launchlab .lp-top { display: flex; align-items: center; gap: 24px; padding: 8px 0 28px; }
+.skin-launchlab .lp-top > div { flex: 1; min-width: 0; display: grid; gap: 10px; }
+.skin-launchlab .lp-top h1 { font: 700 44px/48px var(--display); letter-spacing: -0.045em; color: var(--ink); }
+.skin-launchlab .lp-top .lt-links { grid-column: auto; }
+.skin-launchlab .lp-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 40px; }
+.skin-launchlab a.lc-by { color: inherit; border-radius: 999px; }
+.skin-launchlab a.lc-by:hover { color: var(--ink); }
+.skin-launchlab a.lc-by:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 980px) {
+  .skin-launchlab .lp-top { gap: 16px; padding-bottom: 20px; }
+  .skin-launchlab .lp-top .lab-face { width: 64px !important; height: 64px !important; }
+  .skin-launchlab .lp-top h1 { font: 700 30px/36px var(--display); }
+  .skin-launchlab .lp-top > a.btn { display: none; }
+  .skin-launchlab .lp-figures { grid-template-columns: minmax(0, 1fr); margin-bottom: 28px; }
+}

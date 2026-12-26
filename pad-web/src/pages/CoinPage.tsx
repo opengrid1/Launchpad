@@ -23,6 +23,7 @@ import { M, MODULES, modulesOf, SINK, SINK_NAME } from "../lib/modules";
 import { useLoad } from "../lib/query";
 import { explorer } from "../config";
 import { sendTx, useWallet } from "../lib/wallet";
+import { PATHS } from "../lib/paths";
 
 // candle sizes, then two ranges: the last week in hourly candles, and everything
 const FRAMES = [{ value: "1m", label: "1m" }, { value: "5m", label: "5m" }, { value: "15m", label: "15m" }, { value: "1h", label: "1h" }, { value: "1D", label: "1D" }, { value: "7D", label: "7D" }, { value: "All", label: "All" }];
@@ -101,7 +102,7 @@ export function CoinPage() {
 
   return (
     <main className="page coinpage has-tradebar">
-      <Link to="/" className="backlink"><IconBack size={18} />{say("Explore", "Markets", "Board")}</Link>
+      <Link to={PATHS.home} className="backlink"><IconBack size={18} />{say("Explore", "Markets", "Board")}</Link>
 
       <section className="card coinhero">
         <div className="coinhead">

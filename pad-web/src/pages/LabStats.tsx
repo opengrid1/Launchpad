@@ -14,6 +14,7 @@ import { DAY_BLOCKS, loadActivity, type Mark } from "../lib/history";
 import { loadMeta } from "../lib/meta";
 import { pairInfo } from "../lib/pairs";
 import { useLoad } from "../lib/query";
+import { PATHS } from "../lib/paths";
 
 type Measure = "volume" | "traders" | "launches" | "fees" | "revenue" | "stockVolume" | "stockLaunches" | "buybacks" | "burned" | "creators" | "trades";
 const MEASURES: { key: Measure; label: string; money: boolean }[] = [
@@ -239,7 +240,7 @@ export function LabStats() {
     ["traders", "Traders", ready ? num(s.tot.traders, 0) : "…"], ["launches", "Launches", coins ? num(s.tot.launches, 0) : "…"],
     ["fees", "Fees", ready ? usd(s.tot.fees) : "…"], ["revenue", "Revenue", ready ? usd(s.tot.revenue) : "…"],
   ] as [Measure, string, string][]).map(([k, label, v]): [string, string] => (k === measure ? volumeFig : [label, v]));
-  const open = (c: Coin) => nav(`/coin/${c.address}`);
+  const open = (c: Coin) => nav(PATHS.coin(c.address));
   const token = (c: Coin) => (
     <span className="ls-token"><CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={36} /><span><b>{c.symbol}</b><em>{c.name}</em></span></span>
   );
@@ -300,7 +301,7 @@ export function LabStats() {
                   {s.top.map((r, i) => (
                     <tr key={r.c.address} onClick={() => open(r.c)}>
                       <td className="n">{i + 1}</td>
-                      <td><Link to={`/coin/${r.c.address}`} onClick={(ev) => ev.stopPropagation()}>{token(r.c)}</Link></td>
+                      <td><Link to={PATHS.coin(r.c.address)} onClick={(ev) => ev.stopPropagation()}>{token(r.c)}</Link></td>
                       <td><span className="ls-pairof"><AssetDot symbol={r.c.main.quoteSymbol} />{sym(r.c.main.quoteSymbol)}</span></td>
                       <td className="r hide-m">{num(r.trades, 0)}</td>
                       <td className="r"><b>{usd(r.usd)}</b><small className="show-m">{num(r.trades, 0)} trades</small></td>

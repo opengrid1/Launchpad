@@ -4,6 +4,7 @@ import { CoinArt } from "../ui";
 import { usd } from "../../lib/format";
 import type { Coin } from "../../lib/coins";
 import { LabChevron, LabRise } from "./icons";
+import { PATHS } from "../../lib/paths";
 
 const SPEED = 40; // px a second, when nobody is touching the row
 const GLIDE = 320; // ms an arrow takes to move the row by one coin
@@ -107,7 +108,7 @@ export function LabTrending({ coins, change, span }: { coins: Coin[] | undefined
 
   const row = (hidden: boolean) => (coins ?? []).map((c, i) => (
     <li key={c.address} className="lab-trend-item" style={{ animationDelay: `${Math.min(i, 12) * 28}ms` }}>
-      <Link to={`/coin/${c.address}`} draggable={false} tabIndex={hidden ? -1 : undefined}>
+      <Link to={PATHS.coin(c.address)} draggable={false} tabIndex={hidden ? -1 : undefined}>
         <span className="lab-trend-art"><CoinArt address={c.address} uri={c.metadataURI} symbol={c.symbol} /></span>
         <span className="lab-trend-name"><i>{i + 1}</i><b>{c.name}</b></span>
         <span className="lab-trend-cap"><strong>{usd(c.fdvUsd)}</strong><Move v={change(c)} /></span>

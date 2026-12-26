@@ -14,6 +14,7 @@ import { loadMeta } from "../lib/meta";
 import { M } from "../lib/modules";
 import { useLoad } from "../lib/query";
 import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
+import { PATHS } from "../lib/paths";
 
 type Tab = BoardTab;
 const feeOf = (c: Coin) => 100 + c.main.hookTaxBps;
@@ -133,7 +134,7 @@ export function LabBoard() {
             <div className="lab-hero-in">
               <div className="lab-hero-top">
                 <h1>Launches</h1>
-                <Link to="/launch" className="lab-hero-cta">Create a token</Link>
+                <Link to={PATHS.launch} className="lab-hero-cta">Create a token</Link>
               </div>
               <LabTrending coins={coins ? busiest.slice(0, 12) : undefined} change={(c) => of(c)?.change} span="Last 24 hours" />
             </div>
@@ -166,16 +167,16 @@ export function LabBoard() {
             {list.map((c) => {
               const a = of(c);
               return (
-<article key={c.address} className="lab-coincard" onClick={() => nav(`/coin/${c.address}`)}>
+<article key={c.address} className="lab-coincard" onClick={() => nav(PATHS.coin(c.address))}>
                   <div className="lc-head">
                     <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={44} />
-                    <div className="lc-id"><Link to={`/coin/${c.address}`} onClick={(e) => e.stopPropagation()}>{c.name}</Link><span>{c.symbol}</span></div>
+                    <div className="lc-id"><Link to={PATHS.coin(c.address)} onClick={(e) => e.stopPropagation()}>{c.name}</Link><span>{c.symbol}</span></div>
                     <span className="lc-pair"><AssetDot symbol={c.main.quoteSymbol} />{c.main.quoteSymbol.replace(/^WETH$/, "ETH")}</span>
                   </div>
                   <div className="lc-price"><strong>{usd(c.fdvUsd)}</strong><Trend v={a?.change} /><small>24h</small></div>
                   <LabSpark points={a?.spark ?? []} height={48} />
                   <div className="lc-foot">
-                    <span className="lc-by"><LabFace address={c.creator} size={14} />{short(c.creator, 3)}</span>
+                    <Link className="lc-by" to={PATHS.profile(c.creator)} onClick={(e) => e.stopPropagation()} title="The creator"><LabFace address={c.creator} size={14} />{short(c.creator, 3)}</Link>
                     {marks(c)}
                     <time className="lc-age">{ago(c.createdAt, chainNow())}</time>
                   </div>
@@ -192,7 +193,7 @@ export function LabBoard() {
                   {list.map((c, i) => {
                     const a = of(c);
                     return (
-                      <tr key={c.address} onClick={() => nav(`/coin/${c.address}`)}>
+                      <tr key={c.address} onClick={() => nav(PATHS.coin(c.address))}>
                         <td className="c idx">{i + 1}</td>
                         <td><div className="lab-cell"><CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={36} /><div><b>{c.name}</b><small>${c.symbol}</small></div></div></td>
                         <td className="r n hide-m">{usd(c.priceUsd, false)}</td>

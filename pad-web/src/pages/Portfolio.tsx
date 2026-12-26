@@ -9,6 +9,7 @@ import { amount, usd } from "../lib/format";
 import { loadPortfolio, type Holding, type Launched, type Owed } from "../lib/portfolio";
 import { useLoad } from "../lib/query";
 import { connect, sendTx, useWallet, SIGN_IN } from "../lib/wallet";
+import { PATHS } from "../lib/paths";
 
 /** "0.0123 WETH" lines, one per pair asset. */
 function Amounts({ list, none = "—", digits = 6 }: { list: Owed[]; none?: string; digits?: number }) {
@@ -40,7 +41,7 @@ function useNarrow() {
 const text = (list: Owed[]) => list.map((o) => `${amount(o.amount, o.market.quoteDecimals, 6)} ${o.market.quoteSymbol}`).join(" · ");
 
 function HoldingAction({ h }: { h: Holding }) {
-  if (h.rewards.length === 0) return <Link className="btn sm" to={`/coin/${h.coin.address}`}>Trade</Link>;
+  if (h.rewards.length === 0) return <Link className="btn sm" to={PATHS.coin(h.coin.address)}>Trade</Link>;
   return (
     <Button small kind="primary" title={`Sends your unclaimed ${h.coin.symbol} holder rewards to your wallet`}
       onClick={() => sendTx(`Claim ${h.coin.symbol} holder rewards`, { address: A.holderVault, abi: holderAbi, functionName: "claim", args: [h.coin.address] })}>
@@ -71,7 +72,7 @@ const noFees = (l: Launched) => (l.feedsPot ? "Goes to the pot" : l.vesting ? "N
 function MobileRow(p: { coin: Coin; right: ReactNode; lines: [string, ReactNode][]; action: ReactNode }) {
   const nav = useNavigate();
   return (
-    <div className="col gap-s" style={{ padding: "12px 14px", borderTop: "1px solid var(--line)", cursor: "pointer" }} onClick={() => nav(`/coin/${p.coin.address}`)}>
+    <div className="col gap-s" style={{ padding: "12px 14px", borderTop: "1px solid var(--line)", cursor: "pointer" }} onClick={() => nav(PATHS.coin(p.coin.address))}>
       <div className="spread">
         <CoinCell coin={p.coin} />
         <div className="right">{p.right}</div>
@@ -120,7 +121,7 @@ function HoldingsTable({ rows }: { rows: Holding[] }) {
         </thead>
         <tbody>
           {rows.map((h) => (
-            <tr key={h.coin.address} className="link" onClick={() => nav(`/coin/${h.coin.address}`)}>
+            <tr key={h.coin.address} className="link" onClick={() => nav(PATHS.coin(h.coin.address))}>
               <td><CoinCell coin={h.coin} /></td>
               <td className="muted">{h.coin.markets.map((m) => m.quoteSymbol).join(" · ")}</td>
               <td className="r num">{amount(h.balance, 18, 2)}</td>
@@ -177,7 +178,7 @@ function LaunchedTable({ rows }: { rows: Launched[] }) {
           {rows.map((l) => {
             const owed = l.vesting ? l.vestClaimable : l.fees;
             return (
-              <tr key={l.coin.address} className="link" onClick={() => nav(`/coin/${l.coin.address}`)}>
+              <tr key={l.coin.address} className="link" onClick={() => nav(PATHS.coin(l.coin.address))}>
                 <td>
                   <div className="row">
                     <CoinCell coin={l.coin} />
@@ -256,7 +257,7 @@ export function Portfolio() {
               <span className="faint small">{data.holdings.length} {data.holdings.length === 1 ? "coin" : "coins"}</span>
             </div>
             {data.holdings.length === 0 ? (
-              <Empty title="You hold no coins yet">Buy one from the <Link className="acc" to="/">Explore</Link> page.</Empty>
+              <Empty title="You hold no coins yet">Buy one from the <Link className="acc" to={PATHS.home}>Explore</Link> page.</Empty>
             ) : <HoldingsTable rows={data.holdings} />}
             <p className="hint" style={{ padding: "0 14px 14px" }}>
               Value uses the current pool price. Selling moves the price, so a large balance sells for less than shown.
@@ -270,7 +271,7 @@ export function Portfolio() {
               <span className="faint small">{data.launched.length} {data.launched.length === 1 ? "coin" : "coins"}</span>
             </div>
             {data.launched.length === 0 ? (
-              <Empty title="You have not launched a coin">A launch is one transaction. <Link className="acc" to="/launch">Launch a coin</Link></Empty>
+              <Empty title="You have not launched a coin">A launch is one transaction. <Link className="acc" to={PATHS.launch}>Launch a coin</Link></Empty>
             ) : <LaunchedTable rows={data.launched} />}
             <p className="hint" style={{ padding: "0 14px 14px" }}>
               Creator fees are your share of the 1% base fee, plus any share of the pot the coin sends to its creator. They are paid in the pair asset.

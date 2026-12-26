@@ -4,6 +4,7 @@ import { A, BRAND, DEMO, FEES, LIVE, chain, explorer } from "../config";
 import { LAB_SNIPE } from "../components/launch/LabForm";
 import { pct, short } from "./format";
 import { LIMITS } from "./launch";
+import { PATHS } from "./paths";
 
 /**
  * Launchlab's docs, as pages. Each page has a group it is listed under, a title, a line that sums it up,
@@ -100,7 +101,7 @@ export const DOCS: DocPage[] = [
     sections: [
       {
         id: "find", title: "Find a token", body: (
-          <p>The <Link to="/">Launches</Link> page lists every token, sorted by market cap, volume or age, and can be narrowed to one pair asset. The search in the bar finds a token by name, ticker or address. Open a token to see its chart, its trades and who holds it.</p>
+          <p>The <Link to={PATHS.home}>Launches</Link> page lists every token, sorted by market cap, volume or age, and can be narrowed to one pair asset. The search in the bar finds a token by name, ticker or address. Open a token to see its chart, its trades and who holds it.</p>
         ),
       },
       {
@@ -159,7 +160,7 @@ export const DOCS: DocPage[] = [
       {
         id: "after", title: "After the launch", body: (
           <>
-            <p>The token trades from the same block. Your fees add up as it trades, and you can claim them at any time from the token's page or from <Link to="/portfolio">Portfolio</Link>.</p>
+            <p>The token trades from the same block. Your fees add up as it trades, and you can claim them at any time from the token's page or from <Link to={PATHS.me}>Portfolio</Link>.</p>
             <Note kind="warn">A launch cannot be undone or edited. Check the name, the ticker and the creator fee before you sign.</Note>
           </>
         ),
@@ -234,7 +235,7 @@ export const DOCS: DocPage[] = [
       },
       {
         id: "claiming", title: "Claiming", body: (
-          <p>A creator's fees wait in the fee bank until they are claimed. Claiming is one transaction, from the token's page or from <Link to="/portfolio">Portfolio</Link>, and pays in each pair asset the token earned.</p>
+          <p>A creator's fees wait in the fee bank until they are claimed. Claiming is one transaction, from the token's page or from <Link to={PATHS.me}>Portfolio</Link>, and pays in each pair asset the token earned.</p>
         ),
       },
     ],
@@ -275,7 +276,7 @@ export const DOCS: DocPage[] = [
             <li>Holders earn in proportion to what they hold, in the pair asset.</li>
             <li>What has built up is released in windows; the first trade or claim after a window closes releases it.</li>
             <li>The pool and the protocol's own vaults hold no share.</li>
-            <li>What you have earned shows on the token's page and in <Link to="/portfolio">Portfolio</Link>, and is claimed there.</li>
+            <li>What you have earned shows on the token's page and in <Link to={PATHS.me}>Portfolio</Link>, and is claimed there.</li>
           </ul>
         ),
       },

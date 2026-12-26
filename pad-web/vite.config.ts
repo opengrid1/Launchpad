@@ -15,13 +15,19 @@ const SKINS = {
     image: "https://bluepad.fun/brand/bluepad-banner.png", card: "summary_large_image", x: "@bluepad_fun",
   },
   launchlab: {
-    name: "Launchlab", url: "https://launchlab.ink", icon: "/icon-lab.png", touch: "/icon-lab.png", theme: "#f6f3fc",
-    desc: "Launch a coin on Ink in one step. It trades on Uniswap v4 from the same block.",
-    image: "https://launchlab.ink/brand/launchlab-pfp.png", card: "summary", x: "",
+    name: "Launchlab", url: "https://launchlab.ink", icon: "/icon-lab.png", touch: "/icon-lab.png", theme: "#0b0c11",
+    desc: "Launch a token on Ink in one step. It trades on Uniswap v4 from the same block.",
+    image: "https://launchlab.ink/brand/launchlab-og.png", card: "summary_large_image", x: "",
   },
 } as const;
 const asked = process.env.VITE_SKIN;
-const skin = SKINS[asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : "origink"];
+const base = SKINS[asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : "origink"];
+// A link preview needs addresses that answer. A build served from somewhere other than the site's own domain
+// (a preview on a vercel.app address) names that place in VITE_SITE_URL, and its tags point there.
+const at = (process.env.VITE_SITE_URL ?? "").replace(/\/+$/, "");
+const skin = at ? { ...base, url: at, image: base.image.replace(base.url, at) } : base;
+// the size of the link-preview picture, where it is known: it lets a preview be laid out before the picture loads
+const sized = skin.image.endsWith("/launchlab-og.png") ? { w: 1200, h: 630, alt: `${skin.name}: ${skin.desc}` } : null;
 const head = [
   `<meta name="theme-color" content="${skin.theme}" />`,
   `<link rel="icon" href="${skin.icon}" type="${skin.icon.endsWith(".png") ? "image/png" : "image/svg+xml"}" />`,
@@ -34,6 +40,9 @@ const head = [
   `<meta property="og:description" content="${skin.desc}" />`,
   `<meta property="og:url" content="${skin.url}/" />`,
   `<meta property="og:image" content="${skin.image}" />`,
+  ...(sized ? [`<meta property="og:image:width" content="${sized.w}" />`, `<meta property="og:image:height" content="${sized.h}" />`, `<meta property="og:image:alt" content="${sized.alt}" />`] : []),
+  `<meta name="twitter:title" content="${skin.name}" />`,
+  `<meta name="twitter:description" content="${skin.desc}" />`,
   `<meta name="twitter:card" content="${skin.card}" />`,
   ...(skin.x ? [`<meta name="twitter:site" content="${skin.x}" />`] : []),
   `<meta name="twitter:image" content="${skin.image}" />`,

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { CAP, MODULES, MORE } from "../lib/modules";
 import { IconArrow, IconX, ModuleIcon, moduleColor } from "./icons";
 import { useEscape } from "./ui";
+import { PATHS } from "../lib/paths";
 
 let current: string | null = null;
 const subs = new Set<() => void>();
@@ -22,7 +23,7 @@ export function ModuleSheet() {
   if (!m) return null;
   const n = MODULES.indexOf(m) + 1;
   const color = moduleColor(m.bit);
-  const onLaunch = loc.pathname === "/launch";
+  const onLaunch = loc.pathname === PATHS.launch;
   return (
     <div className="msheet-back" onClick={() => openModule(null)}>
       <div className="msheet" role="dialog" aria-label={m.name} onClick={(e) => e.stopPropagation()}>

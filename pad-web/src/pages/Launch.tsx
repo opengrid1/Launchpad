@@ -19,6 +19,7 @@ import { M, modulesOf } from "../lib/modules";
 import { useLoad } from "../lib/query";
 import { connect, sendTx, useWallet } from "../lib/wallet";
 import "./launch.css";
+import { PATHS } from "../lib/paths";
 
 type View = "coin" | "protection" | "tokenomics" | "fees" | "pot" | "review";
 const STEPS: { key: View; label: string; lead: string }[] = [
@@ -247,7 +248,7 @@ export function Launch() {
     const receipt = await pc.getTransactionReceipt({ hash });
     const [launched] = parseEventLogs({ abi: factoryAbi, eventName: "Launched", logs: receipt.logs });
     sessionStorage.removeItem(DRAFT);
-    navigate(launched ? `/coin/${launched.args.token}` : "/");
+    navigate(launched ? PATHS.coin(launched.args.token) : PATHS.home);
   };
 
   if (LAB) {

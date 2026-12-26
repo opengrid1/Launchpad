@@ -9,6 +9,7 @@ import { toast } from "../../lib/store";
 import { sendTx, useWallet } from "../../lib/wallet";
 import { holdersOwed, type AdminCoin } from "./data";
 import { ADMIN_ONLY, Confirm } from "./parts";
+import { PATHS } from "../../lib/paths";
 
 const SHOWN = 60;
 const factoryCall = (label: string, functionName: string, args: readonly unknown[]) =>
@@ -155,7 +156,7 @@ export function Coins({ coins, isAdmin, error }: { coins?: AdminCoin[]; isAdmin:
                         <div className="coincell">
                           <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={28} />
                           <div>
-                            <b><Link to={`/coin/${c.address}`}>{c.name}</Link> <span className="muted" style={{ fontWeight: 400 }}>${c.symbol}</span></b>
+                            <b><Link to={PATHS.coin(c.address)}>{c.name}</Link> <span className="muted" style={{ fontWeight: 400 }}>${c.symbol}</span></b>
                             <small><Addr value={c.address} /></small>
                           </div>
                         </div>
