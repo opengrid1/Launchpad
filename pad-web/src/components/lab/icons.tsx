@@ -58,6 +58,9 @@ export const LabCheck = (p: P) => (
 export const LabArrow = (p: P) => (
   <Svg {...p}><path d="M5 12h14M13.500 6.500 19 12l-5.500 5.500" /></Svg>
 );
+export const LabSliders = (p: P) => (
+  <Svg {...p}><path d="M4 8h8.500M17.500 8H20M4 16h2.500M11.500 16H20" /><circle cx="15" cy="8" r="2.500" /><circle cx="9" cy="16" r="2.500" /></Svg>
+);
 export const LabChevron = (p: P) => (
   <Svg {...p}><path d="m9.250 5.750 6.250 6.250-6.250 6.250" /></Svg>
 );

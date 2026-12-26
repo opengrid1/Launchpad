@@ -4,6 +4,7 @@ import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet } from "../lib/wallet";
 import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
+import { LabBoardTools } from "./lab/BoardTools";
 import { IconXLogo } from "./icons";
 import { LabAdmin, LabArrowOut, LabBars, LabBoard, LabClose, LabFlask, LabGrid, LabList, LabMark, LabMenu, LabSearch, LabUsers, LabWallet } from "./lab/icons";
 import { ModuleSheet } from "./ModuleSheet";
@@ -119,10 +120,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
             </nav>
           )}
           {pinned && (
-            <div className="lab-pin-view" key="view">
-              <button className={board.view === "grid" ? "on" : ""} onClick={() => setBoard({ view: "grid" })} aria-label="Cards"><LabGrid size={17} /></button>
-              <button className={board.view === "list" ? "on" : ""} onClick={() => setBoard({ view: "list" })} aria-label="Table"><LabList size={17} /></button>
-            </div>
+            <div className="lab-pin-view" key="view"><LabBoardTools compact /></div>
           )}
           <form className="lab-search" onSubmit={(e) => { e.preventDefault(); if (isAddress(text.trim())) nav(`/coin/${text.trim()}`); }}>
             <LabSearch size={17} />

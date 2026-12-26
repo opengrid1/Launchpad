@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, FEES, LIVE, chain } from "../config";
-import { LabArrow, LabBars, LabCoin, LabFlask, LabGrid, LabList, LabLoop, LabPen, LabUsers } from "../components/lab/icons";
+import { LabArrow, LabBars, LabCoin, LabFlask, LabLoop, LabPen, LabUsers } from "../components/lab/icons";
 import { AssetDot, CoinArt, CoinLogo, Empty } from "../components/ui";
 import { LabFace, LabSpark } from "../components/lab/Spark";
 import { LabTrending } from "../components/lab/Trending";
+import { LabBoardTools } from "../components/lab/BoardTools";
 import { chainNow } from "../lib/clock";
 import { loadCoins, type Coin } from "../lib/coins";
 import { ago, num, pct, short, usd } from "../lib/format";
@@ -39,9 +40,8 @@ export function LabBoard() {
     { every: 60_000 },
   );
   const q = (params.get("q") ?? "").trim();
-  const { tab, view } = useBoard();
+  const { tab, view, pair } = useBoard();
   const setTab = (t: Tab) => setBoard({ tab: t });
-  const setView = (v: "grid" | "list") => setBoard({ view: v });
   // once the sorting row has scrolled under the top bar, the bar carries it
   const tools = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -54,6 +54,14 @@ export function LabBoard() {
   const [, setTick] = useState(0);
   const of = (c: Coin): CoinActivity | undefined => act?.get(c.address.toLowerCase());
 
+  // the assets there are to filter by: every one a listed token is paired with, the most used first
+  useEffect(() => {
+    if (!coins) return;
+    const n = new Map<string, number>();
+    for (const c of coins) for (const m of c.markets) n.set(m.quoteSymbol, (n.get(m.quoteSymbol) ?? 0) + 1);
+    setBoard({ pairs: [...n.entries()].sort((a, b) => b[1] - a[1]).map(([sym]) => sym) });
+  }, [coins]);
+
   // pictures are kept off chain: each coin's loads once
   useEffect(() => {
     if (!coins) return;
@@ -62,7 +70,7 @@ export function LabBoard() {
 
   const list = useMemo(() => {
     const needle = q.toLowerCase();
-    const l = (coins ?? []).filter((c) => !needle || `${c.name} ${c.symbol} ${c.address}`.toLowerCase().includes(needle));
+    const l = (coins ?? []).filter((c) => (!needle || `${c.name} ${c.symbol} ${c.address}`.toLowerCase().includes(needle)) && (!pair || c.markets.some((m) => m.quoteSymbol === pair)));
     const by: Record<Tab, (a: Coin, b: Coin) => number> = {
       trending: (a, b) => (of(b)?.usd ?? 0) - (of(a)?.usd ?? 0) || b.fdvUsd - a.fdvUsd,
       new: (a, b) => b.createdAt - a.createdAt,
@@ -70,7 +78,7 @@ export function LabBoard() {
     };
     return l.slice().sort(by[tab]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coins, q, tab, act]);
+  }, [coins, q, tab, act, pair]);
   const busiest = useMemo(
     () => (coins ?? []).slice().sort((a, b) => (of(b)?.usd ?? 0) - (of(a)?.usd ?? 0) || b.fdvUsd - a.fdvUsd),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -123,10 +131,7 @@ export function LabBoard() {
             <div className="lab-tabs2" role="tablist">
               {BOARD_TABS.map((t) => <button key={t.key} role="tab" aria-selected={tab === t.key} className={tab === t.key ? "on" : ""} onClick={() => setTab(t.key)}>{t.label}</button>)}
             </div>
-            <div className="lab-view">
-              <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")} aria-label="Cards"><LabGrid size={18} /></button>
-              <button className={view === "list" ? "on" : ""} onClick={() => setView("list")} aria-label="Table"><LabList size={18} /></button>
-            </div>
+            <LabBoardTools />
           </div>
         </div>
 
@@ -135,7 +140,7 @@ export function LabBoard() {
         ) : loading && !coins ? (
           <div className="lab-grid">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="skeleton" style={{ height: 236, borderRadius: 22 }} />)}</div>
         ) : list.length === 0 ? (
-          <div className="lab-panel"><Empty title={q ? `No token matches “${q}”` : "No tokens here yet"}>{q ? "Try a ticker, or paste a token address." : "Be the first to launch one."}</Empty></div>
+          <div className="lab-panel"><Empty title={q ? `No token matches “${q}”` : "No tokens here yet"}>{q ? "Try a ticker, or paste a token address." : pair ? `No token is paired with ${pair} yet.` : "Be the first to launch one."}</Empty></div>
         ) : view === "grid" ? (
           <div className="lab-grid">
             {list.map((c) => {
