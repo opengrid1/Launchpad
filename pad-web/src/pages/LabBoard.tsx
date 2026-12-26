@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, FEES, LIVE, chain } from "../config";
-import { LabArrow, LabBars, LabCoin, LabFlask, LabLoop, LabPen, LabUsers } from "../components/lab/icons";
+import { LabArrow, LabBars, LabCoin, LabFlask, LabLoop, LabPen, LabRise, LabUsers } from "../components/lab/icons";
 import { AssetDot, CoinArt, CoinLogo, Empty } from "../components/ui";
 import { LabFace, LabSpark } from "../components/lab/Spark";
 import { LabTrending } from "../components/lab/Trending";
@@ -17,6 +17,18 @@ import { BOARD_TABS, setBoard, useBoard, type BoardTab } from "../lib/labStore";
 
 type Tab = BoardTab;
 const feeOf = (c: Coin) => 100 + c.main.hookTaxBps;
+
+/** How far a token moved, on a card: a small round arrow, then the size of the move in its colour. */
+function Trend({ v }: { v: number | null | undefined }) {
+  if (v == null) return null;
+  const flat = Math.abs(v) < 0.0005;
+  return (
+    <span className={`lc-chg ${flat ? "flat" : v > 0 ? "up" : "down"}`}>
+      {!flat && <i aria-hidden><LabRise size={12} /></i>}
+      <span className="sr-only">{flat ? "No change, " : v > 0 ? "Up " : "Down "}</span>{(Math.abs(v) * 100).toFixed(Math.abs(v) >= 1 ? 0 : 1)}%
+    </span>
+  );
+}
 
 function Change({ v, pill }: { v: number | null | undefined; pill?: boolean }) {
   if (v == null) return pill ? <span className="lab-chg flat">—</span> : null;
@@ -97,6 +109,14 @@ export function LabBoard() {
     );
   }
 
+  // on a card, what a token does with its fees is a small round mark; its words are one press away
+  const marks = (c: Coin) => (
+    <>
+      {(c.modules & M.HOLDER_AIRDROP) !== 0 && <span className="lc-mark" title="The creator's fees are paid to holders" aria-label="The creator's fees are paid to holders"><LabUsers size={12} /></span>}
+      {(c.modules & M.BUYBACK_VESTING) !== 0 && <span className="lc-mark" title="The creator's fees buy the token back" aria-label="The creator's fees buy the token back"><LabLoop size={12} /></span>}
+      {feeOf(c) > 100 && <span className="lc-mark fee" title="The trade fee plus this token's creator fee">{pct(feeOf(c))} fee</span>}
+    </>
+  );
   const tags = (c: Coin) => (
     <>
       {(c.modules & M.HOLDER_AIRDROP) !== 0 && <span className="lab-tagchip" title="The creator's fees are paid to holders"><LabUsers size={13} />Holders earn</span>}
@@ -146,18 +166,18 @@ export function LabBoard() {
             {list.map((c) => {
               const a = of(c);
               return (
-                <article key={c.address} className="lab-coincard" onClick={() => nav(`/coin/${c.address}`)}>
+<article key={c.address} className="lab-coincard" onClick={() => nav(`/coin/${c.address}`)}>
                   <div className="lc-head">
-                    <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={46} />
-                    <div className="lc-id"><b>{c.name}</b><span>{c.symbol}</span></div>
+                    <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={44} />
+                    <div className="lc-id"><Link to={`/coin/${c.address}`} onClick={(e) => e.stopPropagation()}>{c.name}</Link><span>{c.symbol}</span></div>
                     <span className="lc-pair"><AssetDot symbol={c.main.quoteSymbol} />{c.main.quoteSymbol.replace(/^WETH$/, "ETH")}</span>
                   </div>
-                  <div className="lc-price"><strong>{usd(c.fdvUsd)}</strong><Change v={a?.change} pill /><small>24h</small></div>
-                  <div className="lc-spark"><LabSpark points={a?.spark ?? []} height={58} /></div>
+                  <div className="lc-price"><strong>{usd(c.fdvUsd)}</strong><Trend v={a?.change} /><small>24h</small></div>
+                  <LabSpark points={a?.spark ?? []} height={48} />
                   <div className="lc-foot">
-                    <span className="lc-by"><LabFace address={c.creator} size={16} />{short(c.creator, 3)}</span>
-                    {tags(c)}
-                    <span className="lc-age">{ago(c.createdAt, chainNow())}</span>
+                    <span className="lc-by"><LabFace address={c.creator} size={14} />{short(c.creator, 3)}</span>
+                    {marks(c)}
+                    <time className="lc-age">{ago(c.createdAt, chainNow())}</time>
                   </div>
                 </article>
               );

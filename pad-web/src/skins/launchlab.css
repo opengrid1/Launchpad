@@ -1319,3 +1319,50 @@
 .skin-launchlab .lab-pin-view .lab-tools-btn { width: 36px; height: 36px; border-radius: 999px; }
 .skin-launchlab .lab-pin-view .lab-tools-panel { left: 0; right: auto; transform-origin: top left; }
 .skin-launchlab .lab-pin-view .lab-lay button, .skin-launchlab .lab-pin-view .lab-pair-menu button, .skin-launchlab .lab-pin-view .lab-pair-btn { box-shadow: none; }
+
+/* =====================================================================
+   The token card, set to measure: 20 all round and 16 between its four rows.
+   A mark, the name and ticker, and the pair; the market cap with how it moved;
+   the price line; who launched it and how long ago.
+   ===================================================================== */
+.skin-launchlab .lab-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.skin-launchlab .lab-coincard { gap: 16px; padding: 20px; border: 0; border-radius: 24px; background: var(--panel); box-shadow: 0 1px 2px rgba(12, 14, 22, 0.06), 0 8px 24px rgba(12, 14, 22, 0.09), 0 24px 48px rgba(12, 14, 22, 0.06); transition: box-shadow 0.18s var(--ease); }
+.skin-launchlab .lab-coincard:hover { transform: none; box-shadow: 0 2px 4px rgba(12, 14, 22, 0.08), 0 12px 32px rgba(12, 14, 22, 0.11), 0 32px 64px rgba(12, 14, 22, 0.08); }
+.skin-launchlab .lab-coincard:hover .logo { transform: none; }
+.skin-launchlab .lc-head { height: 44px; gap: 12px; }
+.skin-launchlab .lc-head .logo { width: 44px; height: 44px; flex: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.skin-launchlab .lc-id { display: grid; gap: 4px; }
+.skin-launchlab .lc-id a { display: block; font: 500 15px/18px var(--sans); letter-spacing: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-launchlab .lc-id a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.skin-launchlab .lc-id span { margin: 0; font: 500 13px/15.6px var(--sans); letter-spacing: 0; text-transform: none; color: color-mix(in srgb, var(--ink) 68%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-launchlab .lc-pair { gap: 8px; font: 500 13px/16px var(--sans); color: color-mix(in srgb, var(--ink) 80%, transparent); }
+.skin-launchlab .lc-pair .assetdot { width: 16px; height: 16px; }
+.skin-launchlab .lc-price { margin: 0; height: 32px; gap: 8px; }
+.skin-launchlab .lc-price strong { font: 700 32px/32px var(--display); letter-spacing: -0.06em; }
+.skin-launchlab .lc-price small { margin-left: -1px; font: 500 13px/16px var(--sans); color: color-mix(in srgb, var(--ink) 68%, transparent); }
+.skin-launchlab .lc-chg { display: inline-flex; align-items: center; gap: 5px; font: 500 13px/20px var(--sans); font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--ink) 68%, transparent); }
+.skin-launchlab .lc-chg i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; }
+.skin-launchlab .lc-chg i .lab-ico { stroke-width: 2.2; }
+.skin-launchlab .lc-chg.up { color: var(--up); }
+.skin-launchlab .lc-chg.up i { background: color-mix(in srgb, var(--up) 14%, transparent); }
+.skin-launchlab .lc-chg.down { color: var(--down); }
+.skin-launchlab .lc-chg.down i { background: color-mix(in srgb, var(--down) 14%, transparent); }
+.skin-launchlab .lc-chg.down i .lab-ico { transform: rotate(90deg); }
+.skin-launchlab .lab-coincard > .lab-spark { height: 48px; flex: none; }
+.skin-launchlab .lc-foot { flex-wrap: nowrap; gap: 8px; min-height: 0; height: 18px; font: 500 13px/16px var(--sans); color: color-mix(in srgb, var(--ink) 68%, transparent); }
+.skin-launchlab .lc-by { gap: 4px; font: 500 13px/16px var(--sans); color: inherit; }
+.skin-launchlab .lc-mark { flex: none; height: 20px; min-width: 20px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text, var(--accent)); }
+.skin-launchlab .lc-mark.fee { padding: 0 8px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: color-mix(in srgb, var(--ink) 68%, transparent); font: 500 12px/20px var(--sans); white-space: nowrap; }
+.skin-launchlab .lc-age { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.skin-launchlab[data-theme="dark"] .lab-coincard { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.3); }
+.skin-launchlab[data-theme="dark"] .lab-coincard:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.45); }
+@media (max-width: 980px) {
+  .skin-launchlab .lab-grid { grid-template-columns: 1fr; gap: 16px; }
+  .skin-launchlab .lc-id span { display: none; }
+  .skin-launchlab .lc-price { height: 24px; }
+  .skin-launchlab .lc-price strong { font: 700 24px/24px var(--display); }
+}
+
+.skin-launchlab[data-theme="dark"] { --accent-text: #b79bff; }
+
+.skin-launchlab .lc-id { position: relative; top: 1px; }
