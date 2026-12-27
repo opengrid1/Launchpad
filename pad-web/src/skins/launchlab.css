@@ -2128,3 +2128,18 @@
   .skin-launchlab .ld-address { display: flex; justify-content: space-between; align-items: flex-start; }
   .skin-launchlab .ld-address .mono { font-size: 13px; }
 }
+
+/* The scrolled bar on a phone: the board's sort tabs, the layout switch, search and the menu. As first written
+   they needed about 400px and the menu button ran past the bar's edge on a 390px phone. The tabs are set tighter,
+   and on a narrow phone the layout switch goes and the tabs may scroll sideways, so the menu button always fits. */
+@media (max-width: 720px) {
+  .skin-launchlab .lab-top-in.pinned .lab-pin { gap: 0; margin-left: 2px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .skin-launchlab .lab-top-in.pinned .lab-pin::-webkit-scrollbar { display: none; }
+  .skin-launchlab .lab-top-in.pinned .lab-pin button { padding: 0 8px; font-size: 14px; flex: none; }
+  .skin-launchlab .lab-top-in.pinned .lab-pin-view, .skin-launchlab .lab-top-in.pinned .lab-burger, .skin-launchlab .lab-top-in.pinned .lab-brand { flex: none; }
+  .skin-launchlab .lab-top-in.pinned .lab-find { width: 36px; flex: none; }
+}
+@media (max-width: 360px) {
+  .skin-launchlab .lab-top-in.pinned .lab-pin-view { display: none; }
+  .skin-launchlab .lab-top-in.pinned .lab-pin button { padding: 0 6px; font-size: 13.5px; }
+}

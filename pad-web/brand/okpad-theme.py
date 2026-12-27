@@ -135,9 +135,10 @@ TAIL = '''
 }
 @media (max-width: 400px) { .skin-okpad .lab-langbtn span { display: none; } .skin-okpad .lab-langbtn { width: 36px; padding: 0; justify-content: center; } }
 /* The language switch: in the menu it is one more row; in the footer, a quiet link. */
-.skin-okpad .lab-foot-lang { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: inherit; opacity: 0.8; margin-right: 14px; }
-.skin-okpad .lab-foot-lang:hover { opacity: 1; }
-.skin-okpad .lab-foot-lang svg { width: 16px; height: 16px; }
+.skin-okpad .lab-foot-soc a.lab-foot-lang { width: auto; height: 36px; padding: 0 12px; display: inline-flex; flex-direction: row; align-items: center; gap: 7px; white-space: nowrap; font: 600 13.5px var(--sans); color: inherit; }
+.skin-okpad .lab-foot-soc a.lab-foot-lang svg { width: 16px; height: 16px; flex: none; }
+/* On a phone the bar turns into the board's sort tabs once the page is scrolled: the language button gives them its room. */
+@media (max-width: 720px) { .skin-okpad .lab-top-in.pinned .lab-langpick { display: none; } }
 /* Chinese sets tighter than Latin: a little more air between lines, and no negative tracking on headings. */
 .skin-okpad:lang(zh-CN) body { line-height: 1.6; }
 .skin-okpad:lang(zh-CN) h1, .skin-okpad:lang(zh-CN) h2, .skin-okpad:lang(zh-CN) h3, .skin-okpad:lang(zh-CN) .lab-word { letter-spacing: 0; }
