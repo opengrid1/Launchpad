@@ -23,7 +23,7 @@ export { LabMark } from "./lab/icons";
 const Wordmark = () => <span className="lab-word">{BRAND.name}</span>;
 
 /** The name as the footer draws it: one word to a line. */
-const FOOT_NAME = OK ? ["Ok", "pad"] : ["Launch", "lab"];
+const FOOT_NAME = OK ? ["Dok", "ex"] : ["Launch", "lab"];
 /** The language, in the bar: the one in use, and a short list to change it. */
 function LangPick() {
   const [open, setOpen] = useState(false);

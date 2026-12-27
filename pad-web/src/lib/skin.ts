@@ -6,7 +6,7 @@ const asked = String(import.meta.env.VITE_SKIN ?? "origink");
 export const SKIN: "origink" | "bluepad" | "launchlab" | "okpad" =
   asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : asked === "okpad" ? "okpad" : "origink";
 export const BLUE = SKIN === "bluepad";
-/** Okpad, on X Layer: Launchlab's pages under its own name and colours, in English and Chinese. */
+/** Dokex, on X Layer (the skin is called okpad in the code): Launchlab's pages under its own name and colours, in English and Chinese. */
 export const OK = SKIN === "okpad";
 /** Launchlab's pages: one launch form and no menu of hooks. Okpad is built on them too. */
 export const LAB = SKIN === "launchlab" || OK;

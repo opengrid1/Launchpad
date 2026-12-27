@@ -32,6 +32,7 @@ HEAD = '''/*
   --accent-soft: #e9e9e5;
   --night: #0a0a0a;
   --night-2: #181818;
+  --lilac: #ffffff;
   --up: #07996a;
   --up-soft: #e2f6ee;
   --down: #df2f4f;
@@ -72,6 +73,49 @@ TAIL = '''
 .skin-okpad[data-theme="dark"] .lab-top-in { background: #161616; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
 .skin-okpad[data-theme="dark"] .lab-top-in.scrolled { background: #1c1c1c; }
 .skin-okpad[data-theme="dark"] .lab-foot { background: #0d0d0d; }
+/* The hero and the footer: flat black with a fine grid and one soft light, in place of a glow that fades to white. */
+.skin-okpad .lab-hero, .skin-okpad[data-theme="dark"] .lab-hero {
+  background:
+    radial-gradient(820px 340px at 84% -18%, rgba(255, 255, 255, 0.13), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    #0a0a0a !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+.skin-okpad .lab-foot-stage, .skin-okpad[data-theme="dark"] .lab-foot-stage {
+  background:
+    radial-gradient(700px 300px at 8% 118%, rgba(255, 255, 255, 0.10), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 44px 44px,
+    #0a0a0a !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+/* Where a picture goes in the launch form: a dotted sheet, dark or light with the theme. */
+.skin-okpad .lab-wiz-art { background: radial-gradient(rgba(10, 10, 10, 0.16) 1px, transparent 1.6px) 0 0 / 16px 16px, linear-gradient(160deg, #f3f3f0, #e4e4df) !important; }
+.skin-okpad[data-theme="dark"] .lab-wiz-art { background: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.6px) 0 0 / 16px 16px, linear-gradient(160deg, #1b1b1b, #0d0d0d) !important; }
+.skin-okpad .lab-wiz-art small { color: var(--ink-2) !important; }
+/* The three themes in Settings, each shown as what it is. */
+.skin-okpad .lab-theme-stage, .skin-okpad .lab-theme.is-light .lab-theme-stage { background: #f4f4f1 !important; }
+.skin-okpad .lab-theme.is-dark .lab-theme-stage { background: #0a0a0a !important; }
+.skin-okpad .lab-theme.is-auto .lab-theme-stage { background: linear-gradient(90deg, #f4f4f1 0 50%, #0a0a0a 50% 100%) !important; }
+.skin-okpad .lab-theme.is-auto .lab-theme-name { background: var(--panel-3) !important; color: var(--ink) !important; text-shadow: none !important; }
+.skin-okpad .lab-theme.is-light .lab-theme-name { background: #ffffff !important; color: #0b0b0b !important; }
+.skin-okpad .lab-theme.is-dark .lab-theme-name { background: #0b0b0b !important; color: #f4f4f2 !important; }
+.skin-okpad .lab-theme.is-auto .lab-theme-stage::after { display: none !important; }
+/* The mark is white with nothing around it: on a light ground it is drawn as its opposite. */
+.skin-okpad .lab-theme-stage .lab-mark { mix-blend-mode: difference; }
+/* The name in the bar: capitals, set a little apart, the way a system mark is. */
+.skin-okpad .lab-word { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.92em; }
+.skin-okpad .lab-brand .lab-mark, .skin-okpad .lab-top-in .lab-mark { border-radius: 0; }
+/* The light that follows the pointer along the bar: fainter, so it reads as a sheen and not as fog. */
+.skin-okpad .lab-glow { opacity: calc(var(--go, 0) * 0.45); }
+/* Cards: a hairline that brightens under the pointer. */
+.skin-okpad[data-theme="dark"] .lab-coincard { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.skin-okpad[data-theme="dark"] .lab-coincard:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.26); }
+.skin-okpad .lab-coincard:hover { box-shadow: 0 0 0 1px rgba(10, 10, 10, 0.3), 0 16px 32px -18px rgba(10, 10, 10, 0.3); }
+/* Shares by pair on Analytics: the chain's own coin is the page's ink. */
+.skin-okpad .ls-shares { --c0: #0b0b0b; }
+.skin-okpad[data-theme="dark"] .ls-shares { --c0: #f4f4f2; }
 .skin-okpad .lab-mark { filter: none; }
 .skin-okpad ::selection { background: #0b0b0b; color: #ffffff; }
 .skin-okpad[data-theme="dark"] ::selection { background: #ffffff; color: #0b0b0b; }

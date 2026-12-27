@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { OK } from "../../lib/skin";
 
 const SWEEP = 11000; // ms for the light to cross once
 
@@ -55,7 +56,8 @@ export function LabFootMark({ lines }: { lines: string[] }) {
         const near = Math.max(0, 1 - Math.abs(p.x - light) / 260);
         ctx.globalAlpha = Math.min(1, (p.last ? 0.4 : 0.22) + p.d * 0.36 + near * 0.34);
         // the last word is the lilac of the name's second half; the rest is a pale grey
-        ctx.fillStyle = p.last ? `rgb(${Math.round(183 + near * 60)}, ${Math.round(155 + near * 80)}, 255)` : `rgb(${Math.round(214 + near * 30)}, ${Math.round(208 + near * 36)}, ${Math.round(236 + near * 16)})`;
+        const grey = Math.round((p.last ? 236 : 150) + near * (p.last ? 19 : 70));
+        ctx.fillStyle = OK ? `rgb(${grey}, ${grey}, ${grey})` : p.last ? `rgb(${Math.round(183 + near * 60)}, ${Math.round(155 + near * 80)}, 255)` : `rgb(${Math.round(214 + near * 30)}, ${Math.round(208 + near * 36)}, ${Math.round(236 + near * 16)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, grain * (0.2 + p.d * 0.17 + near * 0.07), 0, Math.PI * 2);
         ctx.fill();
