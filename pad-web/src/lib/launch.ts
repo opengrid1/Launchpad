@@ -1,3 +1,4 @@
+import { NATIVE } from "../config";
 import { encodeAbiParameters, type Address, type Hex } from "viem";
 import { encodeMeta } from "./meta";
 import { M, MODULES, SINK } from "./modules";
@@ -258,7 +259,7 @@ export function facts(form: LaunchForm, ctx: LaunchCtx) {
   const primary = ctx.quotes.find((q) => same(q.address, primaryAddr));
   const pairIsWeth = same(primaryAddr, ctx.weth);
   const allWeth = quoteAddrs.length > 0 && quoteAddrs.every((a) => same(a, ctx.weth));
-  const pairSymbol = (q?: QuoteInfo) => (!q ? "?" : same(q.address, ctx.weth) ? "ETH" : q.symbol);
+  const pairSymbol = (q?: QuoteInfo) => (!q ? "?" : same(q.address, ctx.weth) ? NATIVE : q.symbol);
 
   // the hook tax a trade pays: fixed, the dynamic minimum, or Evolve's starting fee
   const taxBps = form.feeMode === "fixed" ? toBps(form.fixedPct) ?? 0 : form.feeMode === "dynamic" ? toBps(form.dynMinPct) ?? 0 : evo ? toBps(form.evoStartPct) ?? 0 : 0;
@@ -688,7 +689,7 @@ export function check(form: LaunchForm, ctx: LaunchCtx): Problem[] {
     else devBuy = v;
   }
   const value = ctx.launchFee + (f.pairIsWeth ? devBuy : 0n);
-  if (ctx.nativeBalance != null && ctx.nativeBalance < value) bad("review", "Your wallet does not hold enough ETH for the launch fee and the dev buy.");
+  if (ctx.nativeBalance != null && ctx.nativeBalance < value) bad("review", `Your wallet does not hold enough ${NATIVE} for the launch fee and the dev buy.`);
   if (!f.pairIsWeth && devBuy > 0n && ctx.pairBalance != null && ctx.pairBalance < devBuy) bad("review", `Your wallet does not hold enough ${f.symbol} for the dev buy.`);
   if (ctx.paused) bad("review", "New launches are paused right now.");
   return out;

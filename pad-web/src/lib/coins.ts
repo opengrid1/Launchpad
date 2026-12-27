@@ -1,6 +1,6 @@
 import type { Address, Hex } from "viem";
 import { chainNow } from "./clock";
-import { A, dep, LIVE } from "../config";
+import { A, dep, LIVE, NATIVE } from "../config";
 import { factoryAbi, hookAbi, lensAbi, holderAbi } from "../abi";
 import { pc } from "./chain";
 
@@ -96,7 +96,7 @@ function toMarket(m: any): Market {
   const price = priceFromSqrt(m.sqrtPriceX96, m.coinIs0, quoteDecimals);
   return {
     // the pair is wrapped ETH on chain; people pay and are paid in ETH, so that is its name on every page
-    quote: m.quote, quoteSymbol: LIVE && m.quote.toLowerCase() === A.weth.toLowerCase() ? "ETH" : m.quoteSymbol, quoteDecimals, poolId: m.poolId, coinIs0: m.coinIs0,
+    quote: m.quote, quoteSymbol: LIVE && m.quote.toLowerCase() === A.weth.toLowerCase() ? NATIVE : m.quoteSymbol, quoteDecimals, poolId: m.poolId, coinIs0: m.coinIs0,
     sqrtPriceX96: m.sqrtPriceX96, tick: Number(m.tick), quoteUsd, fdvUsd: Number(m.fdvUsd8) / 1e8, price, priceUsd: price * quoteUsd,
     quoteReserve: m.quoteReserve, launchLiquidity: m.launchLiquidity, hookTaxBps: Number(m.hookTaxBps), dynMaxBps: Number(m.dynMaxBps),
     snipeBpsNow: Number(m.snipeBpsNow), creatorFees: m.creatorFees, creatorFeesTotal: m.creatorFeesTotal, platformFees: m.platformFees,

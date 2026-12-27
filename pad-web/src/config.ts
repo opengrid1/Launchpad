@@ -1,5 +1,5 @@
 import { defineChain, type Address, type Chain } from "viem";
-import { BLUE, LAB } from "./lib/skin";
+import { BLUE, LAB, OK } from "./lib/skin";
 
 /** Addresses and chain settings of one deployment (src/deployments/<name>.json). */
 export type Deployment = {
@@ -15,6 +15,10 @@ export type Deployment = {
   /** How many blocks one event query may cover on the history RPC (9,000 when left out). */
   logsRange?: number;
   explorerUrl: string;
+  /** The coin gas is paid in, where it is not ETH: X Layer's is OKB. Optional. */
+  native?: { name: string; symbol: string };
+  /** "permanent": the factory has no way to take launch liquidity out (PadFactoryPermanent). Left out: it can be recovered by the admin. */
+  liquidity?: "permanent";
   startBlock: number;
   admin: Address;
   cronWallet: Address;
@@ -57,7 +61,13 @@ export const LIVE = A.factory !== ZERO && A.lens !== ZERO;
  */
 export const DEMO = String(import.meta.env.VITE_DEMO ?? "") === "1";
 
-export const BRAND = LAB
+export const BRAND = OK
+  ? {
+    name: String(import.meta.env.VITE_BRAND_NAME ?? "Okpad"),
+    tagline: "Launch a token on X Layer in one step. Straight into Uniswap v4.",
+    x: String(import.meta.env.VITE_BRAND_X ?? ""),
+  }
+  : LAB
   ? {
     name: String(import.meta.env.VITE_BRAND_NAME ?? "Launchlab"),
     tagline: "Launch a token on Ink in one step. Straight into Uniswap v4.",
@@ -78,11 +88,14 @@ export const BRAND = LAB
 export const chain: Chain = defineChain({
   id: dep.chainId,
   name: dep.chainName,
-  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  nativeCurrency: { name: dep.native?.name ?? "Ether", symbol: dep.native?.symbol ?? "ETH", decimals: 18 },
   // the second one is offered to a wallet too, so a trade can still be sent when the first is down
   rpcUrls: { default: { http: [String(import.meta.env.VITE_RPC_URL ?? dep.rpcUrl), ...(dep.logsRpcUrl ? [dep.logsRpcUrl] : [])] } },
   blockExplorers: dep.explorerUrl ? { default: { name: "Explorer", url: dep.explorerUrl } } : undefined,
 });
+
+/** The chain's own coin, which gas is paid in: ETH, or OKB on X Layer. */
+export const NATIVE = chain.nativeCurrency.symbol;
 
 /** Fees every coin pays, fixed in the contracts. */
 export const FEES = { baseBps: 100, creatorPct: 80, platformPct: 20, maxTotalBps: 1000 };

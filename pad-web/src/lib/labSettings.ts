@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { OK } from "./skin";
 
 /**
  * A visitor's own choices on Launchlab, kept in this browser: how the board lists coins, what a
@@ -8,13 +9,14 @@ export type LabTheme = "light" | "dark" | "auto";
 export type LabSettings = { theme: LabTheme; view: "grid" | "list"; chartUnit: "mcap" | "price"; chartMode: "candles" | "line"; slippage: number };
 export const SLIPPAGES = [50, 100, 300, 1000];
 const KEY = "lab.settings.v1";
-const DEFAULTS: LabSettings = { theme: "light", view: "grid", chartUnit: "mcap", chartMode: "candles", slippage: 100 };
+// Okpad opens dark; Launchlab opens light
+const DEFAULTS: LabSettings = { theme: OK ? "dark" : "light", view: "grid", chartUnit: "mcap", chartMode: "candles", slippage: 100 };
 
 function read(): LabSettings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<LabSettings>;
     return {
-      theme: s.theme === "dark" || s.theme === "auto" ? s.theme : "light",
+      theme: s.theme === "dark" || s.theme === "auto" || s.theme === "light" ? s.theme : DEFAULTS.theme,
       view: s.view === "list" ? "list" : "grid",
       chartUnit: s.chartUnit === "price" ? "price" : "mcap",
       chartMode: s.chartMode === "line" ? "line" : "candles",
@@ -42,7 +44,7 @@ export const isDark = () => (getSettings().theme === "auto" ? !!device?.matches 
 function paint() {
   const dark = isDark();
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0c0d12" : "#f5f5f7");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", OK ? (dark ? "#070707" : "#f4f4f1") : dark ? "#0c0d12" : "#f5f5f7");
 }
 /** Draws the chosen theme now and keeps it in step with the settings and the device. Called once as the site starts. */
 export function startTheme() {

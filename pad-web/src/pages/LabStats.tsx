@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
-import { A, DEMO, FEES, LIVE, ZERO, dep, explorer } from "../config";
+import { A, DEMO, FEES, LIVE, ZERO, dep, explorer, NATIVE } from "../config";
 import { loadBurns, loadBuybacks, loadFly } from "../components/admin/data";
 import { LabAreaChart, type Point } from "../components/lab/AreaChart";
 import { LabArrow, LabArrowOut, LabCheck, LabChevron } from "../components/lab/icons";
@@ -12,7 +12,7 @@ import { loadCoins, type Coin } from "../lib/coins";
 import { ago, amount, isAddress, num, sameAddr, short, units, usd } from "../lib/format";
 import { DAY_BLOCKS, loadActivity, type Mark } from "../lib/history";
 import { loadMeta } from "../lib/meta";
-import { pairInfo } from "../lib/pairs";
+import { pairInfo, pairName } from "../lib/pairs";
 import { useLoad } from "../lib/query";
 import { PATHS } from "../lib/paths";
 
@@ -26,8 +26,8 @@ const MEASURES: { key: Measure; label: string; money: boolean }[] = [
 ];
 const isStock = (symbol: string) => pairInfo(symbol).kind === "stock";
 /** The group a pair asset counts under in the shares by pair. Each group keeps its own colour. */
-const GROUPS = [{ name: "ETH", tone: "c0" }, { name: "Stablecoins", tone: "c1" }, { name: "Stocks", tone: "c2" }, { name: "Other", tone: "cx" }];
-const groupOf = (symbol: string) => { const k = pairInfo(symbol).kind; return k === "native" ? "ETH" : k === "stable" ? "Stablecoins" : k === "stock" ? "Stocks" : "Other"; };
+const GROUPS = [{ name: NATIVE, tone: "c0" }, { name: "Stablecoins", tone: "c1" }, { name: "Stocks", tone: "c2" }, { name: "Other", tone: "cx" }];
+const groupOf = (symbol: string) => { const k = pairInfo(symbol).kind; return k === "native" ? NATIVE : k === "stable" ? "Stablecoins" : k === "stock" ? "Stocks" : "Other"; };
 /** The stretches of time the page can show: how many days of trades to read, and how they are cut up. */
 const SPANS = [
   { key: "24h", days: 1, slots: 24, each: 3600 }, { key: "7d", days: 7, slots: 7, each: 86_400 },
@@ -35,7 +35,7 @@ const SPANS = [
 ] as const;
 type Tab = "trading" | "stocks" | "fees" | "buybacks" | "all";
 const TABS: { key: Tab; label: string }[] = [{ key: "trading", label: "Trading" }, { key: "stocks", label: "Stocks" }, { key: "fees", label: "Fees" }, { key: "buybacks", label: "Buybacks" }, { key: "all", label: "All time" }];
-const sym = (s: string) => s.replace(/^WETH$/, "ETH");
+const sym = (s: string) => pairName(s);
 const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const hour = (t: number) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const stamp = (t: number) => new Date(t * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -165,7 +165,7 @@ export function LabStats() {
     // which pair a pool trades against; a pair that is a tokenized stock counts for the stock measures
     const poolPair = new Map<string, string>(), poolGroup = new Map<string, string>(), poolStock = new Set<string>();
     for (const c of all) for (const k of c.markets) { poolPair.set(k.poolId.toLowerCase(), sym(k.quoteSymbol)); poolGroup.set(k.poolId.toLowerCase(), groupOf(k.quoteSymbol)); if (isStock(k.quoteSymbol)) poolStock.add(k.poolId.toLowerCase()); }
-    const ethUsd = all.flatMap((c) => c.markets).find((k) => /^W?ETH$/.test(k.quoteSymbol))?.quoteUsd ?? 0;
+    const ethUsd = all.flatMap((c) => c.markets).find((k) => pairInfo(k.quoteSymbol).kind === "native")?.quoteUsd ?? 0;
     const sums = Array.from({ length: slots }, () => ({ volume: 0, fees: 0, revenue: 0, trades: 0, launches: 0, stockVolume: 0, stockLaunches: 0, buybacks: 0, burned: 0, who: new Set<string>() }));
     for (const m of marks) { const b = sums[slot(m.time)]; b.volume += m.usd; b.fees += m.feeUsd; b.revenue += platformOf(m); b.trades++; if (m.trader) b.who.add(m.trader); if (poolStock.has(m.pool)) b.stockVolume += m.usd; }
     const born = all.filter((c) => c.createdAt >= from);
@@ -227,7 +227,7 @@ export function LabStats() {
   const waits = burnMeasure && !buys && !(buysError && fly);
   // when the list of buybacks cannot be read, the contract's own running totals still can
   const fromContract = burnMeasure && !buys && !!buysError && !!fly;
-  const ethNow = (coins ?? []).flatMap((c) => c.markets).find((k) => /^W?ETH$/.test(k.quoteSymbol))?.quoteUsd ?? 0;
+  const ethNow = (coins ?? []).flatMap((c) => c.markets).find((k) => pairInfo(k.quoteSymbol).kind === "native")?.quoteUsd ?? 0;
   const contractTotal = fly ? (measure === "buybacks" ? units(fly.spent) * ethNow : units(fly.burned)) : 0;
   const show = (v: number, money = m.money) => (money ? usd(v) : num(v, 0));
   // "Dec 19 – 25" within a month, "Nov 27 – Dec 26" across two
@@ -327,7 +327,7 @@ export function LabStats() {
         <div className="lt-cols ls-cols">
           <section>
             <div className="ls-sub"><h3>Tokenized stocks<small>{over}</small></h3></div>
-            {!ready ? <Skeleton height={240} /> : s.stocks.length === 0 ? <Empty title="No token is paired with a stock yet">A token can be priced in a tokenized stock in place of ETH. The first one shows here.</Empty> : (
+            {!ready ? <Skeleton height={240} /> : s.stocks.length === 0 ? <Empty title="No token is paired with a stock yet">A token can be priced in a tokenized stock in place of {NATIVE}. The first one shows here.</Empty> : (
               <table className="ls-table">
                 <thead><tr><th>Stock</th><th className="r hide-m">Tokens</th><th className="r">Share of volume</th><th className="r">Volume</th></tr></thead>
                 <tbody>
@@ -381,8 +381,8 @@ export function LabStats() {
               <dl className="lt-facts">
                 <div><dt>Burned so far</dt><dd>{num(burned)}{fly.coinSymbol ? ` ${fly.coinSymbol}` : ""}</dd></div>
                 <div><dt>Share of supply</dt><dd>{before > 0 ? `${((burned / before) * 100).toFixed(2)}%` : "—"}</dd></div>
-                <div><dt>Spent on buybacks</dt><dd>{amount(fly.spent, 18, 4)} ETH</dd></div>
-                <div><dt>Waiting in the contract</dt><dd>{amount(fly.pending, 18, 4)} ETH</dd></div>
+                <div><dt>Spent on buybacks</dt><dd>{amount(fly.spent, 18, 4)} {NATIVE}</dd></div>
+                <div><dt>Waiting in the contract</dt><dd>{amount(fly.pending, 18, 4)} {NATIVE}</dd></div>
                 <div><dt>Burns</dt><dd>{burns ? num(burns.burns.length, 0) : num(Number(fly.burns), 0)}</dd></div>
               </dl>
             )}
@@ -394,7 +394,7 @@ export function LabStats() {
               <dl className="lt-facts">
                 <div><dt>Burns</dt><dd>{num(Number(fly.burns), 0)}</dd></div>
                 <div><dt>Last burn</dt><dd>{fly.lastBurn ? `${ago(fly.lastBurn, chainNow())} ago` : "never"}</dd></div>
-                <div><dt>Most it spends in one buy</dt><dd>{amount(fly.maxPerBurn, 18, 4)} ETH</dd></div>
+                <div><dt>Most it spends in one buy</dt><dd>{amount(fly.maxPerBurn, 18, 4)} {NATIVE}</dd></div>
                 <div><dt>Shortest wait between buys</dt><dd>{Math.round(fly.minInterval / 60)} min</dd></div>
               </dl>
             ) : !burns ? <Skeleton height={220} /> : burns.burns.length === 0 ? <Empty title="No burns yet">The first burn shows here.</Empty> : (
@@ -453,7 +453,7 @@ export function LabStats() {
             <h3>Source</h3><p>Every number is read from the chain when the page opens: the launchpad's trade events and each token's markets. There is no separate database.</p>
             <h3>Periods</h3><p>24h is the last twenty-four hours, cut by the hour. 7d and 30d are cut by the day, counted back from now. Longer stretches take longer to read.</p>
             <h3>Traders</h3><p>Each wallet counts once in a stretch, however often it traded.</p>
-            <h3>Pairs</h3><p>A trade counts for the asset its pool is paired with. A launch counts for the token's first pair. The shares by pair group the assets: ETH, stablecoins, tokenized stocks, and every other asset.</p>
+            <h3>Pairs</h3><p>A trade counts for the asset its pool is paired with. A launch counts for the token's first pair. The shares by pair group the assets: {NATIVE}, stablecoins, tokenized stocks, and every other asset.</p>
             <h3>Fees</h3><p>Fees are what trades paid. Revenue is the platform's {FEES.platformPct}% of the {FEES.baseBps / 100}% base fee. Everything else, a token's own taxes included, is on the creators' side.</p>
             <h3>Dollars</h3><p>Amounts are priced at each pair asset's price now, not its price at the time of the trade.</p>
             <button type="button" onClick={() => setNotes(false)}>Done</button>

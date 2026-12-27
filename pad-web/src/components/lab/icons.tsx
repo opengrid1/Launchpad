@@ -1,3 +1,4 @@
+import { OK } from "../../lib/skin";
 import type { ReactNode } from "react";
 
 /**
@@ -123,7 +124,7 @@ export const LabClose = (p: P) => (
 /** The Launchlab mark: a flask on a violet tile, a bubble rising in it. */
 export function LabMark({ size = 32 }: { size?: number }) {
   // the flask of the name, drawn as glass with the violet in it; a picture, so it looks the same everywhere
-  return <img className="lab-mark" src="/brand/launchlab-mark.png" width={size} height={size} alt="" aria-hidden draggable={false} />;
+  return <img className="lab-mark" src={OK ? "/brand/okpad-mark.png" : "/brand/launchlab-mark.png"} width={size} height={size} alt="" aria-hidden draggable={false} />;
 }
 
 /** A launch: a rocket on its way up, for the list of launches. */

@@ -36,7 +36,7 @@ export function Admin() {
   const [confirmPause, setConfirmPause] = useState(false);
   const [lockMin, setLockMin] = useState("");
 
-  if (!LIVE) return <main className="page"><Empty title="Nothing to manage yet">The contracts are not deployed on {chain.name}.</Empty></main>;
+  if (!LIVE) return <main className="page" data-no-i18n><Empty title="Nothing to manage yet">The contracts are not deployed on {chain.name}.</Empty></main>;
 
   const isAdmin = sameAddr(info?.admin, w.address);
   const why = isAdmin ? undefined : ADMIN_ONLY;
@@ -44,7 +44,7 @@ export function Admin() {
   const feeAddr = feeTo.trim();
 
   return (
-    <main className="page">
+    <main className="page" data-no-i18n>
       <header className="spread wrap" style={{ marginBottom: 14 }}>
         <div>
           <div className="row wrap">

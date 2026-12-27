@@ -235,7 +235,7 @@ export function AssetDot(p: { symbol: string; wide?: boolean }) {
       </span>
     );
   }
-  const color = ticker === "BTC" ? "#f7931a" : ticker === "HYPE" ? "#1f9e8b" : ticker === "USDT" ? "#26a17b" : ticker === "USDC" ? "#2775ca" : ticker === "USDG" ? "#3b5bdb"
+  const color = ticker === "OKB" ? "#0b0b0b" : ticker === "BTC" ? "#f7931a" : ticker === "HYPE" ? "#1f9e8b" : ticker === "USDT" ? "#26a17b" : ticker === "USDC" ? "#2775ca" : ticker === "USDG" ? "#3b5bdb"
     : kind === "stock" ? "#1c1c1f" : kind === "stable" ? "#2775ca" : `hsl(${(ticker.charCodeAt(0) * 37) % 360} 60% 45%)`;
   const text = ticker === "BTC" ? "₿" : kind === "stable" ? "$" : p.wide && kind === "stock" ? ticker : ticker.slice(0, 1);
   return <span className={`assetdot ${kind === "stock" ? "stock" : ""} ${p.wide && kind === "stock" ? "tk" : ""}`} style={{ background: color }}>{text}</span>;

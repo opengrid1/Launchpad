@@ -1,3 +1,4 @@
+import { pairName } from "../lib/pairs";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { explorer } from "../config";
@@ -12,7 +13,7 @@ import { PATHS } from "../lib/paths";
 import { useLoad } from "../lib/query";
 import { useWallet } from "../lib/wallet";
 
-const sym = (s: string) => s.replace(/^WETH$/, "ETH");
+const sym = (s: string) => pairName(s);
 
 /**
  * A person, by their address: the tokens they launched. Anyone can open it; it reads only what is public.

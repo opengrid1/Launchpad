@@ -1,3 +1,4 @@
+import { pairName } from "../lib/pairs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { BRAND, FEES, LIVE, chain } from "../config";
@@ -171,7 +172,7 @@ export function LabBoard() {
                   <div className="lc-head">
                     <CoinLogo address={c.address} uri={c.metadataURI} symbol={c.symbol} size={44} />
                     <div className="lc-id"><Link to={PATHS.coin(c.address)} onClick={(e) => e.stopPropagation()}>{c.name}</Link><span>{c.symbol}</span></div>
-                    <span className="lc-pair"><AssetDot symbol={c.main.quoteSymbol} />{c.main.quoteSymbol.replace(/^WETH$/, "ETH")}</span>
+                    <span className="lc-pair"><AssetDot symbol={c.main.quoteSymbol} />{pairName(c.main.quoteSymbol)}</span>
                   </div>
                   <div className="lc-price"><strong>{usd(c.fdvUsd)}</strong><Trend v={a?.change} /><small>24h</small></div>
                   <LabSpark points={a?.spark ?? []} height={48} />

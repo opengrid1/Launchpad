@@ -1,7 +1,7 @@
 import { LAB, say } from "../lib/skin";
 import { PATHS } from "../lib/paths";
 import { Link } from "react-router-dom";
-import { A, BRAND, FEES, LIVE, ZERO, dep, explorer } from "../config";
+import { A, BRAND, FEES, LIVE, ZERO, dep, explorer, NATIVE } from "../config";
 import { loadBurns, loadFly, loadInfo } from "../components/admin/data";
 import { Addr, Card, Empty, KV } from "../components/ui";
 import { ago, amount, isAddress, sameAddr, units } from "../lib/format";
@@ -36,7 +36,7 @@ export function FlywheelPage() {
           <div className="figs">
             <div className="fig"><span>burned so far</span><b>{fly ? whole(burned) : "…"}</b><small>{fly ? `${burnedPct.toFixed(burnedPct < 1 ? 3 : 2)}% of the supply` : ""}</small></div>
             <div className="fig"><span>supply now</span><b>{all ? whole(units(all.supply)) : "…"}</b><small>{all ? `${all.burns.length} ${all.burns.length === 1 ? "burn" : "burns"}` : ""}</small></div>
-            <div className="fig"><span>waiting in the contract</span><b>{fly ? `${amount(fly.pending, 18, 4)} ETH` : "…"}</b><small>{fly ? `up to ${amount(fly.maxPerBurn, 18, 4)} ETH a buy` : ""}</small></div>
+            <div className="fig"><span>waiting in the contract</span><b>{fly ? `${amount(fly.pending, 18, 4)} ${NATIVE}` : "…"}</b><small>{fly ? `up to ${amount(fly.maxPerBurn, 18, 4)} ${NATIVE} a buy` : ""}</small></div>
             <div className="fig"><span>last burn</span><b>{fly ? (last ? `${ago(last)} ago` : "never") : "…"}</b><small>{fly ? `the contract: at most one every ${Math.round(fly.minInterval / 60)} min` : ""}</small></div>
           </div>
 
@@ -62,7 +62,7 @@ export function FlywheelPage() {
                 ))}
               </div>
             )}
-            {fly && all && <p className="hint mt">The flywheel contract itself has spent {amount(fly.spent, 18, 4)} ETH in {String(fly.burns)} {fly.burns === 1n ? "buy" : "buys"}.</p>}
+            {fly && all && <p className="hint mt">The flywheel contract itself has spent {amount(fly.spent, 18, 4)} {NATIVE} in {String(fly.burns)} {fly.burns === 1n ? "buy" : "buys"}.</p>}
           </Card>
         </>
       )}

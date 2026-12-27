@@ -1,3 +1,6 @@
+import { createPortal } from "react-dom";
+import { OK } from "../lib/skin";
+import { I18N, LANGS, lang, setLang } from "../lib/i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
@@ -20,7 +23,54 @@ export { LabMark } from "./lab/icons";
 const Wordmark = () => <span className="lab-word">{BRAND.name}</span>;
 
 /** The name as the footer draws it: one word to a line. */
-const FOOT_NAME = ["Launch", "lab"];
+const FOOT_NAME = OK ? ["Ok", "pad"] : ["Launch", "lab"];
+/** The language, in the bar: the one in use, and a short list to change it. */
+function LangPick() {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  // the list is drawn on the page itself, under the button: the bar clips what is inside it
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open || !btn.current) return;
+    const r = btn.current.getBoundingClientRect();
+    setAt({ top: r.bottom + 10, right: Math.max(8, window.innerWidth - r.right) });
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (!(e.target as Element | null)?.closest?.(".lab-langpick, .lab-langlist")) setOpen(false); };
+    const moved = () => setOpen(false);
+    window.addEventListener("resize", moved); window.addEventListener("scroll", moved, { passive: true });
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", key); window.removeEventListener("resize", moved); window.removeEventListener("scroll", moved); };
+  }, [open]);
+  return (
+    <div className="lab-langpick" data-no-i18n>
+      <button ref={btn} type="button" className={`lab-langbtn ${open ? "on" : ""}`} aria-haspopup="listbox" aria-expanded={open} aria-label="Language / 语言" onClick={() => setOpen(!open)}>
+        <Globe /><span>{lang === "zh" ? "中文" : "EN"}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {open && at && createPortal(
+        <div className="lab-langlist" role="listbox" aria-label="Language / 语言" data-no-i18n style={{ top: at.top, right: at.right }}>
+          {LANGS.map((l) => (
+            <button key={l.value} type="button" role="option" aria-selected={l.value === lang} className={l.value === lang ? "on" : ""} onClick={() => { setOpen(false); setLang(l.value); }}>
+              {l.label}
+              {l.value === lang && <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>}
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
+/** A globe, beside the language a press changes the site to. */
+const Globe = () => (
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.400 5.600 12 3z" />
+  </svg>
+);
 const LINKS: { to: string; label: string; end?: boolean; icon: ReactNode }[] = [
   { to: PATHS.home, label: "Launches", end: true, icon: <LabRocket size={19} /> },
   { to: "/analytics", label: "Analytics", icon: <LabBars size={19} /> },
@@ -142,7 +192,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
     else if (e.key === "Escape") { e.preventDefault(); if (text) { setText(""); setAt(0); } else endSearch(); }
   };
   const on = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : "");
-  const network = DEMO ? "Ink" : chain.name;
+  const network = DEMO && !OK ? "Ink" : chain.name;
   // signed in: who it is, opening their account; otherwise the way in
   const who = w.address ?? w.signed;
   const walletButton = who ? (
@@ -194,6 +244,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
           <button className="lab-find" aria-label="Search tokens" onClick={() => { setFinding(true); setTimeout(() => document.getElementById("find")?.focus(), 40); }}><LabSearch size={19} /></button>
           <NavLink to={PATHS.launch} className={({ isActive }) => `lab-cta ${isActive ? "on" : ""}`}>Create a token</NavLink>
           <span className="lab-net" title={LIVE && !DEMO ? "Live" : "Sample data"}><i className={LIVE && !DEMO ? "ok" : ""} />{network}</span>
+          {I18N && <LangPick />}
           <NavLink to={PATHS.me} className={({ isActive }) => `lab-me ${isActive ? "on" : ""}`} aria-label="Portfolio" title="Portfolio"><LabWallet size={19} /></NavLink>
           {walletButton}
           <button className={`lab-burger ${menu ? "on" : ""}`} aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <LabClose size={20} /> : <LabMenu size={20} />}</button>
@@ -233,6 +284,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
                 {isAdmin && <Link to="/admin">Admin</Link>}
               </nav>
               <div className="lab-foot-soc">
+                {I18N && <a href="" data-no-i18n className="lab-foot-lang" onClick={(e) => { e.preventDefault(); setLang(lang === "zh" ? "en" : "zh"); }}><Globe />{lang === "zh" ? "English" : "中文"}</a>}
                 {BRAND.x && <a href={BRAND.x} target="_blank" rel="noreferrer" aria-label={`${BRAND.name} on X`}><IconXLogo size={18} /></a>}
               </div>
             </div>

@@ -1,40 +1,23 @@
-import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { A, BRAND, DEMO, FEES, LIVE, chain, explorer } from "../config";
+import { A, BRAND, DEMO, FEES, LIVE } from "../config";
 import { LAB_SNIPE } from "../components/launch/LabForm";
-import { pct } from "./format";
+import { lang } from "./i18n";
 import { LIMITS } from "./launch";
 import { PATHS } from "./paths";
+import { D, Note, PERMANENT, addr, base, coin, creatorCut, maxCreatorFee, net, platformCut, type DocPage } from "./labDocsKit";
+import { DOCS_ZH, DOC_GROUPS_ZH } from "./labDocs.zh";
 
 /**
  * Launchlab's docs, as pages. Each page has a group it is listed under, a title, a line that sums it up,
  * and sections; the sections are what "On this page" lists. Everything here describes what the site and
  * its contracts do. Figures come from the same settings the site runs on, so they cannot drift apart.
+ * Okpad reads the same pages, in English or in Chinese (labDocs.zh.tsx).
  */
-export type DocSection = { id: string; title: string; body: ReactNode };
-export type DocPage = { slug: string; group: string; title: string; lead: string; sections: DocSection[] };
+export type { DocPage, DocSection } from "./labDocsKit";
 
-const net = DEMO ? "Ink" : chain.name;
-const base = pct(FEES.baseBps), creatorCut = pct((FEES.baseBps * FEES.creatorPct) / 100), platformCut = pct((FEES.baseBps * FEES.platformPct) / 100);
-const maxCreatorFee = pct(LIMITS.totalBps - FEES.baseBps);
-const D = ({ to, children }: { to: string; children: ReactNode }) => <Link to={`/docs/${to}`}>{children}</Link>;
-const Note = ({ kind = "note", children }: { kind?: "note" | "warn"; children: ReactNode }) => <p className={`ld-note ${kind}`}>{children}</p>;
-/** A contract's address, written out whole, with a way to copy it; it opens in the explorer. */
-function Address({ value }: { value: string }) {
-  const [done, setDone] = useState(false);
-  const copy = () => { void navigator.clipboard?.writeText(value); setDone(true); setTimeout(() => setDone(false), 1400); };
-  return (
-    <span className="ld-address">
-      {explorer.address(value) ? <a href={explorer.address(value)} target="_blank" rel="noreferrer" className="mono">{value}</a> : <span className="mono">{value}</span>}
-      <button type="button" onClick={copy} aria-label="Copy the address">{done ? "Copied" : "Copy"}</button>
-    </span>
-  );
-}
-const addr = (a: string) => <Address value={a} />;
+const GROUPS_EN = ["Get started", "How it works", "Protocol", "Developers", "More"];
 
-export const DOC_GROUPS = ["Get started", "How it works", "Protocol", "Developers", "More"];
-
-export const DOCS: DocPage[] = [
+const DOCS_EN: DocPage[] = [
   {
     slug: "introduction", group: "Get started", title: BRAND.name,
     lead: `A token launchpad on ${net}. Every token launches straight into its own Uniswap v4 pool, and trading starts in the same block.`,
@@ -72,7 +55,7 @@ export const DOCS: DocPage[] = [
   },
   {
     slug: "wallet-setup", group: "Get started", title: "Sign in",
-    lead: `You need a way to sign in, and some ETH on ${net}.`,
+    lead: `You need a way to sign in, and some ${coin} on ${net}.`,
     sections: [
       {
         id: "wallet", title: "Signing in", body: (
@@ -83,15 +66,15 @@ export const DOCS: DocPage[] = [
               <li><b>With a wallet you already have,</b> in a browser or on a phone. The site asks it for its address; it cannot move anything until you sign a transaction.</li>
             </ul>
             <p>If your wallet is on another network, the site asks it to switch to {net}. Approve the switch.</p>
-            <Note>A wallet made by signing in with X or email starts empty. Send ETH on {net} to its address before you trade.</Note>
+            <Note>A wallet made by signing in with X or email starts empty. Send {coin} on {net} to its address before you trade.</Note>
           </>
         ),
       },
       {
-        id: "eth", title: `ETH on ${net}`, body: (
+        id: "eth", title: `${coin} on ${net}`, body: (
           <>
-            <p>ETH pays for gas on {net}, and it is what most tokens here are bought with. Move ETH to {net} with a bridge you trust, or withdraw it there from an exchange that supports the network.</p>
-            <Note>Keep a little ETH aside for gas. Pressing <b>Max</b> on a buy leaves a small amount for it.</Note>
+            <p>{coin} pays for gas on {net}, and it is what most tokens here are bought with. Move {coin} to {net} with a bridge you trust, or withdraw it there from an exchange that supports the network.</p>
+            <Note>Keep a little {coin} aside for gas. Pressing <b>Max</b> on a buy leaves a small amount for it.</Note>
           </>
         ),
       },
@@ -124,7 +107,7 @@ export const DOCS: DocPage[] = [
               <li>Check the <b>Fee</b> line, the <b>Slippage</b> and the <b>Least you accept</b>.</li>
               <li>Press the button and sign in your wallet.</li>
             </ol>
-            <p>If the token is priced in an asset other than ETH, you can still pay in ETH: it is swapped to that asset on the way in, through other pools that take their own small fee.</p>
+            <p>If the token is priced in an asset other than {coin}, you can still pay in {coin}: it is swapped to that asset on the way in, through other pools that take their own small fee.</p>
           </>
         ),
       },
@@ -156,7 +139,7 @@ export const DOCS: DocPage[] = [
       {
         id: "step-two", title: "Step 2: fees and options", body: (
           <ul>
-            <li><b>Paired with.</b> ETH, or another <D to="pair-assets">approved asset</D>.</li>
+            <li><b>Paired with.</b> {coin}, or another <D to="pair-assets">approved asset</D>.</li>
             <li><b>Creator fee.</b> An extra fee on every trade, from 0% to {maxCreatorFee}, fixed for good. See <D to="fees">Fees</D>.</li>
             <li><b>Opening buy.</b> You may buy in the launch transaction, before anyone else can.</li>
             <li><b>Buyback &amp; vest</b> or <b>Share fees with holders.</b> What happens to your side of the fees. See <D to="buyback-and-vesting">Buyback and vesting</D> and <D to="holder-fee-sharing">Holder fee sharing</D>.</li>
@@ -253,7 +236,7 @@ export const DOCS: DocPage[] = [
   },
   {
     slug: "pair-assets", group: "How it works", title: "Pair assets",
-    lead: "A token is priced in one asset: ETH, or another asset the protocol has approved.",
+    lead: `A token is priced in one asset: ${coin}, or another asset the protocol has approved.`,
     sections: [
       {
         id: "what", title: "What the pair asset is", body: (
@@ -261,8 +244,8 @@ export const DOCS: DocPage[] = [
         ),
       },
       {
-        id: "eth", title: "Paying in ETH anyway", body: (
-          <p>When a token is priced in another asset and there is a route from ETH to that asset, the trade form lets you pay in ETH. Your ETH is swapped on the way in, and what you sell comes back as ETH on the way out. Those other pools take their own small fee.</p>
+        id: "eth", title: `Paying in ${coin} anyway`, body: (
+          <p>When a token is priced in another asset and there is a route from {coin} to that asset, the trade form lets you pay in {coin}. Your {coin} is swapped on the way in, and what you sell comes back as {coin} on the way out. Those other pools take their own small fee.</p>
         ),
       },
       {
@@ -309,7 +292,7 @@ export const DOCS: DocPage[] = [
       },
       {
         id: "why", title: "Why a creator would", body: (
-          <p>It turns fee income into a holding in the token that arrives slowly, in place of income in ETH that arrives at once.</p>
+          <p>It turns fee income into a holding in the token that arrives slowly, in place of income in {coin} that arrives at once.</p>
         ),
       },
       {
@@ -358,7 +341,9 @@ export const DOCS: DocPage[] = [
         id: "liquidity", title: "Who holds the liquidity", body: (
           <>
             <p>The launch puts the supply into the pool as one position, held by the launchpad's factory contract. The creator does not hold it and cannot withdraw it.</p>
-            <Note kind="warn">Launch liquidity is not locked. The platform can withdraw it at any time. If it is withdrawn, the token can no longer be sold into that pool. See <D to="risks">Risk disclosures</D>.</Note>
+            {PERMANENT
+              ? <Note>Launch liquidity cannot be withdrawn. The factory has no function that takes it out, for the platform, the creator or anyone else.</Note>
+              : <Note kind="warn">Launch liquidity is not locked. The platform can withdraw it at any time. If it is withdrawn, the token can no longer be sold into that pool. See <D to="risks">Risk disclosures</D>.</Note>}
           </>
         ),
       },
@@ -399,6 +384,7 @@ export const DOCS: DocPage[] = [
         id: "nobody", title: "Nobody can", body: (
           <ul>
             <li>Make more of a token, or freeze a wallet.</li>
+            {PERMANENT && <li>Withdraw a token's launch liquidity.</li>}
             <li>Raise a token's fees after launch.</li>
             <li>Change its name, its ticker or what it is priced in.</li>
             <li>Turn holder fee sharing or buyback and vesting on or off afterwards.</li>
@@ -413,11 +399,11 @@ export const DOCS: DocPage[] = [
           </ul>
         ),
       },
-      {
+      ...(PERMANENT ? [] : [{
         id: "not-fixed", title: "What is not fixed", body: (
           <p>The token's launch liquidity is not locked: the platform can withdraw it at any time. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p>
         ),
-      },
+      }]),
     ],
   },
   {
@@ -436,7 +422,9 @@ export const DOCS: DocPage[] = [
       {
         id: "protocol", title: "The protocol", body: (
           <ul>
-            <li>Launch liquidity is not locked. The platform can withdraw a token's launch liquidity at any time, and a token whose liquidity is withdrawn can no longer be sold into that pool. Only put in what you can afford to lose.</li>
+            {PERMANENT
+              ? <li>Launch liquidity stays in the pool, but a pool can be thin: a large sale can move the price a long way. Only put in what you can afford to lose.</li>
+              : <li>Launch liquidity is not locked. The platform can withdraw a token's launch liquidity at any time, and a token whose liquidity is withdrawn can no longer be sold into that pool. Only put in what you can afford to lose.</li>}
             <li>Contracts can have faults that nobody has found yet.</li>
           </ul>
         ),
@@ -486,7 +474,9 @@ export const DOCS: DocPage[] = [
     lead: "Short answers to what is asked most.",
     sections: [
       { id: "curve", title: "Is there a bonding curve?", body: <p>No. A token goes straight into a Uniswap v4 pool and trades there from the first block.</p> },
-      { id: "locked", title: "Is liquidity locked?", body: <p>No. The platform can withdraw a token's launch liquidity at any time. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="risks">Risk disclosures</D>.</p> },
+      PERMANENT
+        ? { id: "locked", title: "Can launch liquidity be withdrawn?", body: <p>No. It is held by the factory contract, which has no function that takes it out. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p> }
+        : { id: "locked", title: "Is liquidity locked?", body: <p>No. The platform can withdraw a token's launch liquidity at any time. See <D to="pool-and-liquidity">Pool and liquidity</D> and <D to="risks">Risk disclosures</D>.</p> },
       { id: "cost", title: "What does a launch cost?", body: <p>Gas, and your opening buy if you choose to make one. The form shows the total before you sign.</p> },
       { id: "earn", title: "What does a creator earn?", body: <p>{FEES.creatorPct}% of the {base} trade fee, and all of the creator fee if the token has one. See <D to="fees">Fees</D>.</p> },
       { id: "change", title: "Can I change my token after launch?", body: <p>No. The name, the ticker, the fees and the options are fixed in the launch transaction. See <D to="what-is-fixed">What is fixed</D>.</p> },
@@ -497,4 +487,8 @@ export const DOCS: DocPage[] = [
   },
 ];
 
+// Chinese is offered on Okpad only; a build of another site leaves those pages out
+const ZH = import.meta.env.VITE_SKIN === "okpad" && lang === "zh";
+export const DOCS: DocPage[] = ZH ? DOCS_ZH : DOCS_EN;
+export const DOC_GROUPS: string[] = ZH ? DOC_GROUPS_ZH : GROUPS_EN;
 export const docBySlug = (slug: string | undefined) => DOCS.find((p) => p.slug === slug) ?? DOCS[0];

@@ -1,3 +1,4 @@
+import { NATIVE } from "../../config";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { pairInfo } from "../../lib/pairs";
@@ -74,7 +75,7 @@ export function LabPairSelect(p: { options: Option[]; value: string; onChange: (
             {GROUPS.map((g) => {
               const rows = p.options.filter((o) => pairInfo(o.symbol).kind === g.kind);
               return rows.length === 0 ? null : (
-                <div key={g.kind} role="group" aria-label={g.title || "ETH"}>
+                <div key={g.kind} role="group" aria-label={g.title || NATIVE}>
                   {g.title && <h3>{g.title}</h3>}
                   {rows.map((o) => {
                     const i = pairInfo(o.symbol), on = !!picked && same(o.address, picked.address);

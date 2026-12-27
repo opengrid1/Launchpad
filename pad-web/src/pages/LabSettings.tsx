@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { LabGrid, LabList, LabMark } from "../components/lab/icons";
 import { setBoard } from "../lib/labStore";
 import { SLIPPAGES, resetSettings, setSettings, useSettings, type LabTheme } from "../lib/labSettings";
+import { I18N, LANGS, lang, setLang } from "../lib/i18n";
 
 /** A row of choices where one is in use. */
 function Pick<T extends string | number>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[] }) {
@@ -39,6 +40,15 @@ export function LabSettingsPage() {
             />
           </div>
         </div>
+        {I18N && (
+          <div className="lab-set-group">
+            <h2>Language</h2>
+            <div className="lab-set-row">
+              <span>Show the site in</span>
+              <span data-no-i18n><Pick value={lang} onChange={setLang} options={LANGS} /></span>
+            </div>
+          </div>
+        )}
         <div className="lab-set-group">
           <h2>Token chart</h2>
           <div className="lab-set-row">

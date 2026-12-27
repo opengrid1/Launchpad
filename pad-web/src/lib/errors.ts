@@ -1,3 +1,4 @@
+import { NATIVE } from "../config";
 import { keccak256, toBytes, type Abi } from "viem";
 import * as abis from "../abi";
 
@@ -6,7 +7,7 @@ const FRIENDLY: Record<string, string> = {
   Slippage: "The price moved past your slippage limit. Try again or raise it.",
   LaunchesPaused: "New launches are paused right now.",
   PairNotAllowed: "That pair asset is not approved.",
-  BadValue: "The ETH sent does not match the launch fee plus the dev buy.",
+  BadValue: `The ${NATIVE} sent does not match the launch fee plus the dev buy.`,
   InvalidParams: "The launch settings do not add up. Check names, markets and shares.",
   BadPlugin: "A plugin hook is set up wrong (Velocity takes exactly 10% of the pot when there is a hook tax).",
   BadSinks: "The pot destinations must add up to 100%.",
@@ -73,7 +74,7 @@ export function errorText(err: unknown): string {
   try { e?.walk?.((x) => { const d = x as { raw?: unknown; data?: unknown }; for (const v of [d?.raw, d?.data]) if (typeof v === "string" && v.startsWith("0x")) inner += ` ${v}`; return false; }); } catch { /* not a chained error */ }
   const raw = String(e?.message ?? err) + inner;
   if (e?.code === 4001 || /user rejected|denied transaction|rejected the request/i.test(raw)) return "Rejected in the wallet.";
-  if (/insufficient funds/i.test(raw)) return "Not enough ETH for this transaction and its gas.";
+  if (/insufficient funds/i.test(raw)) return `Not enough ${NATIVE} for this transaction and its gas.`;
   // the preview build answers from a recording and says so itself
   const preview = raw.match(/This is a preview with sample data[^\n.]*\./);
   if (preview) return preview[0];

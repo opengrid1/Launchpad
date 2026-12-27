@@ -1,3 +1,4 @@
+import { pairName } from "../lib/pairs";
 import type { ReactNode } from "react";
 import type { CoinDetail } from "../lib/coins";
 import { amount, pct, units, usd } from "../lib/format";
@@ -11,7 +12,7 @@ import { openModule } from "./ModuleSheet";
 export function ModuleList({ detail }: { detail: CoinDetail }) {
   const { coin, cfg, sinks, floor } = detail;
   const m = coin.markets[0];
-  const sym = m.quoteSymbol.replace(/^WETH$/, "ETH");
+  const sym = pairName(m.quoteSymbol);
   const mods = MODULES.filter((x) => has(coin.modules, x.bit));
   if (mods.length === 0) return null;
 

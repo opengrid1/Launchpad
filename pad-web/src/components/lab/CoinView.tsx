@@ -1,3 +1,4 @@
+import { pairName } from "../../lib/pairs";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { A, DEMO, FEES, explorer } from "../../config";
@@ -68,7 +69,7 @@ export function LabCoinView(p: {
   const setTab = (t: TokenTab) => setToken({ tab: t });
   const [rows, setRows] = useState(16);
   const tall = useNarrow() ? 300 : 480;
-  const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
+  const quoteSym = pairName(market.quoteSymbol);
   const taxBps = market.hookTaxBps;
   const totalBps = FEES.baseBps + taxBps;
   const creatorBps = (FEES.baseBps * FEES.creatorPct) / 100, platformBps = FEES.baseBps - creatorBps;
@@ -115,7 +116,7 @@ export function LabCoinView(p: {
                 ? <a href={explorer.address(coin.creator)} target="_blank" rel="noreferrer" title="Launched by"><LabFace address={coin.creator} size={14} />{short(coin.creator, 3)}</a>
                 : <span title="Launched by"><LabFace address={coin.creator} size={14} />{short(coin.creator, 3)}</span>}
               <time>{ago(coin.createdAt)} ago</time>
-              <span className="lt-pairs" title={`Priced in ${coin.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(", ")}`}>{coin.markets.map((m) => <AssetDot key={m.poolId} symbol={m.quoteSymbol} />)}</span>
+              <span className="lt-pairs" title={`Priced in ${coin.markets.map((m) => pairName(m.quoteSymbol)).join(", ")}`}>{coin.markets.map((m) => <AssetDot key={m.poolId} symbol={m.quoteSymbol} />)}</span>
             </p>
           </div>
           <div className="lt-links">
@@ -152,7 +153,7 @@ export function LabCoinView(p: {
           <span className="grow" />
           {coin.markets.length > 1 && (
             <select className="lt-pick" value={p.mi} onChange={(e) => p.setMi(Number(e.target.value))} aria-label="Market">
-              {coin.markets.map((m, i) => <option key={m.poolId} value={i}>{coin.symbol}/{m.quoteSymbol.replace(/^WETH$/, "ETH")}</option>)}
+              {coin.markets.map((m, i) => <option key={m.poolId} value={i}>{coin.symbol}/{pairName(m.quoteSymbol)}</option>)}
             </select>
           )}
           <div className="lt-pills" role="radiogroup" aria-label="Show">
@@ -276,7 +277,7 @@ export function LabCoinView(p: {
             <section className="lab-panel lab-claim">
               <h3>Your creator fees</h3>
               {owed.length === 0 ? <p>Nothing to claim right now.</p> : (
-                <ul>{owed.map((m) => <li key={m.poolId}><span>Claimable</span><b>{amount(m.creatorFees, m.quoteDecimals, 6)} {m.quoteSymbol.replace(/^WETH$/, "ETH")}</b></li>)}</ul>
+                <ul>{owed.map((m) => <li key={m.poolId}><span>Claimable</span><b>{amount(m.creatorFees, m.quoteDecimals, 6)} {pairName(m.quoteSymbol)}</b></li>)}</ul>
               )}
               <Button block kind="primary" disabled={owed.length === 0} onClick={() => sendTx("Claim creator fees", { address: A.bank, abi: bankAbi, functionName: "claimCreatorFees", args: [coin.address] })}>Claim fees</Button>
             </section>

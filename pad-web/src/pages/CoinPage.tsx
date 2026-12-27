@@ -1,3 +1,4 @@
+import { pairName } from "../lib/pairs";
 import { LAB, say } from "../lib/skin";
 import { LabCoinView } from "../components/lab/CoinView";
 import { getSettings } from "../lib/labSettings";
@@ -85,7 +86,7 @@ export function CoinPage() {
   const liquidityUsd = units(market.quoteReserve, market.quoteDecimals) * market.quoteUsd;
   const href = explorer.address(coin.address);
 
-  const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
+  const quoteSym = pairName(market.quoteSymbol);
   const feeText = market.dynMaxBps > 0 ? `${pct(100 + market.hookTaxBps)}–${pct(100 + market.dynMaxBps)}` : pct(100 + market.hookTaxBps);
   const changeEl = change != null && <i className={change >= 0 ? "up" : "down"}>{change >= 0 ? "▲" : "▼"} {Math.abs(change * 100).toFixed(1)}%</i>;
 
@@ -124,7 +125,7 @@ export function CoinPage() {
                 {href && <a href={href} target="_blank" rel="noreferrer" aria-label="Open in the explorer" style={{ display: "inline-flex", color: "var(--ink-3)" }}><IconExternal size={15} /></a>}
               </span>
               <span className="chip live">Launched {ago(coin.createdAt)} ago</span>
-              <span className="chip plain desk">paired with <AssetDot symbol={market.quoteSymbol} /> <b>{coin.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(" + ")}</b></span>
+              <span className="chip plain desk">paired with <AssetDot symbol={market.quoteSymbol} /> <b>{coin.markets.map((m) => pairName(m.quoteSymbol)).join(" + ")}</b></span>
               <span className="chip plain desk">by <Addr value={coin.creator} /></span>
             </div>
           </div>
@@ -178,7 +179,7 @@ export function CoinPage() {
             <div className="row wrap chartbar" style={{ gap: 8, marginBottom: 12 }}>
               <Seg value={frame} onChange={setFrame} options={FRAMES} />
               {coin.markets.length > 1 && (
-                <Seg value={mi} onChange={setMi} options={coin.markets.map((m, i) => ({ value: i, label: `${coin.symbol} / ${m.quoteSymbol.replace(/^WETH$/, "ETH")}` }))} />
+                <Seg value={mi} onChange={setMi} options={coin.markets.map((m, i) => ({ value: i, label: `${coin.symbol} / ${pairName(m.quoteSymbol)}` }))} />
               )}
               <span className="grow" />
               <Seg value={mode} onChange={setMode} options={[{ value: "line", label: "Line" }, { value: "candles", label: "Candles" }]} />

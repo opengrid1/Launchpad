@@ -1,3 +1,4 @@
+import { pairName } from "../lib/pairs";
 import { say } from "../lib/skin";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -166,7 +167,7 @@ export function Explore() {
                 <div className="body">
                   <div className="name">{c.name}</div>
                   <div className="tick">${c.symbol}</div>
-                  <div className="pair">{c.markets.length > 1 ? "Pairs" : "Paired with"} <b>{c.markets.map((m) => m.quoteSymbol.replace(/^WETH$/, "ETH")).join(" + ")}</b><AssetDot symbol={c.main.quoteSymbol} /></div>
+                  <div className="pair">{c.markets.length > 1 ? "Pairs" : "Paired with"} <b>{c.markets.map((m) => pairName(m.quoteSymbol)).join(" + ")}</b><AssetDot symbol={c.main.quoteSymbol} /></div>
                   <Spark points={a?.spark ?? []} />
                   <span className="lab">MARKET CAP</span>
                   <div className="cap"><b>{usd(c.fdvUsd)}</b><Change v={a?.change} /></div>

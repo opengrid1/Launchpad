@@ -1,6 +1,6 @@
 import { SIGN_IN } from "../../lib/wallet";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DEMO, FEES } from "../../config";
+import { DEMO, FEES, NATIVE } from "../../config";
 import { amount, usd } from "../../lib/format";
 import { LIMITS, toBps, type LaunchCtx, type LaunchForm } from "../../lib/launch";
 import { PICTURE_TYPES, uploadPicture } from "../../lib/upload";
@@ -126,7 +126,7 @@ export function LabForm(p: {
                 <div><dt>To the platform</dt><dd>{pct(platformBps)}</dd></div>
               </>
             )}
-            <div className="sum"><dt>You send</dt><dd>{amount(p.value, 18)} ETH</dd></div>
+            <div className="sum"><dt>You send</dt><dd>{amount(p.value, 18)} {NATIVE}</dd></div>
           </dl>
         </aside>
 

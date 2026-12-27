@@ -1,3 +1,4 @@
+import { pairName } from "../../lib/pairs";
 import { useEffect, useMemo, type MutableRefObject } from "react";
 import { isAddress } from "viem";
 import { AssetDot, CoinLogo } from "../ui";
@@ -81,7 +82,7 @@ export function LabSearchPanel({ text, at, setAt, picked, onOpen, onAll }: {
             <div className="ls-peek-id">
               <CoinLogo address={on.address} uri={on.metadataURI} symbol={on.symbol} size={44} />
               <span className="ls-id"><b>{on.name}</b><em>{on.symbol}</em></span>
-              <span className="ls-pair"><AssetDot symbol={on.main.quoteSymbol} />{on.main.quoteSymbol.replace(/^WETH$/, "ETH")}</span>
+              <span className="ls-pair"><AssetDot symbol={on.main.quoteSymbol} />{pairName(on.main.quoteSymbol)}</span>
             </div>
             <p className="ls-by"><LabFace address={on.creator} size={14} />{short(on.creator, 3)}<time>{ago(on.createdAt, chainNow())} ago</time></p>
             <small>Market cap</small>

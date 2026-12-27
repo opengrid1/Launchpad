@@ -1,0 +1,21 @@
+/* Okpad's light colours for the TradingView chart: paper panes, black for what is active. */
+.theme-light:root {
+  --tv-color-platform-background: #f4f4f1;
+  --tv-color-pane-background: #f4f4f1;
+  --tv-color-toolbar-button-background-hover: #eeeeea;
+  --tv-color-toolbar-button-background-expanded: #eeeeea;
+  --tv-color-toolbar-button-background-active: #eeeeea;
+  --tv-color-toolbar-button-background-active-hover: #e2e2dd;
+  --tv-color-toolbar-button-text: #4a4a48;
+  --tv-color-toolbar-button-text-hover: #0b0b0b;
+  --tv-color-toolbar-button-text-active: #0b0b0b;
+  --tv-color-toolbar-button-text-active-hover: #0b0b0b;
+  --tv-color-item-active-text: #0b0b0b;
+  --tv-color-toolbar-toggle-button-background-active: #0b0b0b;
+  --tv-color-toolbar-toggle-button-background-active-hover: #0b0b0b;
+  --tv-color-toolbar-divider-background: #e2e2dd;
+  --tv-color-popup-background: #ffffff;
+  --tv-color-popup-element-text: #0b0b0b;
+  --tv-color-popup-element-background-hover: #eeeeea;
+  --tv-color-popup-element-background-active: #0b0b0b;
+}

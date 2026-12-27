@@ -1,3 +1,4 @@
+import { OK } from "./skin";
 import { createAppKit } from "@reown/appkit";
 import { EthersAdapter } from "@reown/appkit-adapter-ethers";
 import { defineChain, ink } from "@reown/appkit/networks";
@@ -28,7 +29,7 @@ function start() {
     networks: [network],
     defaultNetwork: network,
     projectId: REOWN_ID,
-    metadata: { name: BRAND.name, description: BRAND.tagline, url: origin, icons: [`${origin}/icon-lab.png`] },
+    metadata: { name: BRAND.name, description: BRAND.tagline, url: origin, icons: [`${origin}/${OK ? "icon-ok.png" : "icon-lab.png"}`] },
     features: { email: true, socials: ["x", "google", "apple", "discord"], emailShowWallets: true, connectMethodsOrder: ["social", "email", "wallet"], analytics: false, swaps: false, onramp: false },
     themeMode: "dark",
     themeVariables: { "--apkt-accent": "#7132f5", "--apkt-font-family": '"Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif', "--apkt-z-index": 200 },

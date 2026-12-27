@@ -1,3 +1,4 @@
+import { pairName } from "../lib/pairs";
 import { CHART } from "../lib/skin";
 import { useEffect, useRef, useState } from "react";
 import { BRAND, DEMO } from "../config";
@@ -64,7 +65,7 @@ async function barsOf(market: Market, coin: Coin, unit: Unit, seconds: number): 
 
 function datafeed(coin: Coin, market: Market, unit: Unit) {
   const timers = new Map<string, number>();
-  const pair = market.quoteSymbol.replace(/^WETH$/, "ETH");
+  const pair = pairName(market.quoteSymbol);
   return {
     onReady: (done: (config: unknown) => void) => { setTimeout(() => done({ supported_resolutions: Object.keys(RESOLUTIONS), supports_marks: false, supports_time: true })); },
     searchSymbols: (_input: string, _exchange: string, _type: string, done: (hits: unknown[]) => void) => done([]),
@@ -152,7 +153,7 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
       if (gone || !box.current) return;
       widget = new window.TradingView!.widget({
         container: box.current, library_path: LIB, datafeed: datafeed(coin, market, unit),
-        symbol: `${coin.symbol}/${market.quoteSymbol.replace(/^WETH$/, "ETH")}`, interval: FRAME_RESOLUTION[want.current.frame] ?? "5", locale: "en", theme: CHART.mode, autosize: true,
+        symbol: `${coin.symbol}/${pairName(market.quoteSymbol)}`, interval: FRAME_RESOLUTION[want.current.frame] ?? "5", locale: "en", theme: CHART.mode, autosize: true,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         custom_css_url: CHART.css,
         // the chart alone: no header, no drawing rail, no bottom bar, no legend, no menus

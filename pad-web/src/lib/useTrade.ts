@@ -1,6 +1,7 @@
+import { pairName } from "./pairs";
 import { formatUnits } from "viem";
 import { useEffect, useMemo, useState } from "react";
-import { A } from "../config";
+import { A, NATIVE } from "../config";
 import { erc20Abi, lensAbi, routerAbi } from "../abi";
 import { pc } from "./chain";
 import type { Account, Coin, Market } from "./coins";
@@ -35,8 +36,8 @@ export function useTrade({ coin, market, account, initialSide = "buy" }: { coin:
   const [payEth, setPayEth] = useState(true);
   const routed = !!route && payEth;
   const inEth = isEth || routed;
-  const quoteSym = market.quoteSymbol.replace(/^WETH$/, "ETH");
-  const paySymbol = side === "buy" ? (inEth ? "ETH" : quoteSym) : coin.symbol;
+  const quoteSym = pairName(market.quoteSymbol);
+  const paySymbol = side === "buy" ? (inEth ? NATIVE : quoteSym) : coin.symbol;
   const payDecimals = side === "buy" ? (inEth ? 18 : market.quoteDecimals) : 18;
   const balance = !account ? undefined : side === "sell" ? account.coinBalance : inEth ? account.nativeBalance : account.quoteBalances[mi];
   const amountIn = parseAmount(text, payDecimals);
@@ -76,7 +77,7 @@ export function useTrade({ coin, market, account, initialSide = "buy" }: { coin:
 
   const out = quote?.out;
   const outDecimals = side === "buy" ? 18 : inEth ? 18 : market.quoteDecimals;
-  const outSymbol = side === "buy" ? coin.symbol : inEth ? "ETH" : quoteSym;
+  const outSymbol = side === "buy" ? coin.symbol : inEth ? NATIVE : quoteSym;
   const minOut = out != null ? (out * BigInt(10_000 - slip)) / 10_000n : 0n;
   const impact = useMemo(() => {
     if (!quote || quote.quoteAmount == null || !quote.coinAmount || market.price === 0) return undefined;

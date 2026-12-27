@@ -1,3 +1,5 @@
+import { pairInfo } from "../../lib/pairs";
+import { NATIVE } from "../../config";
 import { SIGN_IN } from "../../lib/wallet";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -38,7 +40,7 @@ function TradeForm({ coin, market, account, side, onClose }: { coin: Coin; marke
   }, []);
 
   // the dollar price of what is paid in: the pair's own, or ETH's from this token's ETH market
-  const ethMarket = coin.markets.find((m) => /^W?ETH$/.test(m.quoteSymbol));
+  const ethMarket = coin.markets.find((m) => pairInfo(m.quoteSymbol).kind === "native");
   const payUsd = t.side === "sell" ? market.priceUsd : t.inEth ? (t.isEth ? market.quoteUsd : ethMarket?.quoteUsd ?? 0) : market.quoteUsd;
   const typed = t.amountIn ? units(t.amountIn, t.payDecimals) : 0;
   const worth = payUsd > 0 && typed > 0 ? usd(typed * payUsd) : null;
@@ -85,10 +87,10 @@ function TradeForm({ coin, market, account, side, onClose }: { coin: Coin; marke
           <dd>
             {t.route ? (
               <span className="lt-seg" role="radiogroup" aria-label={t.side === "buy" ? "Pay with" : "Receive"}>
-                <button type="button" role="radio" aria-checked={t.payEth} className={t.payEth ? "on" : ""} onClick={() => { t.setPayEth(true); t.setText(""); }}>ETH</button>
+                <button type="button" role="radio" aria-checked={t.payEth} className={t.payEth ? "on" : ""} onClick={() => { t.setPayEth(true); t.setText(""); }}>{NATIVE}</button>
                 <button type="button" role="radio" aria-checked={!t.payEth} className={!t.payEth ? "on" : ""} onClick={() => { t.setPayEth(false); t.setText(""); }}>{t.quoteSym}</button>
               </span>
-            ) : <span className="lt-asset"><AssetDot symbol={t.isEth ? "ETH" : t.quoteSym} />{t.isEth ? "ETH" : t.quoteSym}</span>}
+            ) : <span className="lt-asset"><AssetDot symbol={t.isEth ? NATIVE : t.quoteSym} />{t.isEth ? NATIVE : t.quoteSym}</span>}
           </dd>
         </div>
         <div>
@@ -115,8 +117,8 @@ function TradeForm({ coin, market, account, side, onClose }: { coin: Coin; marke
         {!t.w.address ? (SIGN_IN ? "Sign in to trade" : "Connect wallet") : t.tooMuch ? `Not enough ${t.paySymbol}` : t.side === "buy" ? `Buy ${coin.symbol}` : `Sell ${coin.symbol}`}
       </button>
       <p className="lt-note">
-        Fees are charged in {t.isEth ? "ETH" : t.quoteSym} only, never in {coin.symbol}. {num(units(market.quoteReserve, market.quoteDecimals))} {t.quoteSym} in the pool.
-        {t.routed && ` Your ETH is swapped to ${t.quoteSym} on the way ${t.side === "buy" ? "in" : "out"}, through other pools that take their own small fee.`}
+        Fees are charged in {t.isEth ? NATIVE : t.quoteSym} only, never in {coin.symbol}. {num(units(market.quoteReserve, market.quoteDecimals))} {t.quoteSym} in the pool.
+        {t.routed && ` Your ${NATIVE} is swapped to ${t.quoteSym} on the way ${t.side === "buy" ? "in" : "out"}, through other pools that take their own small fee.`}
       </p>
     </>
   );

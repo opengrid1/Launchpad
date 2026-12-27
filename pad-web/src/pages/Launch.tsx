@@ -9,7 +9,7 @@ import { agentPassAbi, erc20Abi, factoryAbi, nftStrategyAbi } from "../abi";
 import { FeeLines, Preview, StepCoin, StepFees, StepPair, StepPot, StepProtection, type Facts } from "../components/launch/steps";
 import { Badge, Bar, Button, Card, Empty, KV, Notice, Skeleton } from "../components/ui";
 import { Num } from "../components/launch/fields";
-import { A, DEMO, FEES, LIVE, PLUGINS, ZERO } from "../config";
+import { A, DEMO, FEES, LIVE, PLUGINS, ZERO, NATIVE } from "../config";
 import { pc } from "../lib/chain";
 import { amount, isAddress, usd } from "../lib/format";
 import {
@@ -497,9 +497,9 @@ function Review(p: {
 
       <Card title="What you pay now">
         <KV rows={[
-          ["Launch fee", <span className="num">{ctx.launchFee === 0n ? "Free" : `${amount(ctx.launchFee, 18, 6)} ETH`}</span>],
+          ["Launch fee", <span className="num">{ctx.launchFee === 0n ? "Free" : `${amount(ctx.launchFee, 18, 6)} ${NATIVE}`}</span>],
           devBuy > 0n && ["Dev buy", <span className="num">{amount(devBuy, f.decimals, 6)} {f.symbol}</span>],
-          ["Sent with the launch", <b className="num">{amount(built.value, 18, 6)} ETH</b>],
+          ["Sent with the launch", <b className="num">{amount(built.value, 18, 6)} {NATIVE}</b>],
         ]} />
         <p className="hint mt-s">Plus the network's gas. A launch with many hooks or several pairs uses more gas.{f.primary && f.pairIsWeth && built.value > 0n ? ` About ${usd((Number(built.value) / 1e18) * (Number(f.primary.usd8) / 1e8))}.` : ""}</p>
 

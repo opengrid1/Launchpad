@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// One codebase, three sites: VITE_SKIN picks which one a build is (see src/lib/skin.ts).
+// One codebase, four sites: VITE_SKIN picks which one a build is (see src/lib/skin.ts).
 // The page's own title, icon and link-preview tags are written here, before any script runs.
 const SKINS = {
   origink: {
@@ -19,15 +19,20 @@ const SKINS = {
     desc: "Launch a token on Ink in one step. It trades on Uniswap v4 from the same block.",
     image: "https://launchlab.ink/brand/launchlab-og.png", card: "summary_large_image", x: "@launchlab_ink",
   },
+  okpad: {
+    name: "Okpad", url: "https://okpad.vercel.app", icon: "/icon-ok.png", touch: "/icon-ok.png", theme: "#070707",
+    desc: "Launch a token on X Layer in one step. It trades on Uniswap v4 from the same block.",
+    image: "https://okpad.vercel.app/brand/okpad-og.png", card: "summary_large_image", x: "",
+  },
 } as const;
 const asked = process.env.VITE_SKIN;
-const base = SKINS[asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : "origink"];
+const base = SKINS[asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : asked === "okpad" ? "okpad" : "origink"];
 // A link preview needs addresses that answer. A build served from somewhere other than the site's own domain
 // (a preview on a vercel.app address) names that place in VITE_SITE_URL, and its tags point there.
 const at = (process.env.VITE_SITE_URL ?? "").replace(/\/+$/, "");
 const skin = at ? { ...base, url: at, image: base.image.replace(base.url, at) } : base;
 // the size of the link-preview picture, where it is known: it lets a preview be laid out before the picture loads
-const sized = skin.image.endsWith("/launchlab-og.png") ? { w: 1200, h: 630, alt: `${skin.name}: ${skin.desc}` } : null;
+const sized = /\/(launchlab|okpad)-og\.png$/.test(skin.image) ? { w: 1200, h: 630, alt: `${skin.name}: ${skin.desc}` } : null;
 const head = [
   `<meta name="theme-color" content="${skin.theme}" />`,
   `<link rel="icon" href="${skin.icon}" type="${skin.icon.endsWith(".png") ? "image/png" : "image/svg+xml"}" />`,

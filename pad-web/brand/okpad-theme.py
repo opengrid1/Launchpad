@@ -1,0 +1,164 @@
+# Writes src/skins/okpad.css: Okpad's colours on top of Launchlab's layout rules.
+#
+# Okpad is black and white with one acid lime. Launchlab's stylesheet names most colours as variables, which are
+# set here by hand; the rest it writes directly (the violet of a glow, a gradient, a shadow). Each rule that does
+# is repeated here under .skin-okpad with only those declarations, the violet turned to lime where it is bright
+# and to a plain grey where it is dark or dull. Run again whenever launchlab.css changes:
+#   python3 pad-web/brand/okpad-theme.py
+import re, colorsys, os
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "..", "src", "skins", "launchlab.css")
+OUT = os.path.join(HERE, "..", "src", "skins", "okpad.css")
+LIME_HUE = 74 / 360
+
+HEAD = '''/*
+ * Okpad. Launchlab's pages in black and white with one acid lime, for X Layer.
+ * Written by brand/okpad-theme.py: change it there, not here.
+ * The page carries both .skin-launchlab (the layout) and .skin-okpad (these colours).
+ */
+.skin-okpad {
+  --bg: #f4f4f1;
+  --panel: #ffffff;
+  --panel-2: #eeeeea;
+  --panel-3: #e2e2dd;
+  --line: rgba(10, 10, 10, 0.1);
+  --line-2: rgba(10, 10, 10, 0.18);
+  --ink: #0b0b0b;
+  --ink-2: #4a4a48;
+  --ink-3: #8a8a86;
+  --accent: #0b0b0b;
+  --accent-ink: #0b0b0b;
+  --accent-text: #0b0b0b;
+  --accent-fill: #c5f82a;
+  --accent-soft: #eef7cf;
+  --night: #0a0a0a;
+  --night-2: #181818;
+  --up: #07996a;
+  --up-soft: #e2f6ee;
+  --down: #df2f4f;
+  --down-soft: #fde8ec;
+  --warn: #a86200;
+  --display: "Sora Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Plus Jakarta Sans Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+}
+.skin-okpad[data-theme="dark"] {
+  --bg: #070707;
+  --panel: #111111;
+  --panel-2: #181818;
+  --panel-3: #232323;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.14);
+  --ink: #f4f4f2;
+  --ink-2: #a8a8a4;
+  --ink-3: #747470;
+  --accent: #c5f82a;
+  --accent-ink: #0b0b0b;
+  --accent-text: #c5f82a;
+  --accent-fill: #c5f82a;
+  --accent-soft: rgba(197, 248, 42, 0.14);
+}
+'''
+
+TAIL = '''
+/* By hand: where lime replaces violet, what is written on it turns black. */
+.skin-okpad .btn.primary, .skin-okpad .lab-cta, .skin-okpad .lab-hero-cta .btn.primary, .skin-okpad .lab-hero-cta { background: #c5f82a; color: #0b0b0b; }
+.skin-okpad .btn.primary:hover:not(:disabled), .skin-okpad .lab-cta:hover, .skin-okpad .lab-hero-cta .btn.primary:hover, .skin-okpad .lab-hero-cta:hover { background: #d4ff4d; color: #0b0b0b; }
+.skin-okpad .btn.primary svg, .skin-okpad .lab-cta svg { color: #0b0b0b; }
+.skin-okpad .lab-top-in { background: #0e0e0e; }
+.skin-okpad[data-theme="dark"] .lab-top-in { background: #161616; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
+.skin-okpad[data-theme="dark"] .lab-top-in.scrolled { background: #1c1c1c; }
+.skin-okpad[data-theme="dark"] .lab-foot { background: #0d0d0d; }
+.skin-okpad .lab-mark { filter: none; }
+.skin-okpad ::selection { background: #c5f82a; color: #0b0b0b; }
+
+/* The language, in the bar: a pill like the network's, and a short list under it. The bar is dark in both themes. */
+.skin-okpad .lab-langpick { position: relative; flex: none; }
+.skin-okpad .lab-langbtn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #f4f4f2; font: 600 13px var(--sans); cursor: pointer; transition: background 0.15s ease; }
+.skin-okpad .lab-langbtn:hover, .skin-okpad .lab-langbtn.on { background: rgba(255, 255, 255, 0.15); }
+.skin-okpad .lab-langbtn svg:first-child { width: 17px; height: 17px; }
+.skin-okpad .lab-langlist { position: fixed; z-index: 400; min-width: 150px; padding: 6px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line-2); box-shadow: var(--sh-2); display: grid; gap: 2px; }
+.skin-okpad .lab-langlist button { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: transparent; color: var(--ink); font: 600 14px var(--sans); cursor: pointer; text-align: left; }
+.skin-okpad .lab-langlist button:hover { background: var(--panel-2); }
+.skin-okpad .lab-langlist button.on { background: var(--accent-soft); }
+@media (max-width: 720px) {
+  .skin-okpad .lab-langbtn { height: 36px; padding: 0 9px; gap: 4px; }
+  .skin-okpad .lab-langbtn > svg:last-child { display: none; }
+}
+@media (max-width: 400px) { .skin-okpad .lab-langbtn span { display: none; } .skin-okpad .lab-langbtn { width: 36px; padding: 0; justify-content: center; } }
+/* The language switch: in the menu it is one more row; in the footer, a quiet link. */
+.skin-okpad .lab-foot-lang { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: inherit; opacity: 0.8; margin-right: 14px; }
+.skin-okpad .lab-foot-lang:hover { opacity: 1; }
+.skin-okpad .lab-foot-lang svg { width: 16px; height: 16px; }
+/* Chinese sets tighter than Latin: a little more air between lines, and no negative tracking on headings. */
+.skin-okpad:lang(zh-CN) body { line-height: 1.6; }
+.skin-okpad:lang(zh-CN) h1, .skin-okpad:lang(zh-CN) h2, .skin-okpad:lang(zh-CN) h3, .skin-okpad:lang(zh-CN) .lab-word { letter-spacing: 0; }
+'''
+
+
+def parse(c):
+    c = c.lower()
+    if c.startswith("#"):
+        h = c[1:]
+        if len(h) == 3: h = "".join(x * 2 for x in h)
+        return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], None
+    n = [float(x) for x in re.findall(r"[\d.]+", c)]
+    return [x / 255 for x in n[:3]], (n[3] if len(n) > 3 else None)
+
+
+def violet(c):
+    (r, g, b), _ = parse(c)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    # violet, and the blue-tinted charcoal Launchlab's dark theme is built from
+    return 215 <= h * 360 <= 300 and s > 0.07
+
+
+def remap(c):
+    (r, g, b), a = parse(c)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    if s > 0.45 and l >= 0.3:  # a bright violet: the same weight of lime
+        r, g, b = colorsys.hls_to_rgb(LIME_HUE, max(l, 0.5) if l < 0.86 else l, 0.92)
+    else:  # dark or dull: grey of the same lightness, a touch darker where it was a night-violet
+        k = l * (0.82 if l < 0.3 else 1)
+        r = g = b = k
+    v = [round(x * 255) for x in (r, g, b)]
+    return f"rgba({v[0]}, {v[1]}, {v[2]}, {a:g})" if a is not None else "#%02x%02x%02x" % tuple(v)
+
+
+COLOUR = r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([\d, .]+\)"
+css = re.sub(r"/\*.*?\*/", "", open(SRC).read(), flags=re.S)
+out, count = [], 0
+
+
+def rules(text, wrap=None):
+    """Top-level rules of a stylesheet, and the rules inside its @media blocks."""
+    global count
+    i = 0
+    while i < len(text):
+        j = text.find("{", i)
+        if j < 0: break
+        sel = text[i:j].strip()
+        depth, k = 1, j + 1
+        while depth and k < len(text):
+            depth += text[k] == "{"; depth -= text[k] == "}"; k += 1
+        body = text[j + 1:k - 1]
+        if sel.startswith("@media") or sel.startswith("@supports"):
+            before = len(out)
+            rules(body, sel)
+            if len(out) > before: out.insert(before, sel + " {"); out.append("}")
+        elif not sel.startswith("@") and ".skin-launchlab" in sel:
+            keep = []
+            for decl in body.split(";"):
+                if ":" not in decl: continue
+                prop = decl.split(":", 1)[0].strip()
+                if prop.startswith("--"): continue  # the variables are set by hand above
+                found = [c for c in re.findall(COLOUR, decl) if violet(c)]
+                if found: keep.append(re.sub(COLOUR, lambda m: remap(m.group(0)) if violet(m.group(0)) else m.group(0), decl.strip()))
+            if keep:
+                count += 1
+                out.append(("  " if wrap else "") + sel.replace(".skin-launchlab", ".skin-okpad") + " { " + "; ".join(keep) + "; }")
+        i = k
+
+
+rules(css)
+open(OUT, "w").write(HEAD + "\n/* Launchlab's violet, rule by rule. */\n" + "\n".join(out) + "\n" + TAIL)
+print("rules repeated with new colours:", count, "| written", os.path.relpath(OUT))

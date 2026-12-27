@@ -8,6 +8,7 @@
 export type KnownPair = { symbol: string; ticker: string; label: string; address: `0x${string}`; decimals: number; feed: `0x${string}` | ""; usd: number; kind: "native" | "stable" | "crypto" | "stock" };
 
 import { BASE_PAIRS } from "./base-pairs";
+import { DEMO, NATIVE } from "../config";
 
 export const INK_CHAIN_ID = 57073;
 export const BASE_CHAIN_ID = 8453;
@@ -45,9 +46,15 @@ export const pairLogo = (ticker: string): string | undefined =>
 const bySymbol = (s: string) => s.replace(/^WETH$/i, "ETH").replace("₮", "T").toLowerCase();
 /** What we know about a pair asset from its symbol, for its mark and caption. */
 export function pairInfo(symbol: string): { ticker: string; label: string; kind: KnownPair["kind"] } {
+  // The chain's own coin, wrapped or not. A preview of a chain whose coin is not ETH replays data recorded where
+  // it was, and shows it as that chain's coin.
+  if (new RegExp(`^W?${NATIVE}$`, "i").test(symbol) || (DEMO && NATIVE !== "ETH" && /^W?ETH$/i.test(symbol))) return { ticker: NATIVE, label: NATIVE === "ETH" ? "Ether" : NATIVE, kind: "native" };
   const key = bySymbol(symbol);
-  if (key === "eth") return { ticker: "ETH", label: "Ether", kind: "native" };
+  if (key === "eth") return { ticker: "ETH", label: "Ether", kind: "crypto" };
   const hit = INK_PAIRS.find((p) => bySymbol(p.symbol) === key) ?? BASE_PAIRS.find((p) => bySymbol(p.symbol) === key);
   if (hit) return hit;
   return { ticker: symbol, label: symbol, kind: /^usd|usd$/i.test(symbol) ? "stable" : "crypto" };
 }
+
+/** A pair asset's symbol as the site writes it: the chain's wrapped coin goes by the coin's own name. */
+export const pairName = (symbol: string) => (pairInfo(symbol).kind === "native" ? NATIVE : symbol);

@@ -1,12 +1,15 @@
 /**
- * One codebase, three sites. The skin is chosen when the site is built (VITE_SKIN): it decides the
+ * One codebase, four sites. The skin is chosen when the site is built (VITE_SKIN): it decides the
  * shell around the pages, the theme, the chart colours and a few words. Everything else is shared.
  */
 const asked = String(import.meta.env.VITE_SKIN ?? "origink");
-export const SKIN: "origink" | "bluepad" | "launchlab" = asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : "origink";
+export const SKIN: "origink" | "bluepad" | "launchlab" | "okpad" =
+  asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "launchlab" : asked === "okpad" ? "okpad" : "origink";
 export const BLUE = SKIN === "bluepad";
-/** Launchlab: a light site with one launch form and no menu of hooks. */
-export const LAB = SKIN === "launchlab";
+/** Okpad, on X Layer: Launchlab's pages under its own name and colours, in English and Chinese. */
+export const OK = SKIN === "okpad";
+/** Launchlab's pages: one launch form and no menu of hooks. Okpad is built on them too. */
+export const LAB = SKIN === "launchlab" || OK;
 
 /** Wording that differs between the sites. Launchlab takes Origink's unless it is given its own. */
 export const say = <T,>(origink: T, bluepad: T, launchlab: T = origink): T => (BLUE ? bluepad : LAB ? launchlab : origink);
@@ -15,10 +18,10 @@ const labDark = () => typeof document !== "undefined" && document.documentElemen
 /** Launchlab has a light and a dark theme: each colour is read at the moment a chart is drawn. */
 const labChart = {
   get mode(): "light" | "dark" { return labDark() ? "dark" : "light"; },
-  up: "#0aa672", down: "#e5484d", area: "113,50,245", load: "#7132f5", volUp: "rgba(10,166,114,0.32)", volDown: "rgba(229,72,77,0.32)",
-  get pane() { return labDark() ? "#0c0d12" : "#f5f5f7"; },
-  get line() { return labDark() ? "#a98bff" : "#6a2df0"; },
-  get css() { return labDark() ? "/tv-theme-lab-dark.css" : "/tv-theme-lab.css"; },
+  up: "#0aa672", down: "#e5484d", area: OK ? "150,190,20" : "113,50,245", load: OK ? "#c5f82a" : "#7132f5", volUp: "rgba(10,166,114,0.32)", volDown: "rgba(229,72,77,0.32)",
+  get pane() { return OK ? (labDark() ? "#070707" : "#f5f5f3") : labDark() ? "#0c0d12" : "#f5f5f7"; },
+  get line() { return OK ? (labDark() ? "#c5f82a" : "#161616") : labDark() ? "#a98bff" : "#6a2df0"; },
+  get css() { return OK ? (labDark() ? "/tv-theme-ok-dark.css" : "/tv-theme-ok.css") : labDark() ? "/tv-theme-lab-dark.css" : "/tv-theme-lab.css"; },
   get grid() { return labDark() ? "rgba(255,255,255,0.06)" : "rgba(10,12,20,0.06)"; },
   get text() { return labDark() ? "#7f828d" : "#8b8e98"; },
   get cross() { return labDark() ? "rgba(255,255,255,0.22)" : "rgba(10,12,20,0.28)"; },
