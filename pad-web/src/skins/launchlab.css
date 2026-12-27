@@ -2143,3 +2143,9 @@
   .skin-launchlab .lab-top-in.pinned .lab-pin-view { display: none; }
   .skin-launchlab .lab-top-in.pinned .lab-pin button { padding: 0 6px; font-size: 13.5px; }
 }
+
+/* Two rows that ran past the window: what was bought and sold under a token's trades figure (at about 1024px the
+   two no longer fit side by side), and the chart's controls on Analytics on a very narrow phone. Both may wrap. */
+.skin-launchlab .lt-flow-key { flex-wrap: wrap; row-gap: 4px; min-width: 0; }
+.skin-launchlab .lt-flow-key > span { white-space: nowrap; }
+@media (max-width: 400px) { .skin-launchlab .ls-chart-bar { flex-wrap: wrap; row-gap: 8px; } }

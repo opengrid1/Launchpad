@@ -262,6 +262,8 @@ export function LabLayout({ children }: { children: ReactNode }) {
             <nav className="lab-menu" aria-label="Menu">
               {MENU.map((l) => <NavLink key={l.to} to={l.to} end={l.end} className={on}>{l.icon}{l.label}</NavLink>)}
               {isAdmin && <NavLink to="/admin" className={on}><LabAdmin size={20} />Admin</NavLink>}
+              {/* on a very narrow phone the bar has no room for the language button: it is a row of the menu there */}
+              {I18N && <a href="" data-no-i18n className="lab-lang" onClick={(e) => { e.preventDefault(); setLang(lang === "zh" ? "en" : "zh"); }}><Globe />{lang === "zh" ? "English" : "中文"}</a>}
             </nav>
           </>
         )}

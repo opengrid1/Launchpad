@@ -134,6 +134,9 @@ TAIL = '''
   .skin-okpad .lab-langbtn > svg:last-child { display: none; }
 }
 @media (max-width: 400px) { .skin-okpad .lab-langbtn span { display: none; } .skin-okpad .lab-langbtn { width: 36px; padding: 0; justify-content: center; } }
+/* Narrower still, the button leaves the bar and the language is a row of the menu. */
+.skin-okpad .lab-menu a.lab-lang { display: none; }
+@media (max-width: 360px) { .skin-okpad .lab-langpick { display: none; } .skin-okpad .lab-menu a.lab-lang { display: flex; } }
 /* The language switch: in the menu it is one more row; in the footer, a quiet link. */
 .skin-okpad .lab-foot-soc a.lab-foot-lang { width: auto; height: 36px; padding: 0 12px; display: inline-flex; flex-direction: row; align-items: center; gap: 7px; white-space: nowrap; font: 600 13.5px var(--sans); color: inherit; }
 .skin-okpad .lab-foot-soc a.lab-foot-lang svg { width: 16px; height: 16px; flex: none; }
