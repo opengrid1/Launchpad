@@ -1,7 +1,7 @@
 import type { Address, Hex } from "viem";
 import { A, blocksIn, dep } from "../config";
 import { hookAbi, poolManagerAbi } from "../abi";
-import { lc, pc, ranged } from "./chain";
+import { blockNear, lc, pc, ranged } from "./chain";
 import { chainNow } from "./clock";
 import { priceFromSqrt, type Market } from "./coins";
 
@@ -15,6 +15,14 @@ export type Trade = {
 export type PricePoint = { block: number; time: number; price: number };
 
 const blockTimes = new Map<bigint, number>();
+
+/** Some chains put the block's time on each log (X Layer does): kept as it is read, so it is not asked for again. */
+function noteTimes(logs: readonly { blockNumber: bigint | null }[]) {
+  for (const l of logs) {
+    const t = (l as { blockTimestamp?: string | bigint | number }).blockTimestamp;
+    if (l.blockNumber != null && t != null && !blockTimes.has(l.blockNumber)) blockTimes.set(l.blockNumber, Number(BigInt(t)));
+  }
+}
 
 async function timesOf(blocks: bigint[]): Promise<void> {
   const need = [...new Set(blocks)].filter((b) => !blockTimes.has(b));
@@ -39,12 +47,14 @@ const HISTORY_BLOCKS = blocksIn(400_000);
 /** A day of blocks, with a little slack so the edge of the window is not cut. */
 export const DAY_BLOCKS = blocksIn(90_000);
 
-export async function loadHistory(m: Market, maxBlocks = HISTORY_BLOCKS): Promise<{ trades: Trade[]; prices: PricePoint[] }> {
+export async function loadHistory(m: Market, maxBlocks = HISTORY_BLOCKS, since?: number): Promise<{ trades: Trade[]; prices: PricePoint[] }> {
   const latest = await pc.getBlockNumber();
   const key = m.poolId;
   const prev = memory.get(key);
   const floor = latest > BigInt(maxBlocks) ? latest - BigInt(maxBlocks) : 0n;
-  const start = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
+  let start = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
+  // `since` is when the token was made: nothing of its history is older, so the read begins there
+  if (since) { const born = blockNear(since, latest); if (born > start) start = born; }
   const from = prev ? prev.upTo + 1n : start;
   if (from > latest) return prev ?? { trades: [], prices: [] };
 
@@ -52,6 +62,7 @@ export async function loadHistory(m: Market, maxBlocks = HISTORY_BLOCKS): Promis
     ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
     ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.poolManager, abi: poolManagerAbi, eventName: "Swap", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
   ]);
+  noteTimes(tradeLogs); noteTimes(swapLogs);
   await timesOf([...tradeLogs, ...swapLogs].map((l) => l.blockNumber));
 
   const q = 10 ** m.quoteDecimals;
@@ -173,6 +184,7 @@ export async function loadActivity(pools: Map<string, { coin: Address; quoteUsd:
   const floor = latest > BigInt(blocks) ? latest - BigInt(blocks) : 0n;
   const from = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
   const logs = await ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
+  noteTimes(logs);
   const timeOf = timed ? await timesFor(logs.map((l) => l.blockNumber)) : () => 0;
   const byCoin = new Map<string, CoinActivity>();
   const marks: Mark[] = [];

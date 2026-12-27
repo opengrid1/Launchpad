@@ -54,7 +54,7 @@ function library(): Promise<void> {
 
 /** This coin's candles in the shape the library asks for. Times are in milliseconds. */
 async function barsOf(market: Market, coin: Coin, unit: Unit, seconds: number): Promise<Bar[]> {
-  const hist = await loadHistory(market);
+  const hist = await loadHistory(market, undefined, coin.createdAt);
   const k = market.quoteUsd * (unit === "mcap" ? units(coin.totalSupply) : 1);
   // the library goes by the wall clock. The sample data of the preview was recorded on a chain with its own
   // clock, so there its candles are moved to end now
@@ -134,7 +134,7 @@ export function AdvancedChart({ coin, market, unit, frame, mode, view = 0, heigh
   const place = async (c: TvChart, f: string) => {
     const now = Math.floor(Date.now() / 1000);
     if (f === "All") {
-      const hist = await loadHistory(market);
+      const hist = await loadHistory(market, undefined, coin.createdAt);
       const first = hist.prices[0]?.time ?? coin.createdAt;
       const span = Math.max(3600, chainNow() - first);
       const seconds = [60, 300, 900, 3600, 14400, 86400].find((sec) => span / sec <= 400) ?? 86400;

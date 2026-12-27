@@ -14,7 +14,14 @@ export type Deployment = {
   blockTime?: number;
   /** How many blocks one event query may cover on the history RPC (9,000 when left out). */
   logsRange?: number;
-  /** How many calls the RPC accepts in one batch (50 when left out). X Layer's take 10. */
+  /**
+   * This site's own address for event history, where the chain's RPCs give too little at a time (X Layer: 100
+   * blocks). It answers a whole window of `logsWindow` blocks at once and is kept at the edge. Optional.
+   */
+  logsApi?: string;
+  /** How many blocks one window of `logsApi` covers (5,000 when left out). */
+  logsWindow?: number;
+  /** How many calls go to the RPC in one batch (50 when left out); 1 sends no batches. X Layer's RPCs answer only half of a batch, so its is 1. */
   rpcBatch?: number;
   /** Multicall3 on this chain. When named, reads made together go out as one call through it. */
   multicall?: Address;

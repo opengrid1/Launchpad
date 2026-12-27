@@ -1,6 +1,6 @@
 import { parseAbiItem, type Address } from "viem";
 import { A, dep } from "../config";
-import { lc, pc, ranged } from "./chain";
+import { blockNear, lc, pc, ranged } from "./chain";
 import type { Coin } from "./coins";
 import type { Trade } from "./history";
 import { sameAddr } from "./format";
@@ -27,13 +27,14 @@ function shape(coin: Coin, balances: Map<string, number>): Holders {
 }
 
 /**
- * Who holds a token, worked out from its Transfer events since the launchpad's first block. The events read
+ * Who holds a token, worked out from its Transfer events since the token was made. The events read
  * so far are kept, so a later call only reads the blocks that came after.
  */
 export async function loadHolders(coin: Coin): Promise<Holders> {
   const latest = await pc.getBlockNumber();
   const key = coin.address.toLowerCase();
-  const kept = memory.get(key) ?? { upTo: BigInt(dep.startBlock) - 1n, balances: new Map<string, bigint>() };
+  // a token's transfers begin when the token did
+  const kept = memory.get(key) ?? { upTo: blockNear(coin.createdAt, latest) - 1n, balances: new Map<string, bigint>() };
   if (kept.upTo < latest) {
     const logs = await ranged(kept.upTo + 1n, latest, (a, b) => lc.getLogs({ address: coin.address, event: transfer, fromBlock: a, toBlock: b }));
     for (const l of logs) {

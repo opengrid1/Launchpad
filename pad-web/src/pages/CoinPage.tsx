@@ -52,7 +52,7 @@ export function CoinPage() {
   const [copied, setCopied] = useState(false);
   const coin = d?.coin;
   const market = coin?.markets[Math.min(mi, (coin?.markets.length ?? 1) - 1)];
-  const { data: hist } = useLoad(market ? ["history", market.poolId] : null, () => loadHistory(market!), { every: 15_000 });
+  const { data: hist } = useLoad(market ? ["history", market.poolId] : null, () => loadHistory(market!, undefined, coin?.createdAt), { every: 15_000 });
   const [, setMetaTick] = useState(0);
   useEffect(() => {
     if (coin?.metadataURI) void loadMeta(coin.metadataURI).then(() => setMetaTick((n) => n + 1));

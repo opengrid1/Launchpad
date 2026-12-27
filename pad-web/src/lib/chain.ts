@@ -1,4 +1,4 @@
-import { createPublicClient, custom, fallback, http } from "viem";
+import { createPublicClient, custom, fallback, http, type Transport } from "viem";
 import { chain, dep, DEMO } from "../config";
 import { setChainTime } from "./clock";
 
@@ -41,7 +41,10 @@ const RECORD = String(import.meta.env.VITE_RECORD ?? "") === "1";
 // With two, a failed request goes to the other at once and the pair is tried again; alone, one retries itself.
 // An RPC refuses a batch that is too large: Ink's public one takes 100 calls, X Layer's only 10. A page that reads
 // many things at once (every holder of a token, say) sends them in batches the deployment's RPC accepts.
-const one = (u: string, retryCount: number) => http(u, { batch: { batchSize: dep.rpcBatch ?? 50 }, retryCount, timeout: 12_000 });
+// X Layer's answer only half of a batch ("over rate limit") yet take single calls side by side without complaint:
+// a deployment that sets its batch to 1 sends no batches at all.
+const BATCH = dep.rpcBatch ?? 50;
+const one = (u: string, retryCount: number) => http(u, { batch: BATCH > 1 ? { batchSize: BATCH } : false, retryCount, timeout: 12_000 });
 // Where the chain has Multicall3 and the deployment names it, reads made in the same moment travel as one call
 // through it, so a page costs a handful of requests instead of dozens.
 const together = !DEMO && !RECORD && dep.multicall ? { multicall: { wait: 16 } } : undefined;
@@ -58,30 +61,81 @@ export const pc = createPublicClient({
  * Event history is read here. Public RPCs cap how many blocks one request may cover, and the caps differ:
  * a deployment can name a second RPC with a wider one. Preview and recording builds use the one client.
  */
-export const lc = DEMO || RECORD || !dep.logsRpcUrl ? pc : createPublicClient({ chain, batch: together, transport: both(dep.logsRpcUrl, url) });
+const WINDOW = BigInt(dep.logsWindow ?? 5_000);
+/**
+ * Where the deployment has a history address of its own, a request for one whole window of events goes there
+ * and not to the RPC. If it cannot answer, the request fails as "too wide", and `ranged` below reads the
+ * window from the RPC in smaller pieces.
+ */
+const viaHistory = (inner: Transport): Transport => (opts) => {
+  const t = inner(opts);
+  return {
+    ...t,
+    request: (async (args: { method: string; params?: unknown }, o?: unknown) => {
+      const f = args.method === "eth_getLogs" ? (args.params as { address?: unknown; topics?: unknown; fromBlock?: string; toBlock?: string }[])[0] : undefined;
+      if (f && typeof f.address === "string" && typeof f.fromBlock === "string" && typeof f.toBlock === "string" && f.fromBlock.startsWith("0x") && f.toBlock.startsWith("0x")) {
+        const a = BigInt(f.fromBlock), b = BigInt(f.toBlock);
+        if (a % WINDOW === 0n && b === a + WINDOW - 1n) {
+          const res = await fetch(`${dep.logsApi}?address=${f.address}&topics=${encodeURIComponent(JSON.stringify(f.topics ?? []))}&from=${a}&to=${b}`).catch(() => null);
+          if (res?.ok) return res.json();
+          throw new Error("block range limit: this window of history could not be read whole");
+        }
+      }
+      return (t.request as (a: unknown, o?: unknown) => Promise<unknown>)(args, o);
+    }) as typeof t.request,
+  };
+};
+const HISTORY = !DEMO && !RECORD && !!dep.logsApi;
+export const lc = DEMO || RECORD || (!dep.logsRpcUrl && !HISTORY) ? pc
+  : createPublicClient({ chain, batch: together, transport: HISTORY ? viaHistory(both(dep.logsRpcUrl ?? url, url)) : both(dep.logsRpcUrl!, url) });
 
-const tooWide = (e: unknown) => /range|limit|max|too many|exceed/i.test(String((e as Error)?.message ?? e));
+const said = (e: unknown) => String((e as { details?: string })?.details ?? "") + " " + String((e as Error)?.message ?? e);
+/** The RPC is asking for a pause, not saying the question is wrong. */
+const hurried = (e: unknown) => /rate limit|too many requests|\b429\b/i.test(said(e));
+const tooWide = (e: unknown) => !hurried(e) && /range|limit|max|too many|exceed/i.test(said(e));
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Event logs from block `from` to block `to`, asked for in chunks of `step` blocks, a few at a time and kept in
  * order. A chunk the RPC calls too wide is halved and asked again, so a tighter cap slows a read but does not break it.
  */
 export async function ranged<T>(from: bigint, to: bigint, fetch: (a: bigint, b: bigint) => Promise<T[]>, step = BigInt(dep.logsRange ?? 9_000)): Promise<T[]> {
+  // Whole windows come first, where the deployment has a history address: each is one request, kept at the edge
+  // once it has been read. The first one may begin before `from`; what it holds from earlier blocks is dropped.
+  const windows: [bigint, bigint][] = [];
+  let rest = from;
+  if (HISTORY) {
+    const safe = to - 12n; // a window is whole once the chain is a few blocks past it
+    for (let a = from - (from % WINDOW); a + WINDOW - 1n <= safe; a += WINDOW) { windows.push([a, a + WINDOW - 1n]); rest = a + WINDOW; }
+  }
   const chunks: [bigint, bigint][] = [];
-  for (let a = from; a <= to; a += step) chunks.push([a, a + step - 1n > to ? to : a + step - 1n]);
-  const one = async (a: bigint, b: bigint): Promise<T[]> => {
+  for (let a = rest; a <= to; a += step) chunks.push([a, a + step - 1n > to ? to : a + step - 1n]);
+  const one = async (a: bigint, b: bigint, tries = 0): Promise<T[]> => {
     try {
       return await fetch(a, b);
     } catch (e) {
+      // "over rate limit": wait a moment and ask again, a little longer each time
+      if (hurried(e) && tries < 6) { await pause(250 * (tries + 1) + Math.random() * 200); return one(a, b, tries + 1); }
       if (b - a < 100n || !tooWide(e)) throw e;
       const mid = a + (b - a) / 2n;
       return [...(await one(a, mid)), ...(await one(mid + 1n, b))];
     }
   };
   const out: T[][] = [];
-  for (let i = 0; i < chunks.length; i += 6) out.push(...(await Promise.all(chunks.slice(i, i + 6).map(([a, b]) => one(a, b)))));
-  return out.flat();
+  for (let i = 0; i < windows.length; i += 6) out.push(...(await Promise.all(windows.slice(i, i + 6).map(([a, b]) => one(a, b)))));
+  const group = HISTORY ? 20 : 6; // such a chain takes small questions side by side
+  for (let i = 0; i < chunks.length; i += group) out.push(...(await Promise.all(chunks.slice(i, i + group).map(([a, b]) => one(a, b)))));
+  const flat = out.flat();
+  if (!windows.length || windows[0][0] >= from) return flat;
+  return flat.filter((l) => { const n = (l as { blockNumber?: bigint | null }).blockNumber; return n == null || n >= from; });
 }
+
+/** The block a moment in time fell in, give or take: counted back from the latest block, and a little earlier to be safe. */
+export const blockNear = (unix: number, latest: bigint) => {
+  const back = BigInt(Math.max(0, Math.ceil((Date.now() / 1000 - unix) / (dep.blockTime ?? 1)))) + 900n;
+  const floor = BigInt(dep.startBlock);
+  return latest > back && latest - back > floor ? latest - back : floor;
+};
 
 /** Keeps the app's clock on chain time. */
 export async function syncClock() {
