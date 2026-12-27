@@ -120,6 +120,7 @@ async function main() {
       ...(net.native ? { native: net.native } : {}),
       ...(net.rpcBatch ? { rpcBatch: net.rpcBatch } : {}), ...(net.multicall ? { multicall: net.multicall } : {}),
       ...(net.logsApi ? { logsApi: net.logsApi, logsWindow: net.logsWindow } : {}),
+      ...(net.fallbackRpcUrls ? { fallbackRpcUrls: net.fallbackRpcUrls } : {}),
       // a factory that cannot take launch liquidity out: the website's docs say so
       ...(process.env.PAD_FACTORY === "PadFactoryPermanent" ? { liquidity: "permanent" } : {}),
       startBlock: out.startBlock, admin, cronWallet: keeper, officialCoin: ethers.ZeroAddress,

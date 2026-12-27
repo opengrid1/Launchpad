@@ -153,6 +153,8 @@ export const NETS: Record<number, typeof INK & {
   multicall?: string;
   /** The website's own address for event history (pad-web/api/logs.js), and how many blocks one of its windows covers. */
   logsApi?: string; logsWindow?: number;
+  /** More ways to the chain for the website, tried in order when its first two fail. */
+  fallbackRpcUrls?: string[];
 }> = {
   196: {
     // X Layer's public RPCs answer event queries over 100 blocks at most
@@ -163,6 +165,8 @@ export const NETS: Record<number, typeof INK & {
     rpcBatch: 1, multicall: "0xcA11bde05977b3631167028862bE2a173976CA11",
     // event history comes whole windows at a time from the website's own function, which the edge keeps
     logsApi: "/api/logs", logsWindow: 5000,
+    // a third RPC, and the website's own address that passes a reading question on from the host (pad-web/api/rpc.js)
+    fallbackRpcUrls: ["https://xlayer.drpc.org", "/api/rpc"],
   },
   57073: {
     ...INK, name: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", logsRpcUrl: "https://rpc-qnd.inkonchain.com",

@@ -19,6 +19,12 @@ export type Deployment = {
    * blocks). It answers a whole window of `logsWindow` blocks at once and is kept at the edge. Optional.
    */
   logsApi?: string;
+  /**
+   * More ways to the chain, tried in order when the first two fail: other RPCs, or this site's own address that
+   * passes a reading question on (pad-web/api/rpc.js), which leaves from the host and not from the visitor's
+   * connection. Optional.
+   */
+  fallbackRpcUrls?: string[];
   /** How many blocks one window of `logsApi` covers (5,000 when left out). */
   logsWindow?: number;
   /** How many calls go to the RPC in one batch (50 when left out); 1 sends no batches. X Layer's RPCs answer only half of a batch, so its is 1. */
