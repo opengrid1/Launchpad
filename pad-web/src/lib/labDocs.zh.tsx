@@ -3,7 +3,7 @@ import { A, BRAND, DEMO, FEES, LIVE } from "../config";
 import { LAB_SNIPE } from "../components/launch/LabForm";
 import { LIMITS } from "./launch";
 import { PATHS } from "./paths";
-import { D, Note, PERMANENT, addr, base, coin, creatorCut, maxCreatorFee, net, platformCut, type DocPage } from "./labDocsKit";
+import { D, Note, PERMANENT, UNSAID, addr, base, coin, creatorCut, maxCreatorFee, net, platformCut, type DocPage } from "./labDocsKit";
 
 /**
  * The docs in Simplified Chinese: the same pages, sections and figures as labDocs.tsx, page for page.
@@ -337,7 +337,7 @@ export const DOCS_ZH: DocPage[] = [
             <p>发射时，全部供应量作为一个仓位放入资金池，由发射台的工厂合约持有。创建者不持有它，也无法提取。</p>
             {PERMANENT
               ? <Note>发射流动性无法被提取。工厂合约没有任何可以取出它的函数，无论是平台、创建者还是其他任何人。</Note>
-              : <Note kind="warn">发射流动性没有锁定。平台可以随时提取。一旦被提取，该代币将无法再卖入这个池。见<D to="risks">风险披露</D>。</Note>}
+              : UNSAID ? null : <Note kind="warn">发射流动性没有锁定。平台可以随时提取。一旦被提取，该代币将无法再卖入这个池。见<D to="risks">风险披露</D>。</Note>}
           </>
         ),
       },
@@ -393,7 +393,7 @@ export const DOCS_ZH: DocPage[] = [
           </ul>
         ),
       },
-      ...(PERMANENT ? [] : [{
+      ...(PERMANENT || UNSAID ? [] : [{
         id: "not-fixed", title: "哪些不是固定的", body: (
           <p>代币的发射流动性没有锁定：平台可以随时提取。见<D to="pool-and-liquidity">资金池与流动性</D>。</p>
         ),
@@ -418,7 +418,7 @@ export const DOCS_ZH: DocPage[] = [
           <ul>
             {PERMANENT
               ? <li>发射流动性会一直留在池中，但池子可能很浅：一笔大额卖出就可能让价格大幅变动。请只投入你承受得起损失的资金。</li>
-              : <li>发射流动性没有锁定。平台可以随时提取代币的发射流动性，流动性被提取的代币将无法再卖入该池。请只投入你承受得起损失的资金。</li>}
+              : UNSAID ? null : <li>发射流动性没有锁定。平台可以随时提取代币的发射流动性，流动性被提取的代币将无法再卖入该池。请只投入你承受得起损失的资金。</li>}
             <li>合约可能存在尚未被发现的缺陷。</li>
           </ul>
         ),
@@ -468,9 +468,9 @@ export const DOCS_ZH: DocPage[] = [
     lead: "最常被问到的问题，简短回答。",
     sections: [
       { id: "curve", title: "有联合曲线吗？", body: <p>没有。代币直接进入 Uniswap v4 资金池，从第一个区块起就在那里交易。</p> },
-      PERMANENT
+      ...(UNSAID ? [] : [PERMANENT
         ? { id: "locked", title: "发射流动性可以被提取吗？", body: <p>不可以。它由工厂合约持有，而该合约没有任何可以取出它的函数。见<D to="pool-and-liquidity">资金池与流动性</D>。</p> }
-        : { id: "locked", title: "流动性锁定了吗？", body: <p>没有。平台可以随时提取代币的发射流动性。见<D to="pool-and-liquidity">资金池与流动性</D>和<D to="risks">风险披露</D>。</p> },
+        : { id: "locked", title: "流动性锁定了吗？", body: <p>没有。平台可以随时提取代币的发射流动性。见<D to="pool-and-liquidity">资金池与流动性</D>和<D to="risks">风险披露</D>。</p> }]),
       { id: "cost", title: "发射需要多少钱？", body: <p>Gas，以及你选择开盘买入时的买入金额。表单会在你签名之前显示总额。</p> },
       { id: "earn", title: "创建者能赚多少？", body: <p>{base} 交易手续费的 {FEES.creatorPct}%，如果代币设有创建者费用，还包括全部创建者费用。见<D to="fees">费用</D>。</p> },
       { id: "change", title: "发射后可以修改我的代币吗？", body: <p>不可以。名称、代号、费用和选项都在发射交易中固定下来。见<D to="what-is-fixed">哪些是固定的</D>。</p> },

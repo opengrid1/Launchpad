@@ -28,8 +28,13 @@ export type Deployment = {
   explorerUrl: string;
   /** The coin gas is paid in, where it is not ETH: X Layer's is OKB. Optional. */
   native?: { name: string; symbol: string };
-  /** "permanent": the factory has no way to take launch liquidity out (PadFactoryPermanent). Left out: it can be recovered by the admin. */
-  liquidity?: "permanent";
+  /**
+   * What the docs say about launch liquidity. Left out: it is not locked and the platform can withdraw it (the
+   * factory with the admin's recovery). "permanent": nobody can withdraw it (PadFactoryPermanent). "unsaid": the
+   * docs say neither. That is for a test deployment that is about to be replaced by the permanent factory and that
+   * nobody is sent to; it must not stay once the site is shared.
+   */
+  liquidity?: "permanent" | "unsaid";
   startBlock: number;
   admin: Address;
   cronWallet: Address;
