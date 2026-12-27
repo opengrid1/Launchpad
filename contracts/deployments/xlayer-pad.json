@@ -37,5 +37,14 @@
     "MemoryHook": "0xD1Ca3b09f49FEE55649c7E17DC72Df5553A92d26",
     "BuilderCode": "0xF36321ABE32e3E7034cE8De6CA6F48865d144880",
     "VelocityFee": "0x7B6324178Fbc8273EC2C47345bf7d5De2d0b3Bd8"
-  }
+  },
+  "testTokens": [
+    {
+      "name": "Dokex Test",
+      "symbol": "DTEST",
+      "token": "0x2422162A4F3c667137eD0f625d06625DfE95D1d3",
+      "tx": "0x875a2d4e9f4361cf639219c6fa48a157376fd26182525dda2522a9e4244b1f3e",
+      "block": 79622369
+    }
+  ]
 }
