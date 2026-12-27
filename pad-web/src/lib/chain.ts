@@ -39,14 +39,18 @@ const RECORD = String(import.meta.env.VITE_RECORD ?? "") === "1";
 
 // A public RPC has bad minutes: every read may fall over to the deployment's second RPC, and comes back by itself.
 // With two, a failed request goes to the other at once and the pair is tried again; alone, one retries itself.
-// Ink's public RPC refuses a batch of more than 100 calls, so a page that reads many things at once (every holder
-// of a token, say) sends them in batches of 50.
-const one = (u: string, retryCount: number) => http(u, { batch: { batchSize: 50 }, retryCount, timeout: 12_000 });
+// An RPC refuses a batch that is too large: Ink's public one takes 100 calls, X Layer's only 10. A page that reads
+// many things at once (every holder of a token, say) sends them in batches the deployment's RPC accepts.
+const one = (u: string, retryCount: number) => http(u, { batch: { batchSize: dep.rpcBatch ?? 50 }, retryCount, timeout: 12_000 });
+// Where the chain has Multicall3 and the deployment names it, reads made in the same moment travel as one call
+// through it, so a page costs a handful of requests instead of dozens.
+const together = !DEMO && !RECORD && dep.multicall ? { multicall: { wait: 16 } } : undefined;
 const both = (first: string, second?: string) => (second && second !== first ? fallback([one(first, 0), one(second, 0)], { retryCount: 2 }) : one(first, 2));
 
 /** Reads go straight to the chain's RPC. */
 export const pc = createPublicClient({
   chain,
+  batch: together,
   transport: DEMO ? custom({ request: replay as never }) : RECORD ? custom({ request: record as never }) : both(url, dep.logsRpcUrl),
 });
 
@@ -54,7 +58,7 @@ export const pc = createPublicClient({
  * Event history is read here. Public RPCs cap how many blocks one request may cover, and the caps differ:
  * a deployment can name a second RPC with a wider one. Preview and recording builds use the one client.
  */
-export const lc = DEMO || RECORD || !dep.logsRpcUrl ? pc : createPublicClient({ chain, transport: both(dep.logsRpcUrl, url) });
+export const lc = DEMO || RECORD || !dep.logsRpcUrl ? pc : createPublicClient({ chain, batch: together, transport: both(dep.logsRpcUrl, url) });
 
 const tooWide = (e: unknown) => /range|limit|max|too many|exceed/i.test(String((e as Error)?.message ?? e));
 

@@ -147,12 +147,18 @@ export const NETS: Record<number, typeof INK & {
   pairs: typeof INK_PAIRS; routes: typeof INK_ROUTES;
   /** The coin gas is paid in, where it is not ETH. */
   native?: { name: string; symbol: string };
+  /** How many calls the RPC accepts in one batch, where it is fewer than the website's usual 50. */
+  rpcBatch?: number;
+  /** Multicall3, where the website should send its reads through it. */
+  multicall?: string;
 }> = {
   196: {
     // X Layer's public RPCs answer event queries over 100 blocks at most
     ...XLAYER, name: "X Layer", rpcUrl: "https://rpc.xlayer.tech", logsRpcUrl: "https://xlayerrpc.okx.com",
     explorerUrl: "https://www.oklink.com/x-layer", blockTime: 1, logsRange: 100, pairs: XLAYER_PAIRS, routes: {},
     native: { name: "OKB", symbol: "OKB" },
+    // and take 10 calls in a batch: the website sends its reads through Multicall3 instead
+    rpcBatch: 10, multicall: "0xcA11bde05977b3631167028862bE2a173976CA11",
   },
   57073: {
     ...INK, name: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", logsRpcUrl: "https://rpc-qnd.inkonchain.com",

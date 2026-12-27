@@ -45,5 +45,7 @@
     "VelocityFee": "0x7B6324178Fbc8273EC2C47345bf7d5De2d0b3Bd8"
   },
   "routes": {},
-  "hidden": []
+  "hidden": [],
+  "rpcBatch": 10,
+  "multicall": "0xcA11bde05977b3631167028862bE2a173976CA11"
 }

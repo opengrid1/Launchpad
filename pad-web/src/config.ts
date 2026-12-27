@@ -14,6 +14,10 @@ export type Deployment = {
   blockTime?: number;
   /** How many blocks one event query may cover on the history RPC (9,000 when left out). */
   logsRange?: number;
+  /** How many calls the RPC accepts in one batch (50 when left out). X Layer's take 10. */
+  rpcBatch?: number;
+  /** Multicall3 on this chain. When named, reads made together go out as one call through it. */
+  multicall?: Address;
   explorerUrl: string;
   /** The coin gas is paid in, where it is not ETH: X Layer's is OKB. Optional. */
   native?: { name: string; symbol: string };
@@ -92,6 +96,7 @@ export const chain: Chain = defineChain({
   // the second one is offered to a wallet too, so a trade can still be sent when the first is down
   rpcUrls: { default: { http: [String(import.meta.env.VITE_RPC_URL ?? dep.rpcUrl), ...(dep.logsRpcUrl ? [dep.logsRpcUrl] : [])] } },
   blockExplorers: dep.explorerUrl ? { default: { name: "Explorer", url: dep.explorerUrl } } : undefined,
+  contracts: dep.multicall ? { multicall3: { address: dep.multicall } } : undefined,
 });
 
 /** The chain's own coin, which gas is paid in: ETH, or OKB on X Layer. */
