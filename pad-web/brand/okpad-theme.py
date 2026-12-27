@@ -1,18 +1,17 @@
 # Writes src/skins/okpad.css: Okpad's colours on top of Launchlab's layout rules.
 #
-# Okpad is black and white with one acid lime. Launchlab's stylesheet names most colours as variables, which are
+# Okpad is black and white, with no colour of its own: white on black, black on white. Launchlab's stylesheet names most colours as variables, which are
 # set here by hand; the rest it writes directly (the violet of a glow, a gradient, a shadow). Each rule that does
-# is repeated here under .skin-okpad with only those declarations, the violet turned to lime where it is bright
-# and to a plain grey where it is dark or dull. Run again whenever launchlab.css changes:
+# is repeated here under .skin-okpad with only those declarations, the violet turned to white or a light grey where
+# it is bright and to a dark grey where it is dark or dull. Run again whenever launchlab.css changes:
 #   python3 pad-web/brand/okpad-theme.py
 import re, colorsys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "src", "skins", "launchlab.css")
 OUT = os.path.join(HERE, "..", "src", "skins", "okpad.css")
-LIME_HUE = 74 / 360
 
 HEAD = '''/*
- * Okpad. Launchlab's pages in black and white with one acid lime, for X Layer.
+ * Okpad. Launchlab's pages in black and white, for X Layer.
  * Written by brand/okpad-theme.py: change it there, not here.
  * The page carries both .skin-launchlab (the layout) and .skin-okpad (these colours).
  */
@@ -27,10 +26,10 @@ HEAD = '''/*
   --ink-2: #4a4a48;
   --ink-3: #8a8a86;
   --accent: #0b0b0b;
-  --accent-ink: #0b0b0b;
+  --accent-ink: #ffffff;
   --accent-text: #0b0b0b;
-  --accent-fill: #c5f82a;
-  --accent-soft: #eef7cf;
+  --accent-fill: #0b0b0b;
+  --accent-soft: #e9e9e5;
   --night: #0a0a0a;
   --night-2: #181818;
   --up: #07996a;
@@ -51,25 +50,31 @@ HEAD = '''/*
   --ink: #f4f4f2;
   --ink-2: #a8a8a4;
   --ink-3: #747470;
-  --accent: #c5f82a;
+  --accent: #ffffff;
   --accent-ink: #0b0b0b;
-  --accent-text: #c5f82a;
-  --accent-fill: #c5f82a;
-  --accent-soft: rgba(197, 248, 42, 0.14);
+  --accent-text: #ffffff;
+  --accent-fill: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.12);
 }
 '''
 
 TAIL = '''
-/* By hand: where lime replaces violet, what is written on it turns black. */
-.skin-okpad .btn.primary, .skin-okpad .lab-cta, .skin-okpad .lab-hero-cta .btn.primary, .skin-okpad .lab-hero-cta { background: #c5f82a; color: #0b0b0b; }
-.skin-okpad .btn.primary:hover:not(:disabled), .skin-okpad .lab-cta:hover, .skin-okpad .lab-hero-cta .btn.primary:hover, .skin-okpad .lab-hero-cta:hover { background: #d4ff4d; color: #0b0b0b; }
-.skin-okpad .btn.primary svg, .skin-okpad .lab-cta svg { color: #0b0b0b; }
+/* By hand. The bar and the hero are dark in both themes, so what is pressed there is white with black words.
+   Elsewhere a main button is black on the light theme and white on the dark one. */
+.skin-okpad .lab-cta, .skin-okpad .lab-hero-cta .btn.primary, .skin-okpad .lab-hero-cta { background: #ffffff; color: #0b0b0b; box-shadow: none; }
+.skin-okpad .lab-cta:hover, .skin-okpad .lab-hero-cta .btn.primary:hover, .skin-okpad .lab-hero-cta:hover { background: #dcdcdc; color: #0b0b0b; box-shadow: none; }
+.skin-okpad .lab-cta svg, .skin-okpad .lab-hero-cta svg { color: #0b0b0b; }
+.skin-okpad .btn.primary { background: #0b0b0b; color: #ffffff; box-shadow: none; }
+.skin-okpad .btn.primary:hover:not(:disabled) { background: #2a2a2a; color: #ffffff; box-shadow: none; }
+.skin-okpad[data-theme="dark"] .btn.primary { background: #ffffff; color: #0b0b0b; }
+.skin-okpad[data-theme="dark"] .btn.primary:hover:not(:disabled) { background: #dcdcdc; color: #0b0b0b; }
 .skin-okpad .lab-top-in { background: #0e0e0e; }
 .skin-okpad[data-theme="dark"] .lab-top-in { background: #161616; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
 .skin-okpad[data-theme="dark"] .lab-top-in.scrolled { background: #1c1c1c; }
 .skin-okpad[data-theme="dark"] .lab-foot { background: #0d0d0d; }
 .skin-okpad .lab-mark { filter: none; }
-.skin-okpad ::selection { background: #c5f82a; color: #0b0b0b; }
+.skin-okpad ::selection { background: #0b0b0b; color: #ffffff; }
+.skin-okpad[data-theme="dark"] ::selection { background: #ffffff; color: #0b0b0b; }
 
 /* The language, in the bar: a pill like the network's, and a short list under it. The bar is dark in both themes. */
 .skin-okpad .lab-langpick { position: relative; flex: none; }
@@ -115,8 +120,8 @@ def violet(c):
 def remap(c):
     (r, g, b), a = parse(c)
     h, l, s = colorsys.rgb_to_hls(r, g, b)
-    if s > 0.45 and l >= 0.3:  # a bright violet: the same weight of lime
-        r, g, b = colorsys.hls_to_rgb(LIME_HUE, max(l, 0.5) if l < 0.86 else l, 0.92)
+    if s > 0.45 and l >= 0.3:  # a bright violet: white, or a light grey for its darker steps
+        r = g = b = min(1.0, 0.5 + (l - 0.3) * 1.1)
     else:  # dark or dull: grey of the same lightness, a touch darker where it was a night-violet
         k = l * (0.82 if l < 0.3 else 1)
         r = g = b = k

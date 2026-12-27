@@ -18,9 +18,9 @@ const labDark = () => typeof document !== "undefined" && document.documentElemen
 /** Launchlab has a light and a dark theme: each colour is read at the moment a chart is drawn. */
 const labChart = {
   get mode(): "light" | "dark" { return labDark() ? "dark" : "light"; },
-  up: "#0aa672", down: "#e5484d", area: OK ? "150,190,20" : "113,50,245", load: OK ? "#c5f82a" : "#7132f5", volUp: "rgba(10,166,114,0.32)", volDown: "rgba(229,72,77,0.32)",
+  up: "#0aa672", down: "#e5484d", area: OK ? "150,150,150" : "113,50,245", load: OK ? "#8a8a86" : "#7132f5", volUp: "rgba(10,166,114,0.32)", volDown: "rgba(229,72,77,0.32)",
   get pane() { return OK ? (labDark() ? "#070707" : "#f5f5f3") : labDark() ? "#0c0d12" : "#f5f5f7"; },
-  get line() { return OK ? (labDark() ? "#c5f82a" : "#161616") : labDark() ? "#a98bff" : "#6a2df0"; },
+  get line() { return OK ? (labDark() ? "#ffffff" : "#161616") : labDark() ? "#a98bff" : "#6a2df0"; },
   get css() { return OK ? (labDark() ? "/tv-theme-ok-dark.css" : "/tv-theme-ok.css") : labDark() ? "/tv-theme-lab-dark.css" : "/tv-theme-lab.css"; },
   get grid() { return labDark() ? "rgba(255,255,255,0.06)" : "rgba(10,12,20,0.06)"; },
   get text() { return labDark() ? "#7f828d" : "#8b8e98"; },
