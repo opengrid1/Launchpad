@@ -46,5 +46,12 @@
       "tx": "0x875a2d4e9f4361cf639219c6fa48a157376fd26182525dda2522a9e4244b1f3e",
       "block": 79622369
     }
-  ]
+  ],
+  "officialToken": {
+    "name": "dokex.fun",
+    "symbol": "DOKEX",
+    "token": "0x0DCD659FBB84086a5bD3912925795606C619Ec03",
+    "tx": "0x78a7757f9b9d8d798488bddc54c2f9202e9adb4ed4e89352cc70a70c5c638040",
+    "block": 79625504
+  }
 }
