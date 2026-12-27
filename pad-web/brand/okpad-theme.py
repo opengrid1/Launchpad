@@ -104,9 +104,18 @@ TAIL = '''
 .skin-okpad .lab-theme.is-auto .lab-theme-stage::after { display: none !important; }
 /* The mark is white with nothing around it: on a light ground it is drawn as its opposite. */
 .skin-okpad .lab-theme-stage .lab-mark { mix-blend-mode: difference; }
-/* The name in the bar: capitals, set a little apart, the way a system mark is. */
-.skin-okpad .lab-word { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.92em; }
-.skin-okpad .lab-brand .lab-mark, .skin-okpad .lab-top-in .lab-mark { border-radius: 0; }
+/* The lockup in the bar, as on the banner: the name in Geist at its heaviest, in capitals, and the mark exactly as
+   tall as those capitals, on their baseline, a third of a capital away. (16px and so on are for a browser without
+   the cap unit.) */
+.skin-okpad .lab-brand { font: 900 28px/1 "Geist Variable", var(--display); align-items: baseline; gap: 0.36cap; height: auto; padding: 12px 8px 12px 4px; }
+/* clip, not hidden: a box that hides its overflow stands on its bottom edge and not on its letters' baseline */
+.skin-okpad .lab-word { font: inherit; text-transform: uppercase; letter-spacing: 0.02em; overflow: clip; }
+.skin-okpad .lab-top .lab-mark, .skin-okpad .lab-brand .lab-mark { width: 20px; height: 20px; width: 1cap; height: 1cap; border-radius: 0; }
+.skin-okpad .lab-top-in.pinned .lab-word { margin-left: -0.36cap; }
+@media (max-width: 720px) { .skin-okpad .lab-brand { font-size: 24px; } .skin-okpad .lab-top .lab-mark, .skin-okpad .lab-brand .lab-mark { width: 17px; height: 17px; width: 1cap; height: 1cap; } }
+@media (max-width: 360px) { .skin-okpad .lab-brand { font-size: 21px; } }
+/* The large name in the footer is set in the same face. */
+.skin-okpad .lab-foot-mark { font-family: "Geist Variable", var(--display); }
 /* The light that follows the pointer along the bar: fainter, so it reads as a sheen and not as fog. */
 .skin-okpad .lab-glow { opacity: calc(var(--go, 0) * 0.45); }
 /* Cards: a hairline that brightens under the pointer. */

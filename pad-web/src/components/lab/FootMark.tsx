@@ -30,11 +30,11 @@ export function LabFootMark({ lines }: { lines: string[] }) {
       off.width = w; off.height = h;
       const o = off.getContext("2d", { willReadFrequently: true });
       if (!o) return;
-      const family = getComputedStyle(canvas).fontFamily, n = lines.length, lead = 0.84;
-      o.font = `700 200px ${family}`;
+      const family = getComputedStyle(canvas).fontFamily, n = lines.length, lead = 0.84, weight = OK ? 900 : 700;
+      o.font = `${weight} 200px ${family}`;
       const widest = Math.max(1, ...lines.map((t) => o.measureText(t).width));
       const size = Math.min((200 * w) / widest, h / (lead * (n - 1) + 0.8));
-      o.font = `700 ${size}px ${family}`;
+      o.font = `${weight} ${size}px ${family}`;
       o.textBaseline = "alphabetic";
       o.fillStyle = "#000";
       const base = h - size * 0.06;
