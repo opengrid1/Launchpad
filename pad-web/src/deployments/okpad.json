@@ -56,6 +56,5 @@
   "fallbackRpcUrls": [
     "https://xlayer.drpc.org",
     "/api/rpc"
-  ],
-  "liquidity": "unsaid"
+  ]
 }

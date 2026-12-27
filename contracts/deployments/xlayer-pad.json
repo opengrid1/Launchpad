@@ -50,8 +50,18 @@
   "officialToken": {
     "name": "dokex.fun",
     "symbol": "DOKEX",
+    "token": "0x26C5bA4eFd6124ef6E7Fde629186cE0aa46B81e1",
+    "tx": "0x97904172e5e6eaa2b7977e943dd607ee6bd85a8591f78e284e1b7e6be0627949",
+    "block": 79631431,
+    "creator": "0x9a2dFac3f8DE11BeAcA361f1d91cc6F8FAbf15Be",
+    "tradeFee": "3% (1% base + 2% creator fee), the creator's share to the creator"
+  },
+  "earlierOfficialToken": {
+    "name": "dokex.fun",
+    "symbol": "DOKEX",
     "token": "0x0DCD659FBB84086a5bD3912925795606C619Ec03",
     "tx": "0x78a7757f9b9d8d798488bddc54c2f9202e9adb4ed4e89352cc70a70c5c638040",
-    "block": 79625504
+    "block": 79625504,
+    "note": "launched first with fees shared with holders; hidden on the site, never announced"
   }
 }
