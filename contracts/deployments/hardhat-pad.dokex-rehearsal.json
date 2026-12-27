@@ -1,0 +1,41 @@
+{
+  "chainId": 196,
+  "model": "pad: one v4 hook, 25 modules + pool-only + multi-pair, 1% base split creator/platform, admin-managed liquidity",
+  "factory": "PadFactory",
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "keeper": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "startBlock": 79620644,
+  "platformBps": 2000,
+  "startMcapUsd8": "500000000000",
+  "launchFee": "0",
+  "contracts": {
+    "hookDeployer": "0x1291Be112d480055DaFd8a610b7d1e203891C274",
+    "hook": "0x0D8baA0eEB57EA3a179907219865a0AF06c520CC",
+    "bank": "0xb7278A61aa25c888815aFC32Ad3cC52fF24fE575",
+    "factory": "0x2E2Ed0Cfd3AD2f1d34481277b3204d807Ca2F8c2",
+    "router": "0x172076E0166D1F9Cc711C77Adf8488051744980C",
+    "furnace": "0x21dF544947ba3E8b3c32561399E88B52Dc8b2823",
+    "floorVault": "0xCD8a1C3ba11CF5ECfa6267617243239504a98d90",
+    "holderVault": "0x82e01223d51Eb87e16A03E24687EDF0F294da6f1",
+    "buybackVault": "0x2bdCC0de6bE1f7D2ee689a0342D76F52E8EFABa3",
+    "evolve": "0x7969c5eD335650692Bc04293B07F5BF2e7A673C0",
+    "dao": "0x7bc06c482DEAd17c0e297aFbC32f6e63d3846650",
+    "coinDeployer": "0xc351628EB244ec633d5f21fBD6621e1a683B1181",
+    "agentPass": "0xFD471836031dc5108809D173A067e8486B9047A3",
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "weth": "0xe538905cf8410324e03A5A23C1c177a474D59b2b",
+    "lens": "0x2B0d36FACD61B71CC05ab8F3D2355ec3631C0dd5"
+  },
+  "plugins": {
+    "GatedBuy": "0xcbEAF3BDe82155F56486Fb5a1072cb8baAf547cc",
+    "AgentGate": "0x1429859428C0aBc9C2C47C8Ee9FBaf82cFA0F20f",
+    "NftStrategy": "0xB0D4afd8879eD9F52b28595d31B441D079B2Ca07",
+    "FeeForward": "0x162A433068F51e18b7d13932F27e66a3f99E6890",
+    "BossRaid": "0x922D6956C99E12DFeB3224DEA977D0939758A1Fe",
+    "KingOfHill": "0x5081a39b8A5f0E35a8D959395a630b68B74Dd30f",
+    "AthBreaker": "0x1fA02b2d6A771842690194Cf62D91bdd92BfE28d",
+    "MemoryHook": "0xdbC43Ba45381e02825b14322cDdd15eC4B3164E6",
+    "BuilderCode": "0x04C89607413713Ec9775E14b954286519d836FEf",
+    "VelocityFee": "0x4C4a2f8c81640e47606d3fd77B353E87Ba015584"
+  }
+}

@@ -43,5 +43,7 @@
   },
   "routes": {},
   "hidden": [],
-  "liquidity": "permanent"
+  "logsRpcUrl": "https://xlayerrpc.okx.com",
+  "blockTime": 1,
+  "logsRange": 100
 }

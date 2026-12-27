@@ -90,6 +90,30 @@ export const BASE = {
 };
 
 /**
+ * X Layer (chain 196). Gas is paid in OKB, so the wrapped coin the launchpad pairs with is WOKB, and the feed is
+ * OKB/USD. Each address below was read on chain: the token's symbol and decimals, and the feed's description
+ * and latest answer.
+ */
+export const XLAYER = {
+  chainId: 196,
+  poolManager: "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+  weth: "0xe538905cf8410324e03A5A23C1c177a474D59b2b", // WOKB
+  ethUsdFeed: "0x4Ff345b18a2bF894F8627F41501FBf30d5C5e7BE", // Chainlink OKB / USD
+  admin: INK.admin,
+  keeper: INK.keeper,
+};
+
+/**
+ * Pair assets on X Layer the deploy lists, beside OKB: the three dollars that Uniswap v4 trades most there, each
+ * with its Chainlink USD feed. Tokenized stocks have feeds on X Layer too and can be listed later by the admin.
+ */
+export const XLAYER_PAIRS: typeof INK_PAIRS = [
+  { symbol: "USD₮0", address: "0x779Ded0c9e1022225f8E0630b35a9b54bE713736", decimals: 6, feed: "0x673b428Fd1df93a6F77fA7ea1F8eeD8A4Ff36b9f", usd: 1, kind: "stable" },
+  { symbol: "USDG", address: "0x4ae46a509F6b1D9056937BA4500cb143933D2dc8", decimals: 6, feed: "0x385C6bDDE06b0E438319bF4ddBfFe51C521ABf3D", usd: 1, kind: "stable" },
+  { symbol: "USDC", address: "0xB6CEceAB302E2E4948951eE7843FC24E92933061", decimals: 6, feed: "0xB8a08c178D96C315FbFB5661ABD208477391BC40", usd: 1, kind: "stable" },
+];
+
+/**
  * Where a Base launch keeps its liquidity: as a standard Uniswap v4 position NFT in a third-party locker
  * (GoPlus's UniV4LiquidityLocker, source verified on Basescan), under the locker's fee plan with no flat fee.
  */
@@ -121,7 +145,15 @@ export const seedable = (pairs: { address: string; usd: number; feed: string }[]
 export const NETS: Record<number, typeof INK & {
   name: string; rpcUrl: string; logsRpcUrl: string; explorerUrl: string; blockTime: number; logsRange: number;
   pairs: typeof INK_PAIRS; routes: typeof INK_ROUTES;
+  /** The coin gas is paid in, where it is not ETH. */
+  native?: { name: string; symbol: string };
 }> = {
+  196: {
+    // X Layer's public RPCs answer event queries over 100 blocks at most
+    ...XLAYER, name: "X Layer", rpcUrl: "https://rpc.xlayer.tech", logsRpcUrl: "https://xlayerrpc.okx.com",
+    explorerUrl: "https://www.oklink.com/x-layer", blockTime: 1, logsRange: 100, pairs: XLAYER_PAIRS, routes: {},
+    native: { name: "OKB", symbol: "OKB" },
+  },
   57073: {
     ...INK, name: "Ink", rpcUrl: "https://rpc-gel.inkonchain.com", logsRpcUrl: "https://rpc-qnd.inkonchain.com",
     explorerUrl: "https://explorer.inkonchain.com", blockTime: 1, logsRange: 9_000, pairs: INK_PAIRS, routes: INK_ROUTES,

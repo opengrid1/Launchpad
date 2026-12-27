@@ -22,7 +22,7 @@ const SKINS = {
   okpad: {
     name: "Dokex", url: "https://dokex.vercel.app", icon: "/icon-ok.png", touch: "/icon-ok.png", theme: "#070707",
     desc: "Launch a token on X Layer in one step. It trades on Uniswap v4 from the same block.",
-    image: "https://dokex.vercel.app/brand/okpad-og.png", card: "summary_large_image", x: "",
+    image: "https://dokex.vercel.app/brand/okpad-og.png", card: "summary_large_image", x: "@dokex_fun",
   },
 } as const;
 const asked = process.env.VITE_SKIN;

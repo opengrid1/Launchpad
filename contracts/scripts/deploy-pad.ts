@@ -117,6 +117,9 @@ async function main() {
   if (!tag && NETS[chainId] && network.name !== "hardhat" && network.name !== "localhost") {
     const site = {
       chainId, chainName: net.name, rpcUrl: net.rpcUrl, logsRpcUrl: net.logsRpcUrl, explorerUrl: net.explorerUrl, blockTime: net.blockTime, logsRange: net.logsRange,
+      ...(net.native ? { native: net.native } : {}),
+      // a factory that cannot take launch liquidity out: the website's docs say so
+      ...(process.env.PAD_FACTORY === "PadFactoryPermanent" ? { liquidity: "permanent" } : {}),
       startBlock: out.startBlock, admin, cronWallet: keeper, officialCoin: ethers.ZeroAddress,
       contracts: s.addresses, plugins: s.plugins,
       routes: Object.fromEntries(Object.values(net.routes).map((r) => [r.asset.toLowerCase(), r.hops])),

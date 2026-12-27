@@ -65,7 +65,7 @@ export const BRAND = OK
   ? {
     name: String(import.meta.env.VITE_BRAND_NAME ?? "Dokex"),
     tagline: "Launch a token on X Layer in one step. Straight into Uniswap v4.",
-    x: String(import.meta.env.VITE_BRAND_X ?? ""),
+    x: String(import.meta.env.VITE_BRAND_X ?? "https://x.com/dokex_fun"),
   }
   : LAB
   ? {

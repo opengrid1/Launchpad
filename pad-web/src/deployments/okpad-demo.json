@@ -51,6 +51,5 @@
   "native": {
     "name": "OKB",
     "symbol": "OKB"
-  },
-  "liquidity": "permanent"
+  }
 }
