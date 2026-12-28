@@ -28,7 +28,8 @@ export function How() {
         <p>Selling is never blocked. At the floor, a wall of {BRAND.native} in the pool buys everything at a fixed price. It works anywhere the pool trades, even if this site is offline.</p>
 
         <h2 id="fees">Fees</h2>
-        <p>Every buy and every sell pays {RULES.baseFeePct}%: {RULES.floorFeePct}% strengthens the floor and {RULES.platformFeePct}% goes to {BRAND.name}. The creator can add 0 to {RULES.maxCreatorFeePct}% at launch, never more and never later.</p>
+        <p>Every buy and every sell pays {RULES.feePct}%: {RULES.floorFeePct}% strengthens the floor, {RULES.creatorFeePct}% goes to the token's creator and {RULES.platformFeePct}% goes to {BRAND.name}. The fee is the same for every token. Nobody can raise it, not the creator and not {BRAND.name}.</p>
+        <p>Buying and then selling at the same price costs about {(100 * (1 - (1 - RULES.feePct / 100) ** 2)).toFixed(1)}% in fees.</p>
 
         <h2>What is different here</h2>
         <ul>
@@ -41,7 +42,7 @@ export function How() {
           <li>It does not follow the top. After a big run it can sit far below the high.</li>
           <li>It is set in {BRAND.native}. If {BRAND.native} drops, its dollar value drops too.</li>
           <li>It does not refund your buy. If you buy far above it, you can lose the difference, plus fees.</li>
-          <li>Selling pays the token's fee too, so at the floor you receive the floor price minus {RULES.baseFeePct}% to {RULES.baseFeePct + RULES.maxCreatorFeePct}%.</li>
+          <li>Selling pays the token's fee too, so at the floor you receive the floor price minus {RULES.feePct}%.</li>
           <li>The contracts are new. Until they are audited, treat the floor as a design goal, not a guarantee.</li>
         </ul>
 

@@ -10,10 +10,11 @@ export const BRAND = {
 
 export const RULES = {
   supply: 1_000_000_000,
-  baseFeePct: 2, // 1% to the floor, 1% to the platform
+  // One flat trade fee for every token, split three ways. The three parts must add up to feePct.
+  feePct: 3,
   floorFeePct: 1,
   platformFeePct: 1,
-  maxCreatorFeePct: 3,
+  creatorFeePct: 1,
   floorStepPct: 25,
   priceBufferX: 1.56,
   creatorFirstBuyCapPct: 3,

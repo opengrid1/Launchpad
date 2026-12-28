@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BRAND, RULES } from "../brand";
-import { SAMPLE_BNB_USD, change24, dropToFloor, feePct, findToken, latest, nextFloor, now, type Token as T } from "../data/demo";
+import { SAMPLE_BNB_USD, change24, dropToFloor, findToken, latest, nextFloor, now, type Token as T } from "../data/demo";
 import { ago, bnb, compact, dateTime, pct, price, short, shortLong, usd } from "../lib/format";
 import { Avatar, Dot } from "../components/Avatar";
 import { Chart } from "../components/Chart";
@@ -162,23 +162,23 @@ export function TokenPage() {
           <dl className="kv lined">
             <div><dt>24h volume</dt><dd>{usd(t.vol24)}</dd></div>
             <div><dt>24h trades</dt><dd>{t.trades24}</dd></div>
-            <div><dt>Trade fee</dt><dd>{feePct(t)}%</dd></div>
+            <div><dt>Trade fee</dt><dd>{RULES.feePct}%</dd></div>
             <div><dt>Creator</dt><dd><Dot seed={t.creator} /> <span className="mono">{shortLong(t.creator)}</span></dd></div>
             <div><dt>Supply</dt><dd>{RULES.supply.toLocaleString("en-US")}</dd></div>
             <div><dt>Launched</dt><dd>{dateTime(t.createdAt)}</dd></div>
           </dl>
 
           <div className="pays">
-            <div className="pays-head"><b>What a trade pays</b><strong>{feePct(t)}%</strong></div>
+            <div className="pays-head"><b>What a trade pays</b><strong>{RULES.feePct}%</strong></div>
             <div className="split">
               <i className="f" style={{ flex: RULES.floorFeePct }} />
               <i className="p" style={{ flex: RULES.platformFeePct }} />
-              {t.creatorFeePct > 0 && <i className="c" style={{ flex: t.creatorFeePct }} />}
+              <i className="c" style={{ flex: RULES.creatorFeePct }} />
             </div>
             <ul>
               <li><i className="f" />To the floor<span className="mono">{RULES.floorFeePct}%</span></li>
               <li><i className="p" />To the platform<span className="mono">{RULES.platformFeePct}%</span></li>
-              {t.creatorFeePct > 0 && <li><i className="c" />To the creator<span className="mono">{t.creatorFeePct}%</span></li>}
+              <li><i className="c" />To the creator<span className="mono">{RULES.creatorFeePct}%</span></li>
             </ul>
           </div>
         </aside>
@@ -195,7 +195,7 @@ function TradeSheet({ t, onClose }: { t: T; onClose: () => void }) {
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [raw, setRaw] = useState("");
   const l = latest(t);
-  const fee = feePct(t) / 100;
+  const fee = RULES.feePct / 100;
   const amount = Number(raw) > 0 ? Number(raw) : 0;
   const tokenPrice = l.mcap / RULES.supply; // BNB per token
   const out = side === "buy" ? (amount * (1 - fee)) / tokenPrice : amount * tokenPrice * (1 - fee);
@@ -227,7 +227,7 @@ function TradeSheet({ t, onClose }: { t: T; onClose: () => void }) {
         )}
         <dl className="kv quote">
           <div><dt>You get about</dt><dd>{amount ? (side === "buy" ? compact(out) + " " + t.symbol : bnb(out) + " " + BRAND.native) : "–"}</dd></div>
-          <div><dt>Trade fee</dt><dd>{feePct(t)}%</dd></div>
+          <div><dt>Trade fee</dt><dd>{RULES.feePct}%</dd></div>
           {side === "buy" && <div><dt>Worth at the floor, after fees</dt><dd>{amount ? `${bnb(worst)} ${BRAND.native} (−${pct(1 - worst / amount, 0)})` : "–"}</dd></div>}
         </dl>
         <p className="fine">Sample estimate before price impact. {side === "buy" ? "The floor line is what this buy would return if you sold it at the floor right away." : "Selling is never blocked. At the floor you get the floor price minus the fee."}</p>

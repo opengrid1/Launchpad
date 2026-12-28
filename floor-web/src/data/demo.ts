@@ -14,7 +14,6 @@ export type Token = {
   description: string;
   creator: string;
   createdAt: number;
-  creatorFeePct: number;
   hue: number;
   official?: boolean;
   series: Point[];
@@ -60,20 +59,19 @@ type Seed = {
   ageHours: number;
   drift: number;
   vol: number;
-  creatorFeePct: number;
   hue: number;
   official?: boolean;
 };
 
 const SEEDS: Seed[] = [
-  { name: "Launchlab", symbol: "LAB", description: "The platform token. Sample entry for the preview.", seed: 11, ageHours: 52, drift: 0.0085, vol: 0.05, creatorFeePct: 0, hue: 262, official: true },
-  { name: "LabCat", symbol: "LABCAT", description: "A cat that lives in the lab.", seed: 23, ageHours: 47, drift: 0.004, vol: 0.06, creatorFeePct: 1, hue: 24 },
-  { name: "Potion", symbol: "POTION", description: "Drink at your own risk.", seed: 37, ageHours: 40, drift: 0.0035, vol: 0.055, creatorFeePct: 1, hue: 286 },
-  { name: "Bedrock", symbol: "ROCK", description: "Named after the floor it stands on.", seed: 41, ageHours: 31, drift: 0.006, vol: 0.045, creatorFeePct: 2, hue: 200 },
-  { name: "Yellow Brick", symbol: "BRICK", description: "", seed: 53, ageHours: 22, drift: 0.001, vol: 0.07, creatorFeePct: 0, hue: 46 },
-  { name: "Night Shift", symbol: "NIGHT", description: "For the ones still awake.", seed: 67, ageHours: 15, drift: 0.003, vol: 0.065, creatorFeePct: 3, hue: 232 },
-  { name: "Staircase", symbol: "STEP", description: "One step at a time.", seed: 71, ageHours: 9, drift: 0.005, vol: 0.05, creatorFeePct: 1, hue: 158 },
-  { name: "Fresh Mint", symbol: "MINT", description: "", seed: 89, ageHours: 2, drift: 0.002, vol: 0.035, creatorFeePct: 0, hue: 172 },
+  { name: "Launchlab", symbol: "LAB", description: "The platform token. Sample entry for the preview.", seed: 11, ageHours: 52, drift: 0.0085, vol: 0.05, hue: 262, official: true },
+  { name: "LabCat", symbol: "LABCAT", description: "A cat that lives in the lab.", seed: 23, ageHours: 47, drift: 0.004, vol: 0.06, hue: 24 },
+  { name: "Potion", symbol: "POTION", description: "Drink at your own risk.", seed: 37, ageHours: 40, drift: 0.0035, vol: 0.055, hue: 286 },
+  { name: "Bedrock", symbol: "ROCK", description: "Named after the floor it stands on.", seed: 41, ageHours: 31, drift: 0.006, vol: 0.045, hue: 200 },
+  { name: "Yellow Brick", symbol: "BRICK", description: "", seed: 53, ageHours: 22, drift: 0.001, vol: 0.07, hue: 46 },
+  { name: "Night Shift", symbol: "NIGHT", description: "For the ones still awake.", seed: 67, ageHours: 15, drift: 0.003, vol: 0.065, hue: 232 },
+  { name: "Staircase", symbol: "STEP", description: "One step at a time.", seed: 71, ageHours: 9, drift: 0.005, vol: 0.05, hue: 158 },
+  { name: "Fresh Mint", symbol: "MINT", description: "", seed: 89, ageHours: 2, drift: 0.002, vol: 0.035, hue: 172 },
 ];
 
 function build(s: Seed): Token {
@@ -142,7 +140,6 @@ function build(s: Seed): Token {
     description: s.description,
     creator,
     createdAt,
-    creatorFeePct: s.creatorFeePct,
     hue: s.hue,
     official: s.official,
     series,
@@ -162,7 +159,6 @@ export const TOKENS: Token[] = SEEDS.map(build);
 export const now = () => NOW;
 export const latest = (t: Token) => t.series[t.series.length - 1];
 export const nextFloor = (t: Token) => latest(t).floor * (1 + RULES.floorStepPct / 100);
-export const feePct = (t: Token) => RULES.baseFeePct + t.creatorFeePct;
 export const dropToFloor = (t: Token) => 1 - latest(t).floor / latest(t).mcap;
 
 export function change24(t: Token) {

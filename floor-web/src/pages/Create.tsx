@@ -11,7 +11,6 @@ export function Create() {
   const [name, setName] = useState("");
   const [ticker, setTicker] = useState("");
   const [about, setAbout] = useState("");
-  const [fee, setFee] = useState(0);
   const [first, setFirst] = useState("");
   const [img, setImg] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -51,7 +50,7 @@ export function Create() {
           <dl className="kv plain">
             <div><dt>Supply</dt><dd>{RULES.supply.toLocaleString("en-US")}</dd></div>
             <div><dt>Opening market cap</dt><dd>{usd(OPENING_CAP_BNB)}</dd></div>
-            <div><dt>Trade fee</dt><dd>{RULES.baseFeePct + fee}%</dd></div>
+            <div><dt>Trade fee</dt><dd>{RULES.feePct}%</dd></div>
             <div className="sum"><dt>You send</dt><dd>{firstBuy ? first : 0} {BRAND.native}</dd></div>
           </dl>
         </div>
@@ -69,14 +68,6 @@ export function Create() {
             <textarea value={about} maxLength={600} rows={3} placeholder="Optional" onChange={(e) => setAbout(e.target.value)} />
           </Field>
 
-          <div className="field">
-            <div className="field-top"><span>Your fee on each trade</span><span>on top of the {RULES.baseFeePct}%</span></div>
-            <div className="seg wide" role="group" aria-label="Creator fee">
-              {Array.from({ length: RULES.maxCreatorFeePct + 1 }, (_, i) => (<button type="button" key={i} className={fee === i ? "on" : ""} aria-pressed={fee === i} onClick={() => setFee(i)}>{i}%</button>))}
-            </div>
-            <p className="hint">Set once at launch. It cannot be raised later.</p>
-          </div>
-
           <Field label={`Your first buy, in ${BRAND.native}`} count={`up to ${capBnb.toFixed(3)}`} error={errors.first}>
             <input inputMode="decimal" value={first} placeholder="Optional" onChange={(e) => setFirst(e.target.value.replace(/[^0-9.]/g, ""))} />
           </Field>
@@ -85,7 +76,7 @@ export function Create() {
         </div>
       </form>
       <p className="create-note">
-        Every token: <b>{RULES.supply.toLocaleString("en-US")}</b> supply, all of it in the pool · <b>{RULES.baseFeePct}%</b> trade fee, half of it to the floor · the creator's first buy is capped at <b>{RULES.creatorFirstBuyCapPct}%</b> of the supply. These are the planned rules and can change before the contracts are final.
+        Every token: <b>{RULES.supply.toLocaleString("en-US")}</b> supply, all of it in the pool · <b>{RULES.feePct}%</b> trade fee: {RULES.floorFeePct}% to the floor, {RULES.creatorFeePct}% to you, {RULES.platformFeePct}% to the platform · the creator's first buy is capped at <b>{RULES.creatorFirstBuyCapPct}%</b> of the supply. These are the planned rules and can change before the contracts are final.
       </p>
     </main>
   );

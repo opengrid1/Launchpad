@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { BRAND } from "../brand";
-import { TOKENS, change24, dropToFloor, feePct, latest, now, type Token } from "../data/demo";
+import { TOKENS, change24, dropToFloor, latest, now, type Token } from "../data/demo";
 import { ago, pct, short, usd } from "../lib/format";
 import { Avatar, Dot } from "../components/Avatar";
 import { Spark } from "../components/Chart";
@@ -114,7 +114,6 @@ function Card({ t }: { t: Token }) {
       <div className="card-foot">
         <Dot seed={t.creator} />
         <span className="mono">{short(t.creator)}</span>
-        <span className="tag">{feePct(t)}% fee</span>
         <span className="grow" />
         <span>{ago(t.createdAt, now())}</span>
       </div>
