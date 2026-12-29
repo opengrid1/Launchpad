@@ -16,7 +16,7 @@ const FACTORY = ethers.getAddress("0xca5f000000000000000000000000000000000000");
 const PAD = ethers.getAddress("0x00000000000000000000000000000000f100f10a");
 const SCENARIO = ethers.getAddress("0x00000000000000000000000000000000f100f1ab");
 const CALLER = ethers.getAddress("0x00000000000000000000000000000000f100f1ca");
-const START_TICK = 192900;
+const START_TICK = Number(process.env.START_TICK || 192900);
 
 async function main() {
   const name = process.env.NET || "mainnet";
