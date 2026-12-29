@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { A, BRAND, DEMO, FEES, LIVE } from "../config";
+import { A, BRAND, DEMO, FEES, LIVE, dep } from "../config";
 import { LAB_SNIPE } from "../components/launch/LabForm";
 import { lang } from "./i18n";
 import { LIMITS } from "./launch";
@@ -397,6 +397,23 @@ const DOCS_EN: DocPage[] = [
             <li>Claim the fees the token has earned them, at any time.</li>
             <li>Nothing else: a token has no creator switch after launch.</li>
           </ul>
+        ),
+      },
+      {
+        id: "platform", title: "The platform can", body: (
+          <>
+            <ul>
+              <li>Pause new launches and open them again. Tokens already launched keep trading.</li>
+              <li>Choose where the platform's {FEES.platformPct}% of the trade fee is sent.</li>
+              <li>Approve, re-price or retire a pair asset. Tokens already priced in it keep trading.</li>
+              <li>Switch off an add-on contract of the hook that turns out to be faulty. Pools keep trading without it.</li>
+              <li>Set which token the buyback buys, and its pace.</li>
+            </ul>
+            <p>
+              All of this is done from one wallet, the platform admin: {addr(dep.admin)}. That wallet is fixed in the contracts and cannot be replaced.
+              {PERMANENT ? " It has no way to withdraw a token's launch liquidity, to change a token's fees or to move anyone's tokens." : " It cannot change a token's fees or move anyone's tokens."}
+            </p>
+          </>
         ),
       },
       ...(PERMANENT || UNSAID ? [] : [{

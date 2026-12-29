@@ -30,7 +30,11 @@ const base = SKINS[asked === "bluepad" ? "bluepad" : asked === "launchlab" ? "la
 // A link preview needs addresses that answer. A build served from somewhere other than the site's own domain
 // (a preview on a vercel.app address) names that place in VITE_SITE_URL, and its tags point there.
 const at = (process.env.VITE_SITE_URL ?? "").replace(/\/+$/, "");
-const skin = at ? { ...base, url: at, image: base.image.replace(base.url, at) } : base;
+const placed = at ? { ...base, url: at, image: base.image.replace(base.url, at) } : base;
+// A site under another name on the same skin: VITE_BRAND_NAME is the name the pages show (src/config.ts) and the
+// name in these tags; VITE_BRAND_X is its X account (a profile address or a handle), named in the card.
+const handle = (process.env.VITE_BRAND_X ?? "").replace(/\/+$/, "").split("/").pop()?.replace(/^@/, "");
+const skin = { ...placed, ...(process.env.VITE_BRAND_NAME ? { name: process.env.VITE_BRAND_NAME } : {}), ...(handle ? { x: `@${handle}` } : {}) };
 // the size of the link-preview picture, where it is known: it lets a preview be laid out before the picture loads
 const sized = /\/(launchlab|okpad)-og\.png$/.test(skin.image) ? { w: 1200, h: 630, alt: `${skin.name}: ${skin.desc}` } : null;
 const head = [

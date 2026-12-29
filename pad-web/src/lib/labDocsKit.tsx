@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { DEMO, FEES, chain, dep, explorer } from "../config";
+import { DEMO, FEES, PERMANENT, chain, dep, explorer } from "../config";
 import { pct } from "./format";
 import { LIMITS } from "./launch";
 import { OK } from "./skin";
@@ -16,7 +16,7 @@ export const net = DEMO && !OK ? "Ink" : chain.name;
 /** The coin gas is paid in, and that most tokens are bought with: ETH, or OKB on X Layer. */
 export const coin = chain.nativeCurrency.symbol;
 /** Whether this deployment's factory has no way to take launch liquidity out. The docs say which. */
-export const PERMANENT = dep.liquidity === "permanent";
+export { PERMANENT };
 /** The docs say nothing either way about withdrawing launch liquidity: a test deployment about to be replaced. */
 export const UNSAID = dep.liquidity === "unsaid";
 export const base = pct(FEES.baseBps), creatorCut = pct((FEES.baseBps * FEES.creatorPct) / 100), platformCut = pct((FEES.baseBps * FEES.platformPct) / 100);

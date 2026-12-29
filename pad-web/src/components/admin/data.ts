@@ -1,5 +1,5 @@
 import type { Address, Hex } from "viem";
-import { A, PLUGINS, ZERO, dep } from "../../config";
+import { A, PERMANENT, PLUGINS, ZERO, dep } from "../../config";
 import { bankAbi, coinAbi, erc20Abi, factoryAbi, furnaceAbi, holderAbi, hookAbi } from "../../abi";
 import { lc, pc, ranged } from "../../lib/chain";
 import { loadCoins, type Coin } from "../../lib/coins";
@@ -33,7 +33,7 @@ export async function loadInfo(): Promise<Info> {
     pc.readContract({ ...factory, functionName: "INITIAL_MARKET_CAP_USD_8" }),
     pc.readContract({ ...factory, functionName: "LAUNCH_FEE" }),
   ]);
-  const lpLock = await pc.readContract({ ...factory, functionName: "lpLock" }).then(Number).catch(() => null);
+  const lpLock = PERMANENT ? null : await pc.readContract({ ...factory, functionName: "lpLock" }).then(Number).catch(() => null);
   return {
     admin, owner, hook, bank, router, feeRecipient, paused, platformBps: Number(platformBps), ethUsd: Number(ethUsd8) / 1e8,
     totalCoins: Number(total), startMcapUsd: Number(startMcap) / 1e8, launchFee, lpLock,
@@ -106,7 +106,7 @@ export async function loadAdminCoins(): Promise<AdminCoin[]> {
   for (let offset = PAGE; offset < first.total; offset += PAGE) coins.push(...(await loadCoins(offset, PAGE)).coins);
   const totals = await Promise.all(coins.map((c) =>
     pc.readContract({ address: A.bank, abi: bankAbi, functionName: "platformFeesTotal", args: [c.address] }).catch(() => 0n)));
-  const unlocks = await Promise.all(coins.map((c) =>
+  const unlocks = PERMANENT ? coins.map(() => 0) : await Promise.all(coins.map((c) =>
     pc.readContract({ ...factory, functionName: "lpUnlockAt", args: [c.address] }).then(Number).catch(() => 0)));
   return coins.map((c, i) => {
     const waiting = c.markets.reduce((s, m) => s + m.platformFees, 0n);

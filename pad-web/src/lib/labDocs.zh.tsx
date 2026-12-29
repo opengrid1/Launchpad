@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { A, BRAND, DEMO, FEES, LIVE } from "../config";
+import { A, BRAND, DEMO, FEES, LIVE, dep } from "../config";
 import { LAB_SNIPE } from "../components/launch/LabForm";
 import { LIMITS } from "./launch";
 import { PATHS } from "./paths";
@@ -391,6 +391,23 @@ export const DOCS_ZH: DocPage[] = [
             <li>随时领取代币为其赚取的费用。</li>
             <li>除此之外没有别的：发射之后，代币没有任何创建者开关。</li>
           </ul>
+        ),
+      },
+      {
+        id: "platform", title: "平台可以", body: (
+          <>
+            <ul>
+              <li>暂停新的发射，并重新开放。已发射的代币照常交易。</li>
+              <li>决定平台那 {FEES.platformPct}% 的交易费发往何处。</li>
+              <li>批准、重新定价或停用某个计价资产。已用它计价的代币照常交易。</li>
+              <li>关闭 Hook 合约中出现故障的附加合约。资金池在没有它的情况下照常交易。</li>
+              <li>设定回购买入哪个代币，以及回购的节奏。</li>
+            </ul>
+            <p>
+              以上操作都由同一个钱包完成，即平台管理员：{addr(dep.admin)}。该钱包已写入合约，无法更换。
+              {PERMANENT ? "它无法提取代币的发射流动性，无法更改代币的费用，也无法转走任何人的代币。" : "它无法更改代币的费用，也无法转走任何人的代币。"}
+            </p>
+          </>
         ),
       },
       ...(PERMANENT || UNSAID ? [] : [{

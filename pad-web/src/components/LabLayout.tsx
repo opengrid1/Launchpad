@@ -24,7 +24,7 @@ const Wordmark = () => <span className="lab-word">{BRAND.name}</span>;
 
 /** The name as the footer draws it: one word to a line. */
 // Launchlab is two words on two lines; Dokex is one word on one
-const FOOT_NAME = OK ? ["DOKEX"] : ["Launch", "lab"];
+const FOOT_NAME = OK ? [BRAND.name.toUpperCase()] : ["Launch", "lab"];
 /** The language, in the bar: the one in use, and a short list to change it. */
 function LangPick() {
   const [open, setOpen] = useState(false);

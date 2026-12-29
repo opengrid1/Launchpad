@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { A, FEES, LIVE, ZERO, chain } from "../config";
+import { A, FEES, LIVE, PERMANENT, ZERO, chain } from "../config";
 import { factoryAbi } from "../abi";
 import { Coins } from "../components/admin/Coins";
 import { loadAdminCoins, loadFly, loadInfo, loadPairs, loadPlugins } from "../components/admin/data";
@@ -53,7 +53,9 @@ export function Admin() {
           </div>
           <p className="muted small mt-s">
             {chain.name}. Liquidity is held by the launchpad contract.{" "}
-            {info?.lpLock ? `It is locked for the first ${span(info.lpLock)} after a launch. After that the admin can remove it.` : "It is not locked: the admin can remove it."}
+            {PERMANENT
+              ? "It is locked for good: the contract has no function that takes it out, for the admin or anyone else."
+              : info?.lpLock ? `It is locked for the first ${span(info.lpLock)} after a launch. After that the admin can remove it.` : "It is not locked: the admin can remove it."}
           </p>
         </div>
         {!w.address && <Button kind="primary" disabled={w.connecting} onClick={() => connect()}>Connect wallet</Button>}
@@ -126,7 +128,7 @@ export function Admin() {
           </Card>
         </div>
 
-        {info?.lpLock != null && (
+        {!PERMANENT && info?.lpLock != null && (
           <Card
             title="Liquidity lock"
             right={<Badge kind="accent">{span(info.lpLock)}</Badge>}

@@ -73,6 +73,9 @@ export const blocksIn = (seconds: number) => Math.ceil(seconds / (dep.blockTime 
 export const A = dep.contracts;
 export const PLUGINS = dep.plugins;
 
+/** This deployment's factory has no function that takes launch liquidity out (PadFactoryPermanent). */
+export const PERMANENT = dep.liquidity === "permanent";
+
 /** False until the contracts are deployed and ink.json is filled. */
 export const LIVE = A.factory !== ZERO && A.lens !== ZERO;
 

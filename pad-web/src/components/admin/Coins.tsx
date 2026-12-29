@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { A } from "../../config";
+import { A, PERMANENT } from "../../config";
 import { factoryAbi, holderAbi } from "../../abi";
 import { Addr, Badge, Button, Card, CoinLogo, Empty, Field, Input, Modal, Notice, Seg, Skeleton } from "../ui";
 import { amount, isAddress, num, units } from "../../lib/format";
@@ -123,7 +123,7 @@ export function Coins({ coins, isAdmin, error }: { coins?: AdminCoin[]; isAdmin:
         </div>
         <p className="hint" style={{ marginTop: -6 }}>
           Collect fees sends a coin's platform share to the fee recipient. Push rewards pays every holder their unclaimed share in the pair asset, to their own wallet.
-          Anyone can run those two and only pays gas. Recover LP and Pool-only off are for the admin only, and neither can be undone.
+          Anyone can run those two and only pays gas. {PERMANENT ? "Pool-only off is for the admin only, and cannot be undone. Launch liquidity cannot be taken out by anyone." : "Recover LP and Pool-only off are for the admin only, and neither can be undone."}
         </p>
         <div className="row wrap mt">
           <div className="grow" style={{ minWidth: 200, maxWidth: 380 }}>
@@ -184,7 +184,7 @@ export function Coins({ coins, isAdmin, error }: { coins?: AdminCoin[]; isAdmin:
                           {has(c.modules, M.HOLDER_AIRDROP) && (
                             <Button small title="Finds the holders from the coin's transfers and pays each one their unclaimed rewards" onClick={() => pushRewards(c)}>Push rewards</Button>
                           )}
-                          {left > 0
+                          {PERMANENT ? null : left > 0
                             ? <Button small disabled title={`This coin's launch liquidity is locked until ${new Date(c.unlockAt * 1000).toLocaleTimeString()}`}>Locked {left >= 3600 ? `${Math.ceil(left / 3600)}h` : `${Math.ceil(left / 60)}m`}</Button>
                             : <Button small kind="danger" disabled={!isAdmin || empty} title={why ?? "Removes a share of this coin's launch liquidity"} onClick={() => setRecover(c)}>Recover LP</Button>}
                           {c.poolOnly && (
