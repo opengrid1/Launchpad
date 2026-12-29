@@ -20,7 +20,7 @@
   "hookBitmap": 5,
   "launchesPaused": false,
   "lpLock": 0,
-  "tokens": 1,
+  "tokens": 2,
   "fees": "0",
   "launched": [
     {
@@ -40,6 +40,25 @@
       "floorStep": 0,
       "sqrtPriceX96": "756814611484469586907537648009636",
       "lpUnlockAt": 1798562244,
+      "creatorBalance": "0"
+    },
+    {
+      "token": "0xCa520000000000000000006c834b38ddCf6241e8",
+      "name": "floorlab.fun",
+      "symbol": "FLOORLAB",
+      "decimals": 18,
+      "totalSupply": "1000000000000000000000000000",
+      "supplyCap": "1000000000000000000000000000",
+      "contractURI": "https://launchlab-bnb.vercel.app/tokens/floorlab.json",
+      "isCAS20": true,
+      "creator": "0xaEC3A7c1304e0bb727E7E542Bc68407FFf8b1691",
+      "poolId": "0xb7925a7a43cc79d61fe998720e57e02b64e616299ddb03d3d30d56a323342412",
+      "launchTx": "0xc69c3618ccb7b3cacb948bea7ca6005aaf0d4630677520573a9d79cdd815fad8",
+      "block": 142218212,
+      "gasUsed": "1008891",
+      "floorStep": 0,
+      "sqrtPriceX96": "756814611484469586907537648009636",
+      "lpUnlockAt": 1798566387,
       "creatorBalance": "0"
     }
   ]
