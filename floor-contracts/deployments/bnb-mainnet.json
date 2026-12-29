@@ -20,6 +20,27 @@
   "hookBitmap": 5,
   "launchesPaused": false,
   "lpLock": 0,
-  "tokens": 0,
-  "fees": "0"
+  "tokens": 1,
+  "fees": "0",
+  "launched": [
+    {
+      "token": "0xCA520000000000000000000Bdb955E68B00bD5Ca",
+      "name": "floor",
+      "symbol": "FLOOR",
+      "decimals": 18,
+      "totalSupply": "1000000000000000000000000000",
+      "supplyCap": "1000000000000000000000000000",
+      "contractURI": "https://launchlab-bnb.vercel.app/tokens/floor.json",
+      "isCAS20": true,
+      "creator": "0xaEC3A7c1304e0bb727E7E542Bc68407FFf8b1691",
+      "poolId": "0x59af69f33c09e3f725655b8477739b09f4e4de4f43026ee6bc142d8d6f30c50d",
+      "launchTx": "0x21564e184fe580217e2638dcb30449b0c19623d5353735c9d4f6ca721cb3d10a",
+      "block": 142209008,
+      "gasUsed": "1025835",
+      "floorStep": 0,
+      "sqrtPriceX96": "756814611484469586907537648009636",
+      "lpUnlockAt": 1798562244,
+      "creatorBalance": "0"
+    }
+  ]
 }
