@@ -64,7 +64,7 @@ type Seed = {
 };
 
 const SEEDS: Seed[] = [
-  { name: "Launchlab", symbol: "LAB", description: "The platform token. Sample entry for the preview.", seed: 11, ageHours: 52, drift: 0.0085, vol: 0.05, hue: 262, official: true },
+  { name: "Floorlab", symbol: "LAB", description: "The platform token. Sample entry for the preview.", seed: 11, ageHours: 52, drift: 0.0085, vol: 0.05, hue: 262, official: true },
   { name: "LabCat", symbol: "LABCAT", description: "A cat that lives in the lab.", seed: 23, ageHours: 47, drift: 0.004, vol: 0.06, hue: 24 },
   { name: "Potion", symbol: "POTION", description: "Drink at your own risk.", seed: 37, ageHours: 40, drift: 0.0035, vol: 0.055, hue: 286 },
   { name: "Bedrock", symbol: "ROCK", description: "Named after the floor it stands on.", seed: 41, ageHours: 31, drift: 0.006, vol: 0.045, hue: 200 },

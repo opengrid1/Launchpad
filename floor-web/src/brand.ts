@@ -1,7 +1,7 @@
 // One place for the name, chain and fixed launch rules shown across the site.
 export const BRAND = {
-  name: "Launchlab",
-  wordmark: ["Launch", "lab"] as const,
+  name: "Floorlab",
+  wordmark: ["Floor", "lab"] as const,
   chain: "BNB Chain",
   chainShort: "BNB",
   native: "BNB",
