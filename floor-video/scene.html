@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floorlab: how it works</title>
+<style>
+@font-face { font-family: "Sora"; src: url("../floor-web/node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; }
+@font-face { font-family: "Jakarta"; src: url("../floor-web/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+:root { --night: #0a0c13; --ink: #f3f3f5; --ink2: #a6a9b4; --ink3: #72757f; --line: rgba(255,255,255,.09); --panel: #12141c; --cap: #9d7cf5; --floor: #27b381; --creator: #e0a24a; --accent: #8257ee; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; overflow: hidden; background: var(--night); color: var(--ink); font-family: "Jakarta", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+#stage { position: relative; width: 1080px; height: 1350px; overflow: hidden; background: var(--night); }
+#glow { position: absolute; left: 0; right: 0; bottom: 0; height: 240px; background: linear-gradient(to top, #8257ee 0, #4a26ad 26px, rgba(36,21,92,.85) 70px, rgba(19,14,44,0) 240px); }
+#dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(255,255,255,.055) 1.4px, transparent 1.8px); background-size: 30px 30px; }
+#bar { position: absolute; top: 56px; left: 64px; right: 64px; display: flex; align-items: center; gap: 14px; }
+#bar img { width: 52px; height: 52px; }
+#bar b { font: 700 30px "Sora"; letter-spacing: -0.04em; }
+#bar span { margin-left: auto; font-size: 22px; color: var(--ink2); }
+#prog { position: absolute; top: 132px; left: 64px; right: 64px; height: 4px; border-radius: 2px; background: var(--line); }
+#prog i { display: block; height: 100%; border-radius: 2px; background: var(--cap); width: 0; }
+.scene { position: absolute; left: 64px; right: 64px; top: 190px; bottom: 150px; opacity: 0; }
+.chip { display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 999px; background: rgba(157,124,245,.16); color: #cdbcff; font-size: 22px; font-weight: 600; }
+h1 { font: 700 68px/1.06 "Sora"; letter-spacing: -0.045em; margin-top: 26px; }
+.sub { font-size: 31px; line-height: 1.42; color: var(--ink2); margin-top: 26px; max-width: 900px; }
+.sub b { color: var(--ink); font-weight: 600; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 32px; }
+
+/* title + end */
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.center img { width: 190px; height: 190px; }
+.center .name { font: 700 104px/1 "Sora"; letter-spacing: -0.05em; margin-top: 30px; }
+.center .tag { font: 600 44px/1.2 "Sora"; letter-spacing: -0.035em; margin-top: 30px; color: #cdbcff; }
+.center .small { font-size: 28px; color: var(--ink2); margin-top: 26px; }
+
+/* launch */
+#pool { margin-top: 90px; padding: 52px; }
+#pool .lab { font-size: 24px; color: var(--ink2); display: flex; justify-content: space-between; }
+#pool .lab b { color: var(--ink); font: 700 30px "Sora"; letter-spacing: -0.03em; }
+#split { display: flex; gap: 6px; height: 120px; margin-top: 36px; }
+#split i { display: block; height: 100%; border-radius: 16px; width: 0; }
+#split .a { background: var(--cap); }
+#split .b { background: rgba(255,255,255,.16); }
+#poolkey { display: flex; gap: 6px; margin-top: 28px; font-size: 29px; color: var(--ink2); }
+#poolkey div b { display: block; color: var(--ink); font: 700 56px "Sora"; letter-spacing: -0.04em; }
+.note { margin-top: 60px; font-size: 30px; color: var(--ink2); display: flex; align-items: center; gap: 16px; }
+.note i { width: 12px; height: 12px; border-radius: 50%; background: var(--cap); flex: none; }
+
+/* fee */
+#feebar { display: flex; gap: 8px; height: 76px; margin-top: 96px; }
+#feebar i { flex: 1; border-radius: 14px; }
+.cards { display: flex; gap: 20px; margin-top: 36px; }
+.fcard { flex: 1; padding: 48px 30px 54px; }
+.fcard b { display: block; font: 700 112px/1 "Sora"; letter-spacing: -0.05em; }
+.fcard span { display: block; margin-top: 22px; font-size: 30px; color: var(--ink2); }
+.fcard em { display: block; font-style: normal; font: 700 39px "Sora"; letter-spacing: -0.035em; color: var(--ink); margin-top: 4px; }
+.fcard u { display: block; width: 44px; height: 8px; border-radius: 4px; margin-bottom: 26px; text-decoration: none; }
+
+/* chart */
+#chart { position: absolute; left: 64px; right: 64px; top: 520px; height: 480px; opacity: 0; }
+#chart svg { position: absolute; inset: 0; overflow: visible; }
+.tag2 { position: absolute; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 14px; border-radius: 999px; background: #1b1e29; border: 1px solid rgba(255,255,255,.14); font-size: 22px; font-weight: 600; white-space: nowrap; transform: translateY(-50%); }
+.tag2 i { width: 12px; height: 12px; border-radius: 50%; }
+.tag2 i.sq { border-radius: 3px; }
+#legend { position: absolute; left: 28px; top: 22px; display: flex; gap: 26px; font-size: 22px; color: var(--ink2); }
+#legend span { display: inline-flex; align-items: center; gap: 10px; }
+#legend u { display: block; width: 30px; height: 0; border-top: 4px solid var(--cap); text-decoration: none; }
+#legend u.d { border-top: 4px dashed var(--floor); }
+#stepc { position: absolute; right: 28px; top: 16px; font-size: 22px; color: var(--ink2); text-align: right; }
+#stepc b { font: 700 34px "Sora"; letter-spacing: -0.04em; color: var(--ink); margin-left: 8px; }
+.checks { position: absolute; left: 64px; right: 64px; top: 1030px; }
+.check { display: flex; align-items: flex-start; gap: 18px; font-size: 28px; line-height: 1.35; color: var(--ink); margin-top: 16px; }
+.check i { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--floor); margin-top: 2px; display: grid; place-items: center; }
+.check i svg { width: 22px; height: 22px; }
+
+/* risks */
+.risk { display: flex; gap: 24px; align-items: flex-start; padding: 32px 32px; margin-top: 22px; }
+.risk i { flex: none; width: 54px; height: 54px; border-radius: 16px; background: rgba(224,162,74,.16); display: grid; place-items: center; }
+.risk b { display: block; font: 700 35px/1.15 "Sora"; letter-spacing: -0.035em; }
+.risk span { display: block; font-size: 27px; line-height: 1.4; color: var(--ink2); margin-top: 8px; }
+.foot { margin-top: 34px; font-size: 26px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="dots"></div>
+  <div id="glow"></div>
+  <div id="bar"><img src="../floor-web/public/brand/mark.png" alt=""><b>Floorlab</b><span>How it works</span></div>
+  <div id="prog"><i></i></div>
+
+  <div class="scene" id="s1" style="top:0;bottom:0">
+    <div class="center">
+      <img src="../floor-web/public/brand/mark.png" alt="">
+      <div class="name">Floorlab</div>
+      <div class="tag">Every token stands on a floor</div>
+      <div class="small">A token launchpad on BNB Chain</div>
+    </div>
+  </div>
+
+  <div class="scene" id="s2">
+    <span class="chip">1 · Launch</span>
+    <h1 id="s2h">One transaction launches the token</h1>
+    <p class="sub" id="s2p"><b>1,000,000,000</b> tokens go straight into the token's own Uniswap v4 pool. The creator gets none for free.</p>
+    <div class="panel" id="pool">
+      <div class="lab"><span>In the pool at launch</span><b>100% of the supply</b></div>
+      <div id="split"><i class="a"></i><i class="b"></i></div>
+      <div id="poolkey">
+        <div id="k1" style="flex:30"><b>30%</b>on the curve</div>
+        <div id="k2" style="flex:70"><b>70%</b>held back for higher prices</div>
+      </div>
+    </div>
+    <div class="note" id="s2n"><i></i>The creator's first buy is capped at 3% of the supply.</div>
+  </div>
+
+  <div class="scene" id="s3">
+    <span class="chip">2 · Trade</span>
+    <h1 id="s3h">Every buy and sell pays 3%</h1>
+    <p class="sub" id="s3p">The fee is the same for every token, and nobody can raise it.</p>
+    <div id="feebar"><i id="fb1" style="background:var(--floor)"></i><i id="fb2" style="background:var(--creator)"></i><i id="fb3" style="background:#e9e9ee"></i></div>
+    <div class="cards">
+      <div class="panel fcard" id="fc1"><u style="background:var(--floor)"></u><b>1%</b><span>goes to</span><em>the floor</em></div>
+      <div class="panel fcard" id="fc2"><u style="background:var(--creator)"></u><b>1%</b><span>goes to</span><em>the creator</em></div>
+      <div class="panel fcard" id="fc3"><u style="background:#e9e9ee"></u><b>1%</b><span>goes to</span><em>the platform</em></div>
+    </div>
+    <div class="note" id="s3n"><i></i>Buying and selling at the same price costs about 5.9% in fees.</div>
+  </div>
+
+  <div class="scene" id="s4">
+    <span class="chip">3 · The floor</span>
+    <h1>The floor only moves up</h1>
+    <p class="sub">The BNB that buyers pay stays in the pool, behind a floor price.</p>
+  </div>
+
+  <div class="scene" id="s5">
+    <span class="chip">4 · Selling</span>
+    <h1>If everyone sells, the price stops at the floor</h1>
+  </div>
+
+  <div class="panel" id="chart">
+    <div id="legend"><span><u></u>Price</span><span><u class="d"></u>Floor</span></div>
+    <div id="stepc">Floor step<b id="stepn">0</b></div>
+    <svg id="svg" width="952" height="480" viewBox="0 0 952 480">
+      <defs>
+        <clipPath id="clip"><rect id="cliprect" x="0" y="0" width="0" height="480"/></clipPath>
+        <linearGradient id="capfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9d7cf5" stop-opacity=".22"/><stop offset="1" stop-color="#9d7cf5" stop-opacity="0"/></linearGradient>
+      </defs>
+      <g id="grid"></g>
+      <g clip-path="url(#clip)">
+        <path id="zone" fill="#27b381" opacity=".12"/>
+        <path id="area" fill="url(#capfill)"/>
+        <path id="fline" fill="none" stroke="#27b381" stroke-width="4" stroke-dasharray="12 8" stroke-linejoin="round"/>
+        <path id="pline" fill="none" stroke="#9d7cf5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      </g>
+      <circle id="fdot" r="8" fill="#27b381" stroke="#12141c" stroke-width="3"/>
+      <circle id="pdot" r="8" fill="#9d7cf5" stroke="#12141c" stroke-width="3"/>
+    </svg>
+    <div class="tag2" id="ptag"><i style="background:var(--cap)"></i>Price</div>
+    <div class="tag2" id="ftag"><i class="sq" style="background:var(--floor)"></i><span id="ftxt">Floor</span></div>
+  </div>
+
+  <div class="checks" id="c4">
+    <div class="check" id="ck1"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><span>The pool holds enough BNB to buy back every token at the new level</span></div>
+    <div class="check" id="ck2"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><span>The price has held 1.56× above it, checked twice, five minutes apart</span></div>
+    <div class="check" id="ck3" style="color:#cdbcff;font-weight:600"><span style="margin-left:54px">Then the floor rises 25%. It never moves down.</span></div>
+  </div>
+  <div class="checks" id="c5">
+    <div class="check" id="ck4"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><span>A wall of BNB in the pool buys every token at the floor price</span></div>
+    <div class="check" id="ck5"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><span>Sellers get the floor price, minus the 3% fee</span></div>
+  </div>
+
+  <div class="scene" id="s6">
+    <span class="chip" style="background:rgba(224,162,74,.16);color:#f0c98a">Know this first</span>
+    <h1>What the floor does not do</h1>
+    <div class="panel risk" id="r1"><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e0a24a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2h.01"/></svg></i><div><b>It does not follow the top</b><span>After a big run, the floor can sit far below the high.</span></div></div>
+    <div class="panel risk" id="r2"><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e0a24a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2h.01"/></svg></i><div><b>It does not refund your buy</b><span>Buy far above the floor and you can lose the difference, plus fees.</span></div></div>
+    <div class="panel risk" id="r3"><i><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e0a24a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2h.01"/></svg></i><div><b>It is not locked</b><span>The platform can withdraw the liquidity behind the floor. If it does, the floor is gone.</span></div></div>
+    <p class="foot" id="r4">A floor is not a profit guarantee. Only put in what you can afford to lose.</p>
+  </div>
+
+  <div class="scene" id="s7" style="top:0;bottom:0">
+    <div class="center">
+      <img src="../floor-web/public/brand/mark.png" alt="">
+      <div class="name">Floorlab</div>
+      <div class="tag">Every token stands on a floor</div>
+      <div class="small">BNB Chain · Uniswap v4</div>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const T = { s1: [0, 4.2], s2: [4.2, 12], s3: [12, 20], s4: [20, 34], s5: [34, 43.5], s6: [43.5, 53], s7: [53, 57.5] };
+window.DURATION = 57.5;
+const $ = (id) => document.getElementById(id);
+const cl = (x) => Math.max(0, Math.min(1, x));
+const seg = (t, a, b) => cl((t - a) / (b - a));
+const out3 = (x) => 1 - Math.pow(1 - x, 3);
+const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const vis = (t, [a, b], f = 0.5) => Math.min(out3(seg(t, a, a + f)), 1 - out3(seg(t, b - f, b)));
+function show(el, v, dy = 28) { el.style.opacity = v; el.style.transform = `translateY(${(1 - v) * dy}px)`; }
+const rise = (t, at, d = 0.6) => out3(seg(t, at, at + d));
+
+// ----- chart geometry (built once)
+const S = window.SERIES, W = 952, H = 480, M = { l: 28, r: 290, t: 84, b: 34 };
+const pw = W - M.l - M.r, ph = H - M.t - M.b;
+const maxP = Math.max(...S.pts.map((d) => d.p)) * 1.06;
+const X = (i) => M.l + (i / (S.total - 1)) * pw;
+const Y = (v) => M.t + (1 - v / maxP) * ph;
+let pl = '', fl = '';
+S.pts.forEach((d, i) => { pl += `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(d.p).toFixed(1)}`; fl += i ? `H${X(i).toFixed(1)}V${Y(d.f).toFixed(1)}` : `M${X(0).toFixed(1)},${Y(d.f).toFixed(1)}`; });
+$('pline').setAttribute('d', pl); $('fline').setAttribute('d', fl);
+$('area').setAttribute('d', `${pl}L${X(S.total - 1)},${M.t + ph}L${X(0)},${M.t + ph}Z`);
+$('zone').setAttribute('d', `${fl}V${M.t + ph}H${X(0)}Z`);
+let g = '';
+for (let k = 0; k <= 4; k++) { const y = M.t + (k / 4) * ph; g += `<line x1="${M.l}" x2="${M.l + pw}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`; }
+$('grid').innerHTML = g;
+
+window.setTime = function (t) {
+  $('prog').firstElementChild.style.width = cl(t / window.DURATION) * 100 + '%';
+  const brand = 1 - vis(t, T.s1, 0.5) - vis(t, T.s7, 0.5);
+  $('bar').style.opacity = cl(brand); $('prog').style.opacity = cl(brand);
+
+  // 1 title
+  show($('s1'), vis(t, T.s1), 0);
+  $('s1').querySelector('img').style.transform = `scale(${0.86 + 0.14 * out3(seg(t, 0, 1.2))})`;
+
+  // 2 launch
+  let a = T.s2[0]; const v2 = vis(t, T.s2);
+  $('s2').style.opacity = v2;
+  show($('s2h'), rise(t, a + 0.2)); show($('s2p'), rise(t, a + 0.8)); show($('pool'), rise(t, a + 1.5));
+  const f1 = io(seg(t, a + 2.2, a + 3.2)), f2 = io(seg(t, a + 3.0, a + 4.4));
+  $('split').children[0].style.width = `calc(${30 * f1}% - 3px)`; $('split').children[1].style.width = `calc(${70 * f2}% - 3px)`;
+  show($('k1'), rise(t, a + 2.6), 14); show($('k2'), rise(t, a + 3.6), 14); show($('s2n'), rise(t, a + 5.0));
+
+  // 3 fee
+  a = T.s3[0]; $('s3').style.opacity = vis(t, T.s3);
+  show($('s3h'), rise(t, a + 0.2)); show($('s3p'), rise(t, a + 0.8));
+  ['fb1', 'fb2', 'fb3'].forEach((id, i) => { const k = io(seg(t, a + 1.5 + i * 0.35, a + 2.3 + i * 0.35)); $(id).style.opacity = k; $(id).style.transform = `scaleX(${0.4 + 0.6 * k})`; });
+  ['fc1', 'fc2', 'fc3'].forEach((id, i) => show($(id), rise(t, a + 2.6 + i * 0.7), 40));
+  show($('s3n'), rise(t, a + 5.2));
+
+  // 4 + 5 captions
+  $('s4').style.opacity = vis(t, T.s4); $('s5').style.opacity = vis(t, T.s5);
+  const chartV = Math.min(out3(seg(t, T.s4[0] + 0.9, T.s4[0] + 1.6)), 1 - out3(seg(t, T.s5[1] - 0.5, T.s5[1])));
+  show($('chart'), chartV, 30);
+  // reveal: climb during scene 4, sell-off during scene 5
+  const growEnd = (S.growth - 1) / (S.total - 1);
+  const r = growEnd * io(seg(t, T.s4[0] + 1.8, T.s4[1] - 2.6)) + (1 - growEnd) * io(seg(t, T.s5[0] + 1.3, T.s5[1] - 2.6));
+  const idx = Math.min(S.total - 1, Math.max(0, r * (S.total - 1)));
+  const i0 = Math.floor(idx), i1 = Math.min(S.total - 1, i0 + 1), fr = idx - i0;
+  const cur = { p: S.pts[i0].p + (S.pts[i1].p - S.pts[i0].p) * fr, f: S.pts[i0].f };
+  const cx = X(idx);
+  $('cliprect').setAttribute('width', cx);
+  $('pdot').setAttribute('cx', cx); $('pdot').setAttribute('cy', Y(cur.p));
+  $('fdot').setAttribute('cx', cx); $('fdot').setAttribute('cy', Y(cur.f));
+  const onFloor = (cur.p - cur.f) / maxP * ph < 30;
+  let py = Y(cur.p), fy = Y(cur.f);
+  if (!onFloor && fy - py < 52) { const mid = (py + fy) / 2; py = mid - 26; fy = mid + 26; }
+  $('ptag').style.left = cx + 18 + 'px'; $('ptag').style.top = py + 'px'; $('ptag').style.opacity = onFloor && t > T.s5[0] ? 0 : 1;
+  $('ftag').style.left = cx + 18 + 'px'; $('ftag').style.top = fy + 'px';
+  $('ftxt').textContent = onFloor && t > T.s5[0] ? 'Price at the floor' : 'Floor';
+  $('stepn').textContent = S.steps.filter((s) => s <= idx).length;
+
+  a = T.s4[0]; const c4 = 1 - out3(seg(t, T.s4[1] - 0.5, T.s4[1]));
+  $('c4').style.opacity = c4;
+  show($('ck1'), rise(t, a + 5.0)); show($('ck2'), rise(t, a + 7.0)); show($('ck3'), rise(t, a + 9.2));
+  a = T.s5[0]; $('c5').style.opacity = 1 - out3(seg(t, T.s5[1] - 0.5, T.s5[1]));
+  show($('ck4'), rise(t, a + 3.2)); show($('ck5'), rise(t, a + 5.2));
+
+  // 6 risks
+  a = T.s6[0]; $('s6').style.opacity = vis(t, T.s6);
+  show($('r1'), rise(t, a + 1.0), 36); show($('r2'), rise(t, a + 2.6), 36); show($('r3'), rise(t, a + 4.2), 36); show($('r4'), rise(t, a + 6.0));
+
+  // 7 end
+  show($('s7'), vis(t, [T.s7[0], T.s7[1] + 5]), 0);
+};
+window.setTime(0);
+</script>
+</body>
+</html>
