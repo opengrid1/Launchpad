@@ -154,7 +154,7 @@ export function TokenPage() {
                 <li className={priceOk ? "ok" : ""}><i />Price {priceOk ? "is" : "is not yet"} {RULES.priceBufferX}× above it</li>
               </ul>
             </div>
-            <p className="fine">The floor rises {RULES.floorStepPct}% at a time, and only when both are true. <Link to="/how">How it works</Link></p>
+            <p className="fine">The floor rises {RULES.floorStepPct}% at a time, and only when both are true. The liquidity behind it is not locked: the platform can withdraw it. <Link to="/how#platform">What that means</Link></p>
           </div>
 
           <h2 className="h-side">About</h2>

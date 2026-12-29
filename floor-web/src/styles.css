@@ -314,6 +314,8 @@ a.row:hover { background: rgba(11, 12, 17, 0.025); }
 .how h2 { font: 700 22px var(--display); letter-spacing: -0.04em; margin: 40px 0 10px; scroll-margin-top: 24px; }
 .how p, .how li { font-size: 16px; line-height: 1.6; }
 .how ul { list-style: disc; padding-left: 22px; margin-top: 8px; display: grid; gap: 6px; }
+.how p + p { margin-top: 10px; }
+.how p a { text-decoration: underline; }
 .how .btn { margin-top: 40px; }
 .empty { min-height: 46vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }
 
