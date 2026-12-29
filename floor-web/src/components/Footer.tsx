@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { BRAND } from "../brand";
+import { ADDR, EXPLORER } from "../chain/config";
 
 export function Footer() {
   return (
@@ -16,9 +17,10 @@ export function Footer() {
             <Link to="/create">Create a token</Link>
             <Link to="/how#fees">Fees</Link>
             <Link to="/how#risks">Risks</Link>
+            <a href={`${EXPLORER}/address/${ADDR.pad}`} target="_blank" rel="noreferrer">Contract</a>
           </nav>
           <p className="foot-legal">
-            © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is a noncustodial software interface for launching and trading tokens on {BRAND.chain}. It does not hold your tokens or your keys, and it cannot run or reverse a transaction for you. Tokens are made by their creators, not by {BRAND.name}. They are highly volatile and can lose value fast. A floor is not a profit guarantee: above it, the price can fall hard, and the liquidity behind it is not locked. Listing or ranking a token is not an endorsement. Nothing on this site is financial, legal or tax advice.
+            © {new Date().getFullYear()} {BRAND.name}. {BRAND.name} is a noncustodial software interface for launching and trading tokens on {BRAND.chain}. It does not hold your tokens or your keys, and it cannot run or reverse a transaction for you. Tokens are made by their creators, not by {BRAND.name}. They are highly volatile and can lose value fast. A floor is not a profit guarantee: above it, the price can fall hard, and the liquidity behind it is not locked. The contracts have not been audited. Listing or ranking a token is not an endorsement. Nothing on this site is financial, legal or tax advice.
           </p>
         </div>
       </div>

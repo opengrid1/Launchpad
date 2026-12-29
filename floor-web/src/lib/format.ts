@@ -1,5 +1,3 @@
-import { SAMPLE_BNB_USD } from "../data/demo";
-
 export function compact(n: number, digits = 2) {
   const a = Math.abs(n);
   if (a >= 1e9) return trim(n / 1e9, digits) + "B";
@@ -14,35 +12,34 @@ function trim(n: number, digits: number) {
   return n.toFixed(d);
 }
 
-export const usd = (bnb: number) => (bnb === 0 ? "$0" : "$" + compact(bnb * SAMPLE_BNB_USD));
+/** A BNB amount shown in dollars at `rate` dollars per BNB. Shows a dash until the rate is known. */
+export const usd = (bnbAmount: number, rate: number) => (!rate ? "–" : bnbAmount === 0 ? "$0" : "$" + compact(bnbAmount * rate));
 
 export function bnb(n: number) {
   if (n === 0) return "0";
   if (n >= 100) return compact(n, 2);
   if (n >= 1) return n.toFixed(2);
-  return n.toFixed(3);
+  if (n >= 0.001) return n.toFixed(4);
+  return n.toPrecision(2);
 }
 
-/** Small token prices, written like $0.0₄239 (four zeros after the point). */
+/** Small token prices, written like $0.0₄23 (four zeros after the point). */
 export function price(usdValue: number) {
+  if (!isFinite(usdValue) || usdValue <= 0) return "–";
   if (usdValue >= 0.01) return "$" + usdValue.toFixed(4);
-  const s = usdValue.toFixed(12);
+  const s = usdValue.toFixed(14);
   const frac = s.split(".")[1] ?? "";
   const zeros = frac.match(/^0*/)?.[0].length ?? 0;
   const sig = frac.slice(zeros, zeros + 3);
-  const sub = String(zeros)
-    .split("")
-    .map((c) => "₀₁₂₃₄₅₆₇₈₉"[Number(c)])
-    .join("");
+  const sub = String(zeros).split("").map((c) => "₀₁₂₃₄₅₆₇₈₉"[Number(c)]).join("");
   return `$0.0${sub}${sig}`;
 }
 
 export const pct = (x: number, digits = 1) => (x * 100).toFixed(digits) + "%";
-
 export const short = (a: string) => a.slice(0, 5) + "…" + a.slice(-3);
 export const shortLong = (a: string) => a.slice(0, 6) + "…" + a.slice(-4);
 
-export function ago(t: number, nowMs: number) {
+export function ago(t: number, nowMs = Date.now()) {
   const s = Math.max(0, (nowMs - t) / 1000);
   if (s < 60) return Math.floor(s) + "s";
   if (s < 3600) return Math.floor(s / 60) + "m";
@@ -50,10 +47,5 @@ export function ago(t: number, nowMs: number) {
   return Math.floor(s / 86400) + "d";
 }
 
-export function clock(t: number) {
-  return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-export function dateTime(t: number) {
-  return new Date(t).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
-}
+export const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+export const dateTime = (t: number) => new Date(t).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });

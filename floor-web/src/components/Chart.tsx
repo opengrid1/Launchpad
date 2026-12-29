@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Point } from "../data/demo";
-import { clock, pct, usd } from "../lib/format";
+import type { Point } from "../chain/data";
+import { clock, compact, pct } from "../lib/format";
 
 export const SERIES = { mcap: "#6d3df5", floor: "#0f9d76" };
 
@@ -26,7 +26,9 @@ function ticks(lo: number, hi: number, n: number) {
 }
 
 /** Market cap as a line, the floor as a dashed step line under it. One shared axis. */
-export function Chart({ points, height = 380 }: { points: Point[]; height?: number }) {
+export function Chart({ points, height = 380, rate }: { points: Point[]; height?: number; rate: number }) {
+  // Values are market caps in BNB; show dollars once the rate is known.
+  const usd = (v: number) => (rate ? (v === 0 ? "$0" : "$" + compact(v * rate)) : compact(v) + " BNB");
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
 

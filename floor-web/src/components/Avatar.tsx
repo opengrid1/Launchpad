@@ -1,12 +1,15 @@
-import type { Token } from "../data/demo";
+import { useState } from "react";
 
-/** A token picture. Sample tokens get a generated mark; the platform token uses the brand art. */
-export function Avatar({ token, size }: { token: Token; size: number }) {
-  if (token.official) {
-    return <img className="avatar" src="/brand/pfp.png" alt="" width={size} height={size} style={{ width: size, height: size }} />;
+/** A token picture: the image from its metadata, or a generated mark when there is none or it fails to load. */
+export function Avatar({ token, size }: { token: { address: string; symbol: string; meta?: { image?: string } }; size: number }) {
+  const [broken, setBroken] = useState(false);
+  const image = token.meta?.image;
+  if (image && !broken) {
+    return <img className="avatar" src={image} alt="" width={size} height={size} style={{ width: size, height: size }} onError={() => setBroken(true)} referrerPolicy="no-referrer" />;
   }
-  const h = token.hue;
+  const h = parseInt(token.address.slice(2, 8), 16) % 360;
   const id = "g" + token.address.slice(2, 10);
+  const label = token.symbol.slice(0, 6);
   return (
     <svg className="avatar" width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ width: size, height: size }}>
       <defs>
@@ -17,9 +20,7 @@ export function Avatar({ token, size }: { token: Token; size: number }) {
         </radialGradient>
       </defs>
       <rect width="100" height="100" fill={`url(#${id})`} />
-      <text x="50" y="52" textAnchor="middle" dominantBaseline="central" fontFamily="'Sora Variable', sans-serif" fontWeight="700" fontSize={[34, 34, 34, 34, 30, 24, 20][Math.min(6, token.symbol.length)]} fill="#fff" letterSpacing="-1">
-        {token.symbol.slice(0, 6)}
-      </text>
+      <text x="50" y="52" textAnchor="middle" dominantBaseline="central" fontFamily="'Sora Variable', sans-serif" fontWeight="700" fontSize={[34, 34, 34, 34, 30, 24, 20][Math.min(6, label.length)]} fill="#fff" letterSpacing="-1">{label}</text>
     </svg>
   );
 }

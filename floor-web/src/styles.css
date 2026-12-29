@@ -255,8 +255,11 @@ a.row:hover { background: rgba(11, 12, 17, 0.025); }
 .pays li i { width: 8px; height: 8px; border-radius: 2px; }
 .pays li span { margin-left: auto; color: var(--ink); font-weight: 600; }
 
-.buy-float { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 8; width: min(482px, calc(100vw - 32px)); height: 62px; border-radius: 18px; background: #0ba36b; color: #fff; font: 700 20px var(--display); letter-spacing: -0.02em; box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.92), 0 24px 50px -12px rgba(11, 12, 17, 0.4); }
-.buy-float:hover { background: #099660; }
+.trade-float { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 8; width: min(482px, calc(100vw - 32px)); display: flex; gap: 8px; padding: 8px; border-radius: 26px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 24px 50px -12px rgba(11, 12, 17, 0.4); }
+.trade-float button { height: 58px; border-radius: 18px; color: #fff; font: 700 20px var(--display); letter-spacing: -0.02em; }
+.trade-float .buy { flex: 2; background: #0ba36b; }
+.trade-float .buy:hover { background: #099660; }
+.trade-float .sell { flex: 1; background: var(--ink); }
 
 /* Modal */
 .modal-back { position: fixed; inset: 0; z-index: 40; background: rgba(10, 12, 19, 0.5); display: grid; place-items: center; padding: 16px; backdrop-filter: blur(3px); }
@@ -374,9 +377,36 @@ a.row:hover { background: rgba(11, 12, 17, 0.025); }
   .foot-side { padding-bottom: 8px; order: -1; }
   .foot-legal { margin-top: 28px; }
   .foot-mark { padding-bottom: 40px; }
-  .buy-float { height: 56px; bottom: 16px; }
+  .trade-float { bottom: 14px; }
+  .trade-float button { height: 52px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Live-data states and wallet actions */
+.state-msg { padding: 56px 0; text-align: center; color: var(--ink-2); font-size: 16px; display: grid; gap: 16px; justify-items: center; }
+.rail p { margin: 20px 0 40px; }
+.top-note { position: absolute; top: 62px; right: 0; max-width: 360px; background: #fff; color: var(--ink); border-radius: 14px; padding: 10px 14px; font-size: 13.5px; box-shadow: 0 16px 40px -16px rgba(11, 12, 17, 0.5); z-index: 30; }
+.card-cap small { margin-left: 0; }
+.cover { height: 8px; border-radius: 4px; background: var(--fill); margin: 16px 0 12px; overflow: hidden; }
+.cover i { display: block; height: 100%; border-radius: 4px; background: var(--series-floor); }
+.btn.soft { background: var(--fill); color: var(--ink); }
+.btn.soft:hover { background: rgba(11, 12, 17, 0.1); }
+.btn.small { height: 42px; font-size: 14.5px; margin-top: 14px; }
+.addr.link { margin-left: 8px; font-weight: 500; color: var(--ink-2); }
+.who { color: inherit; }
+a.who:hover, .kv a:hover { text-decoration: underline; }
+.tx-note { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; }
+.tx-note.ok { background: var(--up-soft); color: #0a6b50; }
+.tx-note.bad { background: var(--down-soft); color: #a4262c; }
+.tx-note a { text-decoration: underline; }
+.modal .tx-note { color: #a4262c; }
+.modal .tx-note.ok { color: #0a6b50; }
+.check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+.amount em { font-style: normal; color: var(--ink-3); }
+.pays .d { background: #b8bac4; }
+.delta small { font-size: 15px; }
+.status a { text-decoration: underline; }
+.drop { cursor: default; }
