@@ -1,6 +1,6 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
-const { deployAll, launch, later, wait, floorTick, permitSig, SPACING, SUPPLY, SEED, FLAGS } = require("./helpers");
+const { deployAll, launch, later, wait, floorTick, permitSig, SPACING, SUPPLY, SEED, HOOK_BITMAP, LP_FEE, PROTOCOL_FEE } = require("./helpers");
 
 const E = ethers.parseEther;
 const near = (a, b, tolBps) => { const d = a > b ? a - b : b - a; return d * 10000n <= (a > b ? a : b) * BigInt(tolBps); };
@@ -10,11 +10,13 @@ describe("Floorlab", function () {
   beforeEach(async () => { x = await deployAll(); });
 
   describe("deployment", () => {
-    it("sits at an address carrying the two hook permissions it uses", async () => {
-      expect(BigInt(await x.pad.getAddress()) & 0x3fffn).to.equal(FLAGS);
+    it("registers the two hook permissions it uses and nothing else", async () => {
+      expect(await x.pad.getHooksRegistrationBitmap()).to.equal(HOOK_BITMAP);
+      expect(await x.pad.vault()).to.equal(await x.vault.getAddress());
+      expect(await x.pad.manager()).to.equal(await x.manager.getAddress());
       expect(await x.pad.admin()).to.equal(x.admin.address);
       expect(await x.pad.feeRecipient()).to.equal(x.treasury.address);
-      expect(await x.pad.FEE()).to.equal(300n);
+      expect(await x.pad.LP_FEE()).to.equal(LP_FEE);
       expect(await x.pad.launchesPaused()).to.equal(false);
     });
   });
@@ -44,7 +46,10 @@ describe("Floorlab", function () {
 
     it("nobody else can open a pool on the hook or add liquidity to one", async () => {
       // The hook reverts beforeInitialize and beforeAddLiquidity for every caller but itself.
-      await expect(x.pad.beforeInitialize(x.alice.address, { currency0: ethers.ZeroAddress, currency1: x.alice.address, fee: 30000, tickSpacing: 60, hooks: await x.pad.getAddress() }, 1n)).to.be.revertedWithCustomError(x.pad, "NotAllowed");
+      const key = { currency0: ethers.ZeroAddress, currency1: x.alice.address, hooks: await x.pad.getAddress(), poolManager: await x.manager.getAddress(), fee: 26104, parameters: ethers.zeroPadValue(ethers.toBeHex((60n << 16n) | 5n), 32) };
+      await expect(x.pad.beforeInitialize(x.alice.address, key, 1n)).to.be.revertedWithCustomError(x.pad, "NotAllowed");
+      // And through PancakeSwap itself: a stranger cannot start a pool that uses this hook.
+      await expect(x.manager.connect(x.stranger).initialize(key, await x.lens.sqrtAt(0))).to.be.reverted;
     });
   });
 
@@ -65,7 +70,7 @@ describe("Floorlab", function () {
       const after = await ethers.provider.getBalance(x.alice.address);
       const got = after - before + rc.gasUsed * rc.gasPrice;
       expect(await token.balanceOf(x.alice.address)).to.equal(0n);
-      // A round trip at one price costs the 3% fee twice: 0.97 * 0.97 = 0.9409.
+      // A round trip at one price costs 3% twice (pool fee plus PancakeSwap's 0.4%): 0.97 * 0.97 = 0.9409.
       expect(near(got, (spend * 9409n) / 10000n, 50)).to.equal(true, `got ${ethers.formatEther(got)}`);
     });
 
@@ -94,7 +99,9 @@ describe("Floorlab", function () {
       await x.pad.sync(addr);
       const platform = await x.pad.fees();
       const [p] = await x.pad.state(addr);
-      const third = vol / 100n; // 1% of the buy volume
+      // PancakeSwap takes its 0.4% first; the pool fee applies to the rest and is split in thirds.
+      const third = (vol * (1000000n - PROTOCOL_FEE) * LP_FEE) / 1000000n / 1000000n / 3n;
+      expect(near(third, (vol * 867n) / 100000n, 20)).to.equal(true); // about 0.87% of the volume each
       expect(near(platform, third, 20)).to.equal(true, `platform ${ethers.formatEther(platform)}`);
       expect(near(p.creatorFunds, third, 20)).to.equal(true, `creator ${ethers.formatEther(p.creatorFunds)}`);
     });
@@ -113,6 +120,22 @@ describe("Floorlab", function () {
       const c0 = await ethers.provider.getBalance(x.carol.address);
       await x.pad.connect(x.creator).withdrawTreasury(addr, p.creatorFunds, x.carol.address);
       expect((await ethers.provider.getBalance(x.carol.address)) - c0).to.equal(p.creatorFunds);
+    });
+  });
+
+  describe("creator buyback", () => {
+    it("the creator can spend earned fees to buy the token into the reserve", async () => {
+      const { token, address: addr } = await launch(x.pad, x.creator);
+      await x.pad.connect(x.alice).buy(addr, 0, later(), { value: E("3") });
+      await wait(301); await x.pad.sync(addr);
+      const [before] = await x.pad.state(addr);
+      expect(before.creatorFunds).to.be.gt(0n);
+      await expect(x.pad.connect(x.stranger).supportFromTreasury(addr, before.creatorFunds, 0)).to.be.revertedWithCustomError(x.pad, "NotCreator");
+      await expect(x.pad.connect(x.creator).supportFromTreasury(addr, before.creatorFunds + 1n, 0)).to.be.revertedWithCustomError(x.pad, "TooMuch");
+      await expect(x.pad.connect(x.creator).supportFromTreasury(addr, before.creatorFunds, 0)).to.emit(x.pad, "Supported");
+      const [after] = await x.pad.state(addr);
+      expect(after.creatorFunds).to.be.lt(before.creatorFunds / 100n); // spent, bar the fee the buy itself earned
+      expect(await token.balanceOf(x.creator.address)).to.equal(0n); // bought tokens go to the reserve, not the creator
     });
   });
 
@@ -271,7 +294,7 @@ describe("Floorlab", function () {
     it("collect of half sends half the liquidity out and leaves the pool trading", async () => {
       const { token, address: addr } = await launch(x.pad, x.creator);
       for (const who of [x.alice, x.bob]) await x.pad.connect(who).buy(addr, 0, later(), { value: E("2") });
-      const inPool0 = await ethers.provider.getBalance(await x.manager.getAddress());
+      const inPool0 = await ethers.provider.getBalance(await x.vault.getAddress());
       const n0 = await ethers.provider.getBalance(x.carol.address);
       const t0 = await token.balanceOf(x.carol.address);
       await expect(x.pad.connect(x.admin).collect(addr, 5000, x.carol.address)).to.emit(x.pad, "Collected");

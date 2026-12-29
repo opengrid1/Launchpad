@@ -1,6 +1,8 @@
 const { ethers, network } = require("hardhat");
 
-const FLAGS = 0x2800n; // beforeInitialize | beforeAddLiquidity
+const HOOK_BITMAP = 5n; // beforeInitialize | beforeAddLiquidity
+const LP_FEE = 26104n; // hundredths of a basis point
+const PROTOCOL_FEE = 4000n; // PancakeSwap's cut, same unit
 const START_TICK = 192900; // about 4.2 native per 1,000,000,000 tokens at launch
 const RUNG = 2220;
 const SPACING = 60;
@@ -9,23 +11,16 @@ const SEED = 10n ** 12n;
 
 async function deployAll() {
   const [deployer, admin, treasury, creator, alice, bob, carol, stranger] = await ethers.getSigners();
-  const manager = await (await ethers.getContractFactory("PoolManager")).deploy(deployer.address);
-  const c2 = await (await ethers.getContractFactory("Create2Deployer")).deploy();
+  // PancakeSwap Infinity as it is set up on BNB Chain: a Vault, the CL pool manager registered in
+  // it, and the protocol fee controller with its default 33% split (0.4% a trade on these pools).
+  const vault = await (await ethers.getContractFactory("Vault")).deploy();
+  const manager = await (await ethers.getContractFactory("CLPoolManager")).deploy(await vault.getAddress());
+  await vault.registerApp(await manager.getAddress());
+  const controller = await (await ethers.getContractFactory("ProtocolFeeController")).deploy(await manager.getAddress());
+  await manager.setProtocolFeeController(await controller.getAddress());
   const lens = await (await ethers.getContractFactory("TickLens")).deploy();
-  const F = await ethers.getContractFactory("Floorlab");
-  const args = ethers.AbiCoder.defaultAbiCoder().encode(["address", "int24", "address", "address"], [await manager.getAddress(), START_TICK, treasury.address, admin.address]);
-  const initcode = ethers.concat([F.bytecode, args]);
-  const hash = ethers.keccak256(initcode);
-  const from = await c2.getAddress();
-  let salt, addr;
-  for (let i = 0; ; i++) {
-    salt = ethers.zeroPadValue(ethers.toBeHex(i), 32);
-    addr = ethers.getCreate2Address(from, salt, hash);
-    if ((BigInt(addr) & 0x3fffn) === FLAGS) break;
-  }
-  await (await c2.deploy(salt, initcode)).wait();
-  const pad = F.attach(addr);
-  return { manager, pad, lens, deployer, admin, treasury, creator, alice, bob, carol, stranger };
+  const pad = await (await ethers.getContractFactory("Floorlab")).deploy(await vault.getAddress(), await manager.getAddress(), START_TICK, treasury.address, admin.address);
+  return { vault, manager, controller, pad, lens, deployer, admin, treasury, creator, alice, bob, carol, stranger };
 }
 
 async function launch(pad, creator, firstBuy = 0n, name = "Test Token", symbol = "TEST") {
@@ -47,4 +42,4 @@ async function permitSig(token, owner, spender, value, deadline) {
   return ethers.Signature.from(await owner.signTypedData(domain, types, { owner: owner.address, spender, value, nonce, deadline }));
 }
 
-module.exports = { deployAll, launch, later, wait, floorTick, permitSig, START_TICK, RUNG, SPACING, SUPPLY, SEED, FLAGS };
+module.exports = { deployAll, launch, later, wait, floorTick, permitSig, START_TICK, RUNG, SPACING, SUPPLY, SEED, HOOK_BITMAP, LP_FEE, PROTOCOL_FEE };
