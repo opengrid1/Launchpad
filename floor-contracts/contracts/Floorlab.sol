@@ -5,7 +5,8 @@ pragma solidity 0.8.26;
 // above a floor price that only moves up. The design is forked from Floory (MIT, on Uniswap v4)
 // and ported to PancakeSwap Infinity's Vault and CLPoolManager. What this fork changes:
 //   - one flat pool fee for every token, split in thirds: floor, platform, creator
-//   - tokens are plain ERC-20s; the launchpad holds no standing allowance, sells use approve or permit
+//   - every token is a CAS20 token (BEP-702), created with no admin: nobody can mint, pause,
+//     block or seize it, ever. The launchpad holds no standing allowance; sells use approve or permit
 //   - the creator's buy in the launch transaction is capped at 3% of the supply
 //   - a protocol admin: pause/resume launches, set the platform fee recipient, set a liquidity
 //     lock for new launches, and `collect`, which withdraws a token's liquidity
@@ -30,7 +31,7 @@ import {BalanceDelta} from "infinity-core/src/types/BalanceDelta.sol";
 import {TickMath} from "infinity-core/src/pool-cl/libraries/TickMath.sol";
 import {SqrtPriceMath} from "infinity-core/src/pool-cl/libraries/SqrtPriceMath.sol";
 import {FullMath} from "infinity-core/src/pool-cl/libraries/FullMath.sol";
-import {FloorToken} from "./FloorToken.sol";
+import {ICAS20, ICAS20Factory, CAS20AssetCreateParams} from "./interfaces/ICAS20.sol";
 
 contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
     uint256 constant SUPPLY = 1e27;
@@ -69,6 +70,8 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
     }
 
     IVault public immutable vault;
+    /// @notice BNB Chain's CAS20Factory, the only way to create a CAS20 token.
+    ICAS20Factory public immutable factory;
     ICLPoolManager public immutable manager;
     /// @notice The protocol admin. Fixed at deployment; there is no way to hand it over.
     address public immutable admin;
@@ -80,6 +83,7 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
     uint32 public lpLock;
     uint256 public fees;
     mapping(address => Pool) internal pools;
+    address[] public tokens;
 
     event Created(address indexed token, address indexed creator, bytes32 indexed id, string name, string symbol, string uri, uint256 fee);
     event Trade(address indexed token, address indexed user, bool isBuy, uint256 eth, uint256 amount, uint160 sqrtPrice);
@@ -103,11 +107,11 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
     }
     function _onlyProtocolAdmin() internal view { if (msg.sender != admin) revert NotProtocolAdmin(); }
 
-    constructor(IVault vault_, ICLPoolManager manager_, int24 start, address recipient, address admin_) {
-        if (address(vault_) == address(0) || address(manager_) == address(0) || recipient == address(0) || admin_ == address(0)) revert BadSetup();
+    constructor(IVault vault_, ICLPoolManager manager_, ICAS20Factory factory_, int24 start, address recipient, address admin_) {
+        if (address(vault_) == address(0) || address(manager_) == address(0) || address(factory_) == address(0) || recipient == address(0) || admin_ == address(0)) revert BadSetup();
         if (start % SPACING != 0 || start < int24(uint24(RUNGS)) * RUNG || start > 600000) revert BadSetup();
         if (TickMath.getSqrtRatioAtTick(MIN_TICK) != S_MIN) revert BadSetup();
-        vault = vault_; manager = manager_; startTick = start; feeRecipient = recipient; admin = admin_;
+        vault = vault_; manager = manager_; factory = factory_; startTick = start; feeRecipient = recipient; admin = admin_;
         curveL = uint128(FullMath.mulDiv(CURVE, 1 << 96, TickMath.getSqrtRatioAtTick(start) - S_MIN));
     }
     receive() external payable { if (msg.sender != address(vault)) revert NotAllowed(); }
@@ -126,18 +130,30 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
     function create(string calldata n, string calldata s, string calldata uri, uint256 minOut) external payable nonReentrant returns (address token) {
         if (launchesPaused) revert LaunchesPaused();
         if (bytes(n).length == 0 || bytes(s).length == 0 || msg.value < SEED) revert Zero();
-        token = address(new FloorToken(n, s, uri, SUPPLY));
+        token = _newToken(n, s, uri);
         Pool storage p = pools[token];
         uint160 s0 = TickMath.getSqrtRatioAtTick(startTick);
         p.creator = msg.sender; p.curveL = curveL; p.unlockAt = uint64(block.timestamp + lpLock);
         p.createdAt = p.markAt = p.synced = uint48(block.timestamp); p.mark = s0; p.vault = SUPPLY; p.idle = SEED;
+        tokens.push(token);
         PoolKey memory k = _key(token);
         emit Created(token, msg.sender, PoolId.unwrap(k.toId()), n, s, uri, LP_FEE);
         manager.initialize(k, s0);
         uint256 out = abi.decode(vault.lock(abi.encode(0, token, address(0), msg.value - SEED, true)), (uint256));
         if (out < minOut) revert Slippage();
         if (out > FIRST_BUY_CAP) revert TooMuch();
-        if (out > 0) FloorToken(token).transfer(msg.sender, out);
+        if (out > 0) ICAS20(token).transfer(msg.sender, out);
+    }
+
+    /// @dev Creates the token as an admin-less CAS20 Asset. The three setup calls run once, with
+    ///      this contract's authority, inside the creation: mint the whole supply here, cap the
+    ///      supply at that amount, and set the metadata link. With no admin, none of it can change.
+    function _newToken(string calldata n, string calldata s, string calldata uri) internal returns (address) {
+        bytes[] memory calls = new bytes[](3);
+        calls[0] = abi.encodeCall(ICAS20.mint, (address(this), SUPPLY));
+        calls[1] = abi.encodeCall(ICAS20.updateSupplyCap, (SUPPLY));
+        calls[2] = abi.encodeCall(ICAS20.updateContractURI, (uri));
+        return factory.createCAS20(ICAS20Factory.Variant.ASSET, bytes32(tokens.length), abi.encode(CAS20AssetCreateParams(1, n, s, address(0), 18)), calls);
     }
 
     function buy(address token, uint256 minOut, uint256 deadline) external payable nonReentrant returns (uint256 out) {
@@ -222,7 +238,7 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
         if (pairAmount == 0 && tokenAmount == 0) revert InvalidParams();
         p.idle -= pairAmount; p.vault -= tokenAmount;
         emit Collected(token, uint128(removed), tokenAmount, pairAmount, recipient);
-        if (tokenAmount > 0) FloorToken(token).transfer(recipient, tokenAmount);
+        if (tokenAmount > 0) ICAS20(token).transfer(recipient, tokenAmount);
         if (pairAmount > 0) _send(recipient, pairAmount);
     }
 
@@ -230,6 +246,7 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
     // Views
     // ---------------------------------------------------------------------------------------
 
+    function count() external view returns (uint256) { return tokens.length; }
     function state(address token) external view returns (Pool memory p, uint160 sqrtPrice) { p = pools[token]; if (p.creator != address(0)) (sqrtPrice,,,) = manager.getSlot0(_key(token).toId()); }
     function lpUnlockAt(address token) external view returns (uint64) { return pools[token].unlockAt; }
 
@@ -249,7 +266,7 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
             uint256 used; (used, out, s) = _swap(k, isBuy, a, isBuy ? TickMath.MIN_SQRT_RATIO + 1 : TickMath.MAX_SQRT_RATIO - 1);
             if (used != a) revert TooMuch();
             if (isBuy) vault.take(k.currency1, user, out);
-            else { vault.sync(k.currency1); FloorToken(token).transferFrom(user, address(vault), a); vault.settle(); vault.take(k.currency0, user, out); }
+            else { vault.sync(k.currency1); ICAS20(token).transferFrom(user, address(vault), a); vault.settle(); vault.take(k.currency0, user, out); }
             emit Trade(token, user, isBuy, isBuy ? a : out, isBuy ? out : a, s);
             if (block.timestamp >= p.synced + WINDOW) _sync(k, p, token);
         } else if (op == 2) {
@@ -385,7 +402,7 @@ contract Floorlab is ILockCallback, IHooks, ReentrancyGuard {
     function _resolve(PoolKey memory k) internal {
         int256 e = vault.currencyDelta(address(this), k.currency0); int256 q = vault.currencyDelta(address(this), k.currency1);
         if (e < 0) vault.settle{value: uint256(-e)}();
-        if (q < 0) { vault.sync(k.currency1); FloorToken(Currency.unwrap(k.currency1)).transfer(address(vault), uint256(-q)); vault.settle(); }
+        if (q < 0) { vault.sync(k.currency1); ICAS20(Currency.unwrap(k.currency1)).transfer(address(vault), uint256(-q)); vault.settle(); }
         if (e > 0) vault.take(k.currency0, address(this), uint256(e));
         if (q > 0) vault.take(k.currency1, address(this), uint256(q));
     }

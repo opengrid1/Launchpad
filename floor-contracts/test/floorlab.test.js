@@ -33,6 +33,32 @@ describe("Floorlab", function () {
       expect(sqrtPrice).to.equal(await x.lens.sqrtAt(floorTick(0)));
     });
 
+    it("creates the token through the CAS20 factory, fully set up and with nobody able to change it", async () => {
+      const { token, address: addr } = await launch(x.pad, x.creator, 0n, "Cas Token", "CAS");
+      expect(await x.pad.factory()).to.equal(await x.cas20.getAddress());
+      expect(await token.name()).to.equal("Cas Token");
+      expect(await token.symbol()).to.equal("CAS");
+      expect(await token.decimals()).to.equal(18n);
+      expect(await token.supplyCap()).to.equal(SUPPLY);
+      expect(await token.contractURI()).to.equal("ipfs://x");
+      // After creation neither the launchpad's admin, the creator nor anyone else can mint or reconfigure.
+      for (const who of [x.admin, x.creator, x.stranger]) {
+        await expect(token.connect(who).mint(who.address, 1n)).to.be.reverted;
+        await expect(token.connect(who).updateSupplyCap(SUPPLY * 2n)).to.be.reverted;
+        await expect(token.connect(who).updateContractURI("x")).to.be.reverted;
+      }
+      expect(await token.totalSupply()).to.equal(SUPPLY);
+      expect(await x.pad.count()).to.equal(1n);
+      expect(await x.pad.tokens(0)).to.equal(addr);
+    });
+
+    it("gives every launch its own token address", async () => {
+      const a = await launch(x.pad, x.creator, 0n, "Same", "SAME");
+      const b = await launch(x.pad, x.creator, 0n, "Same", "SAME");
+      expect(a.address).to.not.equal(b.address);
+      expect(await x.pad.count()).to.equal(2n);
+    });
+
     it("lets the creator buy in the launch transaction, up to 3% of the supply", async () => {
       const { token } = await launch(x.pad, x.creator, E("0.1"));
       const got = await token.balanceOf(x.creator.address);

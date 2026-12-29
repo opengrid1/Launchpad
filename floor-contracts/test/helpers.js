@@ -19,15 +19,17 @@ async function deployAll() {
   const controller = await (await ethers.getContractFactory("ProtocolFeeController")).deploy(await manager.getAddress());
   await manager.setProtocolFeeController(await controller.getAddress());
   const lens = await (await ethers.getContractFactory("TickLens")).deploy();
-  const pad = await (await ethers.getContractFactory("Floorlab")).deploy(await vault.getAddress(), await manager.getAddress(), START_TICK, treasury.address, admin.address);
-  return { vault, manager, controller, pad, lens, deployer, admin, treasury, creator, alice, bob, carol, stranger };
+  // A stand-in for BNB Chain's CAS20Factory, which a local network cannot run.
+  const cas20 = await (await ethers.getContractFactory("MockCAS20Factory")).deploy();
+  const pad = await (await ethers.getContractFactory("Floorlab")).deploy(await vault.getAddress(), await manager.getAddress(), await cas20.getAddress(), START_TICK, treasury.address, admin.address);
+  return { vault, manager, controller, cas20, pad, lens, deployer, admin, treasury, creator, alice, bob, carol, stranger };
 }
 
 async function launch(pad, creator, firstBuy = 0n, name = "Test Token", symbol = "TEST") {
   const tx = await pad.connect(creator).create(name, symbol, "ipfs://x", 0, { value: SEED + firstBuy });
   const rc = await tx.wait();
   const ev = rc.logs.map((l) => { try { return pad.interface.parseLog(l); } catch { return null; } }).find((e) => e && e.name === "Created");
-  const token = await ethers.getContractAt("FloorToken", ev.args.token);
+  const token = await ethers.getContractAt("MockCAS20", ev.args.token);
   return { token, address: ev.args.token };
 }
 
