@@ -87,4 +87,24 @@ export async function withdrawCreatorFees(account: Address, token: Address, amou
   return send(account, request);
 }
 
+// ---- Admin. The contract refuses these from any wallet but its admin.
+
+type AdminCall =
+  | { functionName: "pause" | "resume" | "claimFees"; args?: undefined }
+  | { functionName: "setFeeRecipient"; args: readonly [Address] }
+  | { functionName: "setLpLock"; args: readonly [number] }
+  | { functionName: "collect"; args: readonly [Address, number, Address] };
+
+export async function adminCall(account: Address, call: AdminCall) {
+  await ensureBnbChain();
+  const { request } = await publicClient.simulateContract({ address: ADDR.pad, abi: padAbi, account, ...call } as Parameters<typeof publicClient.simulateContract>[0]);
+  return send(account, request);
+}
+
+/** What a collect would take out right now, in tokens and BNB, without sending anything. */
+export async function previewCollect(admin: Address, token: Address, bps: number, recipient: Address) {
+  const { result } = await publicClient.simulateContract({ address: ADDR.pad, abi: padAbi, functionName: "collect", args: [token, bps, recipient], account: admin });
+  return { tokens: result[0], bnb: result[1] };
+}
+
 export type TxDone = { hash: Hex };

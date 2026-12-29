@@ -38,10 +38,18 @@ export const padAbi = parseAbi([
   "function sellWithPermit(address token, uint256 amount, uint256 minOut, uint256 deadline, uint8 v, bytes32 r, bytes32 s) returns (uint256 out)",
   "function sync(address token)",
   "function withdrawTreasury(address token, uint256 amount, address to)",
+  "function feeRecipient() view returns (address)",
+  "function lpLock() view returns (uint32)",
+  "function claimFees()",
+  "function pause()",
+  "function resume()",
+  "function setFeeRecipient(address recipient)",
+  "function setLpLock(uint32 lockSeconds)",
+  "function collect(address token, uint16 liquidityBps, address recipient) returns (uint256 tokenAmount, uint256 pairAmount)",
   "event Created(address indexed token, address indexed creator, bytes32 indexed id, string name, string symbol, string uri, uint256 fee)",
   "event FloorRaised(address indexed token, uint256 rung, uint160 sqrtPrice)",
   "error Unknown()", "error Slippage()", "error Expired()", "error Zero()", "error TransferFailed()", "error NotCreator()", "error TooMuch()",
-  "error NotAllowed()", "error LaunchesPaused()",
+  "error NotAllowed()", "error LaunchesPaused()", "error NotProtocolAdmin()", "error InvalidParams()", "error LiquidityLocked()",
 ]);
 
 export const tokenAbi = parseAbi([

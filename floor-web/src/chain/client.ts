@@ -48,6 +48,9 @@ export function reason(e: unknown): string {
     LaunchesPaused: "New launches are paused right now.",
     Zero: "Enter an amount above zero.",
     NotCreator: "Only the token's creator can do that.",
+    NotProtocolAdmin: "Only the admin wallet can do that.",
+    InvalidParams: "The contract refused those values.",
+    LiquidityLocked: "That token's liquidity is still locked.",
   };
   if (name && known[name]) return known[name];
   if (/insufficient funds/i.test(x?.message ?? "")) return "Your wallet does not have enough BNB for this and the network fee.";

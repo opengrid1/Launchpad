@@ -410,3 +410,15 @@ a.who:hover, .kv a:hover { text-decoration: underline; }
 .delta small { font-size: 15px; }
 .status a { text-decoration: underline; }
 .drop { cursor: default; }
+
+/* Admin */
+.admin .btn { margin-top: 14px; }
+.admin .field { margin-top: 14px; }
+.admin select { width: 100%; border: 1px solid transparent; outline: 0; background: #f0f0f1; border-radius: 14px; padding: 13px 16px; font: inherit; font-size: 16px; color: inherit; }
+.admin select:focus { border-color: var(--accent); background: #fff; }
+.admin .kv { margin-top: 12px; }
+.admin .status { margin-top: 14px; }
+.status.warn { background: var(--down-soft); color: #8f1f25; }
+.linklike { text-decoration: underline; font-weight: 600; }
+.admin .check-row { font-size: 15px; color: var(--ink); align-items: flex-start; }
+.admin .check-row input { margin-top: 4px; }
