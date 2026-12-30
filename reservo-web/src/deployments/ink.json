@@ -1,0 +1,318 @@
+{
+  "chainId": 57073,
+  "chainName": "Ink",
+  "rpcUrl": "https://rpc-gel.inkonchain.com",
+  "logsRpcUrl": "https://rpc-qnd.inkonchain.com",
+  "explorerUrl": "https://explorer.inkonchain.com",
+  "startBlock": 64639760,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "cronWallet": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "officialCoin": "0x068e6e186a6966370ecB3601653e0DD5EDB1cA7E",
+  "contracts": {
+    "hookDeployer": "0xB764D2Cb1c1271100b0B6cEEf787618054453B1e",
+    "hook": "0x6133f302f8ee63c984D6387D4141c13Bb7e6E0CC",
+    "bank": "0xF9bBcA9921c29ef8a161D0a9966C32F1a2695cDD",
+    "factory": "0x93347E81C2e1034A20b73110AEac9E4eed315f40",
+    "router": "0xfbf7135C5f338aBe5eba8bdB656Acb5d9EF5E10F",
+    "furnace": "0x7aAB829D15Fd4836142dA317FC628436d1a45A45",
+    "floorVault": "0x8f319668F0F61a2bEaBA2eb0Aac462BD70568266",
+    "holderVault": "0x16aD645B8dAD72acffecdeB3a456585E26405612",
+    "buybackVault": "0x26F8C53515B8047f291d29Af024aF333d1Bd3C6e",
+    "evolve": "0xa926B4523B63739acE5908f7BE47D5EC3747C7BE",
+    "dao": "0xfbe0691f72093A82dfE154A4Be4f239356A2b292",
+    "coinDeployer": "0x9a636463c1E20B8224F8738C556026372F3244EE",
+    "agentPass": "0x2F0484800e7A6fDe11aA6122872F168a7809FF6F",
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "lens": "0xE50bAbE92B83810cB9fb391C52383ccB92F6D605"
+  },
+  "plugins": {
+    "GatedBuy": "0x3d0eb70A927c98c1d51fA91C8c55c2C9256b01c4",
+    "AgentGate": "0xF52aa1574a02629BcB5040121AaD13A590CA80B3",
+    "NftStrategy": "0x24477276b71FEc86E257E7fae5dE9FE3161eE424",
+    "FeeForward": "0x992327f076a8B3f0d494c8BdDFa575b06607E557",
+    "BossRaid": "0x9339669Eb7C99733602e4D8998b67044630dCf4E",
+    "KingOfHill": "0xb0Dc79a6010E6CEa29A503224798c555D7219Aa9",
+    "AthBreaker": "0xeaB310f1D03940e2adf3bdBF1de03a1Fd97A7f30",
+    "MemoryHook": "0x5eCac9AAd3d85baF55026E8F1662C0005868c598",
+    "BuilderCode": "0x69971F5c4EDaA9D437a060979d1901418F0952C1",
+    "VelocityFee": "0xc737AbDC98fe1B3136DFf4cccea33431426Dbf95"
+  },
+  "routes": {
+    "0xe343167631d89b6ffc58b88d6b7fb0228795491d": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0xe7e553cd128f0011777323a0b44a7b96ea1cb540": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0x4c1ae29c159838fc1b224636e28e086eb69101f7": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x4C1AE29c159838fC1b224636E28E086EB69101f7",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0x30987adf0b11dc698438a99ba04ec3a1ab2c7eab": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x30987adF0B11dc698438a99BA04ec3a1AB2c7EaB",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0x8e2eed8b8b5e13ea7bf38e50d7821d2c57309072": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x8e2eeD8b8B5E13Ea7BF38e50d7821d2C57309072",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0xabec6aeab037b77c09a2a99264f9c81a35b02649": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xabec6AeAb037b77c09a2a99264F9C81a35B02649",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0x7d87fd6a379714194a797c0bbb8b40c30d250856": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x7d87fD6A379714194a797c0bBB8B40c30D250856",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0x4a2df09536f62341c9f946427d16414c04e21342": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x4A2df09536F62341C9f946427D16414C04e21342",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0xa8ddb5cd96b5222afe198316e9a57caa642850d5": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ],
+    "0xc3fdbe3a68ee5de461d30415a8165cf9aefe1171": [
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0x4200000000000000000000000000000000000006",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0x2D270e6886d130D724215A266106e6832161EAEd",
+        "currency1": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      },
+      {
+        "currency0": "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171",
+        "currency1": "0xE7E553Cd128F0011777323A0b44a7b96EA1CB540",
+        "fee": 8388608,
+        "tickSpacing": 1,
+        "hooks": "0xe449e013004db4a5681e9622ca10c5ba0ea610cc"
+      }
+    ]
+  },
+  "hidden": [
+    "0x37Afc43A693b816D3f125F1578aDAa5921725136"
+  ]
+}

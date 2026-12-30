@@ -1,0 +1,300 @@
+/*
+ * Okpad. Launchlab's pages in black and white, for X Layer.
+ * Written by brand/okpad-theme.py: change it there, not here.
+ * The page carries both .skin-launchlab (the layout) and .skin-okpad (these colours).
+ */
+.skin-okpad {
+  --bg: #f4f4f1;
+  --panel: #ffffff;
+  --panel-2: #eeeeea;
+  --panel-3: #e2e2dd;
+  --line: rgba(10, 10, 10, 0.1);
+  --line-2: rgba(10, 10, 10, 0.18);
+  --ink: #0b0b0b;
+  --ink-2: #4a4a48;
+  --ink-3: #8a8a86;
+  --accent: #0b0b0b;
+  --accent-ink: #ffffff;
+  --accent-text: #0b0b0b;
+  --accent-fill: #0b0b0b;
+  --accent-soft: #e9e9e5;
+  --night: #0a0a0a;
+  --night-2: #181818;
+  --lilac: #ffffff;
+  --up: #07996a;
+  --up-soft: #e2f6ee;
+  --down: #df2f4f;
+  --down-soft: #fde8ec;
+  --warn: #a86200;
+  --display: "Sora Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Plus Jakarta Sans Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+}
+.skin-okpad[data-theme="dark"] {
+  --bg: #070707;
+  --panel: #111111;
+  --panel-2: #181818;
+  --panel-3: #232323;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.14);
+  --ink: #f4f4f2;
+  --ink-2: #a8a8a4;
+  --ink-3: #747470;
+  --accent: #ffffff;
+  --accent-ink: #0b0b0b;
+  --accent-text: #ffffff;
+  --accent-fill: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.12);
+}
+
+/* Launchlab's violet, rule by rule. */
+.skin-okpad .lab-top-in { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.05), 0 16px 40px -22px rgba(14, 14, 14, 0.42); }
+.skin-okpad .lab-mark { filter: drop-shadow(0 6px 10px rgba(206, 206, 206, 0.28)); }
+.skin-okpad .lab-cta { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 10px 20px -12px rgba(206, 206, 206, 0.9); }
+.skin-okpad .lab-cta:hover { background: #bfbfbf; }
+.skin-okpad .lab-wallet:hover:not(:disabled) { background: #2e2e2e; }
+.skin-okpad .btn.primary { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 12px 24px -12px rgba(206, 206, 206, 0.85); }
+.skin-okpad .btn.primary:hover:not(:disabled) { background: #bfbfbf; }
+.skin-okpad .skeleton { background: linear-gradient(90deg, var(--panel-2) 0%, #ffffff 50%, var(--panel-2) 100%); }
+.skin-okpad .lab-hero { background:
+  radial-gradient(900px 420px at 88% -10%, rgba(206, 206, 206, 0.16), transparent 62%),
+  radial-gradient(700px 380px at 4% 110%, rgba(206, 206, 206, 0.09), transparent 60%),
+  radial-gradient(rgba(12, 12, 12, 0.1) 1px, transparent 1px) 0 0 / 24px 24px; }
+.skin-okpad .lab-star:hover { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.05), 0 36px 70px -32px rgba(14, 14, 14, 0.62); }
+.skin-okpad .lab-view button.on, .skin-okpad .lab-pin-view button.on { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.16); }
+.skin-okpad .lab-two button.on { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.16); }
+.skin-okpad .lab-ticket .seg:not(.trade) button.on { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.16) !important; }
+.skin-okpad .sheet-back { background: rgba(12, 12, 12, 0.45) !important; }
+.skin-okpad .lab-wiz { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.06), 0 8px 24px rgba(14, 14, 14, 0.09), 0 30px 60px -30px rgba(14, 14, 14, 0.25); }
+.skin-okpad .lab-wiz-art { background:
+  repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.5) 0 28px, rgba(255, 255, 255, 0) 28px 66px), linear-gradient(160deg, #ffffff, #ffffff 55%, #f4f4f4); }
+.skin-okpad .lab-wiz-art button { box-shadow: 0 10px 30px -12px rgba(14, 14, 14, 0.5); }
+.skin-okpad .lab-wiz-art button:hover { box-shadow: 0 16px 36px -12px rgba(14, 14, 14, 0.6); }
+.skin-okpad .lab-wiz-art small { color: #313131; }
+.skin-okpad .lab-switch i { box-shadow: 0 2px 6px rgba(14, 14, 14, 0.3); }
+.skin-okpad .lab-sub .seg button.on { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.14) !important; }
+.skin-okpad .lab-burnlink:hover { box-shadow: 0 26px 50px -28px rgba(14, 14, 14, 0.9); }
+.skin-okpad .msheet-back { background: rgba(12, 12, 12, 0.42) !important; }
+.skin-okpad .rank .track, .skin-okpad .an-row .bar, .skin-okpad .an-hooks .share, .skin-okpad .pulse-cols button > i.none { background: rgba(12, 12, 12, 0.09) !important; }
+.skin-okpad .pulse-top, .skin-okpad .pulse-mid { border-top-color: rgba(12, 12, 12, 0.14) !important; }
+.skin-okpad .seg button.on { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.16) !important; }
+@media (max-width: 980px) {
+  .skin-okpad .tradebar { box-shadow: 0 16px 36px -18px rgba(14, 14, 14, 0.5); }
+}
+.skin-okpad .btn.primary:hover:not(:disabled), .skin-okpad .lab-cta:hover { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 16px 28px -12px rgba(206, 206, 206, 0.9); }
+.skin-okpad .lab-missing b { background: linear-gradient(135deg, #fbfbfb, #b8b8b8); }
+.skin-okpad .lab-menu-back { background: rgba(12, 12, 12, 0.28); }
+.skin-okpad .lab-menu { box-shadow: 0 30px 60px -28px rgba(14, 14, 14, 0.6); }
+.skin-okpad .lab-top-in.scrolled { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.06), 0 22px 46px -22px rgba(14, 14, 14, 0.55); }
+.skin-okpad .lab-glow { background: radial-gradient(58% 100% at 50% 100%, rgba(206, 206, 206, 0.34), rgba(206, 206, 206, 0.1) 52%, transparent 74%); }
+.skin-okpad .lab-glow::after { background: linear-gradient(90deg, transparent, #cecece 22%, #ffffff 50%, #cecece 78%, transparent); filter: drop-shadow(0 -1px 4px rgba(206, 206, 206, 0.8)); }
+.skin-okpad .lab-top-in.scrolled { box-shadow: 0 18px 40px -20px rgba(10, 10, 10, 0.75); }
+.skin-okpad .lab-search:focus-within { border-color: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14); }
+.skin-okpad .lab-cta:hover { background: #ffffff; }
+.skin-okpad .lab-me.on { background: rgba(255, 255, 255, 0.22); }
+.skin-okpad .lab-glow { background: radial-gradient(58% 100% at 50% 100%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12) 52%, transparent 74%); }
+.skin-okpad .lab-glow::after { background: linear-gradient(90deg, transparent, #ffffff 22%, #ffffff 50%, #ffffff 78%, transparent); filter: drop-shadow(0 -1px 5px rgba(255, 255, 255, 0.95)); }
+.skin-okpad .demo-bar { box-shadow: 0 10px 24px -12px rgba(14, 14, 14, 0.5); }
+.skin-okpad .lab-hero { background:
+  radial-gradient(760px 420px at 86% 8%, rgba(206, 206, 206, 0.55), transparent 62%),
+  radial-gradient(620px 360px at 6% 108%, rgba(206, 206, 206, 0.34), transparent 60%),
+  linear-gradient(180deg, var(--night) 0%, #1b1b1b 100%); }
+.skin-okpad .lab-hero .lab-eyebrow { color: #ffffff; }
+.skin-okpad .lab-hero .lab-eyebrow i { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
+.skin-okpad .lab-hero-cta .btn.primary:hover { background: #ffffff; }
+.skin-okpad .lab-menu { box-shadow: 0 24px 50px -18px rgba(8, 8, 8, 0.7); }
+.skin-okpad .lab-pick2 button.on { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.12), 0 6px 14px -8px rgba(14, 14, 14, 0.4); }
+.skin-okpad .skeleton { background: linear-gradient(90deg, var(--panel-2) 0%, #fafafa 50%, var(--panel-2) 100%); }
+.skin-okpad .lab-hero { background:
+  radial-gradient(760px 420px at 86% 4%, rgba(206, 206, 206, 0.5), transparent 62%),
+  radial-gradient(620px 360px at 4% 110%, rgba(206, 206, 206, 0.26), transparent 60%),
+  linear-gradient(180deg, var(--night) 0%, #101010 100%); }
+.skin-okpad .lab-wiz-art { background: repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.55) 0 28px, rgba(255, 255, 255, 0) 28px 66px), linear-gradient(160deg, #eaeaea, #ffffff 55%, #ffffff); }
+.skin-okpad .lab-missing b { background: linear-gradient(135deg, #fbfbfb, #b8b8b8); }
+.skin-okpad .lab-hero { background:
+  linear-gradient(180deg, var(--night) 0%, #121212 58%, #343434 82%, #dadada 94%, #ffffff 100%); }
+.skin-okpad .lab-hero-cta:hover { background: #ffffff; }
+.skin-okpad .lab-hero { background: linear-gradient(to top, #ffffff 0, #ffffff 10px, #dedede 24px, #9f9f9f 40px, #2e2e2e 50px, #181818 56px, var(--night) min(480px, 100% - 64px)); }
+.skin-okpad .lab-wiz { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.06), 0 8px 24px rgba(14, 14, 14, 0.09), 0 24px 48px rgba(14, 14, 14, 0.06); }
+.skin-okpad .lab-wiz-art { background:
+  repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0.9) 10px, rgba(255, 255, 255, 0) 52px, rgba(255, 255, 255, 0.9) 96px),
+  linear-gradient(160deg, #dedede, #cacaca 55%, #bbbbbb); }
+.skin-okpad .lab-theme-stage { background: linear-gradient(to top, #ffffff 0, #dedede 3px, #9f9f9f 7px, #222222 12px, #0c0c0c 22px); }
+.skin-okpad .lab-theme-name { color: #0b0b0b; }
+.skin-okpad .lab-theme.is-dark .lab-theme-name { background: #0c0c0c; color: #f4f4f4; }
+.skin-okpad .lab-theme.is-auto .lab-theme-name { background: linear-gradient(115deg, #ffffff 0 50%, #0c0c0c 50% 100%); color: #0b0b0b; }
+.skin-okpad .lab-theme.is-dark .lab-theme-stage { background: linear-gradient(to top, #dedede 0, #9f9f9f 3px, #2e2e2e 7px, #151515 14px, #151515 100%); }
+.skin-okpad .lab-theme.is-auto .lab-theme-stage { background: linear-gradient(115deg, rgba(21, 21, 21, 0) 0 50%, #151515 50% 100%), linear-gradient(to top, #ffffff 0, #dedede 3px, #9f9f9f 7px, #222222 12px, #0c0c0c 22px); }
+.skin-okpad[data-theme="dark"] .lab-top-in { background: #1b1b1b; }
+.skin-okpad[data-theme="dark"] .lab-top-in.scrolled { background: #202020; }
+.skin-okpad[data-theme="dark"] .lab-hero { background: linear-gradient(to top, #dedede 0, #b4b4b4 8px, #3b3b3b 22px, #222222 38px, #151515 56px, #121212 min(480px, 100% - 64px)); }
+.skin-okpad[data-theme="dark"] .lab-foot { background: #121212; }
+.skin-okpad[data-theme="dark"] .lab-burnlink, .skin-okpad[data-theme="dark"] .lab-how li:last-child { background: #202020; border-color: #202020; }
+.skin-okpad[data-theme="dark"] .skeleton { background: linear-gradient(90deg, var(--panel-2) 0%, #262626 50%, var(--panel-2) 100%); }
+.skin-okpad[data-theme="dark"] .lab-wiz-art { background:
+  repeating-radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.09) 0, rgba(255, 255, 255, 0.09) 10px, rgba(255, 255, 255, 0) 52px, rgba(255, 255, 255, 0.09) 96px),
+  linear-gradient(160deg, #262626, #303030 55%, #858585); }
+.skin-okpad[data-theme="dark"] .lab-wiz-art button { background: #f4f4f4; color: #0b0b0b; }
+.skin-okpad[data-theme="dark"] .tradebar { background: rgba(28, 28, 28, 0.92) !important; }
+.skin-okpad .lab-theme.is-auto .lab-theme-stage { background: linear-gradient(to top, #ffffff 0, #dedede 3px, #9f9f9f 7px, #222222 12px, #0c0c0c 22px); }
+.skin-okpad .lab-theme.is-auto .lab-theme-stage::after { background: linear-gradient(to top, #dedede 0, #9f9f9f 3px, #2e2e2e 7px, #151515 14px, #151515 100%); }
+.skin-okpad .lab-pair-menu { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.06), 0 12px 32px rgba(14, 14, 14, 0.12), 0 32px 64px rgba(14, 14, 14, 0.1); }
+.skin-okpad .lab-lay i { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.12), 0 2px 6px rgba(14, 14, 14, 0.08); }
+.skin-okpad .lab-tools-panel { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.06), 0 12px 32px rgba(14, 14, 14, 0.12), 0 32px 64px rgba(14, 14, 14, 0.1); }
+.skin-okpad .lab-coincard { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.06), 0 8px 24px rgba(14, 14, 14, 0.09), 0 24px 48px rgba(14, 14, 14, 0.06); }
+.skin-okpad .lab-coincard:hover { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.08), 0 12px 32px rgba(14, 14, 14, 0.11), 0 32px 64px rgba(14, 14, 14, 0.08); }
+.skin-okpad .lab-foot-stage { background: linear-gradient(to top, #ffffff 0, #e7e7e7 6px, #aeaeae 16px, #373737 30px, #1f1f1f 44px, #121212 58px, var(--night) 110px); }
+.skin-okpad[data-theme="dark"] .lab-foot-stage { background: linear-gradient(to top, #e7e7e7 0, #aeaeae 6px, #373737 18px, #222222 32px, #141414 52px, #121212 110px); }
+.skin-okpad .lab-dock { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.08), 0 12px 32px rgba(14, 14, 14, 0.11), 0 32px 64px rgba(14, 14, 14, 0.08); }
+.skin-okpad .lab-trade-back { background: rgba(10, 10, 10, 0.42); }
+.skin-okpad .lab-trade { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.08), 0 12px 32px rgba(14, 14, 14, 0.14), 0 32px 64px rgba(14, 14, 14, 0.12); }
+.skin-okpad .lt-seg button.on { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.12); }
+.skin-okpad[data-theme="dark"] .lab-dock, .skin-okpad[data-theme="dark"] .lab-trade { background: #1c1c1c; }
+.skin-okpad .lab-glow::before { background: linear-gradient(to top, #ffffff 0, #ffffff 2px, rgba(255, 255, 255, 0.55) 2px, rgba(206, 206, 206, 0.42) 40%, transparent 100%); }
+.skin-okpad .lab-sp-back { background: rgba(10, 10, 10, 0.4); }
+.skin-okpad .lab-sp { background: #181818; }
+.skin-okpad .ls-measure > div { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.06), 0 12px 32px rgba(14, 14, 14, 0.12), 0 32px 64px rgba(14, 14, 14, 0.1); }
+.skin-okpad .lab-area-tip { box-shadow: 0 8px 24px rgba(14, 14, 14, 0.18); }
+.skin-okpad .ls-notes-back { background: rgba(10, 10, 10, 0.42); }
+.skin-okpad .ls-notes { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.08), 0 12px 32px rgba(14, 14, 14, 0.14), 0 32px 64px rgba(14, 14, 14, 0.12); }
+.skin-okpad[data-theme="dark"] .ls-notes { background: #1c1c1c; }
+.skin-okpad .ld-cards a { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.06), 0 8px 24px rgba(14, 14, 14, 0.07); }
+.skin-okpad .ld-cards a:hover { box-shadow: 0 2px 4px rgba(14, 14, 14, 0.08), 0 12px 32px rgba(14, 14, 14, 0.11); }
+@media (max-width: 980px) {
+  .skin-okpad .ld-side { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.06), 0 8px 24px rgba(14, 14, 14, 0.09); }
+}
+.skin-okpad .lab-ps { box-shadow: 0 1px 2px rgba(14, 14, 14, 0.08), 0 16px 48px rgba(14, 14, 14, 0.2); }
+.skin-okpad .lab-ps-back.lab-ps-low { background: rgba(9, 9, 9, 0.5); }
+
+/* By hand. The bar and the hero are dark in both themes, so what is pressed there is white with black words.
+   Elsewhere a main button is black on the light theme and white on the dark one. */
+.skin-okpad .lab-cta, .skin-okpad .lab-hero-cta .btn.primary, .skin-okpad .lab-hero-cta { background: #ffffff; color: #0b0b0b; box-shadow: none; }
+.skin-okpad .lab-cta:hover, .skin-okpad .lab-hero-cta .btn.primary:hover, .skin-okpad .lab-hero-cta:hover { background: #dcdcdc; color: #0b0b0b; box-shadow: none; }
+.skin-okpad .lab-cta svg, .skin-okpad .lab-hero-cta svg { color: #0b0b0b; }
+.skin-okpad .btn.primary { background: #0b0b0b; color: #ffffff; box-shadow: none; }
+.skin-okpad .btn.primary:hover:not(:disabled) { background: #2a2a2a; color: #ffffff; box-shadow: none; }
+.skin-okpad[data-theme="dark"] .btn.primary { background: #ffffff; color: #0b0b0b; }
+.skin-okpad[data-theme="dark"] .btn.primary:hover:not(:disabled) { background: #dcdcdc; color: #0b0b0b; }
+.skin-okpad .lab-top-in { background: #0e0e0e; }
+.skin-okpad[data-theme="dark"] .lab-top-in { background: #161616; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07); }
+.skin-okpad[data-theme="dark"] .lab-top-in.scrolled { background: #1c1c1c; }
+.skin-okpad[data-theme="dark"] .lab-foot { background: #0d0d0d; }
+/* The hero and the footer: flat black with a fine grid and one soft light, in place of a glow that fades to white. */
+.skin-okpad .lab-hero, .skin-okpad[data-theme="dark"] .lab-hero {
+  background:
+    radial-gradient(820px 340px at 84% -18%, rgba(255, 255, 255, 0.13), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    #0a0a0a !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+.skin-okpad .lab-foot-stage, .skin-okpad[data-theme="dark"] .lab-foot-stage {
+  background:
+    radial-gradient(700px 300px at 8% 118%, rgba(255, 255, 255, 0.10), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 0 0 / 44px 44px,
+    #0a0a0a !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+/* Where a picture goes in the launch form: a dotted sheet, dark or light with the theme. */
+.skin-okpad .lab-wiz-art { background: radial-gradient(rgba(10, 10, 10, 0.16) 1px, transparent 1.6px) 0 0 / 16px 16px, linear-gradient(160deg, #f3f3f0, #e4e4df) !important; }
+.skin-okpad[data-theme="dark"] .lab-wiz-art { background: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.6px) 0 0 / 16px 16px, linear-gradient(160deg, #1b1b1b, #0d0d0d) !important; }
+.skin-okpad .lab-wiz-art small { color: var(--ink-2) !important; }
+/* The three themes in Settings, each shown as what it is. */
+.skin-okpad .lab-theme-stage, .skin-okpad .lab-theme.is-light .lab-theme-stage { background: #f4f4f1 !important; }
+.skin-okpad .lab-theme.is-dark .lab-theme-stage { background: #0a0a0a !important; }
+.skin-okpad .lab-theme.is-auto .lab-theme-stage { background: linear-gradient(90deg, #f4f4f1 0 50%, #0a0a0a 50% 100%) !important; }
+.skin-okpad .lab-theme.is-auto .lab-theme-name { background: var(--panel-3) !important; color: var(--ink) !important; text-shadow: none !important; }
+.skin-okpad .lab-theme.is-light .lab-theme-name { background: #ffffff !important; color: #0b0b0b !important; }
+.skin-okpad .lab-theme.is-dark .lab-theme-name { background: #0b0b0b !important; color: #f4f4f2 !important; }
+.skin-okpad .lab-theme.is-auto .lab-theme-stage::after { display: none !important; }
+/* The mark is white with nothing around it: on a light ground it is drawn as its opposite. */
+.skin-okpad .lab-theme-stage .lab-mark { mix-blend-mode: difference; }
+/* The lockup in the bar, as on the banner: the name in Geist at its heaviest, in capitals, and the mark exactly as
+   tall as those capitals, on their baseline, a third of a capital away. (16px and so on are for a browser without
+   the cap unit.) */
+.skin-okpad .lab-brand { font: 900 28px/1 "Geist Variable", var(--display); align-items: baseline; gap: 0.36cap; height: auto; padding: 12px 8px 12px 4px; }
+/* clip, not hidden: a box that hides its overflow stands on its bottom edge and not on its letters' baseline */
+.skin-okpad .lab-word { font: inherit; text-transform: uppercase; letter-spacing: 0.02em; overflow: clip; }
+.skin-okpad .lab-top .lab-mark, .skin-okpad .lab-brand .lab-mark { width: 20px; height: 20px; width: 1cap; height: 1cap; border-radius: 0; }
+.skin-okpad .lab-top-in.pinned .lab-word { margin-left: -0.36cap; }
+@media (max-width: 720px) { .skin-okpad .lab-brand { font-size: 24px; } .skin-okpad .lab-top .lab-mark, .skin-okpad .lab-brand .lab-mark { width: 17px; height: 17px; width: 1cap; height: 1cap; } }
+@media (max-width: 360px) { .skin-okpad .lab-brand { font-size: 21px; } }
+/* The large name in the footer is set in the same face. */
+.skin-okpad .lab-foot-mark { font-family: "Geist Variable", var(--display); }
+/* The light that follows the pointer along the bar: fainter, so it reads as a sheen and not as fog. */
+.skin-okpad .lab-glow { opacity: calc(var(--go, 0) * 0.45); }
+/* Cards: a hairline that brightens under the pointer. */
+.skin-okpad[data-theme="dark"] .lab-coincard { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.skin-okpad[data-theme="dark"] .lab-coincard:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.26); }
+.skin-okpad .lab-coincard:hover { box-shadow: 0 0 0 1px rgba(10, 10, 10, 0.3), 0 16px 32px -18px rgba(10, 10, 10, 0.3); }
+/* Shares by pair on Analytics: the chain's own coin is the page's ink. */
+.skin-okpad .ls-shares { --c0: #0b0b0b; }
+.skin-okpad[data-theme="dark"] .ls-shares { --c0: #f4f4f2; }
+.skin-okpad .lab-mark { filter: none; }
+.skin-okpad ::selection { background: #0b0b0b; color: #ffffff; }
+.skin-okpad[data-theme="dark"] ::selection { background: #ffffff; color: #0b0b0b; }
+
+/* The language, in the bar: a pill like the network's, and a short list under it. The bar is dark in both themes. */
+.skin-okpad .lab-langpick { position: relative; flex: none; }
+.skin-okpad .lab-langbtn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #f4f4f2; font: 600 13px var(--sans); cursor: pointer; transition: background 0.15s ease; }
+.skin-okpad .lab-langbtn:hover, .skin-okpad .lab-langbtn.on { background: rgba(255, 255, 255, 0.15); }
+.skin-okpad .lab-langbtn svg:first-child { width: 17px; height: 17px; }
+.skin-okpad .lab-langlist { position: fixed; z-index: 400; min-width: 150px; padding: 6px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line-2); box-shadow: var(--sh-2); display: grid; gap: 2px; }
+.skin-okpad .lab-langlist button { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: transparent; color: var(--ink); font: 600 14px var(--sans); cursor: pointer; text-align: left; }
+.skin-okpad .lab-langlist button:hover { background: var(--panel-2); }
+.skin-okpad .lab-langlist button.on { background: var(--accent-soft); }
+@media (max-width: 720px) {
+  .skin-okpad .lab-langbtn { height: 36px; padding: 0 9px; gap: 4px; }
+  .skin-okpad .lab-langbtn > svg:last-child { display: none; }
+}
+@media (max-width: 400px) { .skin-okpad .lab-langbtn span { display: none; } .skin-okpad .lab-langbtn { width: 36px; padding: 0; justify-content: center; } }
+/* Narrower still, the button leaves the bar and the language is a row of the menu. */
+.skin-okpad .lab-menu a.lab-lang { display: none; }
+@media (max-width: 360px) { .skin-okpad .lab-langpick { display: none; } .skin-okpad .lab-menu a.lab-lang { display: flex; } }
+/* The language switch: in the menu it is one more row; in the footer, a quiet link. */
+.skin-okpad .lab-foot-soc a.lab-foot-lang { width: auto; height: 36px; padding: 0 12px; display: inline-flex; flex-direction: row; align-items: center; gap: 7px; white-space: nowrap; font: 600 13.5px var(--sans); color: inherit; }
+.skin-okpad .lab-foot-soc a.lab-foot-lang svg { width: 16px; height: 16px; flex: none; }
+/* On a phone the bar turns into the board's sort tabs once the page is scrolled: the language button gives them its room. */
+@media (max-width: 720px) { .skin-okpad .lab-top-in.pinned .lab-langpick { display: none; } }
+/* Chinese sets tighter than Latin: a little more air between lines, and no negative tracking on headings. */
+.skin-okpad:lang(zh-CN) body { line-height: 1.6; }
+.skin-okpad:lang(zh-CN) h1, .skin-okpad:lang(zh-CN) h2, .skin-okpad:lang(zh-CN) h3, .skin-okpad:lang(zh-CN) .lab-word { letter-spacing: 0; }
+
+/* Reservo: the bar was drawn for a five-letter name. Seven letters need a smaller word on a phone, the language
+   button without its label, and at the narrowest widths the language choice in the menu, so that the menu button
+   always stays inside the bar with room to spare (phones draw these letters a little wider than a desktop does). */
+@media (max-width: 720px) {
+  .skin-okpad .lab-brand { font-size: 20px; padding-right: 4px; }
+  .skin-okpad .lab-top-in { gap: 8px; }
+}
+@media (max-width: 520px) {
+  .skin-okpad .lab-langbtn span { display: none; }
+  .skin-okpad .lab-langbtn { width: 36px; padding: 0; justify-content: center; }
+}
+@media (max-width: 420px) {
+  .skin-okpad .lab-brand { font-size: 18px; }
+  .skin-okpad .lab-top-in { gap: 6px; }
+  .skin-okpad .lab-langpick { display: none; }
+  .skin-okpad .lab-menu a.lab-lang { display: flex; }
+}
+@media (max-width: 350px) {
+  .skin-okpad .lab-brand { font-size: 16px; padding-left: 0; }
+  .skin-okpad .lab-top-in { gap: 4px; }
+  .skin-okpad .lab-wallet { padding-left: 12px; padding-right: 12px; }
+}
+
+/* Reservo: a wallet's liquidity positions, on a token's page and on the portfolio */
+.skin-okpad .lab-pos-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.skin-okpad .lab-poss .lab-pos-list li.lab-pos, .skin-okpad li.lab-pos { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); align-items: stretch; }
+.skin-okpad .lab-pos-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.skin-okpad .lab-pos-h b { font: 650 14px var(--display); color: var(--ink); margin: 0; }
+.skin-okpad .lab-pos-h b i { font-style: normal; color: var(--ink-3); font-weight: 500; }
+.skin-okpad .lab-pos-h span { font: 600 13px var(--mono); color: var(--ink); }
+.skin-okpad .lab-pos dl { margin: 0; display: grid; gap: 6px; }
+.skin-okpad .lab-pos dl div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.skin-okpad .lab-pos dt { color: var(--ink-3); }
+.skin-okpad .lab-pos dd { margin: 0; font: 500 12.5px var(--mono); color: var(--ink-2); text-align: right; overflow-wrap: anywhere; }
+.skin-okpad .lab-pos-go { display: flex; flex-wrap: wrap; gap: 8px; }
+.skin-okpad .lab-pos-go .btn { margin-top: 0; flex: 1 1 auto; }
+.skin-okpad .lab-pos-none { color: var(--ink-3); font-size: 13.5px; margin: 10px 0 0; }
+.skin-okpad .lt-lp { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }

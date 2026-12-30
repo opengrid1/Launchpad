@@ -1,0 +1,21 @@
+/* Bluepad colours for the TradingView chart: navy panes, blue for what is active. */
+.theme-dark:root {
+  --tv-color-platform-background: #070b14;
+  --tv-color-pane-background: #0c1220;
+  --tv-color-toolbar-button-background-hover: #1b2640;
+  --tv-color-toolbar-button-background-expanded: #1b2640;
+  --tv-color-toolbar-button-background-active: #1b2640;
+  --tv-color-toolbar-button-background-active-hover: #22304f;
+  --tv-color-toolbar-button-text: #c5d2ea;
+  --tv-color-toolbar-button-text-hover: #ffffff;
+  --tv-color-toolbar-button-text-active: #74a3ff;
+  --tv-color-toolbar-button-text-active-hover: #8fb5ff;
+  --tv-color-item-active-text: #74a3ff;
+  --tv-color-toolbar-toggle-button-background-active: #2f6bff;
+  --tv-color-toolbar-toggle-button-background-active-hover: #4179ff;
+  --tv-color-toolbar-divider-background: #1b2640;
+  --tv-color-popup-background: #0f1728;
+  --tv-color-popup-element-text: #dfe7f7;
+  --tv-color-popup-element-background-hover: #1b2640;
+  --tv-color-popup-element-background-active: #2f6bff;
+}

@@ -1,0 +1,61 @@
+{
+  "chainId": 196,
+  "chainName": "X Layer",
+  "rpcUrl": "https://rpc.xlayer.tech",
+  "logsRpcUrl": "https://xlayerrpc.okx.com",
+  "explorerUrl": "https://www.oklink.com/x-layer",
+  "blockTime": 1,
+  "logsRange": 100,
+  "native": {
+    "name": "OKB",
+    "symbol": "OKB"
+  },
+  "startBlock": 79621669,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "cronWallet": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "officialCoin": "0x0000000000000000000000000000000000000000",
+  "contracts": {
+    "hookDeployer": "0x517e6Ff13B8fbc2454bde6d809Fb4Fc2803Bb110",
+    "hook": "0x878A3b275aA6fA2729841cb9e04BC560A4e0A0Cc",
+    "bank": "0x0cb43f0d67046E1eC2dD800b088be03D30E3F8db",
+    "factory": "0x3CfC4C784Eb1D02D31A6Ff6F8bEf7a2a6840Fab5",
+    "router": "0xbB15D2568C6593B29722A568710F3A17bB45B447",
+    "furnace": "0x55745AF049B804fCB4Cb163b465b815032BC75a3",
+    "floorVault": "0x724863771efF69619A2c39974F9dd0d585719Bbe",
+    "holderVault": "0x6F51140662E0Dbf3C0Ff187643968bEC904817B0",
+    "buybackVault": "0x0949a84BD8A1bFb6251D1fB4CC5A10ccC5e6Ad39",
+    "evolve": "0xEfA32D6707dBcA86885702262a16cF53a9cD148B",
+    "dao": "0x545F0A5b2A3fF8ABBFac7B9325aeA534633E0aB8",
+    "coinDeployer": "0x9E000BC11230E670A7aFe51113Bc86aa0157f2f0",
+    "agentPass": "0xbcae7B50A6D9baD7433e30368BCB1EfC3B3E66ac",
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "weth": "0xe538905cf8410324e03A5A23C1c177a474D59b2b",
+    "lens": "0xff85d16488E8B9A7CaBb31f88C46eFca1D4ed92b"
+  },
+  "plugins": {
+    "GatedBuy": "0x7Ed0Ee0C196E79c127D6Db2C8F78d35400D8F1DC",
+    "AgentGate": "0x38203f93cd959EF9Bb3E0A31B0E504De3b32418B",
+    "NftStrategy": "0xF94bC42799ED66a30EdFEa84A3fb28dE90b16E1E",
+    "FeeForward": "0x78c4786F282D8b95fd1669B587243785492DBbF9",
+    "BossRaid": "0x05fc4062e87Cea03ef4c78BE4d7f1A8d3627E31d",
+    "KingOfHill": "0xfeD53d5611E8F18184de02244e41d403fE807F63",
+    "AthBreaker": "0xe83941bD4c6C3250bAA3FfA0C0052f22e3dfac0E",
+    "MemoryHook": "0xD1Ca3b09f49FEE55649c7E17DC72Df5553A92d26",
+    "BuilderCode": "0xF36321ABE32e3E7034cE8De6CA6F48865d144880",
+    "VelocityFee": "0x7B6324178Fbc8273EC2C47345bf7d5De2d0b3Bd8"
+  },
+  "routes": {},
+  "hidden": [
+    "0x2422162A4F3c667137eD0f625d06625DfE95D1d3",
+    "0x0DCD659FBB84086a5bD3912925795606C619Ec03",
+    "0x26C5bA4eFd6124ef6E7Fde629186cE0aa46B81e1"
+  ],
+  "rpcBatch": 1,
+  "multicall": "0xcA11bde05977b3631167028862bE2a173976CA11",
+  "logsApi": "/api/logs",
+  "logsWindow": 5000,
+  "fallbackRpcUrls": [
+    "https://xlayer.drpc.org",
+    "/api/rpc"
+  ]
+}

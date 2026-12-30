@@ -1,0 +1,11 @@
+/* Extras for the module cards. Everything else comes from styles.css. */
+.mod-sub { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); }
+.mod-sub + .mod-sub { margin-top: 8px; }
+.mod-line + .mod-line { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mod-big { font: 700 19px var(--mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.mod-range { width: 100%; accent-color: var(--accent); margin: 0; }
+.mod-steps { margin: 0; padding-left: 18px; }
+.mod-wrap { overflow-wrap: anywhere; }
+/* .kv resets its margin, so the spacing helper needs a stronger rule */
+.kv.mod-kv { margin-top: 14px; }
+.mod-who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

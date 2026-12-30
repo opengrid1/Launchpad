@@ -1,0 +1,47 @@
+{
+  "chainId": 8453,
+  "chainName": "Base",
+  "rpcUrl": "https://mainnet.base.org",
+  "logsRpcUrl": "https://base-rpc.publicnode.com",
+  "explorerUrl": "https://basescan.org",
+  "blockTime": 0.2,
+  "logsRange": 45000,
+  "startBlock": 75022724,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "cronWallet": "0x00A683A7fFAE5C3fac1914750CB3D5326f392D26",
+  "officialCoin": "0x5cb6473f53224Bfe3bfB1ADF333844490d4819C7",
+  "contracts": {
+    "hookDeployer": "0x1Eb38DF9563fd893E443755f79D1dFaF77080d1E",
+    "hook": "0xdffE2bA488E5B893C89F5ebd890E3A4c28D920cc",
+    "bank": "0xb54eeC51AFa5c671b19d255bDd47391Cc32a3f88",
+    "factory": "0xb395Eae9169260E7274043e17abB2c6219ca76B4",
+    "router": "0x47b68722736abCBECe598103009db9EAbcf1ca5E",
+    "furnace": "0x3FEe1d865326C7BFb4b506A56215F8147dF4452D",
+    "floorVault": "0x0B53a087bE081b5b8EEffb76c09553FC0FC49c32",
+    "holderVault": "0xa0eDf8Bfc32DA09450025Ce22f89C252F43F7E27",
+    "buybackVault": "0xEB0D9E0646ef3B56840B441b3737832909be2540",
+    "evolve": "0xaA1b04D0CDabe79f66EdA06250A1616ed1F23B7B",
+    "dao": "0x3F779a42aB129Be4C491C37156398f555aF3b6a4",
+    "coinDeployer": "0xEcaF82faDdc69a698486dCb521A51b85b6947d04",
+    "agentPass": "0xC88feE60d0155C05806f5dd5eb304E9a54D08Beb",
+    "poolManager": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "weth": "0x4200000000000000000000000000000000000006",
+    "lens": "0x678Ea47c241Ab3Cb8453c6c6c0B31Cd88a7eBb0e"
+  },
+  "plugins": {
+    "GatedBuy": "0x0712263763fE3B1fEAa019e1c652d7FbABc82d7b",
+    "AgentGate": "0xb324589F693A0a4407E3595eeeb17b7a7756dD1f",
+    "NftStrategy": "0xCE611B847c3c03dD9B2911648DC503F04E2ae53e",
+    "FeeForward": "0x0C98feD50871e192243E33e0DcD20ef37d1e3721",
+    "BossRaid": "0x531E5DDE7aB2f6065e020D1AE689604fFe2Fc8E6",
+    "KingOfHill": "0x89e75CcA6cAE238A7391a51C2916B13324f54568",
+    "AthBreaker": "0x85399f1100C51FC69749A089a4F7454344130cB9",
+    "MemoryHook": "0xC0e7Eea6f71B13f5EF3eaA7F72a51d4D7Bf0900A",
+    "BuilderCode": "0x48d3574cbE33135944bB9F091B36d17a1F4863af",
+    "VelocityFee": "0x62A3c750a20D1f869a7b35e6146bD9ea93F91611"
+  },
+  "routes": {},
+  "hidden": [
+    "0x9000077a59B4ba54DcA73BA4142eB5B368147c7f"
+  ]
+}
