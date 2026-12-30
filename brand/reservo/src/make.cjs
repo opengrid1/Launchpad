@@ -9,7 +9,6 @@
 //   node brand/reservo/src/make.cjs
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(__dirname, '..');
-const TAGLINE = 'Every buyer becomes a liquidity provider.';
 const R = ['###.', '#..#', '###.', '#..#'];
 const rects = (size, pad, fill) => { const c = (size - 2 * pad) / 4; return R.flatMap((row, y) => [...row].map((ch, x) => (ch === '#' ? `<rect x="${pad + x * c}" y="${pad + y * c}" width="${c + 0.5}" height="${c + 0.5}" fill="${fill}"/>` : ''))).join(''); };
 const svg = (size, pad, fill, bg = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="display:block">${bg}${rects(size, pad, fill)}</svg>`;
@@ -47,17 +46,10 @@ const grid = (cell) => `<div style="position:absolute;inset:0;background:#0a0a0a
   await shot('reservo-pfp-1024.png', 1024, 1024, center(1024, 1024, `${grid(64)}<div style="position:relative;width:440px;height:440px">${svg(440, 0, '#ffffff')}</div>`));
   await shot('reservo-logo-white.png', 1400, 360, center(1400, 360, lockup(220, '#ffffff')), { transparent: true });
   await shot('reservo-logo-black.png', 1400, 360, center(1400, 360, lockup(220, '#0a0a0a')), { transparent: true });
-  // the X header: its lower left is covered by the profile picture, so everything sits in the middle
-  await shot('reservo-x-banner-1500x500.png', 1500, 500, center(1500, 500,
-    `${grid(50)}<div style="position:relative">${lockup(132, '#ffffff')}</div>
-     <div style="position:relative;margin-top:30px;font:500 31px/1.2 ${FONT};letter-spacing:-.01em;color:#b9b9b6">${TAGLINE}</div>
-     <div style="position:relative;margin-top:22px;font:600 19px/1 ${FONT};letter-spacing:.14em;text-transform:uppercase;color:#7c7c78">A launchpad on X Layer</div>`), { scale: 2 });
-  await shot('reservo-og-1200x630.png', 1200, 630, center(1200, 630,
-    `${grid(60)}<div style="position:relative">${lockup(150, '#ffffff')}</div>
-     <div style="position:relative;margin-top:36px;font:500 38px/1.2 ${FONT};letter-spacing:-.015em;color:#c4c4c1">${TAGLINE}</div>
-     <div style="position:relative;margin-top:30px;display:flex;gap:14px;font:600 21px/1 ${FONT};color:#e9e9e6">
-       ${['Launch on X Layer', 'Buy = a pool position', 'Positions earn 1% of trades'].map((t) => `<span style="padding:13px 20px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.05)">${t}</span>`).join('')}
-     </div>`));
+  // The X header and the site's link-preview picture carry the mark and the name and nothing else.
+  // (X covers the header's lower left with the profile picture, so the name sits in the middle.)
+  await shot('reservo-x-banner-1500x500.png', 1500, 500, center(1500, 500, `${grid(50)}<div style="position:relative">${lockup(138, '#ffffff')}</div>`), { scale: 2 });
+  await shot('reservo-og-1200x630.png', 1200, 630, center(1200, 630, `${grid(60)}<div style="position:relative">${lockup(148, '#ffffff')}</div>`));
   await b.close();
   console.log(fs.readdirSync(OUT).filter((f) => f.startsWith('reservo-')).join(' '));
 })();
