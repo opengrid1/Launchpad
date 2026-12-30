@@ -4,7 +4,7 @@ import { LAB_SNIPE } from "../components/launch/LabForm";
 import { lang } from "./i18n";
 import { LIMITS } from "./launch";
 import { PATHS } from "./paths";
-import { D, Note, PERMANENT, UNSAID, addr, base, coin, creatorCut, maxCreatorFee, net, platformCut, type DocPage } from "./labDocsKit";
+import { BURN_UNSET, D, Note, PERMANENT, UNSAID, addr, base, coin, creatorCut, maxCreatorFee, net, platformCut, type DocPage } from "./labDocsKit";
 import { DOCS_ZH, DOC_GROUPS_ZH } from "./labDocs.zh";
 
 /**
@@ -25,7 +25,7 @@ const DOCS_EN: DocPage[] = [
       {
         id: "the-idea", title: "The whole idea", body: (
           <>
-            <p>{BRAND.name} is a site and a set of contracts on {net}. Every step is a transaction your own wallet signs. {BRAND.name} never holds your tokens or your funds.</p>
+            <p>{BRAND.name} is a site and a set of contracts on {net}. Every step is a transaction your own wallet signs. {BRAND.name} never holds the tokens or the funds in your wallet.</p>
             <ol>
               <li><b>Launch.</b> One transaction makes your token and its own Uniswap v4 pool, and puts the whole supply into that pool.</li>
               <li><b>Trade.</b> Anyone can buy and sell in the pool from the same block. There is no bonding curve to sell out and nothing to graduate from.</li>
@@ -224,7 +224,7 @@ const DOCS_EN: DocPage[] = [
       },
       {
         id: "platform", title: "The platform's share", body: (
-          <p>The platform's {FEES.platformPct}% goes to a contract that buys the platform token and burns it. See <D to="buyback-and-burn">Buyback and burn</D>.</p>
+          <p>The platform's {FEES.platformPct}% goes to a contract made to buy the platform token and burn it.{BURN_UNSET ? " No platform token has been set yet, so for now that share waits in the contract." : ""} See <D to="buyback-and-burn">Buyback and burn</D>.</p>
         ),
       },
       {
@@ -356,12 +356,13 @@ const DOCS_EN: DocPage[] = [
   },
   {
     slug: "buyback-and-burn", group: "Protocol", title: "Buyback and burn",
-    lead: `The platform's ${FEES.platformPct}% of the trade fee buys the platform token and burns it.`,
+    lead: BURN_UNSET ? `The platform's ${FEES.platformPct}% of the trade fee is kept to buy the platform token and burn it, once there is one.` : `The platform's ${FEES.platformPct}% of the trade fee buys the platform token and burns it.`,
     sections: [
       {
         id: "how", title: "How it works", body: (
           <>
             <p>The platform's share of every trade fee is sent to one contract. That contract buys the platform token on the open market and burns what it buys. Nobody can withdraw from it.</p>
+            {BURN_UNSET && <Note kind="warn">No platform token has been set yet. Until the platform admin sets one, nothing is bought or burned: the platform's share waits in the contract.</Note>}
             <ul>
               <li>A keeper triggers each buy. The contract limits how much one buy can spend and how soon the next one can follow.</li>
               <li>A buy that would get too poor a price is refused by the contract.</li>
@@ -475,7 +476,7 @@ const DOCS_EN: DocPage[] = [
             <li><b>Hook.</b> Attached to every pool. Takes the fees on each trade and applies the snipe tax.</li>
             <li><b>Fee bank.</b> Holds what creators and holders have earned until they claim it.</li>
             <li><b>Router.</b> What your wallet calls to buy and sell, with the least you accept.</li>
-            <li><b>Burn contract.</b> Receives the platform's share, buys the platform token and burns it.</li>
+            <li><b>Burn contract.</b> Receives the platform's share, buys the platform token and burns it.{BURN_UNSET ? " No platform token is set yet, so the share waits there." : ""}</li>
           </ul>
         ),
       },

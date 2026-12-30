@@ -3,7 +3,7 @@ import { A, BRAND, DEMO, FEES, LIVE, dep } from "../config";
 import { LAB_SNIPE } from "../components/launch/LabForm";
 import { LIMITS } from "./launch";
 import { PATHS } from "./paths";
-import { D, Note, PERMANENT, UNSAID, addr, base, coin, creatorCut, maxCreatorFee, net, platformCut, type DocPage } from "./labDocsKit";
+import { BURN_UNSET, D, Note, PERMANENT, UNSAID, addr, base, coin, creatorCut, maxCreatorFee, net, platformCut, type DocPage } from "./labDocsKit";
 
 /**
  * The docs in Simplified Chinese: the same pages, sections and figures as labDocs.tsx, page for page.
@@ -19,7 +19,7 @@ export const DOCS_ZH: DocPage[] = [
       {
         id: "the-idea", title: "核心思路", body: (
           <>
-            <p>{BRAND.name} 是 {net} 上的一个网站和一组合约。每一步都是由你自己的钱包签名的交易。{BRAND.name} 从不托管你的代币或资金。</p>
+            <p>{BRAND.name} 是 {net} 上的一个网站和一组合约。每一步都是由你自己的钱包签名的交易。{BRAND.name} 从不托管你钱包里的代币或资金。</p>
             <ol>
               <li><b>发射。</b>一笔交易创建你的代币和它自己的 Uniswap v4 资金池，并把全部供应量放入该池。</li>
               <li><b>交易。</b>从同一区块起，任何人都可以在池中买卖。没有需要卖完的联合曲线，也不需要“毕业”。</li>
@@ -218,7 +218,7 @@ export const DOCS_ZH: DocPage[] = [
       },
       {
         id: "platform", title: "平台的份额", body: (
-          <p>平台的 {FEES.platformPct}% 会进入一个合约，由它买入平台代币并销毁。见<D to="buyback-and-burn">回购销毁</D>。</p>
+          <p>平台的 {FEES.platformPct}% 会进入一个合约，该合约用于买入平台代币并销毁。{BURN_UNSET ? "目前尚未设定平台代币，这部分份额暂时留在合约中。" : ""}见<D to="buyback-and-burn">回购销毁</D>。</p>
         ),
       },
       {
@@ -350,12 +350,13 @@ export const DOCS_ZH: DocPage[] = [
   },
   {
     slug: "buyback-and-burn", group: "协议", title: "回购销毁",
-    lead: `平台在交易手续费中的 ${FEES.platformPct}% 用于买入平台代币并销毁。`,
+    lead: BURN_UNSET ? `平台在交易手续费中的 ${FEES.platformPct}% 会留存下来，待平台代币设定后用于买入并销毁。` : `平台在交易手续费中的 ${FEES.platformPct}% 用于买入平台代币并销毁。`,
     sections: [
       {
         id: "how", title: "如何运作", body: (
           <>
             <p>每笔交易手续费中平台的份额都会发送到同一个合约。该合约在公开市场买入平台代币，并销毁买到的部分。任何人都无法从中提款。</p>
+            {BURN_UNSET && <Note kind="warn">目前尚未设定平台代币。在平台管理员设定之前，不会有任何买入或销毁：平台的份额留在合约中。</Note>}
             <ul>
               <li>每次买入由一个执行者触发。合约限制单次买入的金额，以及下一次买入的最短间隔。</li>
               <li>如果成交价格过差，合约会拒绝这次买入。</li>
@@ -469,7 +470,7 @@ export const DOCS_ZH: DocPage[] = [
             <li><b>Hook。</b>挂接在每个资金池上。在每笔交易中收取费用并执行狙击税。</li>
             <li><b>费用金库。</b>保管创建者和持有者已赚取但尚未领取的收益。</li>
             <li><b>路由。</b>你的钱包买卖时调用的合约，并带上你的最少获得数量。</li>
-            <li><b>销毁合约。</b>接收平台的份额，买入平台代币并销毁。</li>
+            <li><b>销毁合约。</b>接收平台的份额，买入平台代币并销毁。{BURN_UNSET ? "目前尚未设定平台代币，份额暂时留在这里。" : ""}</li>
           </ul>
         ),
       },

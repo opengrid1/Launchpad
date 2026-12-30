@@ -19,6 +19,8 @@ export const coin = chain.nativeCurrency.symbol;
 export { PERMANENT };
 /** The docs say nothing either way about withdrawing launch liquidity: a test deployment about to be replaced. */
 export const UNSAID = dep.liquidity === "unsaid";
+/** No platform token is set for the buyback yet (officialCoin in the deployment's file): the docs say the share waits. */
+export const BURN_UNSET = !/^0x[0-9a-fA-F]{40}$/.test(String(dep.officialCoin ?? "")) || /^0x0{40}$/.test(String(dep.officialCoin));
 export const base = pct(FEES.baseBps), creatorCut = pct((FEES.baseBps * FEES.creatorPct) / 100), platformCut = pct((FEES.baseBps * FEES.platformPct) / 100);
 export const maxCreatorFee = pct(LIMITS.totalBps - FEES.baseBps);
 export const D = ({ to, children }: { to: string; children: ReactNode }) => <Link to={`/docs/${to}`}>{children}</Link>;
