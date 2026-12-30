@@ -294,7 +294,8 @@ export function LabCoinView(p: {
               )}
               <p>{FLOOR && !LP ? `A buy pays its fee in ${quoteSym}. A sell pays it in ${coin.symbol}.` : `Fees are taken in ${quoteSym}, never in ${coin.symbol}.`}</p>
               {LP && <p>A buy here gives you a liquidity position, not loose {coin.symbol}: about half of what you pay buys {coin.symbol} and the rest sits beside it in the pool. <Link to="/docs/positions">How positions work</Link></p>}
-              {LP && <p>The launch liquidity is not locked: the platform can withdraw it. Buyers' positions and what they have earned are theirs alone. <Link to="/docs/pool-and-liquidity">What that means</Link></p>}
+              {LP && (!PERMANENT || dep.draft) && <p>The launch liquidity is not locked: the platform can withdraw it. Buyers' positions and what they have earned are theirs alone. <Link to="/docs/pool-and-liquidity">What that means</Link></p>}
+              {LP && PERMANENT && !dep.draft && <p>The launch liquidity cannot be withdrawn by anyone. <Link to="/docs/pool-and-liquidity">What that means</Link></p>}
               {FLOOR && !LP && !PERMANENT && dep.liquidity !== "unsaid" && <p>Liquidity is not locked: the platform can withdraw it. <Link to="/docs/pool-and-liquidity">What that means</Link></p>}
             </div>
 

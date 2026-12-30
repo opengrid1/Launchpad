@@ -59,5 +59,7 @@
     "/api/rpc"
   ],
   "positions": "0x169cbaaa10cdE76c3Ae3fc412AC012682145f21a",
-  "stateView": "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990"
+  "stateView": "0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990",
+  "liquidity": "permanent",
+  "draft": true
 }

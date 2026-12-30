@@ -52,6 +52,8 @@ export type Deployment = {
    * nobody is sent to; it must not stay once the site is shared.
    */
   liquidity?: "permanent" | "unsaid";
+  /** These pages describe a contract that is not deployed yet: the docs say so on every page. For review only. */
+  draft?: boolean;
   startBlock: number;
   admin: Address;
   cronWallet: Address;
