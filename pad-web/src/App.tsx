@@ -1,3 +1,4 @@
+import { FLOOR } from "./config";
 import { lazy, Suspense } from "react";
 import { Analytics } from "./pages/Analytics";
 import { FlywheelPage } from "./pages/Flywheel";
@@ -64,13 +65,14 @@ export default function App() {
             <Route path="/how" element={<How />} />
             <Route path="/hooks" element={LAB ? <Navigate to={PATHS.home} replace /> : <Modules />} />
             <Route path="/modules" element={LAB ? <Navigate to={PATHS.home} replace /> : <Modules />} />
-            <Route path="/flywheel" element={<FlywheelPage />} />
+            {/* the floor backend has no buyback contract and no admin console */}
+            {!FLOOR && <Route path="/flywheel" element={<FlywheelPage />} />}
             <Route path="/analytics" element={LAB ? <LabStats /> : <Analytics />} />
             {LAB && <Route path="/stats" element={<Navigate to="/analytics" replace />} />}
             {LAB && <Route path="/docs" element={<Docs />} />}
             {LAB && <Route path="/docs/:slug" element={<Docs />} />}
             {LAB && <Route path="/settings" element={<LabSettingsPage />} />}
-            <Route path="/admin" element={<Admin />} />
+            {!FLOOR && <Route path="/admin" element={<Admin />} />}
             <Route path="/build" element={LAB ? <Navigate to={PATHS.home} replace /> : <Build />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />

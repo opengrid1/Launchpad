@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
-import { A, DEMO, FEES, LIVE, ZERO, dep, explorer, NATIVE } from "../config";
+import { A, DEMO, FEES, FLOOR, LIVE, ZERO, dep, explorer, NATIVE } from "../config";
 import { loadBurns, loadBuybacks, loadFly } from "../components/admin/data";
 import { LabAreaChart, type Point } from "../components/lab/AreaChart";
 import { LabArrow, LabArrowOut, LabCheck, LabChevron } from "../components/lab/icons";
@@ -17,13 +17,14 @@ import { useLoad } from "../lib/query";
 import { PATHS } from "../lib/paths";
 
 type Measure = "volume" | "traders" | "launches" | "fees" | "revenue" | "stockVolume" | "stockLaunches" | "buybacks" | "burned" | "creators" | "trades";
-const MEASURES: { key: Measure; label: string; money: boolean }[] = [
+const MEASURES = [
   { key: "volume", label: "Volume", money: true }, { key: "traders", label: "Traders", money: false }, { key: "launches", label: "Launches", money: false },
   { key: "fees", label: "Fees", money: true }, { key: "revenue", label: "Revenue", money: true },
   { key: "stockVolume", label: "Stock volume", money: true }, { key: "stockLaunches", label: "Stock launches", money: false },
   { key: "buybacks", label: "Buybacks", money: true }, { key: "burned", label: "Burned", money: false },
   { key: "creators", label: "Creator fees", money: true }, { key: "trades", label: "Trades", money: false },
-];
+// the floor backend has no buyback contract: nothing to measure there
+].filter((m) => !FLOOR || (m.key !== "buybacks" && m.key !== "burned")) as { key: Measure; label: string; money: boolean }[];
 const isStock = (symbol: string) => pairInfo(symbol).kind === "stock";
 /** The group a pair asset counts under in the shares by pair. Each group keeps its own colour. */
 const GROUPS = [{ name: NATIVE, tone: "c0" }, { name: "Stablecoins", tone: "c1" }, { name: "Stocks", tone: "c2" }, { name: "Other", tone: "cx" }];
@@ -34,13 +35,17 @@ const SPANS = [
   { key: "30d", days: 30, slots: 30, each: 86_400 }, { key: "All", days: 0, slots: 0, each: 86_400 },
 ] as const;
 type Tab = "trading" | "stocks" | "fees" | "buybacks" | "all";
-const TABS: { key: Tab; label: string }[] = [{ key: "trading", label: "Trading" }, { key: "stocks", label: "Stocks" }, { key: "fees", label: "Fees" }, { key: "buybacks", label: "Buybacks" }, { key: "all", label: "All time" }];
+// the floor backend has no buyback contract: no buybacks tab
+const TABS: { key: Tab; label: string }[] = ([{ key: "trading", label: "Trading" }, { key: "stocks", label: "Stocks" }, { key: "fees", label: "Fees" }, { key: "buybacks", label: "Buybacks" }, { key: "all", label: "All time" }] as { key: Tab; label: string }[]).filter((t) => !FLOOR || t.key !== "buybacks");
 const sym = (s: string) => pairName(s);
 const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const hour = (t: number) => new Date(t * 1000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const stamp = (t: number) => new Date(t * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 /** The platform's part of a trade: its share of the base fee. Everything else in the fee goes to the creator's side. */
-const platformOf = (m: Mark) => Math.min(m.feeUsd, m.usd * (FEES.baseBps / 10_000) * (FEES.platformPct / 100));
+// the floor backend splits its one fee in thirds: the floor, the creator, the platform
+const platformOf = (m: Mark) => (FLOOR ? m.feeUsd / 3 : Math.min(m.feeUsd, m.usd * (FEES.baseBps / 10_000) * (FEES.platformPct / 100)));
+/** The other end of the fees: creators, and on the floor backend the floor too. */
+const OTHERS = FLOOR ? "Creators and the floor" : "Creators";
 
 /** A share of a whole as a bar of parts with a line for each: a dot, a name, an amount and a percent. */
 function Shares({ title, parts, value }: { title: string; parts: { name: string; asset?: string; v: number; tone?: string }[]; value: (v: number) => string }) {
@@ -64,7 +69,7 @@ function Shares({ title, parts, value }: { title: string; parts: { name: string;
 function FeeFlow({ base, extra }: { base: number; extra: number }) {
   const total = base + extra;
   if (total <= 0) return <Empty title="No fees in this stretch">Fees show here once there are trades.</Empty>;
-  const toPlatform = base * (FEES.platformPct / 100), baseToCreators = base - toPlatform, creators = baseToCreators + extra;
+  const toPlatform = FLOOR ? total / 3 : base * (FEES.platformPct / 100), baseToCreators = base - toPlatform, creators = baseToCreators + extra;
   const gap = extra > 0 ? 4 : 0, k = (100 - gap) / total;
   const band = (a0: number, a1: number, b0: number, b1: number) => `M0 ${a0} C50 ${a0} 50 ${b0} 100 ${b0} V${b1} C50 ${b1} 50 ${a1} 0 ${a1} Z`;
   // left: the base fee (its creator part, then its platform part), then the taxes. right: creators, then the platform.
@@ -86,7 +91,7 @@ function FeeFlow({ base, extra }: { base: number; extra: number }) {
           <rect className="node c" x="98.4" y="0" width="1.6" height={r2} /><rect className="node p" x="98.4" y={r3} width="1.6" height={Math.max(0, r4 - r3)} />
         </svg>
         <ul className="r">
-          <li style={{ flex: creators }}><b><i className="c0" />Creators</b><span>{usd(creators)} · {pct(creators)}</span></li>
+          <li style={{ flex: creators }}><b><i className="c0" />{OTHERS}</b><span>{usd(creators)} · {pct(creators)}</span></li>
           <li style={{ flex: Math.max(toPlatform, total * 0.18) }}><b><i className="ci" />Platform</b><span>{usd(toPlatform)} · {pct(toPlatform)}</span></li>
         </ul>
       </div>
@@ -172,11 +177,11 @@ export function LabStats() {
     for (const c of born) { const b = sums[slot(c.createdAt)]; b.launches++; if (isStock(c.main.quoteSymbol)) b.stockLaunches++; }
     const bought = (buys ?? []).filter((x) => x.time >= from && x.time <= now + 60);
     for (const x of bought) { const b = sums[slot(x.time)]; b.buybacks += x.eth * ethUsd; b.burned += x.coins; }
-    const val = (b: (typeof sums)[number], k: Measure) => (k === "traders" ? b.who.size : k === "creators" ? b.fees - b.revenue : b[k]);
+    const val = (b: (typeof sums)[number], k: Measure) => (k === "traders" ? b.who.size : k === "creators" ? (FLOOR ? b.fees / 3 : b.fees - b.revenue) : b[k]);
     const points: Point[] = sums.map((b, i) => ({ t: Math.round(from + (i + 1) * each), v: val(b, measure) }));
     const tot = { volume: 0, fees: 0, revenue: 0, trades: marks.length, launches: born.length, traders: new Set(marks.map((m) => m.trader).filter(Boolean)).size, creators: 0, stockVolume: 0, stockLaunches: born.filter((c) => isStock(c.main.quoteSymbol)).length, buybacks: bought.reduce((n, x) => n + x.eth * ethUsd, 0), burned: bought.reduce((n, x) => n + x.coins, 0) };
     for (const m of marks) { tot.volume += m.usd; tot.fees += m.feeUsd; tot.revenue += platformOf(m); if (poolStock.has(m.pool)) tot.stockVolume += m.usd; }
-    tot.creators = tot.fees - tot.revenue;
+    tot.creators = FLOOR ? tot.fees / 3 : tot.fees - tot.revenue;
     const base = marks.reduce((n, m) => n + Math.min(m.feeUsd, m.usd * (FEES.baseBps / 10_000)), 0);
     // each token's activity in the stretch
     const per = new Map<string, { usd: number; trades: number }>(), byPair = new Map<string, number>();
@@ -365,7 +370,7 @@ export function LabStats() {
             <div className="ls-sub"><h3>Daily fees<small>{over}</small></h3></div>
             {!ready ? <Skeleton height={240} /> : s.feeDays.length === 0 ? <Empty title="No fees in this stretch" /> : (
               <table className="ls-table still tight">
-                <thead><tr><th>Day</th><th className="r">Fees</th><th className="r">Creators</th><th className="r">Platform</th></tr></thead>
+                <thead><tr><th>Day</th><th className="r">Fees</th><th className="r">{OTHERS}</th><th className="r">Platform</th></tr></thead>
                 <tbody>{s.feeDays.map(([d, v]) => <tr key={d}><td>{day(d)}</td><td className="r">{usd(v.fees)}</td><td className="r">{usd(v.fees - v.revenue)}</td><td className="r">{usd(v.revenue)}</td></tr>)}</tbody>
               </table>
             )}
@@ -432,7 +437,7 @@ export function LabStats() {
           </section>
           <aside>
             <div className="ls-sub"><h3>Fees paid out</h3></div>
-            {!ever ? <Skeleton height={120} /> : e.fees > 0 ? <Shares title="" parts={[{ name: "Creators", v: e.fees - e.revenue, tone: "c0" }, { name: "Platform", v: e.revenue, tone: "ci" }]} value={usd} /> : <Empty title="No fees yet" />}
+            {!ever ? <Skeleton height={120} /> : e.fees > 0 ? <Shares title="" parts={[{ name: OTHERS, v: e.fees - e.revenue, tone: "c0" }, { name: "Platform", v: e.revenue, tone: "ci" }]} value={usd} /> : <Empty title="No fees yet" />}
             <div className="ls-sub mt"><h3>Creators<small>most launches</small></h3></div>
             <dl className="lt-facts">
               {e.makers.slice(0, 5).map(([a, v]) => <div key={a}><dt className="ls-maker"><LabFace address={a} size={16} />{short(a, 3)}</dt><dd>{v.n === 1 ? "1 token" : `${v.n} tokens`}</dd></div>)}

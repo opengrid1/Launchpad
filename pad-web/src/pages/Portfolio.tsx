@@ -2,7 +2,8 @@ import { IconUser } from "../components/icons";
 import { LAB } from "../lib/skin";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { A, LIVE, chain } from "../config";
+import { A, chain, FLOOR, LIVE } from "../config";
+import { PAD, floorAbi } from "../lib/floor";
 import { bankAbi, holderAbi, vestAbi } from "../abi";
 import { Addr, Badge, Button, CoinLogo, Empty, Skeleton } from "../components/ui";
 import type { Coin } from "../lib/coins";
@@ -63,7 +64,7 @@ function LaunchedAction({ l }: { l: Launched }) {
   }
   return (
     <Button small kind="primary" disabled={l.fees.length === 0} title={`Sends your ${l.coin.symbol} creator fees to your wallet`}
-      onClick={() => sendTx(`Claim ${l.coin.symbol} creator fees`, { address: A.bank, abi: bankAbi, functionName: "claimCreatorFees", args: [l.coin.address] })}>
+      onClick={() => sendTx(`Claim ${l.coin.symbol} creator fees`, FLOOR ? { address: PAD(), abi: floorAbi, functionName: "withdrawTreasury", args: [l.coin.address, l.coin.main.creatorFees, l.coin.creator] } : { address: A.bank, abi: bankAbi, functionName: "claimCreatorFees", args: [l.coin.address] })}>
       Claim fees
     </Button>
   );

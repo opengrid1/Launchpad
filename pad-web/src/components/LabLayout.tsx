@@ -3,7 +3,7 @@ import { OK } from "../lib/skin";
 import { I18N, LANGS, lang, setLang } from "../lib/i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { A, BRAND, DEMO, LIVE, chain, dep, explorer } from "../config";
+import { A, BRAND, chain, DEMO, dep, explorer, FLOOR, LIVE } from "../config";
 import { isAddress, short, sameAddr } from "../lib/format";
 import { connect, disconnect, useWallet, openAccount, SIGN_IN } from "../lib/wallet";
 import { BOARD_TABS, TOKEN_TABS, setBoard, setToken, useBoard, useToken, type BoardTab, type TokenTab } from "../lib/labStore";
@@ -89,7 +89,8 @@ export function LabLayout({ children }: { children: ReactNode }) {
   const w = useWallet();
   const nav = useNavigate();
   const loc = useLocation();
-  const isAdmin = sameAddr(w.address, dep.admin);
+  // the floor backend has no admin console on the site
+  const isAdmin = !FLOOR && sameAddr(w.address, dep.admin);
   const [text, setText] = useState("");
   const [finding, setFinding] = useState(false);
   // the search opens a panel under the bar; the arrow keys walk its list
@@ -281,7 +282,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
                 <Link to="/docs">Docs</Link>
                 <Link to="/analytics">Analytics</Link>
                 <Link to={PATHS.me}>Portfolio</Link>
-                <Link to="/flywheel">Buyback and burn</Link>
+                {!FLOOR && <Link to="/flywheel">Buyback and burn</Link>}
                 {dep.explorerUrl && LIVE && <a href={explorer.address(A.factory)} target="_blank" rel="noreferrer">Explorer<LabArrowOut size={12} /></a>}
                 <Link to="/settings">Settings</Link>
                 {isAdmin && <Link to="/admin">Admin</Link>}
