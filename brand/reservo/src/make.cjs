@@ -46,6 +46,12 @@ const grid = (cell) => `<div style="position:absolute;inset:0;background:#0a0a0a
   await shot('reservo-pfp-1024.png', 1024, 1024, center(1024, 1024, `${grid(64)}<div style="position:relative;width:440px;height:440px">${svg(440, 0, '#ffffff')}</div>`));
   await shot('reservo-logo-white.png', 1400, 360, center(1400, 360, lockup(220, '#ffffff')), { transparent: true });
   await shot('reservo-logo-black.png', 1400, 360, center(1400, 360, lockup(220, '#0a0a0a')), { transparent: true });
+  // the same two on a ground of their own, for places that do not show a see-through picture well
+  await shot('reservo-logo-on-black.png', 1600, 560, center(1600, 560, lockup(220, '#ffffff'), 'background:#070707'));
+  await shot('reservo-logo-on-white.png', 1600, 560, center(1600, 560, lockup(220, '#0a0a0a'), 'background:#ffffff'));
+  // the mark alone, square: white on black and black on white
+  await shot('reservo-mark-on-black-1024.png', 1024, 1024, svg(1024, 262, '#ffffff', '<rect width="1024" height="1024" fill="#070707"/>'));
+  await shot('reservo-mark-on-white-1024.png', 1024, 1024, svg(1024, 262, '#0a0a0a', '<rect width="1024" height="1024" fill="#ffffff"/>'));
   // The X header and the site's link-preview picture carry the mark and the name and nothing else.
   // (X covers the header's lower left with the profile picture, so the name sits in the middle.)
   await shot('reservo-x-banner-1500x500.png', 1500, 500, center(1500, 500, `${grid(50)}<div style="position:relative">${lockup(138, '#ffffff')}</div>`), { scale: 2 });
