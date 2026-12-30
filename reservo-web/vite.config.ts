@@ -22,7 +22,7 @@ const SKINS = {
   okpad: {
     name: "Reservo", url: "https://reservo-bay.vercel.app", icon: "/icon-ok.png", touch: "/icon-ok.png", theme: "#070707",
     desc: "Launch a token on X Layer in one step. Every buyer becomes a liquidity provider in its pool.",
-    image: "https://reservo-bay.vercel.app/brand/okpad-og.png", card: "summary_large_image", x: "",
+    image: "https://reservo-bay.vercel.app/brand/reservo-og.png", card: "summary_large_image", x: "",
   },
 } as const;
 const asked = process.env.VITE_SKIN;
@@ -36,7 +36,7 @@ const placed = at ? { ...base, url: at, image: base.image.replace(base.url, at) 
 const handle = (process.env.VITE_BRAND_X ?? "").replace(/\/+$/, "").split("/").pop()?.replace(/^@/, "");
 const skin = { ...placed, ...(process.env.VITE_BRAND_NAME ? { name: process.env.VITE_BRAND_NAME } : {}), ...(handle ? { x: `@${handle}` } : {}) };
 // the size of the link-preview picture, where it is known: it lets a preview be laid out before the picture loads
-const sized = /\/(launchlab|okpad)-og\.png$/.test(skin.image) ? { w: 1200, h: 630, alt: `${skin.name}: ${skin.desc}` } : null;
+const sized = /\/(launchlab|okpad|reservo)-og\.png$/.test(skin.image) ? { w: 1200, h: 630, alt: `${skin.name}: ${skin.desc}` } : null;
 const head = [
   `<meta name="theme-color" content="${skin.theme}" />`,
   `<link rel="icon" href="${skin.icon}" type="${skin.icon.endsWith(".png") ? "image/png" : "image/svg+xml"}" />`,
