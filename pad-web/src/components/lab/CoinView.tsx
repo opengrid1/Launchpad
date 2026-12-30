@@ -1,7 +1,8 @@
 import { pairName } from "../../lib/pairs";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { A, DEMO, FEES, explorer } from "../../config";
+import { A, DEMO, FEES, FLOOR, explorer } from "../../config";
+import { PAD, floorAbi } from "../../lib/floor";
 import { bankAbi } from "../../abi";
 import { AdvancedChart } from "../AdvancedChart";
 import { Chart } from "../Chart";
@@ -254,6 +255,17 @@ export function LabCoinView(p: {
 
           <div className="lt-fees lab-fees">
               <h3>What a trade pays<b>{pct(totalBps)}</b></h3>
+              {FLOOR ? <>
+              {/* the floor backend takes one flat pool fee and splits it in thirds */}
+              <div className="lab-split" aria-hidden>
+                <i style={{ flex: 1, background: "var(--up)" }} /><i className="a" style={{ flex: 1 }} /><i className="b" style={{ flex: 1 }} />
+              </div>
+              <ul>
+                <li><i style={{ background: "var(--up)" }} /><span>To the floor</span><b>{pct(totalBps / 3)}</b></li>
+                <li><i className="a" /><span>To the creator</span><b>{pct(totalBps / 3)}</b></li>
+                <li><i className="b" /><span>To the platform</span><b>{pct(totalBps / 3)}</b></li>
+              </ul>
+              </> : <>
               <div className="lab-split" aria-hidden>
                 <i className="a" style={{ flex: creatorBps + taxBps }} /><i className="b" style={{ flex: platformBps }} />
               </div>
@@ -262,13 +274,14 @@ export function LabCoinView(p: {
                 <li><i className="b" /><span>To the platform</span><b>{pct(platformBps)}</b></li>
                 {market.snipeBpsNow > 0 && <li className="warn"><i /><span>Snipe tax on buys, right now</span><b>{pct(market.snipeBpsNow)}</b></li>}
               </ul>
+              </>}
               {(toHolders || buyback) && (
                 <div className="lab-fees-tags">
                   {toHolders && <span><LabUsers size={14} />Fees are shared with holders</span>}
                   {buyback && <span><LabLoop size={14} />The creator's fees buy the token back</span>}
                 </div>
               )}
-              <p>Fees are taken in {quoteSym}, never in {coin.symbol}.</p>
+              <p>{FLOOR ? `A buy pays its fee in ${quoteSym}. A sell pays it in ${coin.symbol}.` : `Fees are taken in ${quoteSym}, never in ${coin.symbol}.`}</p>
             </div>
 
           <ModulePanels detail={d} account={account} />
@@ -279,7 +292,7 @@ export function LabCoinView(p: {
               {owed.length === 0 ? <p>Nothing to claim right now.</p> : (
                 <ul>{owed.map((m) => <li key={m.poolId}><span>Claimable</span><b>{amount(m.creatorFees, m.quoteDecimals, 6)} {pairName(m.quoteSymbol)}</b></li>)}</ul>
               )}
-              <Button block kind="primary" disabled={owed.length === 0} onClick={() => sendTx("Claim creator fees", { address: A.bank, abi: bankAbi, functionName: "claimCreatorFees", args: [coin.address] })}>Claim fees</Button>
+              <Button block kind="primary" disabled={owed.length === 0} onClick={() => sendTx("Claim creator fees", FLOOR ? { address: PAD(), abi: floorAbi, functionName: "withdrawTreasury", args: [coin.address, market.creatorFees, coin.creator] } : { address: A.bank, abi: bankAbi, functionName: "claimCreatorFees", args: [coin.address] })}>Claim fees</Button>
             </section>
           )}
         </aside>

@@ -1,6 +1,6 @@
 import { SIGN_IN } from "../../lib/wallet";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DEMO, FEES, NATIVE } from "../../config";
+import { DEMO, FEES, FLOOR, NATIVE } from "../../config";
 import { amount, usd } from "../../lib/format";
 import { LIMITS, toBps, type LaunchCtx, type LaunchForm } from "../../lib/launch";
 import { PICTURE_TYPES, uploadPicture } from "../../lib/upload";
@@ -171,12 +171,14 @@ export function LabForm(p: {
                   <LabPairSelect options={ctx.quotes.map((q) => ({ address: q.address, symbol: f.pairSymbol(q) }))} value={f.primaryAddr} onChange={(a) => set({ quote: same(a, ctx.weth) ? "" : a, multi: false })} />
                 </Row>
               )}
-              <Row icon={<LabPercent size={20} />} title="Creator fee" note={`An extra fee on every trade, on top of the ${pct(FEES.baseBps)} trade fee. Up to ${pct(LIMITS.totalBps - FEES.baseBps)}.`}>
+              {/* the floor backend has one flat fee and no fee options: those rows are for the other backend */}
+              {!FLOOR && <Row icon={<LabPercent size={20} />} title="Creator fee" note={`An extra fee on every trade, on top of the ${pct(FEES.baseBps)} trade fee. Up to ${pct(LIMITS.totalBps - FEES.baseBps)}.`}>
                 <Input numeric value={form.feeMode === "fixed" ? form.fixedPct : ""} onChange={(v) => put(v, share)} placeholder="0" suffix="%" />
-              </Row>
+              </Row>}
               <Row icon={<LabBolt size={20} />} title="Opening buy" note="Buy your own token in the launch transaction, before anyone else can.">
                 <Input numeric value={form.devBuy} onChange={(v) => set({ devBuy: v })} placeholder="0" suffix={f.symbol} />
               </Row>
+              {!FLOOR && <>
               <Row icon={<LabLoop size={20} />} title="Buyback & vest" note="Your fee share buys the token back. What it buys is locked and released to you over time." off={share}>
                 <Switch label="Buyback and vest" on={form.vesting} disabled={share} onChange={(on) => set({ vesting: on, vestMode: "time", vestDays: form.vestDays || "365" })} />
               </Row>
@@ -187,6 +189,7 @@ export function LabForm(p: {
                 <Switch label="Share fees with holders" on={share} onChange={(on) => put(form.feeMode === "fixed" ? form.fixedPct : "", on)} />
               </Row>
               {share && <p className="lab-note">With sharing on you keep none of the fees, and buyback is off: there is no creator share left to spend.</p>}
+              </>}
 
               {problems.length > 0 && <ul className="lab-problems">{problems.slice(0, 4).map((t) => <li key={t}>{t}</li>)}</ul>}
               <div className="lab-wiz-foot two">
@@ -202,7 +205,9 @@ export function LabForm(p: {
       </section>
 
       <p className="lab-builtin">
-        Every token: <b>1,000,000,000</b> supply, all of it in the pool · <b>{pct(FEES.baseBps)}</b> trade fee, {FEES.creatorPct}% of it to the creator · a snipe tax of <b>{LAB_SNIPE.pct}%</b> on buys at launch, gone after {LAB_SNIPE.seconds} seconds.
+        {FLOOR
+          ? <>Every token: <b>1,000,000,000</b> supply, all of it in the pool · <b>3%</b> trade fee: 1% to the floor, 1% to the creator, 1% to the platform · your opening buy can take up to <b>3%</b> of the supply.</>
+          : <>Every token: <b>1,000,000,000</b> supply, all of it in the pool · <b>{pct(FEES.baseBps)}</b> trade fee, {FEES.creatorPct}% of it to the creator · a snipe tax of <b>{LAB_SNIPE.pct}%</b> on buys at launch, gone after {LAB_SNIPE.seconds} seconds.</>}
       </p>
     </main>
   );

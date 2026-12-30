@@ -9,7 +9,8 @@ import { agentPassAbi, erc20Abi, factoryAbi, nftStrategyAbi } from "../abi";
 import { FeeLines, Preview, StepCoin, StepFees, StepPair, StepPot, StepProtection, type Facts } from "../components/launch/steps";
 import { Badge, Bar, Button, Card, Empty, KV, Notice, Skeleton } from "../components/ui";
 import { Num } from "../components/launch/fields";
-import { A, DEMO, FEES, LIVE, PLUGINS, ZERO, NATIVE } from "../config";
+import { A, DEMO, FEES, FLOOR, LIVE, PLUGINS, ZERO, NATIVE } from "../config";
+import { PAD, SEED, floorAbi, nativeUsd } from "../lib/floor";
 import { pc } from "../lib/chain";
 import { amount, isAddress, usd } from "../lib/format";
 import {
@@ -90,6 +91,20 @@ const PREVIEW_QUOTES: QuoteInfo[] = DEMO && BLUE
 
 /** What the factory allows right now: pair assets, the launch fee, whether launches are open. */
 async function loadChain() {
+  if (FLOOR) {
+    // the floor backend has one pair, the native coin; it opens every token at one price and takes no launch fee
+    const pad = { address: PAD(), abi: floorAbi } as const;
+    const [paused, start, usd] = await Promise.all([
+      pc.readContract({ address: PAD(), abi: [{ type: "function", name: "launchesPaused", stateMutability: "view", inputs: [], outputs: [{ type: "bool" }] }] as const, functionName: "launchesPaused" }).catch(() => false),
+      pc.readContract({ ...pad, functionName: "startTick" }),
+      nativeUsd(),
+    ]);
+    return {
+      quotes: [{ address: A.weth, symbol: NATIVE, decimals: 18, usd8: BigInt(Math.round(usd * 1e8)) }] as QuoteInfo[],
+      launchFee: 0n, paused, startMcapUsd: (1e9 / Math.pow(1.0001, Number(start))) * usd,
+      missingPlugins: [...PLUGIN_BITS],
+    };
+  }
   const f = { address: A.factory, abi: factoryAbi } as const;
   const [count, launchFee, paused, startMcapUsd8, ...pluginAddrs] = await Promise.all([
     pc.readContract({ ...f, functionName: "quoteCount" }),
@@ -241,6 +256,16 @@ export function Launch() {
       return;
     }
     const { params, value } = buildParams(form, ctx);
+    if (FLOOR) {
+      // one call makes the token and its pool; the opening buy rides in the same transaction, with the seed every launch sends
+      const hash = await sendTx(`Launch ${params.symbol}`, { address: PAD(), abi: floorAbi, functionName: "create", args: [params.name, params.symbol, params.metadataURI, 0n], value: SEED + params.devBuy });
+      if (!hash) return;
+      const receipt = await pc.getTransactionReceipt({ hash });
+      const [made] = parseEventLogs({ abi: floorAbi, eventName: "Created", logs: receipt.logs });
+      sessionStorage.removeItem(DRAFT);
+      navigate(made ? PATHS.coin(made.args.token) : PATHS.home);
+      return;
+    }
     // a dev buy in another asset than ETH is pulled from the wallet: the factory needs an allowance first
     if (!f.pairIsWeth && params.devBuy > 0n) {
       const allowance = await pc.readContract({ address: params.quote, abi: erc20Abi, functionName: "allowance", args: [w.address, A.factory] });

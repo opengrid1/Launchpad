@@ -1,6 +1,7 @@
 import type { Address, Hex } from "viem";
 import { chainNow } from "./clock";
-import { A, dep, LIVE, NATIVE } from "../config";
+import { A, dep, FLOOR, LIVE, NATIVE } from "../config";
+import { floorAccount, floorCoins, floorCoinsOf, floorCreated, floorDetail, floorHoldings } from "./floor";
 import { factoryAbi, hookAbi, lensAbi, holderAbi } from "../abi";
 import { pc } from "./chain";
 
@@ -117,6 +118,7 @@ function toCoin(v: any): Coin {
 /** A page of coins, newest first. */
 export async function loadCoins(offset = 0, limit = 100): Promise<{ coins: Coin[]; total: number }> {
   if (!LIVE) return { coins: [], total: 0 };
+  if (FLOOR) return floorCoins(offset, limit);
   const [page, total] = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "coins", args: [BigInt(offset), BigInt(limit)] });
   // a deployment can leave coins out of the site's lists (a mistaken launch, say); they stay on chain and open by address
   const hidden = new Set((dep.hidden ?? []).map((a) => a.toLowerCase()));
@@ -126,11 +128,13 @@ export async function loadCoins(offset = 0, limit = 100): Promise<{ coins: Coin[
 
 export async function loadCoinsByAddress(list: Address[]): Promise<Coin[]> {
   if (!LIVE || list.length === 0) return [];
+  if (FLOOR) return floorCoinsOf(list);
   const page = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "coinsOf", args: [list] });
   return page.map(toCoin);
 }
 
 export async function loadDetail(address: Address): Promise<CoinDetail> {
+  if (FLOOR) return floorDetail(address);
   const d: any = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "detail", args: [address] });
   const lift = Number(d.cfg.maxTxLiftTicks ?? 0);
   // only a coin whose Max Tx can lift needs these two reads
@@ -204,11 +208,13 @@ async function withUnreleased(coin: Address, a: Account): Promise<Account> {
 }
 
 export async function loadAccount(coin: Address, user: Address): Promise<Account> {
+  if (FLOOR) return floorAccount(coin, user);
   return withUnreleased(coin, toAccount(await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "account", args: [coin, user] })));
 }
 
 export async function loadAccounts(coins: Address[], user: Address): Promise<Account[]> {
   if (coins.length === 0) return [];
+  if (FLOOR) return Promise.all(coins.map((c) => floorAccount(c, user)));
   const list = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "accounts", args: [coins, user] });
   return Promise.all(list.map((a, i) => withUnreleased(coins[i], toAccount(a))));
 }
@@ -216,6 +222,7 @@ export async function loadAccounts(coins: Address[], user: Address): Promise<Acc
 /** Every coin a wallet holds, with its balance. */
 export async function loadHoldings(user: Address): Promise<{ address: Address; balance: bigint }[]> {
   if (!LIVE) return [];
+  if (FLOOR) return floorHoldings(user);
   const out: { address: Address; balance: bigint }[] = [];
   for (let offset = 0; ; offset += 500) {
     const [tokens, amounts] = await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "balances", args: [user, BigInt(offset), 500n] });
@@ -227,5 +234,6 @@ export async function loadHoldings(user: Address): Promise<{ address: Address; b
 
 export async function loadCreated(user: Address): Promise<Address[]> {
   if (!LIVE) return [];
+  if (FLOOR) return floorCreated(user);
   return [...(await pc.readContract({ address: A.lens, abi: lensAbi, functionName: "createdBy", args: [user] }))];
 }

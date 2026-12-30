@@ -1,7 +1,8 @@
 import { pairName } from "./pairs";
 import { formatUnits } from "viem";
 import { useEffect, useMemo, useState } from "react";
-import { A, NATIVE } from "../config";
+import { A, FLOOR, NATIVE } from "../config";
+import { PAD, floorBuy, floorQuote, floorSell } from "./floor";
 import { erc20Abi, lensAbi, routerAbi } from "../abi";
 import { pc } from "./chain";
 import type { Account, Coin, Market } from "./coins";
@@ -51,7 +52,10 @@ export function useTrade({ coin, market, account, initialSide = "buy" }: { coin:
     setQuoting(true);
     const t = setTimeout(async () => {
       try {
-        if (routed) {
+        if (FLOOR) {
+          const q = await floorQuote(coin, side === "buy", amountIn, w.address, account?.coinAllowanceRouter ?? 0n);
+          if (alive) setQuote({ out: q.out });
+        } else if (routed) {
           // the router runs the whole path and undoes it: ETH in to coins out, or coins in to ETH out
           const { result } = await pc.simulateContract({
             address: A.router, abi: routerAbi, functionName: "previewVia", args: [coin.address, market.quote, route!, side === "buy", amountIn], account: w.address,
@@ -92,6 +96,22 @@ export function useTrade({ coin, market, account, initialSide = "buy" }: { coin:
     if (!w.address) return connect();
     if (!amountIn || !out) return;
     const to = w.address;
+    if (FLOOR) {
+      if (side === "buy") {
+        if (await sendTx(`Buy ${coin.symbol}`, floorBuy(coin.address, amountIn, minOut))) setText("");
+        return;
+      }
+      // the contract holds no standing allowance: a sale approves what it sells, and no more
+      if ((account?.coinAllowanceRouter ?? 0n) < amountIn) {
+        if (!(await sendTx(`Approve ${coin.symbol}`, { address: coin.address, abi: erc20Abi, functionName: "approve", args: [PAD(), amountIn] }))) return;
+        await allowanceSeen(coin.address, to, PAD(), amountIn);
+      }
+      // with the approval in place the sale can be run on the live pool: the least to accept comes from that
+      const exact = await floorQuote(coin, false, amountIn, to, amountIn).catch(() => null);
+      const least = exact?.exact ? (exact.out * BigInt(10_000 - slip)) / 10_000n : minOut;
+      if (await sendTx(`Sell ${coin.symbol}`, floorSell(coin.address, amountIn, least))) setText("");
+      return;
+    }
     if (routed) {
       if (side === "buy") {
         if (await sendTx(`Buy ${coin.symbol}`, { address: A.router, abi: routerAbi, functionName: "buyVia", args: [coin.address, market.quote, route!, minOut, to], value: amountIn })) setText("");

@@ -5,6 +5,14 @@ import { BLUE, LAB, OK } from "./lib/skin";
 export type Deployment = {
   /** ETH routes to non-ETH pair assets: Uniswap v4 pools from WETH to the asset, by asset address. */
   routes?: Record<string, { currency0: string; currency1: string; fee: number; tickSpacing: number; hooks: string }[]>;
+  /**
+   * Which contracts stand behind the site. Left out: the factory, hook, bank, router and lens. "floor": one
+   * contract, FloorFactory, named in every one of those places; it launches tokens against the native coin with
+   * one flat fee and a floor price under each (src/lib/floor.ts).
+   */
+  model?: "floor";
+  /** The native coin's price in dollars, 8 decimals, read where the backend has no price of its own on file. Optional. */
+  nativeUsdFeed?: Address;
   chainId: number;
   chainName: string;
   rpcUrl: string;
@@ -78,6 +86,8 @@ export const PERMANENT = dep.liquidity === "permanent";
 
 /** False until the contracts are deployed and ink.json is filled. */
 export const LIVE = A.factory !== ZERO && A.lens !== ZERO;
+/** This deployment's backend is the one floor contract. */
+export const FLOOR = dep.model === "floor";
 
 /**
  * Preview build (VITE_DEMO=1): the site replays chain data recorded from a test

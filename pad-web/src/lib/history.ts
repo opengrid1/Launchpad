@@ -1,5 +1,6 @@
 import type { Address, Hex } from "viem";
-import { A, blocksIn, dep } from "../config";
+import { A, blocksIn, dep, FLOOR } from "../config";
+import { FLOOR_FEE_BPS, floorSenders, floorSwapOf, floorSwaps } from "./floor";
 import { hookAbi, poolManagerAbi } from "../abi";
 import { blockNear, lc, pc, ranged } from "./chain";
 import { chainNow } from "./clock";
@@ -58,9 +59,27 @@ export async function loadHistory(m: Market, maxBlocks = HISTORY_BLOCKS, since?:
   const from = prev ? prev.upTo + 1n : start;
   if (from > latest) return prev ?? { trades: [], prices: [] };
 
+  const swapsOf = () => ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.poolManager, abi: poolManagerAbi, eventName: "Swap", args: { id: m.poolId }, fromBlock: a, toBlock: b }));
+  if (FLOOR) {
+    // every swap in the pool is a trade, whichever router it came through; the last few hundred get their wallet
+    const swaps = await floorSwaps(from, latest, [m.poolId]);
+    noteTimes(swaps);
+    await timesOf(swaps.map((l) => l.blockNumber));
+    const who = await floorSenders(swaps.slice(-300).map((l) => l.transactionHash));
+    const next: Cached = {
+      upTo: latest,
+      trades: [...(prev?.trades ?? []), ...swaps.map((l) => ({
+        block: Number(l.blockNumber), time: blockTimes.get(l.blockNumber) ?? 0, tx: l.transactionHash, trader: who(l.transactionHash) ?? l.args.sender!,
+        ...floorSwapOf(l.args.amount0!, l.args.amount1!), taxBps: FLOOR_FEE_BPS - 100, surchargeBps: 0, snipeBps: 0,
+      }))],
+      prices: [...(prev?.prices ?? []), ...swaps.map((l) => ({ block: Number(l.blockNumber), time: blockTimes.get(l.blockNumber) ?? 0, price: priceFromSqrt(l.args.sqrtPriceX96!, m.coinIs0, m.quoteDecimals) }))],
+    };
+    memory.set(key, next);
+    return next;
+  }
   const [tradeLogs, swapLogs] = await Promise.all([
     ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
-    ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.poolManager, abi: poolManagerAbi, eventName: "Swap", args: { id: m.poolId }, fromBlock: a, toBlock: b })),
+    swapsOf(),
   ]);
   noteTimes(tradeLogs); noteTimes(swapLogs);
   await timesOf([...tradeLogs, ...swapLogs].map((l) => l.blockNumber));
@@ -183,7 +202,18 @@ export async function loadActivity(pools: Map<string, { coin: Address; quoteUsd:
   const latest = await pc.getBlockNumber();
   const floor = latest > BigInt(blocks) ? latest - BigInt(blocks) : 0n;
   const from = BigInt(dep.startBlock) > floor ? BigInt(dep.startBlock) : floor;
-  const logs = await ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
+  // one shape for both backends: the pool, the trader, the side, and the amounts before the fee
+  type Row = { blockNumber: bigint; args: { id?: string; trader?: string; isBuy?: boolean; grossQuote?: bigint; coinAmount?: bigint; fee?: bigint } };
+  const logs: Row[] = FLOOR
+    ? await (async () => {
+      const swaps = await floorSwaps(from, latest, [...pools.keys()] as `0x${string}`[]);
+      const who = timed ? await floorSenders(swaps.slice(-600).map((l) => l.transactionHash)) : () => undefined;
+      return swaps.map((l) => {
+        const t = floorSwapOf(l.args.amount0!, l.args.amount1!);
+        return { ...l, args: { id: l.args.id, trader: who(l.transactionHash) ?? l.args.sender, isBuy: t.isBuy, grossQuote: BigInt(Math.floor(t.quote * 1e18)), coinAmount: BigInt(Math.floor(t.coins * 1e18)), fee: BigInt(Math.floor(t.fee * 1e18)) } };
+      });
+    })()
+    : await ranged(from, latest, (a, b) => lc.getContractEvents({ address: A.hook, abi: hookAbi, eventName: "Traded", fromBlock: a, toBlock: b }));
   noteTimes(logs);
   const timeOf = timed ? await timesFor(logs.map((l) => l.blockNumber)) : () => 0;
   const byCoin = new Map<string, CoinActivity>();
