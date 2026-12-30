@@ -89,8 +89,7 @@ export function LabLayout({ children }: { children: ReactNode }) {
   const w = useWallet();
   const nav = useNavigate();
   const loc = useLocation();
-  // the floor backend has no admin console on the site
-  const isAdmin = !FLOOR && sameAddr(w.address, dep.admin);
+  const isAdmin = sameAddr(w.address, dep.admin);
   const [text, setText] = useState("");
   const [finding, setFinding] = useState(false);
   // the search opens a panel under the bar; the arrow keys walk its list

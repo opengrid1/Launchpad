@@ -26,11 +26,20 @@ export const floorAbi = parseAbi([
   "function sync(address token)",
   "function withdrawTreasury(address token, uint256 amount, address to)",
   "function claimFees()",
+  // the platform admin's functions, and what they read
+  "function admin() view returns (address)",
+  "function feeRecipient() view returns (address)",
+  "function launchesPaused() view returns (bool)",
+  "function lpLock() view returns (uint32)",
+  "function pause()",
+  "function resume()",
+  "function setFeeRecipient(address recipient)",
+  "function setLpLock(uint32 lockSeconds)",
   "event Created(address indexed token, address indexed creator, bytes32 indexed id, string name, string symbol, string uri, uint256 fee)",
   "event Trade(address indexed token, address indexed user, bool isBuy, uint256 eth, uint256 amount, uint160 sqrtPrice)",
   "event FloorRaised(address indexed token, uint256 rung, uint160 sqrtPrice)",
   "error Unknown()", "error Slippage()", "error Expired()", "error Zero()", "error TransferFailed()", "error NotCreator()", "error TooMuch()",
-  "error NotAllowed()", "error LaunchesPaused()", "error InvalidParams()",
+  "error NotAllowed()", "error LaunchesPaused()", "error InvalidParams()", "error NotProtocolAdmin()", "error LiquidityLocked()",
 ]);
 const tokenAbi = parseAbi([
   "function name() view returns (string)",

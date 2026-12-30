@@ -20,6 +20,7 @@ const How = lazy(() => (LAB ? import("./pages/LabDocs").then((m) => ({ default: 
 const Profile = lazy(() => import("./pages/LabProfile").then((m) => ({ default: m.LabProfile })));
 const Docs = lazy(() => import("./pages/LabDocs").then((m) => ({ default: m.LabDocs })));
 const Admin = lazy(() => import("./pages/Admin").then((m) => ({ default: m.Admin })));
+const FloorAdmin = lazy(() => import("./pages/FloorAdmin").then((m) => ({ default: m.FloorAdmin })));
 const Build = lazy(() => import("./pages/Build").then((m) => ({ default: m.Build })));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
@@ -65,14 +66,14 @@ export default function App() {
             <Route path="/how" element={<How />} />
             <Route path="/hooks" element={LAB ? <Navigate to={PATHS.home} replace /> : <Modules />} />
             <Route path="/modules" element={LAB ? <Navigate to={PATHS.home} replace /> : <Modules />} />
-            {/* the floor backend has no buyback contract and no admin console */}
+            {/* the floor backend has no buyback contract, and an admin console of its own */}
             {!FLOOR && <Route path="/flywheel" element={<FlywheelPage />} />}
             <Route path="/analytics" element={LAB ? <LabStats /> : <Analytics />} />
             {LAB && <Route path="/stats" element={<Navigate to="/analytics" replace />} />}
             {LAB && <Route path="/docs" element={<Docs />} />}
             {LAB && <Route path="/docs/:slug" element={<Docs />} />}
             {LAB && <Route path="/settings" element={<LabSettingsPage />} />}
-            {!FLOOR && <Route path="/admin" element={<Admin />} />}
+            <Route path="/admin" element={FLOOR ? <FloorAdmin /> : <Admin />} />
             <Route path="/build" element={LAB ? <Navigate to={PATHS.home} replace /> : <Build />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
