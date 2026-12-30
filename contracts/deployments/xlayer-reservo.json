@@ -1,0 +1,50 @@
+{
+  "contracts": {
+    "hookDeployer": "0x14aCA5C15D64cd9C632168fe403a1ae9B3436ce3",
+    "hook": "0x9B7D83BA69b6273290d4e05cc15fD6E3CC0328cc",
+    "hookSalt": "0x0000000000000000000000000000000000000000000000000000000000009242",
+    "positions": "0x169cbaaa10cdE76c3Ae3fc412AC012682145f21a",
+    "coinDeployer": "0xf882d01Ed7cD01EdE62E9811d7317Bd23B23157C"
+  },
+  "txs": {
+    "hookDeployer": "0x9c693c4f90bcaafafbd4212b1208d37b7be7460cc636ef7ef9ae51f7fd6b191e",
+    "hook": "0x9b6d5feabb7500e7c814324c5dface3ae09a9f8c455bd5e7624b8316fe00c188",
+    "positions": "0x4b5bf97838709e8a3e84e67d47dcbe6a8bf73905c2a92925d79c971062645217",
+    "coinDeployer": "0xa9b05da6181f80a40949db60a8a998ececd4dfd5b0a4e668ce80d4bfb24a7f2d",
+    "wire": "0xd50ccb6adf1f989ce2944df237b749ac954908f556b4a22b2aece7060bc28d17"
+  },
+  "hookArgs": {
+    "poolManager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+    "ethUsdFeed": "0x4Ff345b18a2bF894F8627F41501FBf30d5C5e7BE",
+    "ethUsdFallback8": "8682164925"
+  },
+  "startBlock": 79886002,
+  "chainId": 196,
+  "set": "Reservo",
+  "native": "OKB",
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "deployer": "0xF46269191A18EDbbf5E3f6D21b9E950907EC8173",
+  "deployedAt": "2026-12-30T18:24:16.858Z",
+  "fees": "3% of the OKB side of every trade: 1% to the coin's LP positions, 2% to the platform (anti-snipe surcharge in the first 20 s to the platform)",
+  "testCoin": {
+    "name": "Reservo Test",
+    "symbol": "RTEST",
+    "address": "0xB71Ca9eE7A98D5B60eD2B4ED34A27eA97D3BBB7A",
+    "block": 79886039,
+    "tx": "0x16ef1a81f1701507d25a215753cdb31b916030abd05aae0b77c710da6dc39b71",
+    "note": "test launch, hidden from the feed"
+  },
+  "officialCoin": {
+    "name": "Reservo Liquidity",
+    "symbol": "RLIQ",
+    "address": "0xa89953B6C1C215357E23e2dc93aAF35F285641F0",
+    "creator": "0xF46269191A18EDbbf5E3f6D21b9E950907EC8173",
+    "tx": "0x9dcab317ba3a53659ab470e4ed335da515ccbac75cd68125d206db5b8052fee6",
+    "block": 79886160,
+    "firstBuyOkb": "0.0",
+    "launchedAt": "2026-12-30T18:26:45.858Z"
+  }
+}
