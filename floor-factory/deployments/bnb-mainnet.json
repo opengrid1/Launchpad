@@ -20,6 +20,27 @@
   "hookBitmap": 5,
   "launchesPaused": false,
   "lpLock": 0,
-  "tokens": 0,
-  "fees": "0"
+  "tokens": 1,
+  "fees": "0",
+  "launched": [
+    {
+      "token": "0xca520000000000000000002825e0e4ede6941D0f",
+      "name": "Sleepy Capybara",
+      "symbol": "CAPY",
+      "decimals": 18,
+      "totalSupply": "1000000000000000000000000000",
+      "supplyCap": "1000000000000000000000000000",
+      "contractURI": "data:application/json;base64,eyJuYW1lIjoiU2xlZXB5IENhcHliYXJhIiwic3ltYm9sIjoiQ0FQWSIsImRlc2NyaXB0aW9uIjoiQSB0ZXN0IG1lbWUgY29pbiBvbiBGbG9vckZhY3RvcnkuIEEgdGVzdCBvbmx5LCBub3QgYW4gaW52ZXN0bWVudC4ifQ==",
+      "isCAS20": true,
+      "creator": "0xE917A80F9020392dC46E48450f3a19A2c38223e1",
+      "poolId": "0x4528cee506c6a1ccfa649a2b29d4b285852fcebdea5d017cf3c35fc88ea790e7",
+      "launchTx": "0x31b4271903ca3cee6c8892e3dc2e36b6807867b0ec2959d0284ff7e43a2e228a",
+      "block": 142313151,
+      "gasUsed": "1140585",
+      "floorStep": 0,
+      "sqrtPriceX96": "759088350537225405136444975107605",
+      "lpUnlockAt": 1798609119,
+      "creatorBalance": "0"
+    }
+  ]
 }
