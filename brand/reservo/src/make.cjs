@@ -10,8 +10,14 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const OUT = path.join(__dirname, '..');
 const R = ['###.', '#..#', '###.', '#..#'];
-const rects = (size, pad, fill) => { const c = (size - 2 * pad) / 4; return R.flatMap((row, y) => [...row].map((ch, x) => (ch === '#' ? `<rect x="${pad + x * c}" y="${pad + y * c}" width="${c + 0.5}" height="${c + 0.5}" fill="${fill}"/>` : ''))).join(''); };
-const svg = (size, pad, fill, bg = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="display:block">${bg}${rects(size, pad, fill)}</svg>`;
+// One shape for the whole letter: each row's run of filled cells is one rectangle, and rows overlap by a hair, so no
+// seam shows between cells at any size.
+const rects = (size, pad, fill) => {
+  const c = (size - 2 * pad) / 4, out = [];
+  R.forEach((row, y) => { for (let x = 0; x < 4; x++) { if (row[x] !== '#') continue; let w = 1; while (row[x + w] === '#') w++; out.push(`<rect x="${pad + x * c}" y="${pad + y * c - (y ? 0.6 : 0)}" width="${w * c}" height="${c + (y ? 0.6 : 0)}" fill="${fill}"/>`); x += w - 1; } });
+  return out.join('');
+};
+const svg = (size, pad, fill, bg = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="display:block" shape-rendering="crispEdges">${bg}${rects(size, pad, fill)}</svg>`;
 
 // The site's own font file, from its packages; without it the name falls back to a heavy system face.
 const fontFile = path.join(__dirname, '..', '..', '..', 'reservo-web', 'node_modules', '@fontsource-variable', 'geist', 'files', 'geist-latin-wght-normal.woff2');
