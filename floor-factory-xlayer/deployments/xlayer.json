@@ -17,7 +17,7 @@
   "fee": 300,
   "launchesPaused": false,
   "lpLock": 0,
-  "tokens": 1,
+  "tokens": 2,
   "launched": [
     {
       "token": "0x9ecB13109a298A5037311F1f50840e17Ba14a36A",
@@ -35,6 +35,24 @@
       "floorStep": 0,
       "sqrtPriceX96": "331300858112913040973184888513914",
       "lpUnlockAt": 1798609843,
+      "creatorBalance": "0"
+    },
+    {
+      "token": "0xb508a31b51BF7e0c1208b5e6dF89AB9876F14038",
+      "name": "dokex.fun",
+      "symbol": "DOKEX",
+      "decimals": 18,
+      "totalSupply": "1000000000000000000000000000",
+      "uri": "data:application/json;base64,eyJpbWFnZSI6Imh0dHBzOi8vanUzOTBtcDV5amRraGszdy5wdWJsaWMuYmxvYi52ZXJjZWwtc3RvcmFnZS5jb20vY29pbnMvNTIwZjMzYjMyYmQ1M2Q0MmU1NjY3MTdlLndlYnAiLCJ3ZWJzaXRlIjoiaHR0cHM6Ly9kb2tleC5mdW4iLCJ4IjoiaHR0cHM6Ly94LmNvbS9kb2tleF9mdW4ifQ==",
+      "madeBy": "0x89f2631cAff309e6c753780f9FB3b5CfA0782800",
+      "creator": "0xE917A80F9020392dC46E48450f3a19A2c38223e1",
+      "poolId": "0x9e42bbd7c68641adb45d2ac851af7b171bad431ab8b562de00d67afcc5eecd23",
+      "launchTx": "0x1802238b6514c354d4a4f8077d241a09e693e81614b67e97adf4b0f1a91853a0",
+      "block": 79844448,
+      "gasUsed": "1584384",
+      "floorStep": 0,
+      "sqrtPriceX96": "331300858112913040973184888513914",
+      "lpUnlockAt": 1798613484,
       "creatorBalance": "0"
     }
   ]
