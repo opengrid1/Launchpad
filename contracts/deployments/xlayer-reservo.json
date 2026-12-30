@@ -37,14 +37,17 @@
     "tx": "0x16ef1a81f1701507d25a215753cdb31b916030abd05aae0b77c710da6dc39b71",
     "note": "test launch, hidden from the feed"
   },
-  "officialCoin": {
-    "name": "Reservo Liquidity",
-    "symbol": "RLIQ",
-    "address": "0xa89953B6C1C215357E23e2dc93aAF35F285641F0",
-    "creator": "0xF46269191A18EDbbf5E3f6D21b9E950907EC8173",
-    "tx": "0x9dcab317ba3a53659ab470e4ed335da515ccbac75cd68125d206db5b8052fee6",
-    "block": 79886160,
-    "firstBuyOkb": "0.0",
-    "launchedAt": "2026-12-30T18:26:45.858Z"
-  }
+  "otherCoins": [
+    {
+      "name": "Reservo Liquidity",
+      "symbol": "RLIQ",
+      "address": "0xa89953B6C1C215357E23e2dc93aAF35F285641F0",
+      "creator": "0xF46269191A18EDbbf5E3f6D21b9E950907EC8173",
+      "tx": "0x9dcab317ba3a53659ab470e4ed335da515ccbac75cd68125d206db5b8052fee6",
+      "block": 79886160,
+      "firstBuyOkb": "0.0",
+      "launchedAt": "2026-12-30T18:26:45.858Z",
+      "note": "not the official coin; kept off the site's lists"
+    }
+  ]
 }

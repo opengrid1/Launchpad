@@ -1,11 +1,12 @@
 import { A, BRAND, DEMO, LIVE, dep } from "../config";
-import { D, Note, PERMANENT, addr, coin, net, type DocPage } from "./labDocsKit";
+import { D, Note, PERMANENT, UNSAID, addr, coin, net, type DocPage } from "./labDocsKit";
 
 /**
  * The docs of a deployment on the "lp" backend (src/lib/lp.ts): the same shape of pages as the others, describing
  * what Reservo's one contract does. A buy there gives the buyer a liquidity position, every trade pays one flat fee,
  * and the launch liquidity is held by the contract. What these pages say about withdrawing it follows the deployment's
- * `liquidity` setting, as the other docs do: left out, the platform's admin can withdraw it; "permanent", nobody can.
+ * `liquidity` setting, as the other docs do: left out, the platform's admin can withdraw it; "permanent", nobody can;
+ * "unsaid", the pages say neither and list no admin functions (a test deployment about to be replaced).
  * It must match the contract the deployment names. These pages must say what the contract does and no more. English only for now: the Chinese site shows these pages until they are translated.
  */
 const FEE = "3%", TO_POSITIONS = "1%", TO_PLATFORM = "2%";
@@ -57,7 +58,7 @@ function build(old: DocPage[]): DocPage[] {
         },
         {
           id: "before", title: "Before you put money in", body: (
-            <p>Anyone can launch a token here with any name and picture. Tokens are volatile and can lose all their value. Read <D to="risks">the risk disclosures</D> and <D to="pool-and-liquidity">how liquidity is held</D> first.</p>
+            <p>Anyone can launch a token here with any name and picture. Tokens are volatile and can lose all their value. Read <D to="risks">the risk disclosures</D>{UNSAID ? "" : <> and <D to="pool-and-liquidity">how liquidity is held</D></>} first.</p>
           ),
         },
       ],
@@ -190,7 +191,7 @@ function build(old: DocPage[]): DocPage[] {
           id: "launch", title: "The launch liquidity", body: (
             <>
               <p>The supply placed in the pool at launch, and the {coin} buyers have paid into it, are held by the launchpad's contract, not by the token's creator.</p>
-              {PERMANENT
+              {UNSAID ? null : PERMANENT
                 ? <Note><b>It cannot be withdrawn.</b> The contract has no function that takes a token's launch liquidity out of its pool: not for the token's creator, not for the platform, not for anyone. It stays in the pool for as long as the token exists.</Note>
                 : <Note kind="warn"><b>It is not locked.</b> The platform's admin can withdraw a token's launch liquidity, in part or in whole: the {coin} in it is paid to a wallet the admin names, and the tokens in it are destroyed. After a withdrawal a token's pool is thinner and its price moves more on every trade, and no new position can be opened in it.</Note>}
             </>
@@ -198,7 +199,7 @@ function build(old: DocPage[]): DocPage[] {
         },
         {
           id: "positions", title: "Buyers' positions", body: (
-            PERMANENT
+            PERMANENT || UNSAID
               ? <p>A position belongs to the wallet that holds its NFT. Nobody else has a function that reaches a position or what it has earned, and a position can always be closed.</p>
               : <p>A position belongs to the wallet that holds its NFT. The admin has no function that reaches a position or what it has earned, and a position can always be closed, also after the launch liquidity has been withdrawn. With the launch liquidity gone, closing to {coin} may return part of a position as tokens, when the pool cannot take all of them.</p>
           ),
@@ -207,7 +208,7 @@ function build(old: DocPage[]): DocPage[] {
     },
     {
       slug: "what-is-fixed", group: "Protocol", title: "What is fixed",
-      lead: "What nobody can change, and what the platform's admin can do.",
+      lead: UNSAID ? "What nobody can change." : "What nobody can change, and what the platform's admin can do.",
       sections: [
         {
           id: "nobody", title: "Nobody can", body: (
@@ -220,7 +221,7 @@ function build(old: DocPage[]): DocPage[] {
             </ul>
           ),
         },
-        {
+        ...(UNSAID ? [] : [{
           id: "admin", title: PERMANENT ? "The platform's admin can only" : "The platform's admin can", body: (
             <ul>
               {!PERMANENT && <li>Withdraw a token's launch liquidity. See <D to="pool-and-liquidity">Pool and liquidity</D>.</li>}
@@ -229,7 +230,7 @@ function build(old: DocPage[]): DocPage[] {
               <li>Set the {coin} price used for a new token's opening price when the price feed gives none.</li>
             </ul>
           ),
-        },
+        }]),
       ],
     },
     {
@@ -241,7 +242,7 @@ function build(old: DocPage[]): DocPage[] {
             <ul>
               <li>Tokens here are highly volatile and can lose all of their value in minutes.</li>
               <li>Anyone can launch a token. Nobody vets tokens or the people who launch them, and a token's name, picture and links are whatever its creator wrote.</li>
-              {!PERMANENT && <li><b>A token's launch liquidity is not locked.</b> The platform's admin can withdraw it, which leaves the pool thin.</li>}
+              {!PERMANENT && !UNSAID && <li><b>A token's launch liquidity is not locked.</b> The platform's admin can withdraw it, which leaves the pool thin.</li>}
               {PERMANENT && <li>Launch liquidity that cannot be withdrawn does not hold a price up. A token can still fall to almost nothing when holders sell.</li>}
               <li>A position holds the token as well as {coin}. If the token falls, the position holds more of the token and is worth less. See <D to="positions">Positions</D>.</li>
               <li><b>The contract has not been audited by an outside firm.</b> It was tested by its authors on a copy of {net} and on {net} itself. A fault in it could lose what is in the pools.</li>
@@ -281,9 +282,9 @@ function build(old: DocPage[]): DocPage[] {
       sections: [
         { id: "tokens", title: "I bought. Where are my tokens?", body: <p>In your position, in the pool. A buy here gives a position, not loose tokens. Close it with <b>Take both</b> to receive the tokens themselves. See <D to="positions">Positions</D>.</p> },
         { id: "curve", title: "Is there a bonding curve?", body: <p>No. A token goes straight into a Uniswap v4 pool and trades there from the first block.</p> },
-        PERMANENT
+        ...(UNSAID ? [] : [PERMANENT
           ? { id: "locked", title: "Can liquidity be withdrawn?", body: <p>The launch liquidity cannot, by anyone: the contract has no function for it. Your own position is yours, and you can close it at any time. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p> }
-          : { id: "locked", title: "Is liquidity locked?", body: <p>The launch liquidity is not: the platform can withdraw it. Your own position is yours alone. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p> },
+          : { id: "locked", title: "Is liquidity locked?", body: <p>The launch liquidity is not: the platform can withdraw it. Your own position is yours alone. See <D to="pool-and-liquidity">Pool and liquidity</D>.</p> }]),
         { id: "cost", title: "What does a launch cost?", body: <p>Gas, and your opening buy if you choose to make one.</p> },
         { id: "earn", title: "What does a creator earn?", body: <p>Nothing from the fee as creator. A creator who makes an opening buy holds a position like anyone else, and it earns its share of the {TO_POSITIONS}.</p> },
         { id: "refused", title: "Why was my trade refused?", body: <p>Most often the price moved past your slippage before the trade settled, or the buy was under 0.0001 {coin}. Nothing is spent on a refused trade but gas.</p> },
