@@ -11,8 +11,6 @@ import { D, Note, PERMANENT, UNSAID, addr, coin, net, type DocPage } from "./lab
  * What these pages say about withdrawing liquidity follows the deployment's `liquidity` setting, as the
  * other docs do: left out, the platform can withdraw it; "permanent", nobody can; "unsaid", neither is said.
  * It must match the contract the deployment names. The two languages are kept page for page.
- *
- * Not switched on yet: labDocs.tsx still serves the other backend's pages on every deployment.
  */
 const FEE = "3%", THIRD = "1%", STEP = "25%", BUFFER = "1.56", FIRST_BUY = "3%";
 

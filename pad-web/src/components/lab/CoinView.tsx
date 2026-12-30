@@ -1,7 +1,7 @@
 import { pairName } from "../../lib/pairs";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { A, DEMO, FEES, FLOOR, explorer } from "../../config";
+import { A, DEMO, FEES, FLOOR, PERMANENT, dep, explorer } from "../../config";
 import { PAD, floorAbi } from "../../lib/floor";
 import { bankAbi } from "../../abi";
 import { AdvancedChart } from "../AdvancedChart";
@@ -282,6 +282,7 @@ export function LabCoinView(p: {
                 </div>
               )}
               <p>{FLOOR ? `A buy pays its fee in ${quoteSym}. A sell pays it in ${coin.symbol}.` : `Fees are taken in ${quoteSym}, never in ${coin.symbol}.`}</p>
+              {FLOOR && !PERMANENT && dep.liquidity !== "unsaid" && <p>Liquidity is not locked: the platform can withdraw it. <Link to="/docs/pool-and-liquidity">What that means</Link></p>}
             </div>
 
           <ModulePanels detail={d} account={account} />

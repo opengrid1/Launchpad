@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { Address } from "viem";
 import { A, LIVE, NATIVE, chain } from "../config";
 import { ADMIN_ONLY, Confirm, Line, Slot } from "../components/admin/parts";
 import { Addr, Badge, Button, Card, Empty, Input, KV, Notice } from "../components/ui";
 import { pc } from "../lib/chain";
+import { loadCoins } from "../lib/coins";
+import { errorText } from "../lib/errors";
 import { PAD, floorAbi, nativeUsd } from "../lib/floor";
 import { amount, isAddress, sameAddr, usd } from "../lib/format";
 import { useLoad } from "../lib/query";
 import { connect, sendTx, useWallet } from "../lib/wallet";
 
-const padCall = (label: string, functionName: "pause" | "resume" | "claimFees" | "setFeeRecipient" | "setLpLock", args: readonly unknown[] = []) =>
+const padCall = (label: string, functionName: "pause" | "resume" | "claimFees" | "setFeeRecipient" | "setLpLock" | "collect", args: readonly unknown[] = []) =>
   sendTx(label, { address: PAD(), abi: floorAbi, functionName, args } as never);
 
 /** A length of time in the largest unit that reads well. */
@@ -34,19 +37,59 @@ async function loadInfo() {
 /**
  * The platform admin console of a deployment on the floor contract. Anyone can open it and read; the
  * contract checks the admin on every admin call, and the page switches those buttons off for any other wallet.
- * It covers launches, the fee recipient, paying out the platform's fees and the liquidity lock. Withdrawing a
- * token's liquidity is not offered here.
+ * It covers launches, the fee recipient, paying out the platform's fees, the liquidity lock, and withdrawing a
+ * token's liquidity, which the docs and every token's page say the platform can do.
  */
 export function FloorAdmin() {
   const w = useWallet();
   const { data: info, error } = useLoad(LIVE ? ["floor-admin", "info"] : null, loadInfo, { every: 20_000 });
+  const { data: listed } = useLoad(LIVE ? ["floor-admin", "coins"] : null, () => loadCoins(0, 500), { every: 30_000 });
+  const coins = listed?.coins ?? [];
   const [feeTo, setFeeTo] = useState("");
   const [confirmFee, setConfirmFee] = useState<string | null>(null);
   const [confirmPause, setConfirmPause] = useState(false);
   const [lockMin, setLockMin] = useState("");
+  const [token, setToken] = useState("");
+  const [percent, setPercent] = useState("100");
+  const [sendTo, setSendTo] = useState("");
+  const [confirmCollect, setConfirmCollect] = useState(false);
+  const [preview, setPreview] = useState<{ tokens: bigint; native: bigint } | null>(null);
+  const [previewError, setPreviewError] = useState("");
+  const [unlockAt, setUnlockAt] = useState<number | null>(null);
+
+  useEffect(() => { if (!token && coins.length) setToken(coins[0].address); }, [coins, token]);
+
   const isAdmin = sameAddr(info?.admin, w.address);
   const why = isAdmin ? undefined : ADMIN_ONLY;
   const feeAddr = feeTo.trim();
+  const picked = coins.find((c) => c.address === token);
+  const bps = Math.round(Number(percent) * 100);
+  const bpsOk = Number.isFinite(bps) && bps >= 1 && bps <= 10_000;
+  const to = sendTo.trim() || info?.admin || "";
+  const locked = unlockAt != null && unlockAt * 1000 > Date.now();
+
+  // when the picked token's liquidity comes within the admin's reach
+  useEffect(() => {
+    setUnlockAt(null);
+    if (!picked) return;
+    let live = true;
+    pc.readContract({ address: PAD(), abi: floorAbi, functionName: "state", args: [picked.address] }).then((s) => live && setUnlockAt(Number(s[0].unlockAt))).catch(() => {});
+    return () => { live = false; };
+  }, [picked?.address]);
+
+  // what a withdrawal would take out, run on the live pool as the admin and undone, before anything is sent
+  useEffect(() => {
+    setPreview(null); setPreviewError("");
+    if (!info || !picked || !bpsOk || !isAddress(to)) return;
+    let live = true;
+    const id = setTimeout(() => {
+      pc.simulateContract({ address: PAD(), abi: floorAbi, functionName: "collect", args: [picked.address, bps, to as Address], account: info.admin })
+        .then((r) => live && setPreview({ tokens: r.result[0], native: r.result[1] }))
+        .catch((e) => live && setPreviewError(errorText(e)));
+    }, 400);
+    return () => { live = false; clearTimeout(id); };
+  }, [info?.admin, picked?.address, picked?.main.sqrtPriceX96.toString(), bps, to]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!LIVE) return <main className="page" data-no-i18n><Empty title="Nothing to manage yet">The contract is not deployed on {chain.name}.</Empty></main>;
 
   return (
@@ -141,6 +184,33 @@ export function FloorAdmin() {
           </Card>
         </div>
 
+
+        <Card
+          title="Withdraw liquidity"
+          hint="Takes a share of a token's liquidity out of its pool: the price curve, the tokens held back, and the coin behind its floor. What is taken no longer backs the floor, and with all of it gone the token can no longer be sold into that pool. It cannot be put back."
+        >
+          {coins.length === 0 ? <p className="muted">No tokens have been launched yet.</p> : (
+            <>
+              <Line>
+                <Slot min={220}>
+                  <select className="input" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Token">
+                    {coins.map((c) => <option key={c.address} value={c.address}>{c.symbol} · {c.name} · {c.address.slice(0, 6)}…{c.address.slice(-4)}</option>)}
+                  </select>
+                </Slot>
+                <Slot min={110}><Input value={percent} onChange={setPercent} placeholder="Percent" numeric suffix="%" /></Slot>
+                <Slot min={220}><Input value={sendTo} onChange={setSendTo} placeholder="Send to 0x… (the admin, if left empty)" /></Slot>
+                <Button kind="danger" disabled={!isAdmin || !picked || !bpsOk || !isAddress(to) || locked || !preview} title={why} onClick={() => setConfirmCollect(true)}>Withdraw</Button>
+              </Line>
+              <p className="hint mt-s">
+                {!bpsOk ? <span className="down">A share between 0.01% and 100%.</span>
+                  : sendTo.trim() !== "" && !isAddress(sendTo.trim()) ? <span className="down">That is not a valid address.</span>
+                  : locked ? <span className="down">This token's liquidity is locked until {new Date(unlockAt! * 1000).toLocaleString()}.</span>
+                  : preview ? <>This would take out about <b>{amount(preview.native, 18, 6)} {NATIVE}</b> and <b>{amount(preview.tokens, 18, 0)} {picked?.symbol}</b>, and send them to <Addr value={to} />.</>
+                  : previewError ? <span className="down">{previewError}</span> : "Working out what this would take…"}
+              </p>
+            </>
+          )}
+        </Card>
       </div>
 
       {confirmPause && (
@@ -154,6 +224,15 @@ export function FloorAdmin() {
           onConfirm={async () => { if (await padCall("Set fee recipient", "setFeeRecipient", [confirmFee])) setFeeTo(""); }}
         >
           From now on the platform's share of every trade goes to {confirmFee}. Check the address: it must be able to receive {NATIVE}.
+        </Confirm>
+      )}
+      {confirmCollect && picked && preview && (
+        <Confirm
+          danger title={`Withdraw ${percent}% of ${picked.symbol}'s liquidity?`} action="Withdraw" onClose={() => setConfirmCollect(false)}
+          onConfirm={() => padCall(`Withdraw ${percent}% of ${picked.symbol}'s liquidity`, "collect", [picked.address, bps, to])}
+        >
+          About {amount(preview.native, 18, 6)} {NATIVE} and {amount(preview.tokens, 18, 0)} {picked.symbol} leave the pool and go to {to}.
+          That {NATIVE} no longer backs {picked.symbol}'s floor{bps === 10_000 ? ", and holders can no longer sell into this pool" : ""}. This cannot be undone.
         </Confirm>
       )}
     </main>

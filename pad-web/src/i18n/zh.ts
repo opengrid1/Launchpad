@@ -127,6 +127,10 @@ export const ZH: Record<string, string> = {
   "What a trade pays": "每笔交易支付",
   "A trade pays": "每笔交易支付",
   "To the creator": "归创建者",
+  "To the floor": "归底价",
+  "Creators and the floor": "创建者与底价",
+  "Liquidity is not locked: the platform can withdraw it.": "流动性未锁定：平台可以将其取出。",
+  "What that means": "这意味着什么",
   "To the platform": "归平台",
   "To holders": "归持有者",
   "To you": "归你",
@@ -241,6 +245,9 @@ export const ZH: Record<string, string> = {
   "Connect to launch": "连接后发射",
   "Nothing is sent until you sign. A launch cannot be undone.": "在你签名之前不会发送任何内容。发射无法撤销。",
   "Every token:": "每个代币：",
+  "trade fee: 1% to the floor, 1% to the creator, 1% to the platform · your opening buy can take up to": "交易手续费：1% 归底价，1% 归创建者，1% 归平台 · 你的开盘买入最多可占",
+  "of the supply.": "的供应量。",
+  "Every trade pays 3%: 1% goes to the token's floor, 1% to its creator and 1% to the platform. The fee is the same for every token and cannot be changed.": "每笔交易支付 3%：1% 归代币的底价，1% 归创建者，1% 归平台。每个代币的手续费都相同，且无法更改。",
   "supply, all of it in the pool ·": "供应量，全部进入资金池 ·",
   "trade fee,": "交易手续费，其中",
   "% of it to the creator · a snipe tax of": "% 归创建者 · 发射时对买入征收",
@@ -470,6 +477,7 @@ const clock = (h: string, m: string, ap: string) => `${String((Number(h) % 12) +
 const UNIT: Record<string, string> = { s: "秒", m: "分钟", h: "小时", d: "天" };
 
 export const RULES: Rule[] = [
+  [/^A buy pays its fee in (.+)\. A sell pays it in (.+)\.$/, "买入时手续费以 $1 支付，卖出时以 $2 支付。"],
   // what a transaction's notice says: the action, then how it went
   [/^(.+): waiting for confirmation$/, (m, say) => `${say(m[1])}：等待确认`],
   [/^(.+) confirmed$/, (m, say) => `${say(m[1])} 已确认`],

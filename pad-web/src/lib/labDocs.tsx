@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { A, BRAND, DEMO, FEES, LIVE, dep } from "../config";
+import { A, BRAND, DEMO, FEES, FLOOR, LIVE, dep } from "../config";
+import { FLOOR_GROUPS_EN, FLOOR_GROUPS_ZH, floorDocsEn, floorDocsZh } from "./floorDocs";
 import { LAB_SNIPE } from "../components/launch/LabForm";
 import { lang } from "./i18n";
 import { LIMITS } from "./launch";
@@ -507,6 +508,7 @@ const DOCS_EN: DocPage[] = [
 
 // Chinese is offered on Okpad only; a build of another site leaves those pages out
 const ZH = import.meta.env.VITE_SKIN === "okpad" && lang === "zh";
-export const DOCS: DocPage[] = ZH ? DOCS_ZH : DOCS_EN;
-export const DOC_GROUPS: string[] = ZH ? DOC_GROUPS_ZH : GROUPS_EN;
+// a deployment on the floor backend has its own pages: the contract behind it works differently
+export const DOCS: DocPage[] = FLOOR ? (ZH ? floorDocsZh(DOCS_ZH) : floorDocsEn(DOCS_EN)) : ZH ? DOCS_ZH : DOCS_EN;
+export const DOC_GROUPS: string[] = FLOOR ? (ZH ? FLOOR_GROUPS_ZH : FLOOR_GROUPS_EN) : ZH ? DOC_GROUPS_ZH : GROUPS_EN;
 export const docBySlug = (slug: string | undefined) => DOCS.find((p) => p.slug === slug) ?? DOCS[0];

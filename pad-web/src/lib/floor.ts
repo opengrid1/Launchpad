@@ -35,6 +35,7 @@ export const floorAbi = parseAbi([
   "function resume()",
   "function setFeeRecipient(address recipient)",
   "function setLpLock(uint32 lockSeconds)",
+  "function collect(address token, uint16 liquidityBps, address recipient) returns (uint256 tokenAmount, uint256 pairAmount)",
   "event Created(address indexed token, address indexed creator, bytes32 indexed id, string name, string symbol, string uri, uint256 fee)",
   "event Trade(address indexed token, address indexed user, bool isBuy, uint256 eth, uint256 amount, uint160 sqrtPrice)",
   "event FloorRaised(address indexed token, uint256 rung, uint160 sqrtPrice)",
