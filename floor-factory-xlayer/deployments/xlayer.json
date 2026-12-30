@@ -1,0 +1,20 @@
+{
+  "network": "xlayer",
+  "chainId": 196,
+  "pad": "0x89f2631cAff309e6c753780f9FB3b5CfA0782800",
+  "salt": "0x000000000000000000000000000000000000000000000000000000000000185d",
+  "deployer": "0xE917A80F9020392dC46E48450f3a19A2c38223e1",
+  "deployTx": "0xd0634e27abcad95e9df7f4c466754808163f5803d2e7bedc81421dae9ee0b6cf",
+  "block": 79840720,
+  "gasUsed": "5414799",
+  "openingCapUsd": 5000,
+  "okbUsdAtDeploy": 87.621427,
+  "codeBytes": 24409,
+  "admin": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "feeRecipient": "0x5DdDEa56774f01fc9d207BBD7B7633596a2f4A0b",
+  "manager": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+  "startTick": 166800,
+  "fee": 300,
+  "launchesPaused": false,
+  "lpLock": 0
+}
