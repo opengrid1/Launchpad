@@ -34,6 +34,9 @@ b = "...(handle ? { x: `@${handle}` } : process.env.VITE_BRAND_NAME ? { x: \"\" 
 if a in s: open(p, "w").write(s.replace(a, b))
 PY
 
+# The bar was drawn for a five-letter name: Reservo's own rules for it go after the skin's.
+git checkout -q src/skins/okpad.css && cat "$B/header.css" >> src/skins/okpad.css
+
 # The same contracts as Dokex (src/deployments/okpad-floor.json); only the name differs. VITE_BRAND_X is empty until
 # Reservo has an X account. The licensed TradingView library is not in the repository, so the chart is the built-in one.
 VITE_SKIN=okpad VITE_DEPLOYMENT=okpad-floor VITE_BRAND_NAME=Reservo VITE_BRAND_X="${RESERVO_X:-}" VITE_SITE_URL="$SITE" npm run build

@@ -1,0 +1,23 @@
+
+/* Reservo: the bar was drawn for a five-letter name. Seven letters need a smaller word on a phone, the language
+   button without its label, and at the narrowest widths the language choice in the menu, so that the menu button
+   always stays inside the bar with room to spare (phones draw these letters a little wider than a desktop does). */
+@media (max-width: 720px) {
+  .skin-okpad .lab-brand { font-size: 20px; padding-right: 4px; }
+  .skin-okpad .lab-top-in { gap: 8px; }
+}
+@media (max-width: 520px) {
+  .skin-okpad .lab-langbtn span { display: none; }
+  .skin-okpad .lab-langbtn { width: 36px; padding: 0; justify-content: center; }
+}
+@media (max-width: 420px) {
+  .skin-okpad .lab-brand { font-size: 18px; }
+  .skin-okpad .lab-top-in { gap: 6px; }
+  .skin-okpad .lab-langpick { display: none; }
+  .skin-okpad .lab-menu a.lab-lang { display: flex; }
+}
+@media (max-width: 350px) {
+  .skin-okpad .lab-brand { font-size: 16px; padding-left: 0; }
+  .skin-okpad .lab-top-in { gap: 4px; }
+  .skin-okpad .lab-wallet { padding-left: 12px; padding-right: 12px; }
+}
