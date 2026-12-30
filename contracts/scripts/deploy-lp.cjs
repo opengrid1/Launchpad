@@ -4,26 +4,37 @@
 // the coin deployer, then wire them. Resumable: steps already in the record
 // are skipped.
 //   RPC_URL=... PRIVATE_KEY=... ADMIN=0x... [HOOK_DEPLOYER=0x...] node scripts/deploy-lp.cjs
+// SET=reservo deploys the same set under Reservo's name (contracts/v4/reservo) on X Layer, where the native asset is
+// OKB and the price feed is OKB / USD:
+//   SET=reservo RPC_URL=https://rpc.xlayer.tech PRIVATE_KEY=... ADMIN=0x... node scripts/deploy-lp.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
 
-const POOL_MANAGER = "0x498581fF718922c3f8e6A244956aF099B2652b2b";
-const ETH_USD_FEED = "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70"; // Chainlink ETH/USD on Base
+const SETS = {
+  eqty: { chainId: 8453, chain: "Base", native: "ETH", dir: "v4/lp", prefix: "EqtyLp", record: "base-lp.json", tip: "0.002",
+    poolManager: "0x498581fF718922c3f8e6A244956aF099B2652b2b", feed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70" }, // Chainlink ETH/USD on Base
+  reservo: { chainId: 196, chain: "X Layer", native: "OKB", dir: "v4/reservo", prefix: "Reservo", record: "xlayer-reservo.json", tip: "0.001",
+    poolManager: "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32", feed: "0x4Ff345b18a2bF894F8627F41501FBf30d5C5e7BE" }, // OKB / USD on X Layer, 8 decimals
+};
+const S = SETS[process.env.SET ?? "eqty"];
+if (!S) throw new Error(`SET must be one of: ${Object.keys(SETS).join(", ")}`);
+const POOL_MANAGER = S.poolManager;
+const ETH_USD_FEED = S.feed; // the native asset's price in USD
 // beforeInitialize | beforeAddLiquidity | beforeSwap | afterSwap | beforeSwapReturnDelta | afterSwapReturnDelta
 const HOOK_FLAGS = (1n << 13n) | (1n << 11n) | (1n << 7n) | (1n << 6n) | (1n << 3n) | (1n << 2n);
 const FLAG_MASK = (1n << 14n) - 1n;
 const art = (rel, n) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", rel, `${n}.sol`, `${n}.json`), "utf8"));
-const A = { HookDeployer: art("v4/test", "HookDeployer"), Hook: art("v4/lp", "EqtyLpHook"), Positions: art("v4/lp", "EqtyLpPositions"), CoinDeployer: art("v4/lp", "EqtyLpCoinDeployer") };
+const A = { HookDeployer: art("v4/test", "HookDeployer"), Hook: art(S.dir, `${S.prefix}Hook`), Positions: art(S.dir, `${S.prefix}Positions`), CoinDeployer: art(S.dir, `${S.prefix}CoinDeployer`) };
 
 (async () => {
   const { RPC_URL, PRIVATE_KEY, ADMIN } = process.env;
   if (!RPC_URL || !PRIVATE_KEY || !ADMIN) throw new Error("RPC_URL, PRIVATE_KEY and ADMIN are required");
   const provider = new ethers.JsonRpcProvider(RPC_URL, undefined, { staticNetwork: true, batchMaxCount: 1 });
   const net = await provider.getNetwork();
-  if (Number(net.chainId) !== 8453) throw new Error(`RPC is chain ${net.chainId}, expected Base`);
+  if (Number(net.chainId) !== S.chainId) throw new Error(`RPC is chain ${net.chainId}, expected ${S.chain}`);
   const wallet = new ethers.Wallet(PRIVATE_KEY, provider);
   const admin = ethers.getAddress(ADMIN);
-  const depFile = process.env.DEPLOY_FILE ?? path.join(__dirname, "..", "deployments", "base-lp.json");
+  const depFile = process.env.DEPLOY_FILE ?? path.join(__dirname, "..", "deployments", S.record);
   const dep = fs.existsSync(depFile) ? JSON.parse(fs.readFileSync(depFile, "utf8")) : { contracts: {}, txs: {} };
   dep.contracts ??= {}; dep.txs ??= {};
   const save = () => fs.writeFileSync(depFile, JSON.stringify(dep, null, 2) + "\n");
@@ -31,7 +42,7 @@ const A = { HookDeployer: art("v4/test", "HookDeployer"), Hook: art("v4/lp", "Eq
 
   let gasCost = 0n;
   const fees = async () => {
-    const tip = ethers.parseUnits(process.env.TIP_GWEI ?? "0.002", "gwei");
+    const tip = ethers.parseUnits(process.env.TIP_GWEI ?? S.tip, "gwei");
     const base = (await provider.getBlock("latest")).baseFeePerGas ?? 10_000_000n;
     return { maxPriorityFeePerGas: tip, maxFeePerGas: base * 2n + tip };
   };
@@ -88,8 +99,8 @@ const A = { HookDeployer: art("v4/test", "HookDeployer"), Hook: art("v4/lp", "Eq
     dep.txs.wire = rc.hash; save();
   }
   if ((await hook.positions()) !== dep.contracts.positions || (await hook.coinDeployer()) !== dep.contracts.coinDeployer) throw new Error("wiring mismatch");
-  Object.assign(dep, { chainId: 8453, admin, feeRecipient: await hook.feeRecipient(), deployer: wallet.address, deployedAt: dep.deployedAt ?? new Date().toISOString(),
-    fees: "3% of the ETH side of every trade: 1% to the coin's LP positions, 2% to the platform (anti-snipe surcharge in the first 20 s to the platform)" });
+  Object.assign(dep, { chainId: S.chainId, set: S.prefix, native: S.native, admin, feeRecipient: await hook.feeRecipient(), deployer: wallet.address, deployedAt: dep.deployedAt ?? new Date().toISOString(),
+    fees: `3% of the ${S.native} side of every trade: 1% to the coin's LP positions, 2% to the platform (anti-snipe surcharge in the first 20 s to the platform)` });
   save();
-  console.log("hook", dep.contracts.hook, "positions", dep.contracts.positions, "coinDeployer", dep.contracts.coinDeployer, "cost", ethers.formatEther(gasCost), "ETH; wrote", depFile);
+  console.log("hook", dep.contracts.hook, "positions", dep.contracts.positions, "coinDeployer", dep.contracts.coinDeployer, "cost", ethers.formatEther(gasCost), `${S.native}; wrote`, depFile);
 })().catch((e) => { console.error(e.shortMessage || e.message); process.exit(1); });

@@ -5,16 +5,17 @@
 //   DEPLOY_FILE=deployments/base-lp.json RPC_URL=... PRIVATE_KEY=... node scripts/test-launch-lp.cjs
 const fs = require("fs"), path = require("path");
 const { ethers } = require("ethers");
-const art = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", "v4/lp", `${n}.sol`, `${n}.json`))).abi;
+// The record says which set it is: Reservo's contracts (X Layer, paid in OKB) or the Eqty LP ones (Base, paid in ETH).
+const art = (n, dep) => { const r = dep.set === "Reservo"; const name = r ? n.replace("EqtyLp", "Reservo") : n; return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifacts-size", "contracts", r ? "v4/reservo" : "v4/lp", `${name}.sol`, `${name}.json`))).abi; };
 (async () => {
   const depFile = process.env.DEPLOY_FILE; const dep = JSON.parse(fs.readFileSync(depFile));
   const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
   const wallet = new ethers.NonceManager(new ethers.Wallet(process.env.PRIVATE_KEY, provider)); const me = await wallet.getAddress();
-  const hook = new ethers.Contract(dep.contracts.hook, art("EqtyLpHook"), wallet);
-  const fees = async () => { const base = (await provider.getBlock("latest")).baseFeePerGas; const tip = ethers.parseUnits("0.002", "gwei"); return { maxFeePerGas: base * 2n + tip, maxPriorityFeePerGas: tip }; };
+  const hook = new ethers.Contract(dep.contracts.hook, art("EqtyLpHook", dep), wallet);
+  const fees = async () => { const base = (await provider.getBlock("latest")).baseFeePerGas; const tip = ethers.parseUnits(process.env.TIP_GWEI ?? (dep.set === "Reservo" ? "0.001" : "0.002"), "gwei"); return { maxFeePerGas: base * 2n + tip, maxPriorityFeePerGas: tip }; };
   const far = () => Math.floor(Date.now() / 1000) + 1200;
   console.log("wallet", me, "ETH", ethers.formatEther(await provider.getBalance(me)));
-  const name = process.env.COIN_NAME ?? "Eqty LP Inu", symbol = process.env.COIN_SYMBOL ?? "LPINU";
+  const name = process.env.COIN_NAME ?? (dep.set === "Reservo" ? "Reservo Test" : "Eqty LP Inu"), symbol = process.env.COIN_SYMBOL ?? (dep.set === "Reservo" ? "RTEST" : "LPINU");
   const uri = JSON.stringify({ description: process.env.DESCRIPTION ?? "Test launch of an LP coin. Not an official coin." });
   const first = ethers.parseEther(process.env.FIRST_BUY_ETH ?? "0.0002");
   const n = await hook.coinCount();
@@ -24,7 +25,7 @@ const art = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, "..", "artifa
   console.log("launched", coin, "tx", rc.hash, "block", rc.blockNumber, "gas", rc.gasUsed.toString());
   dep.testCoin = { name, symbol, address: coin, block: rc.blockNumber, tx: rc.hash, note: "test launch, hidden from the feed" };
   fs.writeFileSync(depFile, JSON.stringify(dep, null, 2) + "\n");
-  const firstId = (await new ethers.Contract(dep.contracts.positions, art("EqtyLpPositions"), provider).idsOf(me)).at(-1);
+  const firstId = (await new ethers.Contract(dep.contracts.positions, art("EqtyLpPositions", dep), provider).idsOf(me)).at(-1);
   console.log("first position", firstId.toString(), "value", (await hook.positionValue(firstId)).map(String).join(" "));
 
   console.log("waiting out the 20 s launch window..."); await new Promise((r) => setTimeout(r, 26_000));
